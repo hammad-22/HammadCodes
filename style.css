@@ -353,6 +353,15 @@ body {
     margin-top: 20px;
 }
 
+.x-icon {
+    width: 16px;
+    height: 16px;
+    background: black;
+    color: white;
+    font: bold 11px/16px Arial, sans-serif;
+    text-align: center;
+}
+
 .px {
     padding: 4px 12px;
 }

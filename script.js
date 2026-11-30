@@ -767,7 +767,8 @@ let snakeIsOver = false;
 const SNAKE_TICK_MS = 150;
 
 windowHooks['window-snake'] = {
-  show: () => (!snakeArr.length || snakeIsOver ? initSnake() : resumeSnake()),
+  // New game on first open or after a crash; otherwise stay paused until the next key press
+  show: () => (!snakeArr.length || snakeIsOver ? initSnake() : document.getElementById('snakeGrid').focus()),
   hide: () => pauseSnake()
 };
 
@@ -811,8 +812,9 @@ function initSnake() {
   spawnSnakeFood();
   renderSnake();
 
+  // Wait for the first arrow key / swipe before moving
   pauseSnake();
-  resumeSnake();
+  grid.focus();
 }
 
 function spawnSnakeFood() {
@@ -906,6 +908,7 @@ function handleSnakeKey(e) {
   if ((e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') && snakeDirection !== 'right') snakeNextDirection = 'left';
   if ((e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') && snakeDirection !== 'left') snakeNextDirection = 'right';
   e.preventDefault();
+  resumeSnake();
 }
 
 // Mobile swipe support for Snake
@@ -939,6 +942,7 @@ if (snakeGridEl) {
       if (dy > 30 && snakeDirection !== 'up') snakeNextDirection = 'down';
       else if (dy < -30 && snakeDirection !== 'down') snakeNextDirection = 'up';
     }
+    resumeSnake();
     touchStartX = null;
     touchStartY = null;
   }, { passive: false });
