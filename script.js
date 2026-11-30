@@ -86,32 +86,42 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-function dragStart(e, windowId) {
-  if (e.target.tagName && e.target.tagName.toLowerCase() === 'button') {
-    return;
-  }
+const TASKBAR_H = 32;
+const WINDOWS = document.querySelectorAll('.window');
 
-  const win = document.getElementById(windowId);
+// Clamp a window position so it stays on the desktop. `margin` is how much of the
+// window must remain visible (a full window on restore, just the title bar while dragging).
+function clampWindowPos(left, top, width, height, margin) {
+  const minLeft = margin === undefined ? 0 : margin - width;
+  const maxLeft = window.innerWidth - (margin === undefined ? width : margin);
+  const maxTop = window.innerHeight - TASKBAR_H - (margin === undefined ? height : 20);
+  return {
+    left: Math.max(minLeft, Math.min(left, Math.max(minLeft, maxLeft))),
+    top: Math.max(0, Math.min(top, Math.max(0, maxTop)))
+  };
+}
 
-  // Bring to front
+function focusWindow(win) {
   zIndexCounter++;
   win.style.zIndex = zIndexCounter;
-
-  // Set active state
-  document.querySelectorAll('.window').forEach(w => w.classList.add('inactive'));
-  win.classList.remove('inactive');
+  WINDOWS.forEach(w => w.classList.toggle('inactive', w !== win));
   updateTaskbar();
+}
+
+function dragStart(e, windowId) {
+  if (e.target.closest('button')) return;
+
+  const win = document.getElementById(windowId);
+  focusWindow(win);
+  if (win.classList.contains('maximized')) return;
 
   const rect = win.getBoundingClientRect();
-  let startX = e.clientX || (e.touches && e.touches.length > 0 ? e.touches[0].clientX : 0);
-  let startY = e.clientY || (e.touches && e.touches.length > 0 ? e.touches[0].clientY : 0);
-  let initialLeft = rect.left;
-  let initialTop = rect.top;
+  const startX = e.clientX || (e.touches && e.touches.length > 0 ? e.touches[0].clientX : 0);
+  const startY = e.clientY || (e.touches && e.touches.length > 0 ? e.touches[0].clientY : 0);
 
-  // Explicitly set top/left to current absolute rect position BEFORE clearing bottom/right to prevent jumping
-  win.style.top = `${initialTop}px`;
-  win.style.left = `${initialLeft}px`;
-  // Clear bottom/right so dragging purely responds to top/left adjustments
+  // Pin to the current absolute position and clear bottom/right so dragging only moves top/left
+  win.style.top = `${rect.top}px`;
+  win.style.left = `${rect.left}px`;
   win.style.bottom = 'auto';
   win.style.right = 'auto';
 
@@ -119,10 +129,9 @@ function dragStart(e, windowId) {
     if (ev.type === 'touchmove') ev.preventDefault();
     const clientX = ev.clientX || (ev.touches ? ev.touches[0].clientX : 0);
     const clientY = ev.clientY || (ev.touches ? ev.touches[0].clientY : 0);
-    const dx = clientX - startX;
-    const dy = clientY - startY;
-    win.style.left = `${initialLeft + dx}px`;
-    win.style.top = `${initialTop + dy}px`;
+    const pos = clampWindowPos(rect.left + clientX - startX, rect.top + clientY - startY, rect.width, rect.height, 60);
+    win.style.left = `${pos.left}px`;
+    win.style.top = `${pos.top}px`;
   }
 
   function dragEnd() {
@@ -138,15 +147,16 @@ function dragStart(e, windowId) {
   document.addEventListener('touchend', dragEnd);
 }
 
-// Bring to front on any click inside window
-document.querySelectorAll('.window').forEach(win => {
-  win.addEventListener('mousedown', () => {
-    zIndexCounter++;
-    win.style.zIndex = zIndexCounter;
+// Per-window lifecycle hooks (games pause while hidden). Filled in next to each game below.
+const windowHooks = {};
 
-    document.querySelectorAll('.window').forEach(w => w.classList.add('inactive'));
-    win.classList.remove('inactive');
-    updateTaskbar();
+// Bring to front on any click inside window, and wire maximize (button + title-bar double-click)
+WINDOWS.forEach(win => {
+  win.addEventListener('mousedown', () => focusWindow(win));
+  win.querySelector('.title-bar-controls button[aria-label="Maximize"]')
+    .addEventListener('click', () => toggleMaximize(win.id));
+  win.querySelector('.title-bar').addEventListener('dblclick', (e) => {
+    if (!e.target.closest('button')) toggleMaximize(win.id);
   });
 });
 
@@ -155,35 +165,201 @@ function restoreWindow(id) {
   const win = document.getElementById(id);
   winState[id].isOpen = true;
   winState[id].isMinimized = false;
-
   win.style.display = 'block';
+  keepInViewport(win);
+  focusWindow(win);
+  windowHooks[id]?.show?.();
+}
 
-  zIndexCounter++;
-  win.style.zIndex = zIndexCounter;
-
-  document.querySelectorAll('.window').forEach(w => w.classList.add('inactive'));
-  win.classList.remove('inactive');
-
+function hideWindow(id, keepInTaskbar) {
+  winState[id].isOpen = keepInTaskbar;
+  winState[id].isMinimized = keepInTaskbar;
+  document.getElementById(id).style.display = 'none';
+  windowHooks[id]?.hide?.();
   updateTaskbar();
 }
 
 function minimizeWindow(id) {
-  const win = document.getElementById(id);
-  // Functionally hide it from desktop but KEEP it on taskbar
-  winState[id].isMinimized = true;
-  win.style.display = 'none';
-
-  updateTaskbar();
+  hideWindow(id, true);
 }
 
 function closeWindow(id) {
-  const win = document.getElementById(id);
-  winState[id].isOpen = false;
-  winState[id].isMinimized = false;
-  win.style.display = 'none';
-
-  updateTaskbar();
+  hideWindow(id, false);
 }
+
+// The .maximized class overrides geometry, so removing it restores the old position
+function toggleMaximize(id) {
+  document.getElementById(id).classList.toggle('maximized');
+  restoreWindow(id);
+}
+
+// Pull a window fully back inside the visible desktop (above the taskbar)
+function keepInViewport(win) {
+  if (win.classList.contains('maximized') || win.style.display === 'none') return;
+  const rect = win.getBoundingClientRect();
+  const pos = clampWindowPos(rect.left, rect.top, rect.width, rect.height);
+  if (pos.left !== rect.left || pos.top !== rect.top) {
+    win.style.left = `${pos.left}px`;
+    win.style.top = `${pos.top}px`;
+    win.style.bottom = 'auto';
+    win.style.right = 'auto';
+  }
+}
+
+let resizeQueued = false;
+function onViewportChange() {
+  if (resizeQueued) return;
+  resizeQueued = true;
+  requestAnimationFrame(() => {
+    resizeQueued = false;
+    WINDOWS.forEach(keepInViewport);
+    layoutIcons();
+  });
+}
+window.addEventListener('load', onViewportChange);
+window.addEventListener('resize', onViewportChange);
+
+// ==================================
+//   DESKTOP ICONS: select, marquee, move
+// ==================================
+const desktopEl = document.querySelector('.desktop');
+const desktopIcons = [...desktopEl.querySelectorAll('.icon')];
+const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
+const ICON_POS_KEY = 'desktop-icon-positions';
+let savedIconPos = {};
+try { savedIconPos = JSON.parse(localStorage.getItem(ICON_POS_KEY)) || {}; } catch (e) { /* ignore */ }
+
+const iconKey = icon => icon.querySelector('span').textContent.trim();
+
+// Icons start in the CSS flex flow; snapshot that into absolute positions so they can be moved.
+function layoutIcons() {
+  desktopEl.classList.remove('free-layout');
+  const origin = desktopEl.getBoundingClientRect();
+  const flow = desktopIcons.map(icon => {
+    const r = icon.getBoundingClientRect();
+    return { left: r.left - origin.left, top: r.top - origin.top };
+  });
+  desktopEl.classList.add('free-layout');
+  desktopIcons.forEach((icon, i) => {
+    const pos = clampIconPos(savedIconPos[iconKey(icon)] || flow[i], icon);
+    icon.style.left = `${pos.left}px`;
+    icon.style.top = `${pos.top}px`;
+  });
+}
+
+function clampIconPos(pos, icon) {
+  return {
+    left: Math.max(0, Math.min(pos.left, desktopEl.clientWidth - icon.offsetWidth)),
+    top: Math.max(0, Math.min(pos.top, desktopEl.clientHeight - icon.offsetHeight))
+  };
+}
+
+function setSelected(icons) {
+  desktopIcons.forEach(icon => icon.classList.toggle('selected', icons.includes(icon)));
+}
+
+// Touch screens: open icons with a single tap (double-tap zooms on phones)
+function openIcon(icon) {
+  if (icon.ondblclick) icon.ondblclick();
+}
+
+desktopEl.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  const icon = e.target.closest('.icon');
+  if (icon) startIconDrag(e, icon);
+  else startMarquee(e);
+});
+
+function startIconDrag(e, icon) {
+  e.preventDefault();
+  if (e.ctrlKey || e.metaKey) {
+    icon.classList.toggle('selected');
+    return;
+  }
+  if (!icon.classList.contains('selected')) setSelected([icon]);
+
+  const moving = desktopIcons.filter(i => i.classList.contains('selected'));
+  const starts = moving.map(i => ({ left: i.offsetLeft, top: i.offsetTop }));
+  let dragged = false;
+
+  function move(ev) {
+    const dx = ev.clientX - e.clientX;
+    const dy = ev.clientY - e.clientY;
+    if (!dragged && Math.hypot(dx, dy) < 4) return;
+    dragged = true;
+    moving.forEach((i, n) => {
+      const pos = clampIconPos({ left: starts[n].left + dx, top: starts[n].top + dy }, i);
+      i.style.left = `${pos.left}px`;
+      i.style.top = `${pos.top}px`;
+      i.classList.add('dragging');
+    });
+  }
+
+  function up() {
+    document.removeEventListener('pointermove', move);
+    document.removeEventListener('pointerup', up);
+    if (!dragged) {
+      if (isCoarsePointer) openIcon(icon);
+      return;
+    }
+    moving.forEach(i => {
+      i.classList.remove('dragging');
+      savedIconPos[iconKey(i)] = { left: i.offsetLeft, top: i.offsetTop };
+    });
+    try { localStorage.setItem(ICON_POS_KEY, JSON.stringify(savedIconPos)); } catch (err) { /* ignore */ }
+  }
+
+  document.addEventListener('pointermove', move);
+  document.addEventListener('pointerup', up);
+}
+
+function startMarquee(e) {
+  e.preventDefault();
+  const additive = e.ctrlKey || e.metaKey;
+  const before = additive ? desktopIcons.filter(i => i.classList.contains('selected')) : [];
+  setSelected(before);
+
+  const box = document.createElement('div');
+  box.className = 'marquee';
+  document.body.appendChild(box);
+  const iconRects = desktopIcons.map(i => i.getBoundingClientRect());
+
+  function move(ev) {
+    const x1 = Math.min(e.clientX, ev.clientX);
+    const y1 = Math.min(e.clientY, ev.clientY);
+    const x2 = Math.max(e.clientX, ev.clientX);
+    const y2 = Math.max(e.clientY, ev.clientY);
+    Object.assign(box.style, { left: `${x1}px`, top: `${y1}px`, width: `${x2 - x1}px`, height: `${y2 - y1}px` });
+    const hit = desktopIcons.filter((_, n) => {
+      const r = iconRects[n];
+      return r.left < x2 && r.right > x1 && r.top < y2 && r.bottom > y1;
+    });
+    setSelected([...new Set([...before, ...hit])]);
+  }
+
+  function up() {
+    document.removeEventListener('pointermove', move);
+    document.removeEventListener('pointerup', up);
+    box.remove();
+  }
+
+  document.addEventListener('pointermove', move);
+  document.addEventListener('pointerup', up);
+}
+
+// Clicking a window or the taskbar deselects desktop icons, like Windows
+document.addEventListener('pointerdown', (e) => {
+  if (!desktopEl.contains(e.target)) setSelected([]);
+});
+
+// Recycle Bin items: single tap opens on touch screens
+if (isCoarsePointer) {
+  document.querySelectorAll('#window-recycle .icon').forEach(icon => {
+    icon.addEventListener('click', () => openIcon(icon));
+  });
+}
+
+layoutIcons();
 
 // --- TASKBAR ---
 function updateTaskbar() {
@@ -278,8 +454,12 @@ function triggerBSOD() {
 
 function hideBSOD() {
   document.getElementById('bsod').style.display = 'none';
-  document.body.style.cursor = 'default';
+  document.body.style.cursor = '';
 }
+
+document.addEventListener('keydown', () => {
+  if (document.getElementById('bsod').style.display === 'flex') hideBSOD();
+});
 
 // 2. Functional MS Paint
 const paintCanvas = document.getElementById('paintCanvas');
@@ -340,6 +520,7 @@ paintCanvas.addEventListener('touchmove', draw, { passive: false });
 paintCanvas.addEventListener('touchcancel', endPosition, { passive: false });
 
 function clearPaint() {
+  ctx.fillStyle = 'white';
   ctx.fillRect(0, 0, paintCanvas.width, paintCanvas.height);
 }
 
@@ -350,6 +531,59 @@ const MINES = 10;
 let grid = [];
 let gameOver = false;
 let revealedCount = 0;
+let msFirstClick = true;
+let msFlags = 0;
+let msSeconds = 0;
+let msTimerId = null;
+
+// 3-digit LCD counter used by Minesweeper and Snake
+function pad3(n) {
+  return String(Math.max(0, n)).padStart(3, '0');
+}
+
+function stopMsTimer() {
+  if (msTimerId) clearInterval(msTimerId);
+  msTimerId = null;
+}
+
+windowHooks['window-minesweeper'] = {
+  show: () => { if (!msFirstClick && !gameOver && !msTimerId) startMsTimer(); },
+  hide: stopMsTimer
+};
+
+function startMsTimer() {
+  stopMsTimer();
+  msTimerId = setInterval(() => {
+    msSeconds = Math.min(999, msSeconds + 1);
+    document.getElementById('mineTimer').innerText = pad3(msSeconds);
+  }, 1000);
+}
+
+function placeMines(safeR, safeC) {
+  let placed = 0;
+  while (placed < MINES) {
+    const r = Math.floor(Math.random() * ROWS);
+    const c = Math.floor(Math.random() * COLS);
+    // Keep the first clicked cell and its neighbours clear, like real Minesweeper
+    if (Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1) continue;
+    if (!grid[r][c].mine) {
+      grid[r][c].mine = true;
+      placed++;
+    }
+  }
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (grid[r][c].mine) continue;
+      let count = 0;
+      for (let i = -1; i <= 1; i++) {
+        for (let j = -1; j <= 1; j++) {
+          if (r + i >= 0 && r + i < ROWS && c + j >= 0 && c + j < COLS && grid[r + i][c + j].mine) count++;
+        }
+      }
+      grid[r][c].count = count;
+    }
+  }
+}
 
 function initMinesweeper() {
   const container = document.getElementById('minesweeperGrid');
@@ -373,31 +607,12 @@ function initMinesweeper() {
     }
   }
 
-  // Place mines
-  let placed = 0;
-  while (placed < MINES) {
-    let r = Math.floor(Math.random() * ROWS);
-    let c = Math.floor(Math.random() * COLS);
-    if (!grid[r][c].mine) {
-      grid[r][c].mine = true;
-      placed++;
-    }
-  }
-
-  // Calculate numbers
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      if (!grid[r][c].mine) {
-        let count = 0;
-        for (let i = -1; i <= 1; i++) {
-          for (let j = -1; j <= 1; j++) {
-            if (r + i >= 0 && r + i < ROWS && c + j >= 0 && c + j < COLS && grid[r + i][c + j].mine) count++;
-          }
-        }
-        grid[r][c].count = count;
-      }
-    }
-  }
+  msFirstClick = true;
+  msFlags = 0;
+  msSeconds = 0;
+  stopMsTimer();
+  document.getElementById('mineCount').innerText = pad3(MINES);
+  document.getElementById('mineTimer').innerText = pad3(0);
 }
 
 function handleMsClick(r, c, e) {
@@ -405,16 +620,25 @@ function handleMsClick(r, c, e) {
 
   if (e.button === 2) { // Right click
     grid[r][c].flagged = !grid[r][c].flagged;
+    msFlags += grid[r][c].flagged ? 1 : -1;
     document.getElementById(`ms_${r}_${c}`).innerText = grid[r][c].flagged ? '🚩' : '';
+    document.getElementById('mineCount').innerText = pad3(MINES - msFlags);
     return;
   }
 
   if (grid[r][c].flagged) return; // Cant left click flagged
 
+  if (msFirstClick) {
+    msFirstClick = false;
+    placeMines(r, c);
+    startMsTimer();
+  }
+
   revealCell(r, c);
 
   if (grid[r][c].mine) {
     gameOver = true;
+    stopMsTimer();
     document.getElementById('minesweeperFace').innerText = '😵';
     // Reveal all mines
     for (let i = 0; i < ROWS; i++) {
@@ -429,7 +653,9 @@ function handleMsClick(r, c, e) {
     }
   } else if (revealedCount === (ROWS * COLS) - MINES) {
     gameOver = true;
+    stopMsTimer();
     document.getElementById('minesweeperFace').innerText = '😎';
+    document.getElementById('mineCount').innerText = pad3(0);
   }
 }
 
@@ -478,12 +704,32 @@ function centerAndOpenConnect() {
   }, 10);
 }
 
+let chimeCtx = null;
+
 function playWin98Sound() {
-  // Reliable publicly hosted MP3 instead of raw github wav
-  const audio = new Audio("https://www.myinstants.com/media/sounds/windows-98-startup.mp3");
-  audio.volume = 0.5;
-  audio.play().catch(e => {
-    alert("Audio playback prevented by browser policy. *BEEP*");
+  // The old hosted MP3 is gone (404), so synthesize a short startup chime instead
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) {
+    alert('*BEEP*');
+    return;
+  }
+  chimeCtx = chimeCtx || new AudioCtx();
+  chimeCtx.resume();
+  const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+  const start = chimeCtx.currentTime + 0.05;
+  notes.forEach((freq, i) => {
+    const osc = chimeCtx.createOscillator();
+    const gain = chimeCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = freq;
+    const t = start + i * 0.18;
+    const len = i === notes.length - 1 ? 1.2 : 0.4;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.25, t + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    osc.connect(gain).connect(chimeCtx.destination);
+    osc.start(t);
+    osc.stop(t + len + 0.05);
   });
 }
 
@@ -517,6 +763,25 @@ let snakeFoodPos = null;
 let snakeIntervalId = null;
 let snakeGameScore = 0;
 let snakeGameHighScore = 0;
+let snakeIsOver = false;
+const SNAKE_TICK_MS = 150;
+
+windowHooks['window-snake'] = {
+  show: () => (!snakeArr.length || snakeIsOver ? initSnake() : resumeSnake()),
+  hide: () => pauseSnake()
+};
+
+function pauseSnake() {
+  if (snakeIntervalId) clearInterval(snakeIntervalId);
+  snakeIntervalId = null;
+}
+
+function resumeSnake() {
+  if (snakeIsOver || snakeIntervalId) return;
+  snakeIntervalId = setInterval(snakeLoop, SNAKE_TICK_MS);
+  const grid = document.getElementById('snakeGrid');
+  if (grid) grid.focus();
+}
 
 function initSnake() {
   const grid = document.getElementById('snakeGrid');
@@ -538,16 +803,16 @@ function initSnake() {
   snakeDirection = 'right';
   snakeNextDirection = 'right';
   snakeGameScore = 0;
+  snakeIsOver = false;
 
   const scoreEl = document.getElementById('snakeScore');
-  if (scoreEl) scoreEl.innerText = '000';
+  if (scoreEl) scoreEl.innerText = pad3(0);
 
   spawnSnakeFood();
   renderSnake();
 
-  if (snakeIntervalId) clearInterval(snakeIntervalId);
-  snakeIntervalId = setInterval(snakeLoop, 150);
-  grid.focus();
+  pauseSnake();
+  resumeSnake();
 }
 
 function spawnSnakeFood() {
@@ -615,11 +880,11 @@ function snakeLoop() {
   if (snakeFoodPos && head.x === snakeFoodPos.x && head.y === snakeFoodPos.y) {
     snakeGameScore += 10;
     const scoreEl = document.getElementById('snakeScore');
-    if (scoreEl) scoreEl.innerText = snakeGameScore.toString().padStart(3, '0');
+    if (scoreEl) scoreEl.innerText = pad3(snakeGameScore);
     if (snakeGameScore > snakeGameHighScore) {
       snakeGameHighScore = snakeGameScore;
       const highEl = document.getElementById('snakeHigh');
-      if (highEl) highEl.innerText = snakeGameHighScore.toString().padStart(3, '0');
+      if (highEl) highEl.innerText = pad3(snakeGameHighScore);
     }
     spawnSnakeFood();
   } else {
@@ -630,7 +895,8 @@ function snakeLoop() {
 }
 
 function gameOverSnake() {
-  clearInterval(snakeIntervalId);
+  pauseSnake();
+  snakeIsOver = true;
   alert('Snake.exe CRASH! Final Score: ' + snakeGameScore);
 }
 

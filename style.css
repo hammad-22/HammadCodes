@@ -9,6 +9,7 @@
     --win98-title-bg-inactive: #808080;
     --win98-text: #000000;
     --win98-text-white: #ffffff;
+    --taskbar-h: 32px;
 }
 
 * {
@@ -80,9 +81,51 @@ body {
     padding: 2px 4px;
 }
 
-.icon:active span {
+/* Free layout: icons are absolutely positioned so they can be dragged around */
+.desktop {
+    position: relative;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+}
+
+.desktop.free-layout .icon {
+    position: absolute;
+}
+
+.icon img {
+    -webkit-user-drag: none;
+}
+
+.icon span {
+    border: 1px dotted transparent;
+}
+
+/* Win98 selected icon: navy label with dotted focus border, blue-tinted image */
+.icon.selected span {
     background-color: var(--win98-title-bg);
-    border: 1px dotted yellow;
+    color: white;
+    border-color: #ffff80;
+    text-shadow: none;
+}
+
+.icon.selected img {
+    filter: sepia(1) hue-rotate(190deg) saturate(4) brightness(0.65);
+}
+
+.icon.dragging {
+    opacity: 0.6;
+    z-index: 5;
+}
+
+/* Win98 rubber-band selection: dotted, no fill */
+.marquee {
+    position: fixed;
+    border: 1px dotted #000;
+    outline: 1px dotted #fff;
+    outline-offset: -1px;
+    pointer-events: none;
+    z-index: 15;
 }
 
 /* --- WINDOWS --- */
@@ -100,6 +143,17 @@ body {
 
 .window.inactive .title-bar {
     background: var(--win98-title-bg-inactive);
+}
+
+.window.maximized {
+    top: 0 !important;
+    left: 0 !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 100vw !important;
+    max-width: none !important;
+    height: calc(100vh - var(--taskbar-h)) !important;
+    overflow: auto;
 }
 
 .window.minimized {
@@ -309,7 +363,7 @@ body {
     bottom: 0;
     left: 0;
     width: 100%;
-    height: 32px;
+    height: var(--taskbar-h);
     background-color: var(--win98-surface);
     border-top: 1px solid var(--win98-border-light);
     box-shadow: inset 0 1px var(--win98-border-white);
@@ -389,7 +443,7 @@ body {
 /* --- START MENU --- */
 .start-menu {
     position: absolute;
-    bottom: 32px;
+    bottom: var(--taskbar-h);
     left: 0;
     width: 220px;
     background-color: var(--win98-surface);
@@ -572,6 +626,18 @@ hr {
     color: darkred;
 }
 
+.c6 {
+    color: teal;
+}
+
+.c7 {
+    color: black;
+}
+
+.c8 {
+    color: gray;
+}
+
 /* --- CLIPPY --- */
 .clippy-container {
     position: fixed;
@@ -630,6 +696,10 @@ hr {
     border-style: solid;
     border-color: black transparent transparent transparent;
     z-index: -1;
+}
+
+.clippy-speech-bubble > p {
+    padding-right: 14px;
 }
 
 .clippy-close {
@@ -709,6 +779,22 @@ hr {
         font-size: 14px;
     }
 
+    /* About.exe tabs: shrink so all four (incl. Skills) fit */
+    #window-about .taskbar-tabs {
+        overflow: visible;
+        gap: 2px;
+    }
+
+    #window-about .taskbar-tabs .taskbar-tab {
+        padding: 0 5px !important;
+        font-size: 12px;
+        flex-shrink: 1;
+    }
+
+    .resume-role {
+        flex-wrap: wrap;
+    }
+
     /* Taskbar overflow scroll */
     .taskbar-tabs {
         overflow-x: auto;
@@ -750,5 +836,67 @@ hr {
     .bsod {
         font-size: 14px;
         padding: 5%;
+    }
+}
+/* --- RESUME COMPANY LOGOS --- */
+.company-logo {
+    width: 24px;
+    height: 24px;
+    image-rendering: pixelated;
+    vertical-align: middle;
+    margin-right: 6px;
+    flex-shrink: 0;
+}
+
+.resume-role {
+    display: flex;
+    align-items: center;
+    font-size: 16px;
+}
+
+.resume-role-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+/* --- PRINT: only the resume --- */
+@media print {
+    body {
+        height: auto;
+        overflow: visible;
+        background: white !important;
+    }
+
+    body > *:not(#window-resume) {
+        display: none !important;
+    }
+
+    #window-resume {
+        display: block !important;
+        position: static !important;
+        width: auto !important;
+        height: auto !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        background: white !important;
+    }
+
+    #window-resume .title-bar,
+    #window-resume .file-menu {
+        display: none !important;
+    }
+
+    #window-resume .window-body,
+    #window-resume .resume-page {
+        height: auto !important;
+        overflow: visible !important;
+        padding: 0 !important;
+    }
+
+    .company-logo {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
     }
 }
