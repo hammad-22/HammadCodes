@@ -204,14 +204,20 @@ register({
       draw();
       return h('div', { class: 'display-tab' }, mon, h('div', { class: 'display-cols' }, h('div', null, h('span', null, 'Background:'), list), h('div', { class: 'display-side' }, h('button', { type: 'button', class: 'btn', onclick: browse }, 'Browse...'), ...fit, h('label', { for: color.id }, 'Color:'), color)));
     }
+    async function setupText() {
+      const field = h('input', { type: 'text', class: 'field', maxLength: 20, value: settings.get('text3d'), 'aria-label': 'Custom text', autocomplete: 'off' });
+      const radio = (on, label) => { const r = h('input', { type: 'radio', name: `t3-${win.id}`, checked: settings.get('text3dClock') === on }); r.addEventListener('change', () => { clock = on; field.disabled = on; }); return h('label', { class: 'check-row' }, r, ` ${label}`); };
+      let clock = settings.get('text3dClock'); field.disabled = clock;
+      if (await os.dialogs.confirm({ title: '3D Text Settings', owner: win, icon: 'display', text: 'Choose what the letters say.', content: h('div', { class: 'display-tab start-custom' }, h('fieldset', null, h('legend', null, 'Text'), radio(true, 'Time'), radio(false, 'Custom text:'), field)), buttons: [{ label: 'OK', value: true }, { label: 'Cancel', value: false }] })) { settings.set('text3dClock', clock); if (field.value.trim()) settings.set('text3d', field.value.trim()); }
+    }
     let stopPreview = null;
     function saverTab() {
       const [mon, inner] = screen();
       const start = () => { stopPreview?.(); inner.replaceChildren(); if (draft.screensaver === 'none') { inner.style.background = '#3a6ea8'; return; } const c = h('canvas'); inner.append(c); const sc = win.scope.child('preview'); stopPreview = () => sc.dispose(); requestAnimationFrame(() => { if (!sc.disposed) runSaver(draft.screensaver, c, sc, os.vfs); }); };
       const sel = select(`ss-${win.id}`, SAVERS.map((x) => [x.id, x.name]), 'screensaver', 'Screen saver:');
       const preview = h('button', { type: 'button', class: 'btn', disabled: draft.screensaver === 'none', onclick: () => os.saver.start(draft.screensaver) }, 'Preview');
-      const setup = h('button', { type: 'button', class: 'btn', disabled: draft.screensaver !== 'marquee', onclick: async () => { const v = await os.dialogs.prompt({ title: 'Marquee Setup', text: 'Text to show:', value: settings.get('marqueeText'), owner: win, validate: (s) => (!s.trim() ? 'Type some text first.' : s.length > 120 ? 'Use 120 characters or fewer.' : '') }); if (v) settings.set('marqueeText', v.trim()); } }, 'Settings');
-      sel[1].addEventListener('change', () => { preview.disabled = draft.screensaver === 'none'; setup.disabled = draft.screensaver !== 'marquee'; start(); });
+      const setup = h('button', { type: 'button', class: 'btn', disabled: !['marquee', 'text3d'].includes(draft.screensaver), onclick: async () => { if (draft.screensaver === 'text3d') { setupText(); return; } const v = await os.dialogs.prompt({ title: 'Marquee Setup', text: 'Text to show:', value: settings.get('marqueeText'), owner: win, validate: (s) => (!s.trim() ? 'Type some text first.' : s.length > 120 ? 'Use 120 characters or fewer.' : '') }); if (v) settings.set('marqueeText', v.trim()); } }, 'Settings');
+      sel[1].addEventListener('change', () => { preview.disabled = draft.screensaver === 'none'; setup.disabled = !['marquee', 'text3d'].includes(draft.screensaver); start(); });
       const wait = h('input', { type: 'number', class: 'field', id: `sw-${win.id}`, min: 1, max: 60, value: draft.screensaverWait });
       wait.addEventListener('input', () => { const n = Math.round(Number(wait.value)); if (n >= 1 && n <= 60) set('screensaverWait', n); });
       wait.addEventListener('blur', () => { wait.value = draft.screensaverWait; });

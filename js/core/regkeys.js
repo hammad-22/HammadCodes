@@ -5,7 +5,7 @@ const USER = 'HKEY_CURRENT_USER', CV = `${USER}\\Software\\Microsoft\\Windows\\C
 const PLACES = {
   [`${USER}\\Control Panel\\Accessibility`]: ['calm', 'toggleKeys', 'soundSentry'],
   [`${USER}\\Control Panel\\Appearance`]: ['theme', 'fontSize', 'savedThemes'],
-  [`${USER}\\Control Panel\\Desktop`]: ['wallpaper', 'wallpaperFit', 'desktopColor', 'screensaver', 'screensaverWait', 'marqueeText'],
+  [`${USER}\\Control Panel\\Desktop`]: ['wallpaper', 'wallpaperFit', 'desktopColor', 'screensaver', 'screensaverWait', 'marqueeText', 'text3d', 'text3dClock'],
   [`${USER}\\Control Panel\\International`]: ['timeZone', 'region', 'clock', 'weekStart'],
   [`${CV}\\Explorer\\BitBucket`]: ['confirmDelete', 'binBypass'],
   [`${USER}\\Control Panel\\PowerCfg`]: ['powerScheme', 'powerMonitor', 'powerStandby', 'powerTray'],

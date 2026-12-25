@@ -4,6 +4,8 @@ import { icon } from '../core/icons.js';
 import { channel } from '../core/sound.js';
 import { settings } from '../core/settings.js';
 import { track, playTrack } from '../core/tracks.js';
+import { fromM3u, toM3u } from '../core/playlist.js';
+import { extOf } from '../core/vfs.js';
 import { TRACKS } from '../core/vfs-seed.js';
 
 const AUDIO = ['track', 'mp3', 'wav', 'ogg', 'm4a', 'flac'];
@@ -12,14 +14,14 @@ const glyph = (n) => svg(`<svg viewBox="0 0 22 22" width="18" height="18" aria-h
 const SKINS = [['xp', 'Windows XP'], ['silver', 'Silver'], ['darkroom', 'Darkroom'], ['meadow', 'Meadow']];
 const BANDS = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
 const PRESETS = [['Default', [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ['Rock', [5, 4, 2, -1, -2, 0, 2, 4, 5, 5]], ['Jazz', [3, 2, 1, 2, -1, -1, 0, 1, 2, 3]], ['Classical', [4, 3, 2, 1, 0, 0, 0, 2, 3, 4]], ['Dance', [6, 5, 3, 0, 0, -2, 1, 2, 3, 2]], ['Speech', [-6, -5, -2, 1, 3, 4, 4, 3, 0, -3]], ['More bass', [8, 7, 5, 2, 0, 0, 0, 0, 0, 0]]];
-const VIEWS = [['bars', 'Bars'], ['scope', 'Oscilloscope'], ['halation', 'Halation'], ['none', 'Album art']];
+const VIEWS = [['bars', 'Bars'], ['scope', 'Oscilloscope'], ['halation', 'Halation'], ['ambience', 'Ambience'], ['none', 'Album art']];
 
 register({
-  id: 'media', name: 'Media Player', icon: 'media', category: 'Accessories', width: 640, height: 460, minWidth: 310, minHeight: 330, exts: AUDIO, keywords: 'music audio sound mp3 visualizer',
+  id: 'media', name: 'Media Player', icon: 'media', category: 'Accessories', width: 640, height: 460, minWidth: 310, minHeight: 330, exts: [...AUDIO, 'm3u'], keywords: 'playlist music audio sound mp3 visualizer',
   open(win, args, os) {
     const { vfs, dialogs } = os;
     const s = win.scope;
-    const list = TRACKS.map((t) => ({ kind: 'track', id: t.id, title: t.title, length: track(t.id).duration }));
+    const ours = () => TRACKS.map((t) => ({ kind: 'track', id: t.id, title: t.title, length: track(t.id).duration })), list = ours();
     let at = 0, state = 'stopped', pos = 0, run = null, repeat = false, shuffle = false, view = reducedMotion() ? 'none' : 'bars', dragging = false;
 
     // ---- Transport. A "run" is one stretch of playing; ending it silences everything it made. ----
@@ -92,10 +94,15 @@ register({
     const syncVol = () => { vol.value = Math.round(settings.get('volume') * 100); const m = settings.get('muted'); mute.replaceChildren(icon(m ? 'mute' : 'volume', 16)); mute.setAttribute('aria-label', m ? 'Turn sound on' : 'Mute'); mute.title = m ? 'Turn sound on' : 'Mute'; };
     s.add(settings.on('volume', syncVol)); s.add(settings.on('muted', syncVol));
     const songs = h('div', { class: 'mp-list scroll', role: 'listbox', 'aria-label': 'Playlist' });
+    const songMenu = (i) => [{ label: '&Play', bold: true, action: () => go(i, true) }, { sep: true }, { label: 'Move &Up', shortcut: 'Alt+Up', disabled: !i, action: () => shift(i, -1) }, { label: 'Move &Down', shortcut: 'Alt+Down', disabled: i === list.length - 1, action: () => shift(i, 1) }, { sep: true }, { label: '&Remove from Playlist', shortcut: 'Del', disabled: list.length < 2, action: () => drop(i) }];
+    /** Moves a song within the list. What is playing keeps playing. */
+    function shift(i, d) { const j = i + d; if (!list[j]) return; const on = list[at]; [list[i], list[j]] = [list[j], list[i]]; at = list.indexOf(on); paintList(); focusSong(j); }
+    function drop(i) { if (list.length < 2) return; const on = list[at], gone = i === at; list.splice(i, 1); if (gone) go(Math.min(i, list.length - 1)); else { at = list.indexOf(on); paintList(); } focusSong(Math.min(i, list.length - 1)); }
+    const focusSong = (i) => { [...songs.children].forEach((c, k) => { c.tabIndex = k === i ? 0 : -1; }); songs.children[i]?.focus(); };
     function paintList() {
-      songs.replaceChildren(...list.map((it, i) => h('div', { class: 'mp-item', role: 'option', 'aria-selected': String(i === at), tabIndex: i === at ? 0 : -1, onclick: () => go(i, true) }, h('span', null, it.title), h('span', null, it.length ? formatTime(it.length) : ''))));
+      songs.replaceChildren(...list.map((it, i) => h('div', { class: 'mp-item', role: 'option', 'aria-selected': String(i === at), tabIndex: i === at ? 0 : -1, onclick: () => go(i, true), oncontextmenu: (e) => { e.preventDefault(); e.stopPropagation(); os.menu(songMenu(i), e.clientX ? { x: e.clientX, y: e.clientY } : { anchor: e.currentTarget, side: 'below' }); } }, h('span', null, it.title), h('span', null, it.length ? formatTime(it.length) : ''))));
     }
-    s.on(songs, 'keydown', (e) => { const i = [...songs.children].indexOf(document.activeElement); const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d) { const n = songs.children[clamp(i + d, 0, list.length - 1)]; [...songs.children].forEach((c) => { c.tabIndex = -1; }); n.tabIndex = 0; n.focus(); } else if (e.key === 'Enter' && i >= 0) { go(i, true); songs.children[i]?.focus(); } else return; e.preventDefault(); e.stopPropagation(); });
+    s.on(songs, 'keydown', (e) => { const i = [...songs.children].indexOf(document.activeElement); const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d && e.altKey && i >= 0) shift(i, d); else if (e.key === 'Delete' && i >= 0) drop(i); else if (d) { const n = songs.children[clamp(i + d, 0, list.length - 1)]; [...songs.children].forEach((c) => { c.tabIndex = -1; }); n.tabIndex = 0; n.focus(); } else if (e.key === 'Enter' && i >= 0) { go(i, true); songs.children[i]?.focus(); } else return; e.preventDefault(); e.stopPropagation(); });
     function tick() { const t = now(), l = length(); time.textContent = `${formatTime(t)} / ${formatTime(l)}`; if (!dragging) { bar.value = l ? Math.round(t / l * 1000) : 0; } bar.setAttribute('aria-valuetext', `${formatTime(t)} of ${formatTime(l)}`); }
     function ui() {
       const it = list[at];
@@ -115,7 +122,7 @@ register({
     const clearView = () => g.clearRect(0, 0, canvas.width, canvas.height);
     const size = () => { const k = Math.min(2, devicePixelRatio || 1); canvas.width = Math.max(1, Math.round(stage.clientWidth * k)); canvas.height = Math.max(1, Math.round(stage.clientHeight * k)); };
     const ro = new ResizeObserver(size); ro.observe(stage); s.add(() => ro.disconnect());
-    let stopLoop = null; const peaks = new Float32Array(64);
+    let stopLoop = null; const peaks = new Float32Array(64), echo = document.createElement('canvas');
     function draw() {
       stopLoop?.(); stopLoop = null;
       if (state !== 'playing' || view === 'none' || win.minimized) return;
@@ -139,6 +146,12 @@ register({
           g.lineWidth = Math.max(2, H / 120); g.strokeStyle = '#6dffb0'; g.shadowColor = '#22ff88'; g.shadowBlur = 12; g.beginPath();
           for (let i = 0; i < 1024; i++) g.lineTo(i / 1023 * W, H / 2 + (w[i] - 128) / 128 * H * 0.9);
           g.stroke(); g.shadowBlur = 0;
+        } else if (view === 'ambience') { // the last picture, turned and grown a little, under a new ring
+          let low = 0, high = 0; for (let k = 2; k < 12; k++) low += f[k]; for (let k = 60; k < 160; k++) high += f[k]; low /= 2550; high /= 25500; const T0 = performance.now() / 1000;
+          if (echo.width !== W || echo.height !== H) { echo.width = W; echo.height = H; } const e = echo.getContext('2d'); e.globalCompositeOperation = 'copy'; e.drawImage(canvas, 0, 0);
+          g.fillStyle = '#05060f'; g.fillRect(0, 0, W, H); g.save(); g.globalAlpha = 0.975; g.translate(W / 2, H / 2); g.rotate(0.012 * Math.sin(T0 * 0.3) + 0.006); g.scale(1.018 + low * 0.03, 1.018 + low * 0.03); g.drawImage(echo, -W / 2, -H / 2); g.restore();
+          g.lineWidth = Math.max(1.5, H / 160) * (1 + low); g.strokeStyle = `hsl(${(T0 * 24) % 360} 95% ${52 + high * 60}%)`; g.beginPath();
+          for (let i = 0; i <= 128; i++) { const a = i / 128 * Math.PI * 2, r = Math.min(W, H) * (0.12 + low * 0.16) * (1 + (w[(i % 128) * 12] - 128) / 128 * 2.6 + f[4 + (i > 64 ? 128 - i : i) * 2] / 700); g.lineTo(W / 2 + Math.cos(a + T0 * 0.4) * r, H / 2 + Math.sin(a + T0 * 0.4) * r); } g.closePath(); g.stroke();
         } else { // halation: film-like glows that breathe with the music
           g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(12,6,10,.22)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
           const T0 = performance.now() / 1000;
@@ -169,26 +182,42 @@ register({
     const openLocal = async () => { const f = await pickFiles('audio/*', true); if (f.length && !win.closed) addFiles(f); };
     s.on(win.body, 'dragover', (e) => { if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); e.stopPropagation(); } });
     s.on(win.body, 'drop', (e) => { if (e.dataTransfer?.files.length) { e.preventDefault(); e.stopPropagation(); addFiles(e.dataTransfer.files); } });
+    /** A song from a file on this disk, or null when it is not sound. */
+    const songOf = (n) => { const c = String(n?.content ?? ''), t = track(c); return t ? { kind: 'track', id: c, title: TRACKS.find((x) => x.id === c)?.title || n.name.replace(/\.[^.]+$/, ''), length: t.duration } : c.startsWith('data:audio/') ? { kind: 'file', url: c, node: n.id, title: n.name.replace(/\.[^.]+$/, ''), length: 0 } : null; };
+    const fill = (songList) => { halt(); list.splice(0, list.length, ...songList); at = 0; pos = 0; state = 'stopped'; paintList(); start(0); };
+    function openList(n) {
+      const wanted = fromM3u(n.content), got = wanted.map((w) => { const f = vfs.resolve(w.path, n.parent), x = f?.type === 'file' && songOf(f); return x ? { ...x, title: w.title || x.title, length: x.length || w.length } : null; }).filter(Boolean), lost = wanted.length - got.length;
+      if (!got.length) { dialogs.error(wanted.length ? `None of the ${wanted.length} songs in "${n.name}" are on this computer.` : `"${n.name}" is an empty playlist.`, 'Media Player', win); return; }
+      show('now'); fill(got); if (lost) dialogs.alert({ title: 'Media Player', owner: win, icon: 'info', text: `${lost} song${lost === 1 ? '' : 's'} in "${n.name}" could not be found, so Media Player left ${lost === 1 ? 'it' : 'them'} out.` });
+    }
+    async function saveList() {
+      const all = files(), kept = list.map((x) => { const n = x.kind === 'track' ? all.find((k) => k.content === x.id) : x.node && vfs.get(x.node); return n && { path: vfs.path(n.id), title: x.title, length: x.length }; }).filter(Boolean), lost = list.length - kept.length;
+      if (!kept.length) { dialogs.error('A playlist can only hold songs that are saved in Windows. These songs are only on your own computer.', 'Media Player', win); return; }
+      const r = await dialogs.file({ mode: 'save', title: 'Save Playlist', owner: win, name: 'My Playlist', folder: 'music', filters: [{ label: 'Playlist (*.m3u)', exts: ['m3u'] }], defaultExt: 'm3u' }); if (!r || win.closed) return;
+      try { vfs.write(r.parent, r.name, toM3u(kept)); } catch (err) { dialogs.error(err.message, 'Media Player', win); return; }
+      if (lost) dialogs.alert({ title: 'Media Player', owner: win, icon: 'info', text: `The playlist was saved without ${lost} song${lost === 1 ? '' : 's'} from your own computer, which Windows cannot keep.` });
+    }
     function openNode(id) {
       const f = vfs.get(id);
       if (!f) return;
+      if (extOf(f.name) === 'm3u') { openList(f); return; }
       const c = String(f.content);
       let i = -1;
-      if (track(c)) i = list.findIndex((x) => x.id === c); else if (c.startsWith('data:audio/')) { list.push({ kind: 'file', url: c, title: f.name.replace(/\.[^.]+$/, ''), length: 0 }); i = list.length - 1; }
+      if (track(c)) i = list.findIndex((x) => x.id === c); else if (c.startsWith('data:audio/')) { list.push(songOf(f)); i = list.length - 1; }
       if (i < 0) { dialogs.error(`"${f.name}" is not a sound that Media Player can play.`, 'Media Player', win); return; }
       go(i, true);
     }
-    const openFile = async () => { const r = await dialogs.file({ mode: 'open', owner: win, folder: 'music', filters: [{ label: 'Audio', exts: AUDIO }] }); if (r) openNode(r.node.id); };
+    const openFile = async () => { const r = await dialogs.file({ mode: 'open', owner: win, folder: 'music', filters: [{ label: 'Audio and playlists', exts: [...AUDIO, 'm3u'] }] }); if (r) openNode(r.node.id); };
 
     // ---- Now Playing, Media Library and Skin Chooser down the left side ----
     let page = 'now', small = false, wasBig = null;
     const library = h('div', { class: 'mp-page scroll', hidden: true }), chooser = h('div', { class: 'mp-page scroll', hidden: true });
     const nav = h('div', { class: 'mp-nav', role: 'tablist', 'aria-label': 'Media Player', 'aria-orientation': 'vertical' }, [['now', 'Now Playing'], ['library', 'Media Library'], ['skins', 'Skin Chooser']].map(([id, t]) => h('button', { type: 'button', role: 'tab', dataset: { page: id }, onclick: () => show(id) }, t)));
     s.on(nav, 'keydown', (e) => { const d = { ArrowDown: 1, ArrowUp: -1, ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); const l = [...nav.children], n = l[(l.indexOf(document.activeElement) + d + l.length) % l.length]; n.click(); n.focus(); });
-    const files = () => vfs.search('*', { from: 'root' }).filter((n) => n.type === 'file' && !n.link && AUDIO.includes(n.name.split('.').pop().toLowerCase()));
+    const files = () => vfs.search('*', { from: 'root' }).filter((n) => n.type === 'file' && !n.link && AUDIO.includes(extOf(n.name))), lists = () => vfs.search('*.m3u', { from: 'root' }).filter((n) => n.type === 'file' && !n.link);
     function paintLibrary() {
       const mine = list.map((x, i) => [x, i]).filter(([x]) => x.kind === 'file' && x.url.startsWith('blob:')), row = (name, where, len, fn) => h('button', { type: 'button', class: 'mp-song', onclick: fn }, h('span', null, name), h('span', null, where), h('span', null, len));
-      library.replaceChildren(h('div', { class: 'mp-song head', 'aria-hidden': 'true' }, h('span', null, 'Title'), h('span', null, 'Where'), h('span', null, 'Length')), ...files().map((n) => row(n.name.replace(/\.[^.]+$/, ''), vfs.path(n.parent), track(String(n.content)) ? formatTime(track(String(n.content)).duration) : '', () => { show('now'); openNode(n.id); })), ...mine.map(([x, i]) => row(x.title, 'Your computer', x.length ? formatTime(x.length) : '', () => { show('now'); go(i, true); })), h('p', null, h('button', { type: 'button', class: 'mp-link', onclick: openLocal }, 'Add music from your computer...'), ' Your files stay on your computer.'));
+      library.replaceChildren(h('div', { class: 'mp-song head', 'aria-hidden': 'true' }, h('span', null, 'Title'), h('span', null, 'Where'), h('span', null, 'Length')), ...files().map((n) => row(n.name.replace(/\.[^.]+$/, ''), vfs.path(n.parent), track(String(n.content)) ? formatTime(track(String(n.content)).duration) : '', () => { show('now'); openNode(n.id); })), ...lists().map((n) => row(n.name.replace(/\.[^.]+$/, ''), 'Playlist', `${fromM3u(n.content).length} song${fromM3u(n.content).length === 1 ? '' : 's'}`, () => openNode(n.id))), ...mine.map(([x, i]) => row(x.title, 'Your computer', x.length ? formatTime(x.length) : '', () => { show('now'); go(i, true); })), h('p', null, h('button', { type: 'button', class: 'mp-link', onclick: () => { show('now'); fill([...ours(), ...files().filter((n) => !track(String(n.content))).map(songOf).filter(Boolean)]); } }, 'Play all music')), h('p', null, h('button', { type: 'button', class: 'mp-link', onclick: openLocal }, 'Add music from your computer...'), ' Your files stay on your computer.'));
     }
     const paintSkins = () => chooser.replaceChildren(h('p', null, 'Pick a look for Media Player.'), h('div', { class: 'mp-skins', role: 'radiogroup', 'aria-label': 'Skins' }, SKINS.map(([id, t]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(settings.get('mediaSkin') === id), dataset: { skin: id }, onclick: () => { settings.set('mediaSkin', id); chooser.querySelector(`[data-skin="${id}"]`)?.focus(); } }, h('span', { class: 'mp-swatch', 'aria-hidden': 'true' }), t))), h('p', null, h('button', { type: 'button', class: 'mp-link', onclick: () => setSmall(true) }, 'Switch to skin mode')));
     function show(id) { page = id; main.hidden = id !== 'now'; library.hidden = id !== 'library'; chooser.hidden = id !== 'skins'; if (id === 'library') paintLibrary(); if (id === 'skins') paintSkins(); for (const b of nav.children) { const on = b.dataset.page === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; } }
@@ -198,7 +227,7 @@ register({
     s.on(settings, 'mediaSkin', paintSkin); s.on(vfs, 'change', () => page === 'library' && paintLibrary());
 
     win.setMenu(() => [
-      { label: '&File', items: [{ label: '&Open...', shortcut: 'Ctrl+O', action: openFile }, { label: 'Open from this &computer...', action: openLocal }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
+      { label: '&File', items: [{ label: '&Open...', shortcut: 'Ctrl+O', action: openFile }, { label: 'Open from this &computer...', action: openLocal }, { label: '&Save Playlist As...', action: saveList }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
       { label: '&View', items: [{ label: '&Full Mode', radio: !small, action: () => setSmall(false) }, { label: '&Skin Mode', radio: small, disabled: win.maximized || os.wm.compact, action: () => setSmall(true) }, { sep: true }, ...VIEWS.map(([v, t]) => ({ label: `&${t}`, radio: view === v, action: () => { setView(v); show('now'); } })), { sep: true }, { label: '&Graphic Equalizer', checked: !eqPane.hidden, disabled: small, action: () => { eqPane.hidden = !eqPane.hidden; show('now'); } }] },
       { label: '&Play', items: [{ label: state === 'playing' ? '&Pause' : '&Play', shortcut: 'Space', action: toggle }, { label: '&Stop', disabled: state === 'stopped', action: stop }, { sep: true }, { label: 'Pre&vious', action: () => step(-1) }, { label: '&Next', action: () => step(1) }, { sep: true }, { label: 'S&huffle', checked: shuffle, action: () => { shuffle = !shuffle; } }, { label: '&Repeat', checked: repeat, action: () => { repeat = !repeat; } }] },
       { label: '&Help', items: [{ label: '&About the music', icon: 'media', action: () => dialogs.alert({ title: 'Media Player', owner: win, icon: 'media', text: 'Golden Hour, Contact Sheet and Night Exposure are original pieces that Media Player performs live with your browser\'s own synthesizer.\n\nYou can also open your own audio files. They stay on your computer.' }) }, { label: '&All shortcuts', action: () => launch('help') }] },

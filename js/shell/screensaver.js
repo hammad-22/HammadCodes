@@ -8,7 +8,7 @@ import { icon } from '../core/icons.js';
 import { pictureSrc } from '../core/pictures.js';
 import { EXTRA } from './savers.js';
 
-export const SAVERS = [['none', '(None)'], ['pipes', '3D Pipes'], ['blank', 'Blank'], ['bokeh', 'Bokeh'], ['stars', 'Long Exposure'], ['marquee', 'Marquee'], ['pictures', 'My Pictures Slideshow'], ['mystify', 'Mystify'], ['starfield', 'Starfield'], ['logo', 'Windows XP']].map(([id, name]) => ({ id, name }));
+export const SAVERS = [['none', '(None)'], ['flowerbox', '3D FlowerBox'], ['pipes', '3D Pipes'], ['text3d', '3D Text'], ['beziers', 'Beziers'], ['blank', 'Blank'], ['bokeh', 'Bokeh'], ['stars', 'Long Exposure'], ['marquee', 'Marquee'], ['pictures', 'My Pictures Slideshow'], ['mystify', 'Mystify'], ['starfield', 'Starfield'], ['logo', 'Windows XP']].map(([id, name]) => ({ id, name }));
 
 let logoImage = null;
 function logo() {

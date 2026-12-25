@@ -54,7 +54,7 @@ test('Explorer: cut, copy, paste, select all, and a folder deleted while open', 
   await page.evaluate(() => XP.os.vfs.trash(XP.t)); await page.evaluate(() => XP.os.vfs.emptyTrash()); await expect(page.locator('.window.active .title-text')).toHaveText('My Documents');
 });
 test('file changes appear in every open window and in another tab', async ({ page, context }) => {
-  await desk(page); await launch(page, 'explorer', { folder: 'documents' }); const two = await context.newPage(); await two.goto('/?boot=skip'); await two.evaluate(() => XP.launch('explorer', { folder: 'documents' }));
+  await desk(page); await launch(page, 'explorer', { folder: 'documents' }); const two = await context.newPage(); await two.goto('/?boot=skip'); await expect(two.locator('html')).toHaveAttribute('data-state', 'desktop'); await two.evaluate(() => XP.launch('explorer', { folder: 'documents' }));
   await page.evaluate(() => XP.os.vfs.write('documents', 'shared.txt', 'hi')); await expect(row(page, 'shared.txt')).toBeVisible(); await expect(row(two, 'shared.txt')).toBeVisible();
 });
 test('corrupt, wrong and hostile storage never stops the desktop', async ({ page }) => {

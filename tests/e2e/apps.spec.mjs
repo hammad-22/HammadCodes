@@ -39,7 +39,7 @@ test('Paint: draw, fill, shapes, undo, redo, save and reopen', async ({ page }) 
 test('Media Player: plays, pauses, seeks, changes track, and goes quiet on close', async ({ page }) => {
   await desk(page); await launch(page, 'media'); await page.locator('.mp-play').click(); const at = () => page.evaluate(() => XP.os.wm.windows.find((w) => w.appId === 'media').debug.now()); await expect.poll(at).toBeGreaterThan(0.5); expect(await page.evaluate(() => XP.soundState().channels)).toBe(1);
   await page.getByRole('button', { name: 'Pause' }).click(); const t = await at(); await page.waitForTimeout(400); expect(await at()).toBe(t); await page.locator('.mp-seek').fill('500'); expect(await at()).toBeGreaterThan(40); await page.getByRole('button', { name: 'Next' }).click(); await expect(page.locator('.mp-now strong')).toHaveText('Contact Sheet');
-  await page.locator('.mp-play').click(); for (const v of ['Oscilloscope', 'Halation', 'Album art', 'Bars']) { await menu(page, 'View', v); await page.waitForTimeout(120); } await page.getByRole('button', { name: 'Minimize' }).click(); await page.waitForTimeout(200); await page.locator('.task').click();
+  await page.locator('.mp-play').click(); for (const v of ['Oscilloscope', 'Halation', 'Ambience', 'Album art', 'Bars']) { await menu(page, 'View', v); await page.waitForTimeout(120); } await page.getByRole('button', { name: 'Minimize' }).click(); await page.waitForTimeout(200); await page.locator('.task').click();
   await page.locator('.window.active .titlebar').getByRole('button', { name: 'Close' }).click(); await expect.poll(() => page.evaluate(() => XP.soundState().channels)).toBe(0);
 });
 test('Media Player: opens your own file and explains a broken one', async ({ page }) => {
