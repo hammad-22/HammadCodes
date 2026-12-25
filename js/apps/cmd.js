@@ -1,3 +1,4 @@
+import { dateText, timeText } from '../core/region.js';
 import { isText } from '../core/pictures.js';
 import { register, launch, allApps, getApp } from '../core/registry.js';
 import { h, isEditable, formatBytes } from '../core/util.js';
@@ -24,7 +25,7 @@ register({
     let busy = false;
     const box = h('div', { class: 'cmd scroll' }, out, h('div', { class: 'cmd-line' }, promptEl, input));
     const vars = { COMPUTERNAME: HOST, HOMEDRIVE: 'C:', OS: 'Windows_NT', PATH: 'C:\\System', PROMPT: '$P$G', SystemDrive: 'C:', USERNAME: person.name.split(' ')[0], USERPROFILE: vfs.path('home') };
-    const prompt = () => (script.get('PROMPT') || '$P$G').replace(/\$(.)/g, (all, c) => ({ p: vfs.path(cwd), g: '>', l: '<', b: '|', d: new Date().toLocaleDateString(), t: new Date().toLocaleTimeString(), n: 'C:', q: '=', s: ' ', v: 'Microsoft Windows XP [Version 5.1.2600]', _: '\n', $: '$', a: '&', c: '(', f: ')' }[c.toLowerCase()] ?? ''));
+    const prompt = () => (script.get('PROMPT') || '$P$G').replace(/\$(.)/g, (all, c) => ({ p: vfs.path(cwd), g: '>', l: '<', b: '|', d: dateText(Date.now()), t: timeText(Date.now()), n: 'C:', q: '=', s: ' ', v: 'Microsoft Windows XP [Version 5.1.2600]', _: '\n', $: '$', a: '&', c: '(', f: ')' }[c.toLowerCase()] ?? ''));
     const print = (text = '') => { out.append(h('div', null, text === '' ? '\u200b' : text)); while (out.childElementCount > 1500) out.firstChild.remove(); };
     const scroll = () => { box.scrollTop = box.scrollHeight; };
     let asked = null; // what a running command waits for: a line or a key
@@ -32,7 +33,7 @@ register({
     const need = (p) => { const n = vfs.resolve(p, cwd); if (!n) throw new Error('The system cannot find the file specified.'); return n; };
     const usage = () => { throw new Error('The syntax of the command is incorrect.'); };
     const pad = (s, n) => String(s).padStart(n);
-    const stamp = (ms) => { const d = new Date(ms); return `${d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' })}  ${d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`; };
+    const stamp = (ms) => { const d = new Date(ms); return `${dateText(d, { month: '2-digit', day: '2-digit', year: 'numeric' })}  ${timeText(d, { hour: '2-digit', minute: '2-digit' })}`; };
     /** Expands *.txt style patterns to nodes. */
     const match = (p) => {
       if (!/[*?]/.test(p)) return [need(p)];
@@ -71,8 +72,8 @@ register({
       cls: () => { out.replaceChildren(); return []; },
       exit: () => { win.close(); return []; },
       whoami: () => [`windows-xp\\${person.name.split(' ')[0].toLowerCase()}`, `${person.name}, ${person.title}, ${person.company}`],
-      date: () => [`The current date is: ${new Date().toLocaleDateString('en-US', { weekday: 'short', month: '2-digit', day: '2-digit', year: 'numeric' })}`],
-      time: () => [`The current time is: ${new Date().toLocaleTimeString()}`],
+      date: () => [`The current date is: ${dateText(Date.now(), { weekday: 'short', month: '2-digit', day: '2-digit', year: 'numeric' })}`],
+      time: () => [`The current time is: ${timeText(Date.now())}`],
       title: (a, rest) => { win.setTitle(rest.trim() || 'Command Prompt'); return []; },
       echo: (a, rest) => [rest],
       cd: (a, rest) => {
@@ -121,7 +122,7 @@ register({
       read: (name) => (Object.hasOwn(cmds, name.toLowerCase()) ? null : batchFile(name)),
       exists: (p) => { try { return /[*?]/.test(p) ? match(p).length > 0 : !!vfs.resolve(p, cwd); } catch { return false; } },
       glob: (p) => { try { const at = Math.max(p.lastIndexOf('\\'), p.lastIndexOf('/')) + 1; return match(p).map((n) => p.slice(0, at) + n.name); } catch { return []; } },
-      dynamic: (n) => ({ CD: () => vfs.path(cwd), DATE: () => new Date().toLocaleDateString('en-US', { weekday: 'short', month: '2-digit', day: '2-digit', year: 'numeric' }).replace(',', ''), TIME: () => new Date().toLocaleTimeString('en-GB'), RANDOM: () => String(Math.floor(Math.random() * 32768)) }[n]?.()),
+      dynamic: (n) => ({ CD: () => vfs.path(cwd), DATE: () => dateText(Date.now(), { weekday: 'short', month: '2-digit', day: '2-digit', year: 'numeric' }).replace(',', ''), TIME: () => new Date().toLocaleTimeString('en-GB'), RANDOM: () => String(Math.floor(Math.random() * 32768)) }[n]?.()),
       write(redirect, lines) {
         if (/^nul$/i.test(redirect.file)) return;
         const { parent, name } = vfs.resolveParent(redirect.file, cwd), old = vfs.childNamed(parent.id, name);

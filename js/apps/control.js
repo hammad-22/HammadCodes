@@ -1,5 +1,6 @@
 // Control Panel and its property sheets: sounds, mouse, user account, date and
 // time, taskbar, system.
+import { timeText } from '../core/region.js';
 import { register, launch, getApp } from '../core/registry.js';
 import { h, pickFiles, formatBytes } from '../core/util.js';
 import { icon } from '../core/icons.js';
@@ -43,13 +44,13 @@ const CATEGORIES = [
   { id: 'programs', name: 'Add or Remove Programs', icon: 'addremove', tasks: [['Remove a program, or add one back', 'programs']], applets: ['programs'] },
   { id: 'users', name: 'User Accounts', icon: 'users', tasks: [['Change your picture', 'users']], applets: ['users'] },
   { id: 'access', name: 'Accessibility Options', icon: 'access', tasks: [['Make the text on the screen larger', 'access', { tab: 'display' }], ['See a flash when Windows plays a sound', 'access', { tab: 'sound' }], ['Type with the mouse', 'osk'], ['Enlarge part of the screen', 'magnifier'], ['Have the screen read aloud', 'narrator']], applets: ['access'] },
-  { id: 'date', name: 'Date, Time, Language, and Regional Options', icon: 'datetime', tasks: [['Look at the date and time', 'datetime'], ['Change the time zone of the clock', 'datetime', { tab: 'zone' }]], applets: ['datetime'] },
+  { id: 'date', name: 'Date, Time, Language, and Regional Options', icon: 'datetime', tasks: [['Look at the date and time', 'datetime'], ['Change the format of numbers, dates, and times', 'region'], ['Change the time zone of the clock', 'datetime', { tab: 'zone' }]], applets: ['region', 'datetime'] },
   { id: 'hardware', name: 'Printers and Other Hardware', icon: 'print', tasks: [['View installed printers', 'printers'], ['Add a printer', 'addprinter'], ['Change how the pointer looks', 'mouse']], applets: ['printers', 'mouse'] },
   { id: 'security', name: 'Security Center', icon: 'shield', tasks: [['Check how your visit is protected', 'security']], applets: ['security'] },
   { id: 'network', name: 'Network and Internet Connections', icon: 'network', tasks: [['See the status of your connection', 'netstatus'], ['Add a network place', 'addplace'], ['Set up or change your Internet Options', 'inetopt'], ['Look at your network places', 'explorer', { folder: 'network' }]], applets: ['netstatus', 'inetopt'] },
-  { id: 'system', name: 'Performance and Maintenance', icon: 'system', tasks: [['See basic information about your computer', 'system'], ['See what is running', 'taskmgr'], ['See what happened on this computer', 'eventvwr'], ['Move files and settings to another computer', 'transfer'], ['Free up space on your hard disk', 'cleanup'], ['Rearrange items on your hard disk', 'defrag'], ['Put your computer back to an earlier time', 'restore'], ['Open a program at a set time', 'tasks'], ['Reset Windows', 'display', { tab: 'settings' }]], applets: ['tasks', 'system', 'taskmgr'] },
+  { id: 'system', name: 'Performance and Maintenance', icon: 'system', tasks: [['See basic information about your computer', 'system'], ['See what is running', 'taskmgr'], ['See what happened on this computer', 'eventvwr'], ['Move files and settings to another computer', 'transfer'], ['Choose when the monitor turns off', 'power'], ['Free up space on your hard disk', 'cleanup'], ['Rearrange items on your hard disk', 'defrag'], ['Put your computer back to an earlier time', 'restore'], ['Open a program at a set time', 'tasks'], ['Reset Windows', 'display', { tab: 'settings' }]], applets: ['tasks', 'system', 'taskmgr'] },
 ];
-const APPLETS = ['access', 'programs', 'datetime', 'display', 'folderopts', 'fonts', 'inetopt', 'mouse', 'netstatus', 'printers', 'tasks', 'security', 'sounds', 'system', 'taskbar', 'users'];
+const APPLETS = ['access', 'programs', 'datetime', 'display', 'folderopts', 'fonts', 'inetopt', 'mouse', 'netstatus', 'power', 'printers', 'region', 'tasks', 'security', 'sounds', 'system', 'taskbar', 'users'];
 register({
   id: 'control', name: 'Control Panel', icon: 'control', category: 'System', width: 680, height: 500, minWidth: 300, minHeight: 280, single: true, keywords: 'settings options preferences',
   open(win) {
@@ -197,7 +198,7 @@ register({
         for (let i = 0; i < 60; i++) { const a = i * T / 60, big = i % 5 === 0; g.beginPath(); g.arc(Math.sin(a) * 124, -Math.cos(a) * 124, big ? 5 : 1.800, 0, T); g.fillStyle = big ? '#1f5fc9' : '#7d95c4'; g.fill(); }
         const hand = (turn, len, w, c) => { const a = turn * T; g.beginPath(); g.moveTo(-Math.sin(a) * len * 0.15, Math.cos(a) * len * 0.15); g.lineTo(Math.sin(a) * len, -Math.cos(a) * len); g.lineWidth = w; g.lineCap = 'round'; g.strokeStyle = c; g.stroke(); };
         hand((hour % 12 + minute / 60) / 12, 72, 9, '#16316b'); hand((minute + second / 60) / 60, 106, 6, '#16316b'); hand(second / 60, 116, 2.500, '#d8321c'); g.beginPath(); g.arc(0, 0, 7, 0, T); g.fillStyle = '#16316b'; g.fill();
-        digital.textContent = new Date().toLocaleTimeString([], { timeZone: draft.timeZone || undefined }); canvas.setAttribute('aria-label', `Clock showing ${digital.textContent}`);
+        digital.textContent = timeText(Date.now(), { timeZone: draft.timeZone || undefined }); canvas.setAttribute('aria-label', `Clock showing ${digital.textContent}`);
         zone.textContent = `Current time zone: ${(draft.timeZone || home).replaceAll('_', ' ')}`;
       }
       win.scope.interval(face, 1000);

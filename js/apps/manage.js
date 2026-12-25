@@ -1,4 +1,5 @@
 // Event Viewer and Device Manager, two tools of XP's Computer Management.
+import { dateText, timeText } from '../core/region.js';
 import { register, launch } from '../core/registry.js';
 import { h, download } from '../core/util.js';
 import { icon } from '../core/icons.js';
@@ -6,7 +7,7 @@ import { events } from '../core/eventlog.js';
 import { soundState } from '../core/sound.js';
 
 const TYPE = { info: 'Information', warning: 'Warning', error: 'Error' };
-const day = (t) => new Date(t).toLocaleDateString(), clock = (t) => new Date(t).toLocaleTimeString();
+const day = (t) => dateText(t), clock = (t) => timeText(t);
 const btn = (label, onclick, props = {}) => h('button', { type: 'button', class: 'btn', onclick, ...props }, label);
 
 register({

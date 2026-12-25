@@ -197,7 +197,7 @@ register({
       wait.addEventListener('input', () => { const n = Math.round(Number(wait.value)); if (n >= 1 && n <= 60) set('screensaverWait', n); });
       wait.addEventListener('blur', () => { wait.value = draft.screensaverWait; });
       queueMicrotask(start);
-      const node = h('div', { class: 'display-tab' }, mon, h('fieldset', null, h('legend', null, 'Screen saver'), h('div', { class: 'saver-row' }, ...sel), h('div', { class: 'saver-row' }, setup, preview), h('div', { class: 'saver-row' }, h('label', { for: wait.id }, 'Wait:'), wait, h('span', null, 'minutes'))));
+      const node = h('div', { class: 'display-tab' }, mon, h('fieldset', null, h('legend', null, 'Screen saver'), h('div', { class: 'saver-row' }, ...sel), h('div', { class: 'saver-row' }, setup, preview), h('div', { class: 'saver-row' }, h('label', { for: wait.id }, 'Wait:'), wait, h('span', null, 'minutes'))), h('fieldset', null, h('legend', null, 'Monitor power'), h('div', { class: 'saver-row' }, h('span', { class: 'power-line' }, 'Choose when the monitor turns off.'), h('button', { type: 'button', class: 'btn', onclick: () => launch('power') }, 'Power...'))));
       node._start = start;
       return node;
     }

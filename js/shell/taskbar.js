@@ -1,4 +1,6 @@
 // Taskbar: Start button, window buttons with grouping and overflow, tray, clock.
+import { dateText, firstDay, timeText } from '../core/region.js';
+import { batteryText } from '../core/power.js';
 import { h, clamp } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
@@ -8,7 +10,7 @@ import { pinned, programMenu } from './pins.js';
 import { launch, getApp } from '../core/registry.js';
 
 /** The icons beside the clock, for the Customize box. */
-export const TRAY = [{ id: 'security', name: 'Security Center', icon: 'shield' }, { id: 'network', name: 'Network connection', icon: 'network' }, { id: 'volume', name: 'Volume', icon: 'volume' }];
+export const TRAY = [{ id: 'security', name: 'Security Center', icon: 'shield' }, { id: 'network', name: 'Network connection', icon: 'network' }, { id: 'volume', name: 'Volume', icon: 'volume' }, { id: 'power', name: 'Power', icon: 'battery' }];
 export function createTaskbar(os, bar) {
   const { wm } = os;
   const start = h('button', { type: 'button', id: 'start-button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' }, icon('logo', 20), h('span', null, 'start'));
@@ -179,7 +181,7 @@ export function createTaskbar(os, bar) {
 
   const net = h('button', { type: 'button', class: 'tray-btn', id: 'tray-network' });
   const paintNet = () => { const on = navigator.onLine !== false; net.replaceChildren(icon(on ? 'network' : 'offline', 16)); net.title = on ? 'Internet: connected' : 'Internet: not connected'; net.setAttribute('aria-label', net.title); };
-  const tellNet = () => { const on = navigator.onLine !== false; os.notify({ title: on ? 'Internet connection' : 'You are offline', icon: on ? 'network' : 'offline', sound: on ? 'connect' : 'disconnect', text: on ? 'Your computer is online. Project sites will open in the Internet Explorer.' : 'Windows keeps working. Project sites will open when you are back online.' }); };
+  const tellNet = () => { const on = navigator.onLine !== false; os.notify({ title: on ? 'Internet connection' : 'You are offline', icon: on ? 'network' : 'offline', sound: on ? 'connect' : 'disconnect', text: on ? 'Your computer is online. Project sites will open in Internet Explorer.' : 'Windows keeps working. Project sites will open when you are back online.' }); };
   net.addEventListener('click', () => launch('netstatus'));
   addEventListener('online', () => { paintNet(); if (os.shell.state === 'desktop') tellNet(); });
   addEventListener('offline', () => { paintNet(); if (os.shell.state === 'desktop') tellNet(); });
@@ -191,14 +193,14 @@ export function createTaskbar(os, bar) {
     const now = new Date();
     const timeZone = settings.get('timeZone') || undefined;
     clock.hidden = !settings.get('showClock');
-    clock.textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone });
-    clock.title = now.toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone });
+    clock.textContent = timeText(now, { hour: 'numeric', minute: '2-digit', timeZone });
+    clock.title = dateText(now, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone });
     clock.setAttribute('aria-label', `${clock.textContent}, ${clock.title}. Open calendar`);
     clearTimeout(clockTimer);
     clockTimer = setTimeout(tick, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 20);
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); }); // correct at once after sleep
-  for (const k of ['timeZone', 'showClock']) settings.on(k, tick);
+  for (const k of ['timeZone', 'showClock', 'region', 'clock']) settings.on(k, tick);
   tick();
   clock.addEventListener('contextmenu', (e) => { e.preventDefault(); openMenu([{ label: '&Adjust Date/Time', bold: true, icon: 'datetime', action: () => launch('datetime') }, { label: '&Customize Taskbar...', icon: 'taskbar', action: () => launch('taskbar') }], { anchor: clock, side: 'above' }, { label: 'Clock menu' }); });
   vol.addEventListener('contextmenu', (e) => { e.preventDefault(); openMenu([{ label: '&Open Volume Control', bold: true, icon: 'volume', action: () => vol.click() }, { label: '&Adjust Audio Properties', icon: 'sounds', action: () => launch('sounds') }], { anchor: vol, side: 'above' }, { label: 'Volume menu' }); });
@@ -206,34 +208,39 @@ export function createTaskbar(os, bar) {
   function calendar(el) {
     const now = new Date();
     let y = now.getFullYear(), m = now.getMonth();
-    const first = new Intl.Locale(navigator.language || 'en-US').getWeekInfo?.().firstDay % 7 || 0;
+    const first = firstDay();
     const head = h('strong', { 'aria-live': 'polite' });
     const table = h('table', { role: 'grid' });
     const nav = (d, label, glyph) => h('button', { type: 'button', class: 'tool-btn', 'aria-label': label, onclick: () => { m += d; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } draw(); } }, glyph);
     function draw() {
       const t = new Date();
-      head.textContent = new Date(y, m, 1).toLocaleDateString([], { month: 'long', year: 'numeric' });
+      head.textContent = dateText(new Date(y, m, 1), { month: 'long', year: 'numeric' });
       const names = Array.from({ length: 7 }, (_, i) => new Date(2023, 0, 1 + ((i + first) % 7)));
       const lead = (new Date(y, m, 1).getDay() - first + 7) % 7, days = new Date(y, m + 1, 0).getDate();
       const rows = [];
       for (let i = 0; i < 6; i++) rows.push(h('tr', null, Array.from({ length: 7 }, (_, j) => { const d = i * 7 + j - lead + 1; const today = d === t.getDate() && m === t.getMonth() && y === t.getFullYear(); return h('td', { class: today ? 'today' : null, 'aria-current': today ? 'date' : null }, d > 0 && d <= days ? d : '\u00a0'); })));
-      table.replaceChildren(h('thead', null, h('tr', null, names.map((d) => h('th', { scope: 'col', 'aria-label': d.toLocaleDateString([], { weekday: 'long' }) }, d.toLocaleDateString([], { weekday: 'narrow' }))))), h('tbody', null, rows));
+      table.replaceChildren(h('thead', null, h('tr', null, names.map((d) => h('th', { scope: 'col', 'aria-label': dateText(d, { weekday: 'long' }) }, dateText(d, { weekday: 'narrow' }))))), h('tbody', null, rows));
     }
     draw();
     el.append(h('div', { class: 'cal-head' }, nav(-1, 'Previous month', '‹'), head, nav(1, 'Next month', '›')), table, h('button', { type: 'button', class: 'btn', onclick: () => { y = new Date().getFullYear(); m = new Date().getMonth(); draw(); } }, 'Today'));
   }
   const safe = h('button', { type: 'button', class: 'tray-btn', id: 'tray-security', title: 'Security Center', 'aria-label': 'Security Center', onclick: () => launch('security') }, icon('shield', 16));
+  // The battery shows while the computer runs on it, or always if asked to.
+  const bat = h('button', { type: 'button', class: 'tray-btn', id: 'tray-power', onclick: () => launch('power', { tab: 'meter' }) });
+  const powered = () => (os.battery?.now ? settings.get('powerTray') || !os.battery.now.charging : settings.get('powerTray'));
+  const paintBat = () => { const b = os.battery?.now; bat.replaceChildren(icon(!b || b.charging ? 'battery-ac' : 'battery', 16)); bat.title = b ? batteryText(b) : 'Power Options'; bat.setAttribute('aria-label', bat.title); };
   // Icons that have nothing to say hide behind the arrow until someone asks for them.
   const more = h('button', { type: 'button', class: 'tray-more', id: 'tray-more', onclick: () => { spread = !spread; layTray(); clearTimeout(closing); if (spread) closing = setTimeout(() => { if (tray.matches(':hover, :focus-within')) return; spread = false; layTray(); }, 8000); } });
   let spread = false, closing = 0;
   function layTray() {
     const rules = settings.get('trayRules'), on = settings.get('trayHide'); let hidden = 0;
-    for (const { id } of TRAY) { const el = { network: net, volume: vol, security: safe }[id], away = on && (rules[id] ? rules[id] === 'hide' : id === 'security'); hidden += away; el.hidden = away && !spread; }
+    for (const { id } of TRAY) { const el = { network: net, volume: vol, security: safe, power: bat }[id], away = on && (rules[id] ? rules[id] === 'hide' : id === 'security'); if (id === 'power' && !powered()) { el.hidden = true; continue; } hidden += away; el.hidden = away && !spread; }
     more.hidden = !hidden; more.classList.toggle('open', spread); more.setAttribute('aria-expanded', String(spread)); more.title = spread ? 'Hide' : 'Show hidden icons'; more.setAttribute('aria-label', more.title);
   }
   for (const k of ['trayHide', 'trayRules']) settings.on(k, () => { spread = false; layTray(); });
+  settings.on('powerTray', layTray); os.battery?.on('change', () => { paintBat(); layTray(); }); paintBat();
   layTray();
-  tray.append(more, safe, net, vol, clock);
+  tray.append(more, safe, bat, net, vol, clock);
 
   return { start, tray, strip, render, closePopup, calendar, focusStrip: () => (strip.querySelector('button') || start).focus() };
 }

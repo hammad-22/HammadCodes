@@ -1,6 +1,8 @@
 // Small DOM and math helpers. Nothing here ever parses a string as HTML except
 // svg(), which is only used with the artwork that ships in this repository.
 
+import { dateTimeText } from './region.js';
+
 export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 const BOOL_PROPS = new Set(['disabled', 'checked', 'hidden', 'readOnly', 'value', 'multiple', 'selected', 'tabIndex', 'draggable', 'spellcheck', 'open', 'inert']);
@@ -68,7 +70,7 @@ export function formatBytes(n) {
   if (n < 1048576) return `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} KB`;
   return `${(n / 1048576).toFixed(1)} MB`;
 }
-export const formatDate = (ms) => new Date(ms).toLocaleString([], { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+export const formatDate = (ms) => dateTimeText(ms, { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 export const formatTime = (s) => { s = Math.max(0, Math.floor(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 export function download(name, blob) {

@@ -9,7 +9,7 @@ test('Control Panel: categories, tasks, classic view, back', async ({ page }) =>
   await desk(page); await page.click('#start-button'); await page.locator('.sm-right .sm-item', { hasText: 'Control Panel' }).click(); const w = active(page);
   await w.getByRole('button', { name: 'Appearance and Themes' }).click(); await expect(w.locator('.title-text')).toHaveText('Appearance and Themes'); await w.getByRole('button', { name: 'Choose a screen saver' }).click();
   await expect(active(page).getByRole('tab', { name: 'Screen Saver' })).toHaveAttribute('aria-selected', 'true'); await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Switch to Classic View' }).click(); await expect(page.locator('.cp-applet')).toHaveCount(16); expect(await get(page, 'controlView')).toBe('classic');
+  await page.getByRole('button', { name: 'Switch to Classic View' }).click(); await expect(page.locator('.cp-applet')).toHaveCount(18); expect(await get(page, 'controlView')).toBe('classic');
 });
 test('every Control Panel task opens a window', async ({ page }) => {
   await desk(page); await launch(page, 'control');
@@ -61,7 +61,7 @@ test('High Contrast: every program reads as white on black, and turning it off b
   test.setTimeout(90000); await desk(page); await page.evaluate(() => XP.launch('access', { tab: 'display' })); await page.getByLabel('Use High Contrast').check(); await page.getByRole('button', { name: 'OK' }).click(); await expect(page.locator('html')).toHaveAttribute('data-contrast', 'black');
   const bad = await page.evaluate(async () => {
     const out = [], lum = (c) => { const v = c.match(/[\d.]+/g).slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
-    for (const id of ['narrator', 'utilman', 'inetopt', 'magnifier', 'backgammon', 'eventvwr', 'devmgr', 'spades', 'regedit', 'transfer', 'security', 'about', 'resume', 'projects', 'contact', 'explorer', 'run', 'search', 'help', 'taskmgr', 'display', 'notepad', 'wordpad', 'calculator', 'browser', 'media', 'volume', 'recorder', 'osk', 'mail', 'compose', 'addresses', 'tour', 'restore', 'programs', 'fonts', 'printers', 'addprinter', 'netstatus', 'tasks', 'addtask', 'access', 'control', 'sounds', 'mouse', 'users', 'datetime', 'taskbar', 'system', 'msinfo', 'moviemaker']) {
+    for (const id of ['region', 'power', 'narrator', 'utilman', 'inetopt', 'magnifier', 'backgammon', 'eventvwr', 'devmgr', 'spades', 'regedit', 'transfer', 'security', 'about', 'resume', 'projects', 'contact', 'explorer', 'run', 'search', 'help', 'taskmgr', 'display', 'notepad', 'wordpad', 'calculator', 'browser', 'media', 'volume', 'recorder', 'osk', 'mail', 'compose', 'addresses', 'tour', 'restore', 'programs', 'fonts', 'printers', 'addprinter', 'netstatus', 'tasks', 'addtask', 'access', 'control', 'sounds', 'mouse', 'users', 'datetime', 'taskbar', 'system', 'msinfo', 'moviemaker']) {
       const w = XP.launch(id, {}, { force: true }); await new Promise((r) => setTimeout(r, 50)); const seen = new Set();
       const walk = document.createTreeWalker(w.el, NodeFilter.SHOW_TEXT);
       while (walk.nextNode()) {

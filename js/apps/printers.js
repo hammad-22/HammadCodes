@@ -1,6 +1,7 @@
 // Printers and Faxes. One printer is the visitor's own, through the browser's
 // print window. The other writes plain text files, as XP's Generic / Text Only
 // printer did when it was connected to FILE:.
+import { dateTimeText } from '../core/region.js';
 import { register, launch } from '../core/registry.js';
 import { h } from '../core/util.js';
 import { icon } from '../core/icons.js';
@@ -8,7 +9,7 @@ import { settings } from '../core/settings.js';
 import { wizard, radio } from '../core/wizard.js';
 
 const get = () => settings.get('printers'), put = (part) => settings.set('printers', { ...get(), ...part });
-const test = (os, name) => h('article', { class: 'print-text' }, h('h1', null, 'Windows XP Printer Test Page'), h('p', null, 'If you can read this, the printer works.'), h('p', null, `Printer: ${name}`), h('p', null, `Printed: ${new Date().toLocaleString()}`));
+const test = (os, name) => h('article', { class: 'print-text' }, h('h1', null, 'Windows XP Printer Test Page'), h('p', null, 'If you can read this, the printer works.'), h('p', null, `Printer: ${name}`), h('p', null, `Printed: ${dateTimeText(Date.now())}`));
 
 register({
   id: 'printers', name: 'Printers and Faxes', icon: 'print', category: 'System', width: 560, height: 380, minWidth: 300, minHeight: 280, single: true, keywords: 'print paper pdf',

@@ -1,4 +1,5 @@
 // WordPad: rich text, saved as real .rtf files.
+import { dateText, dateTimeText, timeText } from '../core/region.js';
 import { pageSetup, printPreview } from '../shell/paper.js';
 import { register, launch } from '../core/registry.js';
 import { h, download, pickFiles, svg } from '../core/util.js';
@@ -97,7 +98,7 @@ register({
     const insert = (text) => exec('insertText', text);
     const paste = async () => { try { insert(await navigator.clipboard.readText()); } catch { dialogs.alert({ title: 'WordPad', owner: win, text: 'This browser does not let pages read the clipboard from a menu. Press Ctrl+V or Command+V to paste.' }); } };
     const dateTime = async () => {
-      const d = new Date(), all = [d.toLocaleDateString('en-US'), d.toLocaleDateString('en-US', { dateStyle: 'long' }), d.toLocaleDateString('en-US', { dateStyle: 'full' }), d.toLocaleTimeString('en-US'), d.toLocaleString('en-US')];
+      const d = Date.now(), all = [dateText(d), dateText(d, { dateStyle: 'long' }), dateText(d, { dateStyle: 'full' }), timeText(d), dateTimeText(d)];
       const pick = await dialogs.modal({ title: 'Date and Time', owner: win, width: 300, build(w, done) { const l = h('select', { class: 'field', size: 6, 'aria-label': 'Available formats', 'data-autofocus': '', ondblclick: () => done(l.value) }, all.map((t) => h('option', { value: t }, t))); l.selectedIndex = 0; l.style.width = '100%'; w.body.append(h('form', { class: 'dialog-form', onsubmit: (e) => { e.preventDefault(); done(l.value); } }, h('label', null, 'Available formats:'), l, h('div', { class: 'button-row' }, h('button', { type: 'submit', class: 'btn' }, 'OK'), h('button', { type: 'button', class: 'btn', onclick: () => done(null) }, 'Cancel')))); } });
       if (pick && !win.closed) insert(pick);
     };

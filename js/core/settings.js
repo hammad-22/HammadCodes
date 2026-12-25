@@ -1,5 +1,7 @@
 // Validated user settings. A bad value for one setting falls back to that
 // setting's default without losing the others.
+import { isRegion } from './region.js';
+import { POWER_SCHEMES, WAITS } from './power.js';
 import { PAGE, isPage } from './paper.js';
 import { HOME, normalizeUrl } from './web-address.js';
 import { MAX_VISITS, MAX_FAVORITES, isVisit, isFavorite } from './web-log.js';
@@ -24,6 +26,13 @@ const SCHEMA = {
   searchFriend: [true, bool],
   pointerScheme: ['xp', oneOf('xp', 'large', 'black')],
   pointerTrails: [false, bool],
+  region: ['', isRegion],
+  clock: ['', oneOf('', '12', '24')],
+  weekStart: ['', oneOf('', '0', '1', '6')],
+  powerScheme: ['home', (v) => v === 'custom' || POWER_SCHEMES.some((s) => s.id === v)],
+  powerMonitor: [20, oneOf(...WAITS)],
+  powerStandby: [0, oneOf(...WAITS)],
+  powerTray: [false, bool],
   timeZone: ['', (v) => { if (v === '') return true; try { return typeof v === 'string' && !!new Intl.DateTimeFormat('en', { timeZone: v }); } catch { return false; } }],
   quickLaunch: [true, bool],
   lockTaskbar: [true, bool],

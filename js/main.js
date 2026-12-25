@@ -1,4 +1,6 @@
 // Wires the parts together. Order matters only here.
+import { useRegion } from './core/region.js';
+import { watchBattery } from './shell/battery.js';
 import { Emitter } from './core/util.js';
 import { storage } from './core/storage.js';
 import { settings } from './core/settings.js';
@@ -53,6 +55,11 @@ storage.watch('disk', () => { // another tab changed the disk
   const tree = storage.read('disk', null, isValidTree);
   os.vfs.load(tree ? refreshSeeds(tree) : seedTree());
 });
+
+const region = () => useRegion({ region: settings.get('region'), clock: settings.get('clock'), weekStart: settings.get('weekStart') });
+for (const k of ['region', 'clock', 'weekStart']) settings.on(k, region);
+region();
+os.battery = watchBattery();
 
 const theme = () => { paintTheme(document.documentElement, settings.get('theme')); };
 settings.on('theme', theme);

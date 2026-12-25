@@ -10,7 +10,7 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 
 ## Next
 1. WordPad Tabs, more keyboard paths. HyperTerminal or Phone Dialer only if they can do something real
-2. More differences from XP's look and behavior
+2. More differences from XP's look and behavior. Ideas: dropping files onto a .zip in Explorer, Send To in the picture viewer, Keyboard and Phone settings only if they can do something real
 3. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
 ## Done
@@ -49,3 +49,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-25 13:22 Narrator reads the focused control, windows, notifications and typed keys aloud, using only voices installed on the visitor's computer. Utility Manager (Ctrl+Alt+U) starts and stops the accessibility programs and can start them with Windows. WordPad: Replace that stays open beside the page, and Paragraph with indents and alignment. Fixed the WordPad font boxes stretching over the whole toolbar. 157 unit tests passed. All 280 older browser tests passed on the full run in Chromium; after the toolbar fix 24 that touch WordPad, printing or screenshots passed, and the new Narrator tests passed before it. Real speech was not heard, only a stand-in voice.
 - 2026-12-25 13:27 Character Map: Group by Unicode subrange and an Advanced view that can be put away. 158 unit and all 288 browser tests passed in Chromium, the Narrator and WordPad ones included.
 - 2026-12-25 14:21 Compressed (zipped) Folders with real .zip files: a Send To menu, New > Compressed Folder, a window that looks inside with packed size and ratio, add, paste, delete and copy out, the Extraction Wizard, opening a .zip from the visitor's computer and downloading one. Tests swap files with Python's zip program both ways, and feed it damaged files. 164 unit and all 292 browser tests passed in Chromium.
+- 2026-12-25 14:31 Regional and Language Options (23 regions, 12 or 24-hour clock, first day of the week, used by the clock, calendar, folders and programs) and Power Options (schemes, the page's screen goes black or stands by when idle, a battery meter and tray icon where the browser reports a battery). 167 unit tests passed. 296 of 297 browser tests passed on the full run in Chromium; the last, for Backgammon, depended on the random opening roll in about one run of six, and passed 24 times in a row after the test was fixed.

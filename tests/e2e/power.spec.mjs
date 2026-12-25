@@ -1,0 +1,24 @@
+import { test, expect, desk, launch } from './helpers.mjs';
+const get = (page, k) => page.evaluate((x) => XP.os.settings.get(x), k);
+const battery = (page, state) => page.addInitScript((s) => { const b = new EventTarget(); Object.assign(b, s); window.fakeBattery = b; Object.defineProperty(navigator, 'getBattery', { value: async () => b }); }, state);
+/** Moves the page's clock forward without waiting. */
+const idle = (page, minutes) => page.evaluate((m) => { const real = window.realNow ||= performance.now.bind(performance); window.ahead = (window.ahead || 0) + m * 60000; performance.now = () => real() + window.ahead; XP.os.saver.rest(); }, minutes);
+
+test('Regional Options changes the clock, folders and calendar after OK, not before', async ({ page }) => {
+  await desk(page); const win = await launch(page, 'region'); await win.getByLabel('Region:').selectOption('de-DE'); await win.getByLabel('Clock:').selectOption('24'); await win.getByLabel('First day of week:').selectOption('6');
+  await expect(win.locator('dd').first()).toHaveText('123.456.789,00'); await expect(win.locator('dd').nth(1)).toContainText('€'); await expect(page.locator('#clock')).toHaveText(/AM|PM/);
+  await win.getByRole('button', { name: 'OK' }).click(); await expect(page.locator('#clock')).toHaveText(/^\d{1,2}:\d\d$/); await page.locator('#clock').click(); await expect(page.locator('.tray-popup th').first()).toHaveAttribute('aria-label', 'Samstag'); await page.keyboard.press('Escape');
+  const box = await launch(page, 'cmd'); await box.locator('input, textarea').first().fill('echo %DATE%'); await page.keyboard.press('Enter'); await expect(box).toContainText(/\d\d\.\d\d\.\d{4}/);
+});
+test('the monitor turns off when idle, wakes on a key, and then the computer stands by', async ({ page }) => {
+  await desk(page); const win = await launch(page, 'power'); await expect(win.getByLabel('Power schemes', { exact: true })).toHaveValue('home'); await win.getByLabel('Power schemes', { exact: true }).selectOption('battery'); await expect(win.getByLabel('Turn off monitor:')).toHaveValue('2'); await win.getByLabel('Turn off monitor:').selectOption('3'); await expect(win.getByLabel('Power schemes', { exact: true })).toHaveValue('custom');
+  await win.getByRole('button', { name: 'OK' }).click(); expect([await get(page, 'powerMonitor'), await get(page, 'powerStandby')]).toEqual([3, 5]);
+  await idle(page, 2); await expect(page.locator('#screensaver')).toHaveCount(0); await idle(page, 1.5); await expect(page.locator('#screensaver')).toHaveCount(1); await page.keyboard.press('a'); await expect(page.locator('#screensaver')).toHaveCount(0);
+  await idle(page, 4); await expect(page.locator('#screensaver')).toHaveCount(1); await idle(page, 2); await expect(page.locator('html')).toHaveAttribute('data-state', 'standby');
+});
+test('the battery shows in the tray while the computer runs on it', async ({ page }) => {
+  await battery(page, { charging: false, level: 0.62, chargingTime: Infinity, dischargingTime: 7260 }); await desk(page); const tray = page.locator('#tray-power'); await expect(tray).toBeVisible(); await expect(tray).toHaveAttribute('title', '2 hr 1 min (62%) remaining');
+  await tray.click(); const win = page.locator('section.window.active'); await expect(win).toContainText('Batteries'); await expect(win.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '62');
+  await page.evaluate(() => { fakeBattery.charging = true; fakeBattery.level = 0.7; fakeBattery.chargingTime = 600; fakeBattery.dispatchEvent(new Event('chargingchange')); }); await expect(win).toContainText('AC power'); await expect(tray).toBeHidden();
+  await win.getByRole('tab', { name: 'Advanced' }).click(); await win.getByLabel('Always show icon on the taskbar').check(); await win.getByRole('button', { name: 'OK' }).click(); await expect(tray).toBeVisible();
+});

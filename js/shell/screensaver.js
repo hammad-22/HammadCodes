@@ -1,5 +1,6 @@
 // Original screen savers. `runSaver` draws into any canvas so the same code
 // powers the full-screen version and the preview in Display Properties.
+import { idleStep } from '../core/power.js';
 import { h, reducedMotion } from '../core/util.js';
 import { Scope } from '../core/scope.js';
 import { settings } from '../core/settings.js';
@@ -78,7 +79,7 @@ export function runSaver(id, canvas, scope, vfs) {
 }
 
 export function createScreensaver(os) {
-  let scope = null, lastInput = performance.now(), hold = 0;
+  let scope = null, lastInput = performance.now(), hold = 0, dark = false;
   const poke = () => { lastInput = performance.now(); };
   for (const t of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(t, poke, { capture: true, passive: true });
   function start(id = settings.get('screensaver')) {
@@ -98,6 +99,16 @@ export function createScreensaver(os) {
     s.on(el, 'pointerdown', stop);
     s.on(el, 'pointermove', (e) => { origin ??= [e.clientX, e.clientY]; if (Math.hypot(e.clientX - origin[0], e.clientY - origin[1]) > 12) stop(); });
   }
+  /** The monitor "turns off": a black screen over whatever was there. */
+  function rest() {
+    if (document.hidden || hold || os.shell.state !== 'desktop') return;
+    const idle = performance.now() - lastInput, step = idleStep(idle / 60000, settings.get('powerMonitor'), settings.get('powerStandby'));
+    if (!step || (step === 'monitor' && dark)) return;
+    scope?.dispose(); dark = false;
+    if (step === 'standby') { os.shell.standBy(); return; }
+    start('blank'); dark = true; scope.add(() => { dark = false; }); lastInput = performance.now() - idle; // still idle, so standby can follow
+  }
+  setInterval(rest, 5000);
   setInterval(() => { if (!document.hidden && !hold && os.shell.state === 'desktop' && performance.now() - lastInput > settings.get('screensaverWait') * 60000) start(); }, 5000);
-  return { start, stop: () => scope?.dispose(), poke, /** Apps that play or run a game keep the saver away. */ hold(s) { hold++; s.add(() => { hold--; poke(); }); }, get running() { return !!scope; } };
+  return { start, stop: () => scope?.dispose(), poke, rest, /** Apps that play or run a game keep the saver away. */ hold(s) { hold++; s.add(() => { hold--; poke(); }); }, get running() { return !!scope; } };
 }

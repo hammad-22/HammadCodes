@@ -1,3 +1,4 @@
+import { dateTimeText } from '../core/region.js';
 import { isText } from '../core/pictures.js';
 import { register, launch } from '../core/registry.js';
 import { h, download, pickFiles } from '../core/util.js';
@@ -91,7 +92,7 @@ register({
     const exec = (cmd) => { area.focus(); document.execCommand(cmd); title(); };
     const copy = async (cut) => { const t = area.value.slice(area.selectionStart, area.selectionEnd); if (!t) return; try { await navigator.clipboard.writeText(t); if (cut) exec('delete'); } catch { exec(cut ? 'cut' : 'copy'); } };
     const paste = async () => { try { edit(await navigator.clipboard.readText()); } catch { dialogs.alert({ title: 'Notepad', text: 'This browser does not let pages read the clipboard from a menu. Press Ctrl+V or Command+V to paste.', owner: win }); } };
-    const stamp = () => edit(new Date().toLocaleString([], { hour: 'numeric', minute: '2-digit', year: 'numeric', month: 'numeric', day: 'numeric' }));
+    const stamp = () => edit(dateTimeText(Date.now(), { hour: 'numeric', minute: '2-digit', year: 'numeric', month: 'numeric', day: 'numeric' }));
 
     win.setMenu(() => {
       const sel = area.selectionStart !== area.selectionEnd, any = area.value.length > 0;

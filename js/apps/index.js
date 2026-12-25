@@ -23,6 +23,7 @@ import './tools.js';
 import './osk.js';
 import './narrator.js';
 import './zipfolder.js';
+import './regional.js';
 import './internet.js';
 import './magnifier.js';
 import './cmd.js';

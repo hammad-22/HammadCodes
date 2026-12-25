@@ -1,4 +1,5 @@
 // Scheduled Tasks: opens a program at a set time, while the page is open.
+import { timeText } from '../core/region.js';
 import { register, launch, allApps, getApp } from '../core/registry.js';
 import { h, formatDate } from '../core/util.js';
 import { icon } from '../core/icons.js';
@@ -8,7 +9,7 @@ import { DAYS, nextRun, isDue } from '../core/schedule.js';
 
 const LIMIT = 20, all = () => settings.get('tasks');
 const change = (id, part) => settings.set('tasks', all().map((t) => (t.id === id ? { ...t, ...part } : t)));
-const clock = (time) => { const [a, b] = time.split(':'); return new Date(2026, 0, 1, a, b).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
+const clock = (time) => { const [a, b] = time.split(':'); return timeText(new Date(2026, 0, 1, a, b), { hour: 'numeric', minute: '2-digit' }); };
 const when = (t) => (!t.on ? 'Disabled' : t.when === 'logon' ? 'When I log on' : t.when === 'daily' ? `At ${clock(t.time)} every day` : `At ${clock(t.time)} every ${DAYS[t.day]}`);
 const run = (t) => { change(t.id, { last: Date.now() }); launch(t.app); };
 
