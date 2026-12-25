@@ -1,10 +1,11 @@
 // Plays many seeded games of Darkroom Pinball and checks nothing impossible happens.
-// Run: node tests/sim-pinball.mjs [games] [skill|random|idle] [firstSeed]
+// Run: node tests/sim-pinball.mjs [games] [skill|random|idle] [firstSeed] [darkroom|orbit]
 import { PinballGame, W } from '../js/core/pinball-game.js';
+import { OrbitGame } from '../js/core/orbit-game.js';
 import { STEP, MAX_SPEED } from '../js/core/pinball-physics.js';
 
-export function playGame(seed, style = 'skill', maxSeconds = 1800) {
-  const g = new PinballGame({ seed });
+export function playGame(seed, style = 'skill', maxSeconds = 1800, Game = PinballGame) {
+  const g = new Game({ seed });
   let r = seed * 7919 + 1; const rnd = () => { r = (r + 0x6d2b79f5) | 0; let t = Math.imul(r ^ (r >>> 15), 1 | r); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const stats = { seed, problems: [], events: {}, heat: null, seconds: 0 };
   const hold = [0, 0];
@@ -34,9 +35,9 @@ export function playGame(seed, style = 'skill', maxSeconds = 1800) {
 }
 if (process.argv[1]?.endsWith('sim-pinball.mjs')) {
   const n = +(process.argv[2] || 50), style = process.argv[3] || 'skill', from = +(process.argv[4] || 1), all = [];
-  for (let i = 0; i < n; i++) all.push(playGame(from + i, style));
+  for (let i = 0; i < n; i++) all.push(playGame(from + i, style, 1800, process.argv[5] === 'orbit' ? OrbitGame : PinballGame));
   const sum = {}; for (const g of all) for (const [k, v] of Object.entries(g.events)) sum[k] = (sum[k] || 0) + v;
   const mid = (k) => all.map((g) => g[k]).sort((a, b) => a - b)[n >> 1];
-  console.log(JSON.stringify({ style, games: n, finished: all.filter((g) => g.finished).length, medianSeconds: Math.round(mid('seconds')), medianScore: mid('score'), best: Math.max(...all.map((g) => g.score)), rescues: all.reduce((t, g) => t + g.rescues, 0), rolls: all.reduce((t, g) => t + g.rolls, 0), problems: all.flatMap((g) => g.problems.map((p) => `seed ${g.seed}: ${p}`)).slice(0, 8), events: sum }, null, 1));
+  console.log(JSON.stringify({ style, games: n, finished: all.filter((g) => g.finished).length, medianSeconds: Math.round(mid('seconds')), medianScore: mid('score'), best: Math.max(...all.map((g) => g.score)), rescues: all.reduce((t, g) => t + g.rescues, 0), ranks: all.map((g) => g.rank).sort((a, b) => a - b).join(''), problems: all.flatMap((g) => g.problems.map((p) => `seed ${g.seed}: ${p}`)).slice(0, 8), events: sum }, null, 1));
   if (all.some((g) => g.problems.length || !g.finished)) process.exitCode = 1;
 }
