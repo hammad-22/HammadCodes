@@ -7,7 +7,7 @@ import { TRASH, ROOT } from '../core/vfs.js';
 
 const ROOM = 5 * 1024 * 1024; // what browsers usually let one site keep
 
-export function showProperties(os, id) {
+export function showProperties(os, id, tab) {
   const { vfs, dialogs } = os, n = vfs.get(id);
   if (!n) return;
   const count = (nid) => vfs.children(nid).reduce((a, k) => { if (k.type !== 'folder') return [a[0] + 1, a[1]]; const c = count(k.id); return [a[0] + c[0], a[1] + 1 + c[1]]; }, [0, 0]);
@@ -48,6 +48,7 @@ export function showProperties(os, id) {
       const t = tabs(defs, { label: win.title }), ok = h('button', { type: 'button', class: 'btn', 'data-autofocus': '', onclick: async () => { if (await commit()) done(null); } }, 'OK');
       name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } });
       win.body.append(t.strip, t.panel, h('div', { class: 'button-row' }, ok, h('button', { type: 'button', class: 'btn', onclick: () => done(null) }, 'Cancel'), fixed ? null : apply));
+      if (tab) t.show(tab);
     },
   });
 }

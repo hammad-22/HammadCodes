@@ -127,7 +127,7 @@ export function createFileOps(os) {
     /** Returns null on success or an error message for the inline editor. */
     rename(id, name) { try { vfs.rename(id, name); return null; } catch (err) { if (err.name !== 'VfsError') throw err; return err.message; } },
 
-    properties: (id) => showProperties(os, id),
+    properties: (id, tab) => showProperties(os, id, tab),
 
     newMenu: (parent, after) => [
       { label: '&Folder', icon: 'folder', action: async () => after(await ops.newFolder(parent)) },

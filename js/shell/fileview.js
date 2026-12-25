@@ -1,5 +1,6 @@
 // The icon view used by both the desktop and Explorer: selection, marquee,
 // keyboard, rename, drag and drop, touch and context menus.
+import { COLUMNS, attrsOf } from '../core/folder-view.js';
 import { isText, pictureSrc } from '../core/pictures.js';
 import { h, Emitter, modKey, isMac } from '../core/util.js';
 import { icon } from '../core/icons.js';
@@ -68,6 +69,10 @@ export class FileView extends Emitter {
       wanted.push(el);
     }
     this.#items = next;
+    if (this.group && !['list', 'filmstrip', 'desktop'].includes(this.mode)) {
+      let last = null;
+      for (const [i, n] of list.entries()) { const g = this.group(n); if (g !== last && g !== null) wanted.splice(wanted.indexOf(next.get(n.id), i), 0, h('div', { class: 'fv-group', role: 'presentation' }, g)); last = g; }
+    }
     if (this.mode === 'details') wanted.unshift(this.#header());
     if (wanted.length !== this.el.children.length || wanted.some((w, i) => this.el.children[i] !== w)) this.el.replaceChildren(...wanted);
     for (const id of [...this.selection]) if (!next.has(id)) this.selection.delete(id);
@@ -78,8 +83,12 @@ export class FileView extends Emitter {
     void vfs;
   }
   #stale = false;
+  #columns() { const on = settings.get('explorerColumns'); return COLUMNS.filter(([id]) => on.includes(id)); }
+  #cell(n, id) { return id === 'size' ? (n.type === 'file' ? formatBytes(this.os.vfs.size(n.id)) : '') : id === 'kind' ? kindOf(n) : id === 'attrs' ? attrsOf(n) : formatDate(n[id]); }
   #header() {
-    const cols = [['name', 'Name'], ['size', 'Size'], ['kind', 'Type'], ['modified', 'Date Modified']];
+    const shown = this.#columns(), cols = [['name', 'Name'], ...shown];
+    this.el.style.setProperty('--fv-cols', shown.map(([, , w]) => `${w}px`).join(' '));
+    this.el.style.setProperty('--fv-wide', `${150 + shown.reduce((t, [, , w]) => t + w, 0)}px`);
     return h('div', { class: 'detail-head', role: 'presentation' }, cols.map(([k, t]) => h('button', { type: 'button', class: 'detail-col', tabIndex: -1, onclick: () => this.emit('sort', k) }, t, this.sortKey === k ? h('span', { class: `sort ${this.sortDir < 0 ? 'desc' : 'asc'}`, 'aria-hidden': 'true' }) : null)));
   }
   /** Up to four pictures inside a folder, which its thumbnail shows. */
@@ -92,7 +101,7 @@ export class FileView extends Emitter {
     const name = h('span', { class: 'fv-name' }, n.name);
     const el = h('div', { class: 'fv-item', role: 'option', id: `${this.el.id || (this.el.id = `fv${Math.random().toString(36).slice(2, 8)}`)}-${n.id}`, 'aria-selected': 'false', dataset: { id: n.id }, title: infoTip(this.os.vfs, n) }, pic,
       this.mode === 'tiles' ? h('span', { class: 'fv-text' }, name, h('span', { class: 'fv-sub' }, kindOf(n)), n.type === 'file' && !n.link ? h('span', { class: 'fv-sub' }, formatBytes(this.os.vfs.size(n.id))) : null) : name);
-    if (this.mode === 'details') el.append(h('span', { class: 'fv-cell num' }, n.type === 'file' ? formatBytes(this.os.vfs.size(n.id)) : ''), h('span', { class: 'fv-cell' }, kindOf(n)), h('span', { class: 'fv-cell' }, formatDate(n.modified)));
+    if (this.mode === 'details') el.append(...this.#columns().map(([id, , , num]) => h('span', { class: `fv-cell${num ? ' num' : ''}` }, this.#cell(n, id))));
     if (n.hidden) el.classList.add('hidden-file');
     if (n.type === 'folder') el.dataset.drop = n.id;
     return el;

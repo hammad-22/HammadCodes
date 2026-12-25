@@ -7,6 +7,7 @@ import { FileView } from '../shell/fileview.js';
 import { ROOT, TRASH } from '../core/vfs.js';
 import { kindOf } from '../core/registry.js';
 import { play } from '../core/sound.js';
+import { COLUMNS, attrsOf, groupOf } from '../core/folder-view.js';
 import { COMPUTER, computerNode, computerPage, folderTree, driveDetails } from './explorer-parts.js';
 
 const FILM = ['filmstrip', 'Filmstri&p'];
@@ -22,6 +23,7 @@ register({
     let at = nodeAt(args.folder)?.type === 'folder' ? args.folder : 'documents';
     const back = [], ahead = [];
     let sort = { key: 'name', dir: 1 };
+    const grouped = () => settings.get('explorerGroups');
     // Folders of pictures keep a view of their own: a filmstrip, or thumbnails where there are folders to show.
     const pictures = () => at !== COMPUTER && vfs.isInside(at, 'pictures');
     const viewHere = () => (pictures() ? settings.get('picturesView') || (at === 'pictures' ? 'thumbnails' : 'filmstrip') : settings.get('explorerView'));
@@ -52,7 +54,7 @@ register({
 
     const COMPARE = {
       name: (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }), size: (a, b) => vfs.size(a.id) - vfs.size(b.id),
-      kind: (a, b) => kindOf(a).localeCompare(kindOf(b)), modified: (a, b) => a.modified - b.modified,
+      kind: (a, b) => kindOf(a).localeCompare(kindOf(b)), modified: (a, b) => a.modified - b.modified, created: (a, b) => a.created - b.created, attrs: (a, b) => attrsOf(a).localeCompare(attrsOf(b)),
     };
     const selectedNodes = () => view.selected().map((id) => vfs.get(id)).filter(Boolean);
     const locked = () => selectedNodes().some((n) => n.system);
@@ -62,7 +64,7 @@ register({
     const view = new FileView({
       os, scope: s, mode, label: 'Folder contents', folder: () => at, nodes: listing,
       emptyText: ' ',
-      compare: (a, b) => (a.type !== b.type ? (a.type === 'folder' ? -1 : 1) : (COMPARE[sort.key](a, b) || COMPARE.name(a, b)) * sort.dir),
+      compare: (a, b) => (a.type !== b.type && !(grouped() && ['name', 'modified', 'created', 'attrs'].includes(sort.key)) ? (a.type === 'folder' ? -1 : 1) : (COMPARE[sort.key](a, b) || COMPARE.name(a, b)) * sort.dir),
       onOpen: (n) => files.open(n, { navigate: (id) => go(id) }),
       background: () => [
         { label: '&View', items: viewItems }, { label: 'Arrange &Icons By', items: sortItems }, { label: 'R&efresh', shortcut: 'F5', action: refresh }, { sep: true },
@@ -77,11 +79,26 @@ register({
 
     const page = computerPage(os, win, { go: (id) => go(id), changed: () => { paintPane(); paintStatus(); } }), tree = folderTree(os, { at: () => at, go: (id) => go(id) });
     const viewItems = () => (pictures() ? [FILM, ...VIEWS] : VIEWS).map(([id, label]) => ({ label, radio: mode === id, action: () => setView(id) }));
-    const sortItems = () => [['name', '&Name'], ['size', '&Size'], ['kind', '&Type'], ['modified', '&Modified']].map(([k, label]) => ({ label, radio: sort.key === k, action: () => sortBy(k, 1) }));
+    const sortItems = () => [...[['name', '&Name'], ['size', '&Size'], ['kind', '&Type'], ['modified', '&Modified']].map(([k, label]) => ({ label, radio: sort.key === k, action: () => sortBy(k, 1) })), { sep: true }, { label: 'Show in &Groups', checked: grouped(), disabled: ['list', 'filmstrip'].includes(mode) || at === COMPUTER, action: () => settings.set('explorerGroups', !grouped()) }];
+    /** Choose Details: which columns the Details view has. */
+    const chooseDetails = async () => {
+      const picked = await os.dialogs.modal({ title: 'Choose Details', owner: win, width: 300, build(box, done) {
+        const now = new Set(settings.get('explorerColumns'));
+        const rows = COLUMNS.map(([id, label]) => { const c = h('input', { type: 'checkbox', checked: now.has(id) }); c.addEventListener('change', () => (c.checked ? now.add(id) : now.delete(id))); return h('label', { class: 'check-row' }, c, ` ${label}`); });
+        box.body.append(h('div', { class: 'choose-details' }, h('p', null, 'Select the details you want to display for the items in this folder.'), h('div', { class: 'well' }, h('label', { class: 'check-row' }, h('input', { type: 'checkbox', checked: true, disabled: true }), ' Name'), rows)),
+          h('div', { class: 'button-row' }, os.dialogs.button('OK', () => done(COLUMNS.map(([id]) => id).filter((id) => now.has(id))), { 'data-autofocus': '' }), os.dialogs.button('Cancel', () => done(null))));
+      } });
+      if (!picked) return;
+      settings.set('explorerColumns', picked);
+      if (sort.key !== 'name' && !picked.includes(sort.key) && !['size', 'kind', 'modified'].includes(sort.key)) sortBy('name', 1);
+    };
     function setView(id) { mode = id; settings.set(pictures() ? 'picturesView' : 'explorerView', id); view.setMode(id); paintFilm(); }
     function sortBy(k, dir) { sort = { key: k, dir: dir ?? (sort.key === k ? -sort.dir : 1) }; view.sortKey = k; view.sortDir = sort.dir; view.render(true); }
+    const paintGroups = () => { view.group = grouped() ? (n) => groupOf(n, sort.key, { size: (x) => vfs.size(x.id), kind: kindOf }) : null; view.render(true); };
+    s.on(settings, 'explorerGroups', paintGroups); s.on(settings, 'explorerColumns', () => view.render(true));
     view.sortKey = 'name';
     view.sortDir = 1;
+    if (grouped()) paintGroups();
     const refresh = () => { view.render(true); paint(); };
     const paste = () => files.paste(at).then((ids) => ids.length && view.select(ids));
 
@@ -207,6 +224,7 @@ register({
           { label: 'Select &All', shortcut: 'Ctrl+A', disabled: at === COMPUTER, action: () => { view.el.focus(); view.selectAll(); } },
           { label: '&Invert Selection', disabled: at === COMPUTER, action: () => { const cur = new Set(view.selected()); view.select(view.ids().filter((id) => !cur.has(id))); } }] },
         { label: '&View', items: [{ label: '&Toolbars', items: [['explorerToolbar', '&Standard Buttons'], ['explorerAddress', '&Address Bar']].map(bar) }, bar(['explorerStatus', 'Status &Bar']), { label: 'Task &Pane', checked: paneShown(), action: togglePane }, { label: '&Folders', checked: treeShown(), disabled: os.wm.compact, action: () => settings.set('explorerFolders', !settings.get('explorerFolders')) }, { sep: true }, ...viewItems(), { sep: true }, { label: 'Arrange &Icons By', items: sortItems }, { sep: true },
+          { label: '&Choose Details...', action: chooseDetails }, { label: 'C&ustomize This Folder...', disabled: at === COMPUTER || at === ROOT || inBin() || !!nodeAt(at)?.system, action: () => files.properties(at, 'custom') }, { sep: true },
           { label: 'G&o To', items: [{ label: '&Back', shortcut: 'Alt+Left', disabled: bBack.disabled, action: goBack }, { label: '&Forward', shortcut: 'Alt+Right', disabled: bFwd.disabled, action: goForward }, { label: '&Up One Level', disabled: bUp.disabled, action: goUp }, { sep: true }, ...PLACES.map(([id, label]) => ({ label, icon: placeIcon(id), radio: id === at, action: () => go(id) }))] },
           { label: '&Refresh', shortcut: 'F5', action: refresh }] },
         { label: 'F&avorites', items: ['emulsion', 'rentback', 'foreman'].map((id) => { const n = vfs.get(`url-${id}`); return n ? { label: n.name.replace(/\.url$/, ''), icon: 'link', action: () => files.open(n) } : null; }).concat([{ sep: true }, { label: '&Web Browser', icon: 'browser', action: () => launch('browser') }]) },

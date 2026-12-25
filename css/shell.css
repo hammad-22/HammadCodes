@@ -55,8 +55,8 @@ body.dragging iframe { pointer-events: none; }
 .mode-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); grid-auto-rows: min-content; padding: 4px; align-content: start; }
 .mode-list .fv-item, .mode-details .fv-item { align-items: center; gap: 3px; padding: 1px 2px; }
 .mode-list .fv-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mode-details .fv-item, .detail-head { display: grid; grid-template-columns: 20px minmax(110px, 1fr) 76px 120px 140px; align-items: center; min-width: 480px; }
-.detail-head { position: sticky; top: 0; z-index: 1; grid-template-columns: minmax(130px, 1fr) 76px 120px 140px; background: var(--panel); }
+.mode-details .fv-item, .detail-head { display: grid; grid-template-columns: 20px minmax(110px, 1fr) var(--fv-cols); align-items: center; min-width: var(--fv-wide); }
+.detail-head { position: sticky; top: 0; z-index: 1; grid-template-columns: minmax(130px, 1fr) var(--fv-cols); background: var(--panel); }
 .detail-col { text-align: left; border: 0; border-right: 1px solid var(--panel-line); border-bottom: 2px solid var(--panel-dark); background: transparent; padding: 3px 6px; min-height: 24px; }
 .detail-col:hover { background: var(--panel-light); border-bottom-color: #f3a02c; }
 .sort { display: inline-block; margin-left: 6px; border: 4px solid transparent; border-top-width: 0; border-bottom-color: #8b8672; vertical-align: 2px; }
@@ -64,6 +64,7 @@ body.dragging iframe { pointer-events: none; }
 .mode-details .fv-name { justify-self: start; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fv-cell { padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #444a57; }
 .fv-cell.num { text-align: right; }
+.fv-group { grid-column: 1 / -1; font-weight: 700; margin: 8px 0 2px; padding: 0 4px 3px; border-bottom: 1px solid; border-image: linear-gradient(90deg, #70bfff, transparent 75%) 1; } .mode-details .fv-group { min-width: var(--fv-wide); margin: 10px 4px 3px; }
 .empty-note { color: #6d6f78; padding: 12px; }
 @media (pointer: coarse) { .mode-list .fv-item, .mode-details .fv-item { min-height: 40px; } }
 

@@ -52,6 +52,8 @@ const SCHEMA = {
   showHidden: [false, bool],
   singleClick: [false, bool],
   explorerPane: [true, bool],
+  explorerGroups: [false, bool],
+  explorerColumns: [['size', 'kind', 'modified'], (v) => Array.isArray(v) && v.length <= 5 && new Set(v).size === v.length && v.every(oneOf('size', 'kind', 'modified', 'created', 'attrs'))],
   explorerToolbar: [true, bool],
   explorerAddress: [true, bool],
   explorerStatus: [true, bool],

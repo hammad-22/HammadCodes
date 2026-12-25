@@ -361,3 +361,4 @@ select.field[size], [data-theme] select.field[size] { background: var(--field); 
 @media (pointer: coarse) { .addr-drop { width: 36px; } .addr-box .field.field { padding-right: 40px; } }
 [data-theme="classic"] .addr-drop { border: 0; border-radius: 0; background: var(--c-face); box-shadow: var(--up); }
 .send-to .window-body > p { padding: 12px 12px 8px; } .send-to .folder-tree { width: auto; height: 210px; flex: none; margin: 0 12px; border: 1px solid #7f9db9; } .send-to .spring { flex: 1; } .send-to .button-row { padding: 12px; }
+.choose-details { padding: 12px 12px 0; } .choose-details .well { margin-top: 8px; padding: 6px 8px; background: #fff; border: 1px solid #7f9db9; }
