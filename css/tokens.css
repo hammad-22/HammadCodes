@@ -104,4 +104,7 @@
 @media (max-width: 640px), (max-height: 460px) and (pointer: coarse) {
   :root { --text: 14px; --text-sm: 12.500px; --title-h: 44px; --bar-row: 48px; --taskbar-h: 48px; --icon-cell-w: 88px; --icon-cell-h: 92px; --control: 40px; --radius-window: 8px; }
 }
+:root[data-font="large"] { --text: 13px; --text-sm: 13px; --title-h: 32px; --icon-cell-w: 86px; --icon-cell-h: 82px; } :root[data-font="xlarge"] { --text: 15px; --text-sm: 14px; --title-h: 34px; --icon-cell-w: 96px; --icon-cell-h: 90px; }
+@media (max-width: 640px), (max-height: 460px) and (pointer: coarse) { :root[data-font] { --title-h: 44px; } :root[data-font="large"] { --text: 16px; --text-sm: 14px; } :root[data-font="xlarge"] { --text: 18px; --text-sm: 16px; } }
+:root[data-calm] { --fast: 0ms; --med: 0ms; } :root[data-calm] *, :root[data-calm] ::before, :root[data-calm] ::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; }
 @media (prefers-reduced-motion: reduce) { :root { --fast: 0ms; --med: 0ms; } }

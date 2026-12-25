@@ -9,6 +9,7 @@ import { storage } from '../core/storage.js';
 import { play, decode, SOUND_EVENTS } from '../core/sound.js';
 import { userSounds, MAX_BYTES } from '../core/user-sounds.js';
 import { PICTURES, pictureOf, ownPicture, squarePicture } from '../core/avatars.js';
+import { FONT_SIZES } from '../shell/access.js';
 import { SCHEMES, pointerPicture } from '../shell/pointer.js';
 import { person } from '../content.js';
 
@@ -40,12 +41,13 @@ const CATEGORIES = [
   { id: 'sound', name: 'Sounds, Speech, and Audio Devices', icon: 'sounds', tasks: [['Adjust the system volume', 'sounds', { tab: 'volume' }], ['Change the sound scheme', 'sounds', { tab: 'sounds' }]], applets: ['sounds'] },
   { id: 'programs', name: 'Add or Remove Programs', icon: 'addremove', tasks: [['Remove a program, or add one back', 'programs']], applets: ['programs'] },
   { id: 'users', name: 'User Accounts', icon: 'users', tasks: [['Change your picture', 'users']], applets: ['users'] },
+  { id: 'access', name: 'Accessibility Options', icon: 'access', tasks: [['Make the text on the screen larger', 'access', { tab: 'display' }], ['See a flash when Windows plays a sound', 'access', { tab: 'sound' }], ['Type with the mouse', 'osk']], applets: ['access'] },
   { id: 'date', name: 'Date, Time, Language, and Regional Options', icon: 'datetime', tasks: [['Look at the date and time', 'datetime'], ['Change the time zone of the clock', 'datetime', { tab: 'zone' }]], applets: ['datetime'] },
   { id: 'hardware', name: 'Printers and Other Hardware', icon: 'print', tasks: [['View installed printers', 'printers'], ['Add a printer', 'addprinter'], ['Change how the pointer looks', 'mouse']], applets: ['printers', 'mouse'] },
   { id: 'network', name: 'Network and Internet Connections', icon: 'network', tasks: [['See the status of your connection', 'netstatus'], ['Add a network place', 'addplace'], ['Look at your network places', 'explorer', { folder: 'network' }]], applets: ['netstatus'] },
   { id: 'system', name: 'Performance and Maintenance', icon: 'system', tasks: [['See basic information about your computer', 'system'], ['See what is running', 'taskmgr'], ['Free up space on your hard disk', 'cleanup'], ['Rearrange items on your hard disk', 'defrag'], ['Put your computer back to an earlier time', 'restore'], ['Open a program at a set time', 'tasks'], ['Reset Windows', 'display', { tab: 'settings' }]], applets: ['tasks', 'system', 'taskmgr'] },
 ];
-const APPLETS = ['programs', 'datetime', 'display', 'folderopts', 'fonts', 'mouse', 'netstatus', 'printers', 'tasks', 'sounds', 'system', 'taskbar', 'users'];
+const APPLETS = ['access', 'programs', 'datetime', 'display', 'folderopts', 'fonts', 'mouse', 'netstatus', 'printers', 'tasks', 'sounds', 'system', 'taskbar', 'users'];
 register({
   id: 'control', name: 'Control Panel', icon: 'control', category: 'System', width: 680, height: 500, minWidth: 300, minHeight: 280, single: true, keywords: 'settings options preferences',
   open(win) {
@@ -203,6 +205,23 @@ register({
       return [
         { id: 'date', label: 'Date & Time', build: () => { const cal = h('div', { class: 'calendar' }); os.taskbar.calendar(cal); return h('div', { class: 'display-tab' }, h('div', { class: 'datetime-cols' }, group('Date', cal), group('Time', canvas, digital)), zone, h('p', null, 'Windows takes the time from your computer.')); } },
         { id: 'zone', label: 'Time Zone', build: () => h('div', { class: 'display-tab' }, h('label', { for: sel.id }, 'Show the taskbar clock in this time zone:'), sel) },
+      ];
+    });
+    if (args.tab) t.show(args.tab); win.on('args', (a) => a.tab && t.show(a.tab));
+  },
+});
+
+// ---- Accessibility Options ----
+register({
+  id: 'access', name: 'Accessibility Options', icon: 'access', category: null, width: 420, height: 420, minWidth: 300, minHeight: 340, resizable: false, single: true, keywords: 'larger text motion animation caps lock flash easier see hear',
+  open(win, args) {
+    const t = sheet(win, ['toggleKeys', 'soundSentry', 'fontSize', 'calm', 'pointerScheme'], (s) => {
+      const choose = (k, label, options) => { const el = h('select', { class: 'field', id: `${k}-${win.id}` }, options.map(([v, text]) => h('option', { value: v, selected: v === s.draft[k] }, text))); el.addEventListener('change', () => s.set(k, el.value)); return [h('label', { for: el.id }, label), el]; };
+      return [
+        { id: 'keyboard', label: 'Keyboard', build: () => h('div', { class: 'display-tab' }, group('ToggleKeys', h('p', null, 'Hear a tone when you press Caps Lock, Num Lock or Scroll Lock.'), s.check('toggleKeys', 'Use ToggleKeys')), group('On-Screen Keyboard', h('p', null, 'Type by pointing at keys on the screen.'), btn('Open the keyboard', () => launch('osk')))) },
+        { id: 'sound', label: 'Sound', build: () => h('div', { class: 'display-tab' }, group('SoundSentry', h('p', null, 'Flash the title bar of the open window when Windows plays a sound, even if the volume is off.'), s.check('soundSentry', 'Use SoundSentry'))) },
+        { id: 'display', label: 'Display', build: () => h('div', { class: 'display-tab' }, group('Text', choose('fontSize', 'Font size:', FONT_SIZES)), group('Movement', h('p', null, 'Windows also does this when your own computer asks for less movement.'), s.check('calm', 'Turn off animations'))) },
+        { id: 'mouse', label: 'Mouse', build: () => h('div', { class: 'display-tab' }, group('Pointer', choose('pointerScheme', 'Scheme:', SCHEMES))) },
       ];
     });
     if (args.tab) t.show(args.tab); win.on('args', (a) => a.tab && t.show(a.tab));

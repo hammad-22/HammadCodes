@@ -62,3 +62,4 @@
 }
 @supports not selector(::-webkit-scrollbar) { [data-theme="classic"] * { scrollbar-color: #a8a499 #eceae6; } }
 [data-theme="classic"] .prog-nav { background: #808080; } [data-theme="classic"] .tour { background: linear-gradient(120deg, #0a246a, #6f8fc4); }
+[data-theme="classic"][data-font]:not(.compact) .window-frame { --title-h: 25px; } [data-theme="classic"][data-font] .title-text { font-size: var(--text); }

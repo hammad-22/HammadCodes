@@ -1,6 +1,7 @@
 // The one sound manager. Every sound in Windows is synthesized here or played
 // through a channel created here, so tray volume and mute always apply.
 import { settings } from './settings.js';
+import { Emitter } from './util.js';
 import { userSounds } from './user-sounds.js';
 
 let ctx = null;
@@ -191,9 +192,12 @@ function playFile(id, { bytes }) {
 /** One sound rendered to samples, for tests and for looking at a waveform. */
 export async function renderSound(name, seconds = 5, rate = 22050) { const c = new OfflineAudioContext(2, seconds * rate, rate); SOUNDS[name](c.destination); return (await c.startRendering()).getChannelData(0); }
 
+/** Tells the rest of Windows that a sound was asked for, even with the volume off. */
+export const heard = new Emitter();
 export function play(name, { always = false } = {}) {
   if (!SOUNDS[name]) throw new Error(`Unknown sound: ${name}`);
   if (!always && settings.get('silentSounds').includes(name)) return false;
+  heard.emit('play', name);
   if (!unlocked) { pending = { name, at: performance.now() }; return false; }
   if (!ensure() || level() === 0) return false;
   const now = performance.now();

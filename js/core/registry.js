@@ -44,8 +44,9 @@ export function launch(id, args = {}, { force = false } = {}) {
   const now = performance.now();
   if (!force && prev && now - prev.at < 600 && !prev.win.closed) { prev.win.focus(); return prev.win; }
 
+  const wider = { normal: 1, large: 1.12, xlarge: 1.25 }[settings.get('fontSize')];
   const win = host.wm.create({
-    appId: id, title: app.name, icon: app.icon, width: app.width, height: app.height, minWidth: app.minWidth, minHeight: app.minHeight,
+    appId: id, title: app.name, icon: app.icon, width: Math.round(app.width * wider), height: Math.round(app.height * wider), minWidth: app.minWidth, minHeight: app.minHeight,
     resizable: app.resizable, maximizable: app.maximizable ?? app.resizable, group: app.name,
   });
   recent.set(key, { at: now, win });

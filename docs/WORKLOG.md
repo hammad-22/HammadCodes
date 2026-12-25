@@ -9,7 +9,7 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - Only claim tests that were run. Refresh the preview file only when the full suite passes.
 
 ## Next
-1. A Movie Maker style photo story, a 2-player Checkers, taskbar notification area options, Accessibility Options and Magnifier alternatives
+1. A Movie Maker style photo story, Checkers against the computer, High Contrast scheme, notification area options
 2. More differences from XP's look and behavior
 3. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
@@ -33,3 +33,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-25 08:21 Outlook Express with folders, drafts and Send into the visitor's own email app; Address Book with a business card download; Reversi with three levels. System Restore keeps mail. 113 unit tests passed. 199 of 205 browser tests passed on the full run in Chromium; the other six had one cause, a message box 6 pixels too wide, and passed after the fix.
 - 2026-12-25 08:27 Printers and Faxes with a text printer that saves to My Documents, My Network Places, connection status from the taskbar, and the Add Printer and Add Network Place wizards. 114 unit tests passed. 211 of 213 browser tests passed on the full run in Chromium; the other two were reference pictures of the Start menu and Explorer, which gained new entries on purpose. They were looked at, updated and passed.
 - 2026-12-25 08:32 Scheduled Tasks that open programs daily, weekly or at log on; the Create Shortcut wizard; New Rich Text Document; four Help topics. 116 unit and 219 browser tests passed in Chromium.
+- 2026-12-25 08:36 Accessibility Options: Large and Extra Large Fonts (also in Display Properties), turn off animations, ToggleKeys, SoundSentry. 116 unit and 222 browser tests passed in Chromium, one of them checking 44 programs for cut-off text at the largest size.

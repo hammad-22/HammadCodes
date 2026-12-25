@@ -3,6 +3,7 @@ import { Emitter } from './core/util.js';
 import { storage } from './core/storage.js';
 import { settings } from './core/settings.js';
 import { Vfs, isValidTree } from './core/vfs.js';
+import { watchAccess } from './shell/access.js';
 import { startTasks } from './apps/tasks.js';
 import { seedTree, refreshSeeds, seedIds } from './core/vfs-seed.js';
 import { WindowManager } from './core/wm.js';
@@ -55,6 +56,7 @@ storage.watch('disk', () => { // another tab changed the disk
 const theme = () => { document.documentElement.dataset.theme = settings.get('theme'); };
 settings.on('theme', theme);
 theme();
+watchAccess(os);
 
 os.wm = new WindowManager($('windows'));
 os.wm.on('announce', os.announce);

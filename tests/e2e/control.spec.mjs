@@ -9,7 +9,7 @@ test('Control Panel: categories, tasks, classic view, back', async ({ page }) =>
   await desk(page); await page.click('#start-button'); await page.locator('.sm-right .sm-item', { hasText: 'Control Panel' }).click(); const w = active(page);
   await w.getByRole('button', { name: 'Appearance and Themes' }).click(); await expect(w.locator('.title-text')).toHaveText('Appearance and Themes'); await w.getByRole('button', { name: 'Choose a screen saver' }).click();
   await expect(active(page).getByRole('tab', { name: 'Screen Saver' })).toHaveAttribute('aria-selected', 'true'); await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Switch to Classic View' }).click(); await expect(page.locator('.cp-applet')).toHaveCount(13); expect(await get(page, 'controlView')).toBe('classic');
+  await page.getByRole('button', { name: 'Switch to Classic View' }).click(); await expect(page.locator('.cp-applet')).toHaveCount(14); expect(await get(page, 'controlView')).toBe('classic');
 });
 test('every Control Panel task opens a window', async ({ page }) => {
   await desk(page); await launch(page, 'control');
@@ -47,4 +47,12 @@ test('Taskbar: auto-hide, Quick Launch, clock and time zone', async ({ page }) =
   await page.mouse.click(700, 300); await expect.poll(top).toBe(3); await expect(page.locator('#clock')).toBeHidden(); await expect(page.locator('[title="Show Desktop"]')).toBeHidden(); await page.mouse.move(500, await page.evaluate(() => innerHeight - 1)); await expect.poll(top).toBe(30);
   await page.evaluate(() => { XP.os.settings.set('autoHide', false); XP.os.settings.set('showClock', true); XP.os.settings.set('timeZone', 'Asia/Karachi'); }); const want = await page.evaluate(() => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Karachi' })); await expect(page.locator('#clock')).toHaveText(want);
   await page.locator('#clock').click({ button: 'right' }); await page.getByRole('menuitem', { name: 'Adjust Date/Time' }).click(); await expect(active(page).locator('.title-text')).toHaveText('Date and Time Properties');
+});
+
+test('Accessibility: larger text, no animations, ToggleKeys and SoundSentry', async ({ page }) => {
+  await desk(page); const size = () => page.evaluate(() => getComputedStyle(document.querySelector('.window.active .tab')).fontSize); await page.evaluate(() => XP.launch('access')); expect(await size()).toBe('11px');
+  await page.getByRole('tab', { name: 'Display' }).click(); await page.getByLabel('Font size:').selectOption('xlarge'); await page.getByLabel('Turn off animations').check(); await page.getByRole('tab', { name: 'Keyboard' }).click(); await page.getByLabel('Use ToggleKeys').check(); await page.getByRole('tab', { name: 'Sound', exact: true }).click(); await page.getByLabel('Use SoundSentry').check(); expect(await size()).toBe('11px');
+  await page.getByRole('button', { name: 'Apply' }).click(); expect(await size()).toBe('15px'); expect(await page.evaluate(() => [document.documentElement.hasAttribute('data-calm'), XP.os.settings.get('toggleKeys')])).toEqual([true, true]);
+  await page.keyboard.press('CapsLock'); await expect(page.locator('.window.active')).toHaveClass(/sentry/); await expect(page.locator('.window.active')).not.toHaveClass(/sentry/);
+  await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-font', 'xlarge'); await page.evaluate(() => XP.launch('display', { tab: 'look' })); await page.getByLabel('Font size:').selectOption('normal'); await page.getByRole('button', { name: 'OK' }).click(); await expect(page.locator('html')).not.toHaveAttribute('data-font');
 });

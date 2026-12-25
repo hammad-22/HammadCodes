@@ -8,6 +8,7 @@ import { settings } from '../core/settings.js';
 import { live } from '../core/scope.js';
 import { ROOT, TRASH } from '../core/vfs.js';
 import { WALLPAPERS } from '../shell/wallpaper.js';
+import { FONT_SIZES } from '../shell/access.js';
 import { SAVERS, runSaver } from '../shell/screensaver.js';
 
 const ALIASES = { 'notepad.exe': 'notepad', 'cmd.exe': 'cmd', command: 'cmd', prompt: 'cmd', calc: 'calculator', 'calc.exe': 'calculator', winmine: 'mines', minesweeper: 'mines', sol: 'solitaire', 'write.exe': 'wordpad', write: 'wordpad', 'wordpad.exe': 'wordpad', 'charmap.exe': 'charmap', 'appwiz.cpl': 'programs', 'rstrui.exe': 'restore', rstrui: 'restore', sndvol32: 'volume', 'sndvol32.exe': 'volume', defrag: 'defrag', 'dfrg.msc': 'defrag', cleanmgr: 'cleanup', 'cleanmgr.exe': 'cleanup', msinfo32: 'msinfo', 'msinfo32.exe': 'msinfo', 'winver.exe': 'winver', 'sndrec32.exe': 'recorder', sndrec32: 'recorder', 'mshearts.exe': 'hearts', mshearts: 'hearts', 'osk.exe': 'osk', 'freecell.exe': 'freecell', 'spider.exe': 'spider', mspaint: 'paint', taskmgr: 'taskmgr', 'desk.cpl': 'display', 'control.exe': 'control', 'mmsys.cpl': 'sounds', 'main.cpl': 'mouse', 'nusrmgr.cpl': 'users', 'timedate.cpl': 'datetime', 'sysdm.cpl': 'system', explorer: 'explorer', iexplore: 'browser', wmplayer: 'media', cv: 'resume' };
@@ -149,7 +150,7 @@ const THEMES = [['harbor', 'Default (blue)'], ['meadow', 'Olive Green'], ['graph
 register({
   id: 'display', name: 'Display Properties', icon: 'display', category: 'System', width: 440, height: 520, minWidth: 320, minHeight: 440, resizable: false, single: true, keywords: 'wallpaper theme colors screensaver background settings reset',
   open(win, args, os) {
-    const KEYS = ['wallpaper', 'wallpaperFit', 'desktopColor', 'theme', 'screensaver', 'screensaverWait'];
+    const KEYS = ['wallpaper', 'wallpaperFit', 'desktopColor', 'theme', 'fontSize', 'screensaver', 'screensaverWait'];
     const draft = Object.fromEntries(KEYS.map((k) => [k, settings.get(k)]));
     let picture = os.wallpaper.customData();
     let newPicture = false;
@@ -209,7 +210,7 @@ register({
       style.addEventListener('change', () => { set('theme', style.value === 'classic' ? 'classic' : 'harbor'); fill(); });
       sel[1].addEventListener('change', show);
       fill();
-      return h('div', { class: 'display-tab' }, sample, h('div', { class: 'saver-row' }, h('label', { for: style.id }, 'Windows and buttons:'), style), h('div', { class: 'saver-row' }, ...sel));
+      return h('div', { class: 'display-tab' }, sample, h('div', { class: 'saver-row' }, h('label', { for: style.id }, 'Windows and buttons:'), style), h('div', { class: 'saver-row' }, ...sel), h('div', { class: 'saver-row' }, ...select(`fs-${win.id}`, FONT_SIZES, 'fontSize', 'Font size:')));
     }
     function settingsTab() {
       const check = (k, label) => { const c = h('input', { type: 'checkbox', checked: settings.get(k) }); c.addEventListener('change', () => settings.set(k, c.checked)); win.scope.on(settings, k, (v) => { c.checked = v; }); return h('label', { class: 'check-row' }, c, ` ${label}`); };
