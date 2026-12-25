@@ -56,3 +56,10 @@ test('the WordPad formatting bar fits on one line', async ({ page }) => {
   const tops = await bar.locator('select, button').evaluateAll((all) => all.map((e) => { const b = e.getBoundingClientRect(); return Math.round((b.top + b.height / 2) / 6); })); expect(new Set(tops).size).toBe(1);
   await page.keyboard.press('Control+h'); await expect(page.locator('section.window.active .titlebar .title-icon, section.window.active .titlebar > button img, section.window.active .titlebar > button svg').first()).toBeHidden();
 });
+test('Character Map groups by subrange, and Advanced view can be put away', async ({ page }) => {
+  await desk(page); let win = await launch(page, 'charmap'); const cells = win.locator('[role="option"][data-i]'), all = await cells.count();
+  await win.getByLabel('Group by').selectOption('Greek'); await expect(cells.first()).toHaveText('\u0384'); const greek = await cells.count(); expect(greek).toBeGreaterThan(50); expect(greek).toBeLessThan(all);
+  await win.getByLabel('Search for a character by name').fill('heart'); await expect(cells).toHaveCount(0); await expect(win).toContainText('No characters match.');
+  await win.getByLabel('Advanced view').uncheck(); await expect(cells).toHaveCount(all); await expect(win.getByLabel('Group by')).toBeHidden();
+  await page.waitForTimeout(600); await desk(page); win = await launch(page, 'charmap'); await expect(win.getByLabel('Advanced view')).not.toBeChecked();
+});

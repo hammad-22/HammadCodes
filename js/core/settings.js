@@ -92,6 +92,7 @@ const SCHEMA = {
   narratorEvents: [true, bool],
   narratorKeys: [true, bool],
   autoTools: [[], (v) => Array.isArray(v) && v.length <= 3 && new Set(v).size === v.length && v.every(oneOf('magnifier', 'narrator', 'osk'))],
+  charmapAdvanced: [true, bool],
   magLevel: [2, oneOf(1, 2, 3, 4, 5, 6, 7, 8, 9)],
   magHeight: [150, (v) => Number.isInteger(v) && v >= 60 && v <= 4000],
   magMouse: [true, bool],

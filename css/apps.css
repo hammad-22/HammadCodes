@@ -392,3 +392,4 @@ select.field[size], [data-theme] select.field[size] { background: var(--field); 
 /* ---- Narrator, Utility Manager ---- */
 .nr-opts { display: grid; gap: 3px; } .nr-line { min-height: 3.900em; overflow-wrap: anywhere; } .nv-grid { display: grid; grid-template-columns: 60px 1fr; gap: 8px; align-items: center; padding: 12px 12px 0; } .nv-grid > * { min-width: 0; } .um-list { height: auto; } .um-row { justify-content: flex-start; }
 .wp-replace { grid-template-columns: 90px 1fr; } .wp-para { padding: 10px 12px 0; } .wp-para .nv-grid { grid-template-columns: 76px 1fr; padding: 4px 0; }
+.cm-extra { display: grid; gap: 8px; } .cm-extra[hidden] { display: none; } .cm-extra .cm-row > span { white-space: nowrap; }
