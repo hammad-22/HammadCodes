@@ -1,8 +1,9 @@
 // Darkroom Pinball: the table and its rules. No DOM. Give it a seed and the
 // same inputs and it plays the same game.
-import { STEP, BALL_R, Flipper, Rail, wall, post, chain, arc, moveBall, bounceBalls, limit } from './pinball-physics.js';
+import { STEP, BALL_R, Flipper, Rail, wall, post, chain, arc } from './pinball-physics.js';
+import { PinballBase, H, REST_Y } from './pinball-base.js';
 
-export const W = 420, H = 860, DRAIN = 848;
+export { W, H, DRAIN, rankScore } from './pinball-base.js';
 export const RANKS = ['Hobbyist', 'Shutterbug', 'Darkroom Assistant', 'Photographer', 'Printer', 'Master Printer', 'Gallery Artist', 'Darkroom Legend'];
 export const MISSIONS = [
   { id: 'portrait', name: 'Portrait', goal: 'Shoot the ramps', need: 3, on: ['ramp'], shot: 'ramps' },
@@ -13,8 +14,15 @@ export const MISSIONS = [
   { id: 'still', name: 'Still Life', goal: 'Knock down the FILM targets', need: 6, on: ['drop'], shot: 'drops' },
 ];
 export const ROLL = MISSIONS.length;
-const BALLS = 3, SAVE = 12, MISSION_TIME = 75, LANE_X = 386, REST_Y = 784;
+const MISSION_TIME = 75;
 const mirror = (x) => 392 - x;
+
+/** Horizontal switches: [id, x1, x2, y] */
+const SWITCHES = [
+  ['lane0', 145, 179, 130], ['lane1', 179, 213, 130], ['lane2', 213, 247, 130],
+  ['orbitL', 20, 64, 262], ['orbitR', 340, 372, 262], ['spin', 20, 72, 330],
+  ['outL', 20, 44, 660], ['outR', 348, 372, 660], ['inL', 44, 78, 640], ['inR', 314, 348, 640],
+];
 
 function buildTable() {
   const walls = [], posts = [];
@@ -58,149 +66,52 @@ function buildTable() {
     R: new Rail([[290, 432], [293, 350], [300, 262], [316, 218], [329, 226], [331, 290], [331, 440], [331, 586]], { crest: 0.42 }),
   };
   const flippers = [new Flipper({ id: 'flipL', x: 128, y: 740, dir: 1 }), new Flipper({ id: 'flipR', x: 264, y: 740, dir: -1 })];
-  return { walls, posts, flippers, rails, drops, filters, bumpers };
+  return { walls, posts, flippers, rails, drops, filters, bumpers, switches: SWITCHES };
 }
 export const TABLE = buildTable(); // geometry for drawing; each game builds its own
 
-/** Horizontal switches: [id, x1, x2, y] */
-const SWITCHES = [
-  ['lane0', 145, 179, 130], ['lane1', 179, 213, 130], ['lane2', 213, 247, 130],
-  ['orbitL', 20, 64, 262], ['orbitR', 340, 372, 262], ['spin', 20, 72, 330],
-  ['outL', 20, 44, 660], ['outR', 348, 372, 660], ['inL', 44, 78, 640], ['inR', 314, 348, 640],
-];
-
-export class PinballGame {
-  constructor({ seed = 1 } = {}) {
-    this.world = buildTable();
-    this.seed = seed >>> 0;
-    this.events = [];
-    this.input = { left: false, right: false, plunger: 0 };
-    this.state = 'ready'; // ready | playing | over
-    this.time = 0;
-    this.carry = 0;
-    this.#clear();
-  }
-  #clear() {
-    Object.assign(this, { score: 0, ball: 0, balls: [], pending: [], bonus: 0, mult: 1, lanes: [false, false, false], dropsDown: [false, false, false, false], filters: [false, false, false], mission: null, nextMission: 0, frames: MISSIONS.map(() => false), rolls: 0, rank: 0, ramps: 0, combo: 0, comboUntil: 0, locks: 0, lockLit: false, multiball: false, jackpots: 0, extraLit: false, extraBalls: 0, kickback: true, saveUntil: 0, saving: false, tilt: 0, tilted: false, spinner: 0, spinSpeed: 0, slingHeat: 0, dropReset: 0, bonusUntil: 0, rescues: 0, lit: {} });
+export class PinballGame extends PinballBase {
+  constructor({ seed = 1 } = {}) { super(buildTable(), seed); }
+  fresh() {
     this.world.drops.forEach((d) => { d.on = true; });
+    return { lanes: [false, false, false], dropsDown: [false, false, false, false], filters: [false, false, false], mission: null, nextMission: 0, frames: MISSIONS.map(() => false), rolls: 0, rank: 0, ramps: 0, combo: 0, comboUntil: 0, locks: 0, lockLit: false, jackpots: 0, extraLit: false, kickback: true, spinner: 0, spinSpeed: 0, dropReset: 0 };
   }
-  random() { let t = (this.seed = (this.seed + 0x6d2b79f5) >>> 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
-  emit(type, data = {}) { if (this.events.length < 400) this.events.push({ type, ...data }); }
-  takeEvents() { const e = this.events; this.events = []; return e; }
-  say(text, big = false) { this.emit('say', { text, big }); }
-  add(points) { if (this.tilted || this.state !== 'playing') return; this.score = Math.min(Number.MAX_SAFE_INTEGER, this.score + Math.round(points)); }
+  freshBall() { return { lanes: [false, false, false] }; }
+  get opening() { return 'Load the camera. Hold and release the plunger.'; }
+  tiltedOut() { this.mission = null; }
   get rankName() { return RANKS[Math.min(RANKS.length - 1, this.rank)]; }
   get missionLeft() { return this.mission ? Math.max(0, this.mission.until - this.time) : 0; }
-  get saveOn() { return this.saving || this.time < this.saveUntil; }
-  get waiting() { return this.balls.some((b) => this.#inLane(b)); }
 
-  // ---- Game flow ----
-  start() { this.#clear(); this.state = 'playing'; this.#nextBall(); this.emit('start'); this.say('Load the camera. Hold and release the plunger.'); }
-  #nextBall() {
-    Object.assign(this, { ball: this.ball + 1, bonus: 0, mult: 1, tilt: 0, tilted: false, lanes: [false, false, false], multiball: false, saveUntil: 0, saving: true, bonusUntil: 0 });
-    this.serve();
-  }
-  serve(auto = false) { this.pending.push({ auto, at: this.time + (auto ? 0.5 : 0) }); }
-  #spawn(auto) { this.balls.push({ x: LANE_X, y: REST_Y, px: LANE_X, py: REST_Y, vx: 0, vy: 0, rail: null, held: 0, auto: auto ? this.time + 0.7 : 0, still: 0, sx: LANE_X, sy: REST_Y, tries: 0, onFlipper: null, spin: 0 }); }
-  #inLane(b) { return !b.rail && !b.held && b.x > 372 && b.y > 250; }
-  /** Fires balls resting on the plunger. `pull` is 0 to 1. */
-  launch(pull) {
-    const p = Math.max(0, Math.min(1, Number(pull) || 0));
-    for (const b of this.balls) if (this.#inLane(b) && b.y > REST_Y - 14 && Math.abs(b.vy) < 60) { b.vy = -(420 + 1280 * p); this.emit('launch', { power: p }); return true; }
-    return false;
-  }
-  nudge(dx, dy = -0.5) {
-    if (this.state !== 'playing' || this.tilted) return;
-    for (const b of this.balls) if (!b.rail && !b.held && !this.#inLane(b)) { b.vx += dx * 150; b.vy += dy * 130; limit(b); }
-    this.tilt += 1;
-    this.emit('nudge', { dx, dy });
-    if (this.tilt > 4) { this.tilted = true; this.mission = null; this.emit('tilt'); this.say('TILT', true); } else if (this.tilt > 2) { this.emit('warn'); this.say('Careful! Tilt warning'); }
-  }
-  /** Moves time on. Returns how far we are into the next step, for smooth drawing. */
-  advance(seconds) {
-    this.carry += Math.min(0.1, Math.max(0, seconds));
-    while (this.carry >= STEP) { this.carry -= STEP; this.step(); }
-    return this.carry / STEP;
-  }
-
-  step() {
-    this.time += STEP;
-    const { world } = this, alive = !this.tilted && this.state === 'playing';
-    const [l, r] = world.flippers;
-    for (const [f, on] of [[l, this.input.left], [r, this.input.right]]) { if (on && !f.pressed && alive) { this.emit('flip'); this.#rotateLanes(f === l ? -1 : 1); } f.pressed = on; f.step(STEP, alive); }
-    this.tilt = Math.max(0, this.tilt - 0.45 * STEP);
-    this.slingHeat = Math.max(0, this.slingHeat - 1.500 * STEP); // tired slings let the ball fall instead of batting it back and forth
+  flipped(d) { const l = this.lanes; this.lanes = d < 0 ? [l[1], l[2], l[0]] : [l[2], l[0], l[1]]; }
+  beforeBalls() {
     if (this.spinSpeed) { const before = Math.floor(this.spinner); this.spinner += this.spinSpeed * STEP; this.spinSpeed *= 1 - 1.300 * STEP; if (Math.floor(this.spinner) > before) this.#award('spin'); if (this.spinSpeed < 1.200) this.spinSpeed = 0; }
-    if (this.pending.length && this.pending[0].at <= this.time && !this.balls.some((b) => this.#inLane(b) || (b.x > 360 && b.y > 200 && b.y < 260))) this.#spawn(this.pending.shift().auto);
-    for (const b of this.balls) this.#stepBall(b);
-    bounceBalls(this.balls, world, (t, v) => this.emit('hit', { id: 'ball', v }));
-    this.balls = this.balls.filter((b) => !b.gone);
-    if (this.dropReset && this.time > this.dropReset && !this.balls.some((b) => b.x > 135 && b.x < 257 && b.y > 370 && b.y < 420)) { this.dropReset = 0; this.dropsDown.fill(false); world.drops.forEach((d) => { d.on = true; }); this.emit('reset'); }
+  }
+  rules() {
+    if (this.dropReset && this.time > this.dropReset && !this.balls.some((b) => b.x > 135 && b.x < 257 && b.y > 370 && b.y < 420)) { this.dropReset = 0; this.dropsDown.fill(false); this.world.drops.forEach((d) => { d.on = true; }); this.emit('reset'); }
     if (this.mission && this.time > this.mission.until) { this.say(`${this.mission.name}: missed the shot. Try the enlarger again.`); this.mission = null; this.emit('fail'); }
     if (this.comboUntil && this.time > this.comboUntil) { this.combo = 0; this.comboUntil = 0; }
     if (this.multiball && this.balls.length + this.pending.length < 2) { this.multiball = false; this.jackpots = 0; this.say('Multiball over'); }
-    if (this.state === 'playing' && !this.balls.length && !this.pending.length) this.#ballOver();
   }
+  capture(b) {
+    if (this.mouth(b, 'L', 86, 118, 432) || this.mouth(b, 'R', 274, 306, 432)) return true;
+    if (b.x > 318 && b.x < 338 && b.y > 340 && b.y < 392 && !(b.free > this.time)) { this.#scoop(b); return true; } // the enlarger
+    return false;
+  }
+  release(b) { b.held = 0; b.vx = -60 - this.random() * 50; b.vy = 330; b.y = 404; b.x = 328; b.free = this.time + 1; this.emit('eject'); }
+  crested() { this.#award('ramp'); }
 
-  #stepBall(b) {
-    b.px = b.x; b.py = b.y;
-    if (b.held) {
-      if (this.time >= b.held) { b.held = 0; b.vx = -60 - this.random() * 50; b.vy = 330; b.y = 404; b.x = 328; b.free = this.time + 1; this.emit('eject'); }
-      return;
-    }
-    if (b.rail) {
-      const rail = this.world.rails[b.rail.id], end = rail.step(b, STEP);
-      if (b.rail.s > rail.crest && !b.rail.made) { b.rail.made = true; this.#award('ramp', b); }
-      if (end) { const [x, y] = rail.pos(end === 'end' ? rail.length : 0); Object.assign(b, { x, y: y + (end === 'end' ? 0 : 3), vx: 0, vy: end === 'end' ? 170 : Math.max(60, -b.rail.v), rail: null }); }
-      return;
-    }
-    b.onFlipper = null;
-    moveBall(b, this.world, STEP, (thing, v, ball) => this.#hit(thing, v, ball));
-    this.#switches(b);
-    const inLane = this.#inLane(b);
-    // Ramp mouths
-    if (b.vy < 0 && b.y < 432 && b.y > 390 && !inLane) for (const [id, a, z] of [['L', 86, 118], ['R', 274, 306]]) if (b.x > a && b.x < z) { const v = Math.hypot(b.vx * 0.5, b.vy); b.rail = { id, s: Math.max(0, 432 - b.y), v, made: false }; this.emit('rail', { v }); return; }
-    // The enlarger scoop
-    if (b.x > 318 && b.x < 338 && b.y > 340 && b.y < 392 && !(b.free > this.time)) { this.#scoop(b); return; }
-    if (inLane) { if (b.y > REST_Y - 3 && b.auto && this.time > b.auto) { b.auto = this.time + 2; b.vy = -1480 - this.random() * 120; this.emit('launch', { power: 0.85 }); } } else if (b.y < 400 && this.saving) { this.saving = false; this.saveUntil = this.time + SAVE; }
-    if (b.y > DRAIN) { this.#drain(b); return; }
-    this.#watch(b, inLane);
-  }
-  /** Recovers balls that stop moving or leave the table. */
-  #watch(b, inLane) {
-    if (!Number.isFinite(b.x + b.y + b.vx + b.vy) || b.x < 10 || b.x > 410 || b.y < 10) { this.#rescue(b); return; }
-    const cradled = b.onFlipper?.pressed && !this.tilted, waiting = inLane && b.y > REST_Y - 14;
-    if (cradled || waiting || Math.hypot(b.x - b.sx, b.y - b.sy) > 14) { b.sx = b.x; b.sy = b.y; b.still = 0; if (!cradled && !waiting && Math.hypot(b.vx, b.vy) > 200) b.tries = 0; return; }
-    b.still += STEP;
-    if (b.still < 3) return;
-    b.still = 0;
-    if (++b.tries > 3) { this.#rescue(b); return; }
-    const a = this.random() * Math.PI * 2; b.vx += Math.cos(a) * 260; b.vy += Math.sin(a) * 260 - 120; // ball search
-    this.emit('search', { x: b.x, y: b.y });
-  }
-  #rescue(b) { b.gone = true; this.rescues++; this.serve(true); this.emit('rescue'); }
-
-  #switches(b) {
-    for (const [id, x1, x2, y] of SWITCHES) if ((b.py < y) !== (b.y < y) && b.x > x1 && b.x < x2) this.#roll(id, b.y < b.py, b);
-  }
-  #roll(id, up, b) {
-    this.lit[id] = this.time;
-    if (id.startsWith('lane')) { const i = +id[4]; this.add(1500); this.bonus += 300; if (!this.lanes[i]) { this.lanes[i] = true; this.emit('lane'); if (this.lanes.every(Boolean)) { this.lanes.fill(false); this.mult = Math.min(8, this.mult + 1); this.add(10000); this.say(`Bonus x${this.mult}`, true); this.emit('good'); } } } else if (id === 'spin') { this.spinSpeed = Math.min(26, Math.max(this.spinSpeed, Math.abs(b.vy) / 55)); } else if (id.startsWith('orbit')) { if (up) this.#award('orbit', b); } else if (id === 'outL' && !up) {
+  roll(id, up, b) {
+    if (id.startsWith('lane')) { const i = +id[4]; this.add(1500); this.bonus += 300; if (!this.lanes[i]) { this.lanes[i] = true; this.emit('lane'); if (this.lanes.every(Boolean)) { this.lanes.fill(false); this.mult = Math.min(8, this.mult + 1); this.add(10000); this.say(`Bonus x${this.mult}`, true); this.emit('good'); } } } else if (id === 'spin') { this.spinSpeed = Math.min(26, Math.max(this.spinSpeed, Math.abs(b.vy) / 55)); } else if (id.startsWith('orbit')) { if (up) this.#award('orbit'); } else if (id === 'outL' && !up) {
       if (this.kickback && !this.tilted) { this.kickback = false; b.vy = -1250; b.vx = 0; b.x = 32; this.emit('kickback'); this.say('Fixer saved it!'); } else { this.add(3000); this.emit('out'); }
     } else if (id === 'outR' && !up) { this.add(3000); this.emit('out'); } else if (id.startsWith('in') && !up) { this.add(700); this.bonus += 100; this.emit('in'); }
   }
-  #rotateLanes(d) { const l = this.lanes; this.lanes = d < 0 ? [l[1], l[2], l[0]] : [l[2], l[0], l[1]]; }
 
-  #hit(t, v, b) {
+  struck(t, v) {
     const id = t.id;
-    if (!id) { if (v > 130) this.emit('hit', { id: 'wall', v }); return 0; }
-    if (this.tilted) return 0;
-    if (t.bumper !== undefined) { this.lit[id] = this.time; this.#award('bumper', b); this.emit('bumper', { i: t.bumper }); return 520; }
-    if (id.startsWith('sling')) { if (v < 70 || this.slingHeat > 3.500) return 0; this.slingHeat++; this.lit[id] = this.time; this.add(120); this.emit('sling', { id }); return 430; }
-    if (t.drop !== undefined) { if (v < 45) return 0; t.on = false; this.dropsDown[t.drop] = true; this.#award('drop', b); if (this.dropsDown.every(Boolean)) this.#film(); return 0; }
-    if (t.filter !== undefined) { if (v < 25) return 0; this.lit[id] = this.time; const was = this.filters[t.filter]; this.filters[t.filter] = true; this.#award('filter', b); if (!was && this.filters.every(Boolean)) { this.filters.fill(false); this.add(15000); if (!this.kickback) { this.kickback = true; this.say('Fixer ready on the left outlane'); } else { this.add(15000); this.say('Full color: 30,000'); } this.emit('good'); } return 90; }
-    if (v > 90) this.emit('hit', { id: id.startsWith('flip') ? 'flipper' : 'wall', v });
-    return 0;
+    if (t.bumper !== undefined) { this.lit[id] = this.time; this.#award('bumper'); this.emit('bumper', { i: t.bumper }); return 520; }
+    if (t.drop !== undefined) { if (v < 45) return 0; t.on = false; this.dropsDown[t.drop] = true; this.#award('drop'); if (this.dropsDown.every(Boolean)) this.#film(); return 0; }
+    if (t.filter !== undefined) { if (v < 25) return 0; this.lit[id] = this.time; const was = this.filters[t.filter]; this.filters[t.filter] = true; this.#award('filter'); if (!was && this.filters.every(Boolean)) { this.filters.fill(false); this.add(15000); if (!this.kickback) { this.kickback = true; this.say('Fixer ready on the left outlane'); } else { this.add(15000); this.say('Full color: 30,000'); } this.emit('good'); } return 90; }
+    return undefined; // an ordinary bump
   }
   #film() {
     this.dropReset = this.time + 0.9; this.add(20000); this.bonus += 2000; this.emit('good');
@@ -249,31 +160,4 @@ export class PinballGame {
       this.say(`${m.name}: ${m.goal}`, true); this.emit('mission');
     } else { this.mission.until += 15; this.say('15 more seconds of exposure'); }
   }
-
-  #drain(b) {
-    b.gone = true;
-    const others = this.balls.filter((x) => !x.gone).length + this.pending.length;
-    if (this.saveOn && !this.tilted) { this.serve(true); this.emit('save'); this.say('Ball saved!', true); if (!this.multiball) { this.saveUntil = 0; this.saving = false; } return; }
-    this.emit('drain', { last: !others });
-  }
-  #ballOver() {
-    if (!this.bonusUntil) { // count the bonus, then move on
-      const total = this.tilted ? 0 : this.bonus * this.mult;
-      this.add(total); this.bonusUntil = this.time + 2.200;
-      if (total) { this.say(`Bonus ${this.bonus.toLocaleString('en-US')} x ${this.mult} = ${total.toLocaleString('en-US')}`, true); this.emit('bonus'); }
-      this.mission = null; return;
-    }
-    if (this.time < this.bonusUntil) return;
-    if (this.extraBalls) { this.extraBalls--; this.ball--; this.say('Shoot again', true); this.#nextBall(); return; }
-    if (this.ball >= BALLS) { this.state = 'over'; this.bonusUntil = 0; this.emit('over', { score: this.score }); this.say('GAME OVER', true); return; }
-    this.#nextBall();
-  }
-}
-
-/** Puts a score into the table, highest first, at most `max` entries. */
-export function rankScore(list, name, score, max = 8) {
-  if (!Number.isSafeInteger(score) || score <= 0) return { list, place: -1 };
-  const entry = { name: (String(name).trim() || 'Anonymous').slice(0, 20), score };
-  const next = [...list, entry].sort((a, b) => b.score - a.score || (a === entry ? 1 : b === entry ? -1 : 0)).slice(0, max);
-  return { list: next, place: next.indexOf(entry) };
 }
