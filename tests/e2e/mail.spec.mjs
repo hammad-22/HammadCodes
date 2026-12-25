@@ -34,3 +34,10 @@ test('Reversi: play a move, get an answer, undo, and refuse an illegal square', 
   await page.keyboard.press('Control+z'); await expect(page.locator('.window.active .statusbar')).toContainText('Black 2, White 2'); await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await expect(page.locator('.rv-cell').nth(26)).toHaveClass(/black/);
   await menu(page, 'Game', 'Show legal moves'); await expect(page.locator('.rv-cell.hint')).toHaveCount(0); await menu(page, 'Game', 'New'); await expect(page.locator('.window.active .statusbar')).toContainText('Black 2, White 2');
 });
+
+test('Checkers: move, reply, a double jump with a choice, and undo', async ({ page }) => {
+  await desk(page); await launch(page, 'checkers'); const cell = (i) => page.locator('.ck-cell').nth(i), bar = page.locator('.window.active .statusbar'); await expect(page.locator('.ck-cell.hint')).toHaveCount(4);
+  await cell(58).click(); await expect(bar).toContainText('cannot move'); await cell(40).click(); await cell(33).click(); await expect(cell(33).locator('.black')).toBeVisible(); await expect(bar).toContainText('Red moved', { timeout: 6000 }); await page.keyboard.press('Control+z'); await expect(cell(40).locator('.black')).toBeVisible();
+  await page.evaluate(() => { const w = XP.os.wm.active, g = w.game(); g.board = Array(64).fill(0); Object.assign(g.board, { 51: 1, 42: -1, 26: -1, 24: 0, 28: -1, 1: -1 }); g.board[24] = 0; g.board[35] = 0; g.board[33] = 0; g.board[42] = -1; g.turn = 1; w.redraw(); });
+  await expect(bar).toContainText('You must jump'); await cell(51).click(); await cell(33).click(); await expect(page.locator('.piece.red')).toHaveCount(2); await expect(cell(19).locator('.black')).toBeVisible();
+});

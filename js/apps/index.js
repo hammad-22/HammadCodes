@@ -26,6 +26,7 @@ import './media.js';
 import './recorder.js';
 import './mines.js';
 import './reversi.js';
+import './checkers.js';
 import './solitaire.js';
 import './hearts.js';
 import './pinball.js';
