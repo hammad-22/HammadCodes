@@ -10,6 +10,8 @@ import './printers.js';
 import './network.js';
 import './tasks.js';
 import './security.js';
+import './regedit.js';
+import './transfer.js';
 import './shortcut.js';
 import './control.js';
 import './notepad.js';

@@ -3,6 +3,7 @@ import { register, iconFor } from '../core/registry.js';
 import { h } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
+import { dress } from '../core/wizard.js';
 
 const FOLDER = 'Unused Desktop Shortcuts';
 register({
@@ -17,7 +18,7 @@ register({
       () => [h('h2', null, 'Shortcuts'), h('p', null, links.length ? 'Check the shortcuts you want to move.' : 'There are no shortcuts on your desktop.'), h('div', { class: 'wizard-list scroll' }, links.map((n) => h('label', { class: 'check-row' }, boxes.get(n.id), icon(iconFor(n), 16), h('span', null, n.name), h('small', null, recent.includes(n.app?.id) ? 'Used recently' : 'Not used recently'))))],
       () => [h('h2', null, 'Finish'), h('p', null, chosen().length ? 'These shortcuts will be moved:' : 'No shortcuts will be moved.'), h('ul', null, chosen().map((n) => h('li', null, n.name)))],
     ];
-    const draw = () => { body.replaceChildren(...steps[at]()); back.disabled = !at; next.textContent = at === 2 ? 'Finish' : 'Next'; };
+    const draw = () => { body.replaceChildren(...steps[at]()); back.disabled = !at; next.textContent = at === 2 ? 'Finish' : 'Next'; dress(body, at !== 1, 'cleanup', back, next); };
     back.onclick = () => { at--; draw(); if (!at) next.focus(); };
     next.onclick = () => {
       if (at < 2) { at++; draw(); return; }

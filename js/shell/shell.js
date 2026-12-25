@@ -76,7 +76,7 @@ export function createShell(os) {
     if (back) return;
     const visits = settings.get('visits');
     settings.set('visits', visits + 1);
-    if (os.restored) { const point = os.restored; os.restored = null; scope.timeout(() => os.notify({ title: 'Restoration complete', icon: 'success', text: `Your computer is back to: ${point}.` }), 1400); return; }
+    if (os.restored) { const point = os.restored; os.restored = null; scope.timeout(() => os.notify(point === 'Files and Settings Transfer' ? { title: 'Transfer complete', icon: 'transfer', text: 'Your files and settings are on this computer now. System Restore can undo it.' } : { title: 'Restoration complete', icon: 'success', text: `Your computer is back to: ${point}.` }), 1400); return; }
     if (quiet) return;
     if (visits === 0) launch('about');
     scope.timeout(() => os.notify(visits === 0

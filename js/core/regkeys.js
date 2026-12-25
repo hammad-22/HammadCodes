@@ -1,0 +1,53 @@
+// The registry as Registry Editor shows it: every setting of this Windows,
+// filed under the key where XP kept that kind of thing.
+
+const USER = 'HKEY_CURRENT_USER', CV = `${USER}\\Software\\Microsoft\\Windows\\CurrentVersion`;
+const PLACES = {
+  [`${USER}\\Control Panel\\Accessibility`]: ['calm', 'toggleKeys', 'soundSentry'],
+  [`${USER}\\Control Panel\\Appearance`]: ['theme', 'fontSize'],
+  [`${USER}\\Control Panel\\Desktop`]: ['wallpaper', 'wallpaperFit', 'desktopColor', 'screensaver', 'screensaverWait', 'marqueeText'],
+  [`${USER}\\Control Panel\\International`]: ['timeZone'],
+  [`${USER}\\Control Panel\\Mouse`]: ['pointerScheme', 'pointerTrails'],
+  [`${USER}\\Control Panel\\Sound`]: ['volume', 'muted', 'mixer', 'silentSounds'],
+  [`${USER}\\Printers`]: ['printers'],
+  [`${CV}\\Explorer\\Advanced`]: ['explorerView', 'picturesView', 'showHidden', 'singleClick', 'explorerPane', 'explorerFolders', 'controlView', 'searchFriend'],
+  [`${CV}\\Explorer\\Desktop`]: ['desktopIcons', 'iconPositions', 'autoArrange', 'alignToGrid'],
+  [`${CV}\\Explorer\\StartMenu`]: ['startPins', 'recentApps', 'hiddenApps', 'removedApps'],
+  [`${CV}\\Explorer\\Taskbar`]: ['lockTaskbar', 'autoHide', 'groupTaskbar', 'taskbarRows', 'quickLaunch', 'quickItems', 'showClock', 'trayHide', 'trayRules'],
+  [`${USER}\\Software\\Games\\Cards`]: ['solitaireDraw', 'spiderSuits', 'cardStats'],
+  [`${USER}\\Software\\Games\\Checkers`]: ['checkersLevel', 'checkersHints'],
+  [`${USER}\\Software\\Games\\Minesweeper`]: ['minesLevel', 'minesMarks', 'minesBest'],
+  [`${USER}\\Software\\Games\\Pinball`]: ['pinballKeys', 'pinballSound', 'pinballScores', 'orbitScores'],
+  [`${USER}\\Software\\Games\\Reversi`]: ['reversiLevel', 'reversiHints'],
+};
+const REST = `${USER}\\Software\\Microsoft\\Windows XP`;
+
+/** Map from key path to the setting names in it. Settings with no place of their own go under REST. */
+export function filed(names) {
+  const map = new Map(Object.entries(PLACES).map(([path, list]) => [path, list.filter((n) => names.includes(n))])), known = new Set(Object.values(PLACES).flat());
+  map.set(REST, names.filter((n) => !known.has(n)));
+  return map;
+}
+const lines = (v) => Array.isArray(v) && v.every((x) => typeof x === 'string');
+export const typeOf = (v) => (typeof v === 'boolean' || Number.isInteger(v) ? 'REG_DWORD' : lines(v) ? 'REG_MULTI_SZ' : 'REG_SZ');
+/** How a value reads in the list. */
+export function show(v) {
+  if (typeof v === 'boolean') return show(+v);
+  if (Number.isInteger(v) && v >= 0) return `0x${v.toString(16).padStart(8, '0')} (${v})`;
+  return lines(v) ? v.join(' ') : typeof v === 'object' ? JSON.stringify(v) : String(v);
+}
+/** The text a person edits, and back. parse throws when the text cannot be a value of the same kind. */
+export const edit = (v) => (typeof v === 'boolean' ? String(+v) : lines(v) ? v.join(' ') : typeof v === 'object' ? JSON.stringify(v) : String(v));
+export function parse(text, like) {
+  const t = text.trim();
+  if (typeof like === 'boolean') { if (!/^[01]$/.test(t)) throw new Error('Type 1 for on or 0 for off.'); return t === '1'; }
+  if (typeof like === 'number') { const n = t === '' ? NaN : Number(t); if (!Number.isFinite(n)) throw new Error('Type a number.'); return n; }
+  if (lines(like)) return t ? t.split(/\s+/) : [];
+  if (typeof like === 'object') { try { return JSON.parse(t); } catch { throw new Error('The brackets or quotation marks do not match up.'); } }
+  return text;
+}
+const q = (s) => `"${String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+/** One key and what is below it, in the format of a .reg file. */
+export function regFile(entries) {
+  return `Windows Registry Editor Version 5.00\r\n${entries.map(([path, values]) => `\r\n[${path}]\r\n${values.map(([n, v]) => `${q(n)}=${typeOf(v) === 'REG_DWORD' && +v >= 0 ? `dword:${(+v).toString(16).padStart(8, '0')}` : q(edit(v))}\r\n`).join('')}`).join('')}`;
+}

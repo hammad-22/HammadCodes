@@ -1,5 +1,13 @@
 // Back, Next and Cancel, as every XP wizard has them.
 import { h } from './util.js';
+import { icon } from './icons.js';
+
+/** Dresses a page: the first and last have the blue side panel, the others a title strip. */
+export function dress(page, cover, name, back, next) {
+  back.classList.add('wizard-back'); next.classList.toggle('wizard-next', next.textContent === 'Next');
+  page.classList.toggle('cover', cover); page.scrollTop = 0;
+  page.prepend(h('div', { class: 'wizard-art', 'aria-hidden': 'true' }, icon(name, cover ? 64 : 32)));
+}
 
 /**
  * Each step is a function returning its content, or { body, ok() }: ok() may
@@ -11,7 +19,7 @@ export function wizard(win, steps, finish) {
   let at = 0, step = null, busy = false;
   function draw() {
     const made = steps[at](); step = made.body ? made : { body: made };
-    page.replaceChildren(...step.body); back.disabled = !at; next.textContent = at === steps.length - 1 ? 'Finish' : 'Next';
+    page.replaceChildren(...step.body); back.disabled = !at; next.textContent = at === steps.length - 1 ? 'Finish' : 'Next'; dress(page, !at || at === steps.length - 1, win.iconName, back, next);
     if (win.el.contains(document.activeElement) || document.activeElement === document.body) (page.querySelector('input:checked, input, select') || next).focus();
   }
   page.addEventListener('submit', async (e) => {

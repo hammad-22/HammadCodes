@@ -3,6 +3,7 @@ import { register, launch, everyApp, isRemovable } from '../core/registry.js';
 import { h, formatDate } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
+import { dress } from '../core/wizard.js';
 import { points, savePoint, applyPoint } from '../core/restore.js';
 
 const btn = (label, onclick, props = {}) => h('button', { type: 'button', class: 'btn', onclick, ...props }, label);
@@ -32,7 +33,7 @@ register({
       }
       draw();
     }
-    function draw() { body.replaceChildren(...pages[page]()); back.disabled = page === 'welcome' || page === 'made'; cancel.hidden = page === 'made'; next.disabled = page === 'pick' && !chosen; next.textContent = { create: 'Create', confirm: 'Restore', made: 'Close' }[page] || 'Next'; (page === 'create' ? name : next.disabled ? back : next).focus(); }
+    function draw() { body.replaceChildren(...pages[page]()); back.disabled = page === 'welcome' || page === 'made'; cancel.hidden = page === 'made'; next.disabled = page === 'pick' && !chosen; next.textContent = { create: 'Create', confirm: 'Restore', made: 'Close' }[page] || 'Next'; dress(body, ['welcome', 'made', 'confirm'].includes(page), 'restore', back, next); (page === 'create' ? name : next.disabled ? back : next).focus(); }
     name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); forward(); } });
     win.keys({ Escape: () => { win.close(); } }); win.body.append(body, h('div', { class: 'button-row' }, back, next, cancel)); draw();
   },

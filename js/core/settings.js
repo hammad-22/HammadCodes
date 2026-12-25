@@ -107,6 +107,9 @@ class Settings extends Emitter {
     this.emit(key, this.get(key));
     return true;
   }
+  keys() { return Object.keys(SCHEMA); }
+  /** Whether set would take the value. */
+  accepts(key, value) { return Object.hasOwn(SCHEMA, key) && !!SCHEMA[key][1](value); }
   default(key) { return structuredClone(SCHEMA[key][0]); }
 }
 
