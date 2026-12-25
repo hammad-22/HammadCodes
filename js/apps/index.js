@@ -21,6 +21,7 @@ import './wordpad.js';
 import './charmap.js';
 import './viewer.js';
 import './tools.js';
+import './dxdiag.js';
 import './osk.js';
 import './narrator.js';
 import './zipfolder.js';

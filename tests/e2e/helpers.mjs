@@ -5,7 +5,9 @@ export const test = base.extend({
   page: async ({ page, baseURL }, use, info) => {
     const problems = [];
     page.on('pageerror', (e) => problems.push(`page error: ${e.stack || e.message}`));
-    page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !info.annotations.some((a) => a.type === 'expects-console')) problems.push(`console ${m.type()}: ${m.text()}`); });
+    // Without a graphics card Chromium copies WebGL pictures through memory, and says so itself. The site never reads pixels back.
+    const driver = (m) => info.annotations.some((a) => a.type === 'software-webgl') && /GL Driver Message .*GPU stall due to ReadPixels/.test(m.text());
+    page.on('console', (m) => { if (!driver(m) && ['error', 'warning'].includes(m.type()) && !info.annotations.some((a) => a.type === 'expects-console')) problems.push(`console ${m.type()}: ${m.text()}`); });
     page.on('request', (r) => { const u = r.url(); if (!u.startsWith(baseURL) && !/^(data|blob|about):/.test(u) && !info.annotations.some((a) => a.type === 'visits-web')) problems.push(`outside request: ${u}`); });
     await use(page);
     expect(problems).toEqual([]);

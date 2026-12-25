@@ -108,6 +108,7 @@ const ART = {
   settings: () => `<path d="M20.500 4h7l1.300 5.200 3.800 1.600 4.700-2.700 5 5-2.700 4.600 1.600 3.800L46 23v6.500l-5 1.200-1.600 4 2.700 4.500-5 5-4.600-2.700-3.800 1.600L27.500 48h-7l-1.300-5-3.700-1.600-4.600 2.700-5-5 2.700-4.600L7 30.700l-5-1.200V23l5-1.500 1.600-3.800-2.700-4.600 5-5 4.600 2.700 3.700-1.600z" transform="translate(1.200 -1) scale(.95)" ${F('steel')} ${S('#46536d', 1.700)}/><circle cx="24" cy="23.700" r="8" ${F('blue')} ${S('#0b3a86', 1.700)}/>`,
   screensaver: () => monitor(`<circle cx="18" cy="18" r="5" ${F('purple')}/><circle cx="28" cy="23" r="6" ${F('teal')} opacity=".85"/><circle cx="33" cy="13" r="3" ${F('amber')}/>`),
 
+  dxdiag: () => `<circle cx="24" cy="24" r="20" fill="#f7b500" stroke="#8a5a00" stroke-width="1.5"/><ellipse cx="20" cy="14" rx="12" ry="7" fill="#fff" opacity=".5"/><path d="M14 13c8 4 15 13 20 22M35 12C26 17 18 26 13 36" ${S('#1d1d1d', 6)}/>`,
   info: () => badgeCircle('blue', '#0b3a86', `<circle cx="24" cy="13.500" r="3" fill="#fff"/><path d="M24 21v14" ${S('#fff', 5)}/>`),
   question: () => ART.help(),
   error: () => badgeCircle('red', '#7d140a', `<path d="M16.500 16.500l15 15M31.500 16.500l-15 15" ${S('#fff', 5)}/>`),
