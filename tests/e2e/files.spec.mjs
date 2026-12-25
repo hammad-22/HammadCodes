@@ -27,7 +27,7 @@ test('desktop: rename with odd names', async ({ page }) => {
   await page.keyboard.press('F2'); await page.locator('.fv-rename').fill('Resume'); await page.keyboard.press('Escape'); expect((await names(page, 'desktop')).some((n) => n.length === 190)).toBe(true);
 });
 test('desktop: context menu makes files, and the keyboard walks and opens icons', async ({ page }) => {
-  await desk(page); await page.mouse.click(700, 300, { button: 'right' }); await page.locator('.menu-item', { hasText: 'New' }).click(); await page.locator('.menu-item', { hasText: 'Folder' }).click(); await page.keyboard.type('My stuff'); await page.keyboard.press('Enter'); expect(await names(page, 'desktop')).toContain('My stuff');
+  await desk(page); await page.mouse.click(700, 300, { button: 'right' }); await page.locator('.menu-item', { hasText: 'New' }).click(); await page.locator('.menu-item', { hasText: 'Folder' }).first().click(); await page.keyboard.type('My stuff'); await page.keyboard.press('Enter'); expect(await names(page, 'desktop')).toContain('My stuff');
   await icon(page, 'My Computer').click(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await expect(page.locator('.window.active .title-text')).toContainText('Resume');
 });
 test('Delete sends to the Recycle Bin, which restores and empties', async ({ page }) => {

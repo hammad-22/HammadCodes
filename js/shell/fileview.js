@@ -1,5 +1,6 @@
 // The icon view used by both the desktop and Explorer: selection, marquee,
 // keyboard, rename, drag and drop, touch and context menus.
+import { isZip } from '../apps/zipfolder.js';
 import { COLUMNS, attrsOf } from '../core/folder-view.js';
 import { isText, pictureSrc } from '../core/pictures.js';
 import { h, Emitter, modKey, isMac } from '../core/util.js';
@@ -292,6 +293,7 @@ export class FileView extends Emitter {
       picture ? { label: '&Edit', action: () => this.os.launch('paint', { file: node.id }) } : null,
       picture ? { label: '&Print', icon: 'print', action: () => this.os.printPicture(node.name, picture) } : null,
       node.type === 'folder' ? { label: 'Open in new &window', action: () => this.os.launch('explorer', { folder: node.id }) } : null,
+      one && isZip(node) ? { label: 'E&xtract All...', action: () => this.os.launch('extract', { file: node.id }) } : null,
       text ? { label: '&Edit in Notepad', action: () => files.edit(node) } : null,
       picture ? { label: 'Set as Desktop &Background', action: () => this.os.wallpaper.useImage(picture) } : null,
       { sep: true },
@@ -299,6 +301,7 @@ export class FileView extends Emitter {
       { label: '&Copy', icon: 'copy', shortcut: 'Ctrl+C', action: () => files.copy(ids) },
       node.type === 'folder' ? { label: '&Paste', icon: 'paste', disabled: !files.canPaste(node.id), action: () => files.paste(node.id) } : null,
       { sep: true },
+      { label: 'Se&nd To', items: () => files.sendMenu(ids, (n) => { if (n && this.os.vfs.has(n.id)) { this.el.focus(); this.select([n.id]); } }) },
       { label: 'Create &Shortcut', disabled: !one, action: () => files.shortcutTo(node.id) },
       { label: '&Delete', icon: 'delete', shortcut: 'Del', disabled: !!node.system, action: () => files.remove(ids) },
       { label: 'Rena&me', shortcut: 'F2', disabled: !one || !!node.system, action: () => this.rename(node.id) },

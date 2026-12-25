@@ -78,8 +78,8 @@ export function launch(id, args = {}, { force = false } = {}) {
 /** Which app opens a file, by extension. */
 export const appForFile = (name) => { const ext = extOf(name); return allApps().find((a) => a.exts.includes(ext)) || null; };
 
-const KIND_ICONS = { txt: 'text', md: 'text', log: 'text', csv: 'text', json: 'text', js: 'code', html: 'code', css: 'code', doc: 'doc', rtf: 'doc', png: 'image', jpg: 'image', jpeg: 'image', gif: 'image', bmp: 'image', webp: 'image', track: 'audio', mp3: 'audio', wav: 'audio', ogg: 'audio', m4a: 'audio', flac: 'audio', url: 'link', sys: 'sysfile', mswmm: 'moviemaker', bat: 'batch', cmd: 'batch' };
-const KIND_NAMES = { txt: 'Text Document', md: 'Text Document', log: 'Text Document', doc: 'Document', rtf: 'Rich Text Document', png: 'PNG Image', jpg: 'JPEG Image', jpeg: 'JPEG Image', gif: 'GIF Image', bmp: 'Bitmap Image', webp: 'WebP Image', track: 'Audio Track', url: 'Internet Shortcut', sys: 'System File', mswmm: 'Windows Movie Maker Project', bat: 'MS-DOS Batch File', cmd: 'Windows Command Script' };
+const KIND_ICONS = { txt: 'text', md: 'text', log: 'text', csv: 'text', json: 'text', js: 'code', html: 'code', css: 'code', doc: 'doc', rtf: 'doc', png: 'image', jpg: 'image', jpeg: 'image', gif: 'image', bmp: 'image', webp: 'image', track: 'audio', mp3: 'audio', wav: 'audio', ogg: 'audio', m4a: 'audio', flac: 'audio', url: 'link', sys: 'sysfile', mswmm: 'moviemaker', zip: 'zip', bat: 'batch', cmd: 'batch' };
+const KIND_NAMES = { txt: 'Text Document', md: 'Text Document', log: 'Text Document', doc: 'Document', rtf: 'Rich Text Document', png: 'PNG Image', jpg: 'JPEG Image', jpeg: 'JPEG Image', gif: 'GIF Image', bmp: 'Bitmap Image', webp: 'WebP Image', track: 'Audio Track', url: 'Internet Shortcut', sys: 'System File', mswmm: 'Windows Movie Maker Project', zip: 'Compressed (zipped) Folder', bat: 'MS-DOS Batch File', cmd: 'Windows Command Script' };
 const FOLDER_ICONS = { root: 'drive', trash: 'recycle', documents: 'documents', pictures: 'pictures', music: 'music', projects: 'projects', desktop: 'desktop', network: 'network' };
 
 /** Icons a person may give a folder of their own. */

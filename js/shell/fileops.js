@@ -5,6 +5,7 @@ import { TRASH, ROOT, extOf } from '../core/vfs.js';
 import { play } from '../core/sound.js';
 import { showProperties } from './properties.js';
 import { h } from '../core/util.js';
+import { packNodes, zipContent, zipName } from '../core/zip-files.js';
 import { folderTree } from '../apps/explorer-parts.js';
 
 export function createFileOps(os) {
@@ -51,6 +52,24 @@ export function createFileOps(os) {
     newFolder: (parent) => attempt('New Folder', () => vfs.mkdir(parent, 'New Folder', { unique: true })),
     newRich: (parent) => attempt('New Rich Text Document', () => vfs.create(parent, { name: 'New Rich Text Document.rtf', content: '{\\rtf1\\ansi }' }, { unique: true })),
     newText: (parent) => attempt('New Text Document', () => vfs.create(parent, { name: 'New Text Document.txt', content: '' }, { unique: true })),
+    newZip: (parent) => attempt('New Compressed Folder', () => vfs.create(parent, { name: 'New Compressed (zipped) Folder.zip', content: zipContent([]) }, { unique: true })),
+    /** Send To > Compressed (zipped) Folder: packs copies beside the first item. */
+    async zip(ids) {
+      const nodes = live(ids); if (!nodes.length) return null;
+      try {
+        const { entries, left } = await packNodes(vfs, nodes.map((n) => n.id));
+        if (!entries.length) { await dialogs.error('Shortcuts cannot be put in a Compressed (zipped) Folder.', 'Compressed (zipped) Folders'); return null; }
+        const made = vfs.create(nodes[0].parent, { name: zipName(vfs, [nodes[0].id]), content: zipContent(entries) }, { unique: true });
+        os.announce(`${made.name} was created.`);
+        if (left) os.notify({ title: 'Compressed (zipped) Folders', icon: 'zip', text: `${left} shortcut${left === 1 ? ' was' : 's were'} left out of "${made.name}".` });
+        return made;
+      } catch (err) { if (!['ZipError', 'VfsError'].includes(err.name)) throw err; await dialogs.error(err.message, 'Compressed (zipped) Folders'); return null; }
+    },
+    sendMenu: (ids, after = () => {}) => [
+      { label: '&Compressed (zipped) Folder', icon: 'zip', action: async () => after(await ops.zip(ids)) },
+      { label: '&Desktop (create shortcut)', icon: 'desktop', disabled: ids.length !== 1, action: () => ops.shortcutTo(ids[0]) },
+      { label: '&My Documents', icon: 'documents', disabled: live(ids).every((n) => n.parent === 'documents' || vfs.isInside('documents', n.id)), action: () => ops.transfer(ids, 'documents', 'copy') },
+    ],
     shortcutTo: (id) => attempt('Create Shortcut', () => {
       const n = vfs.get(id);
       const app = n.type === 'folder' ? { id: 'explorer', args: { folder: id } } : n.app || { id: appForFile(n.name)?.id || 'notepad', args: { file: id } };
@@ -83,21 +102,26 @@ export function createFileOps(os) {
       const nodes = live(ids);
       if (!nodes.length) return [];
       const verb = op === 'move' ? 'Move' : 'Copy';
-      let at = vfs.isInside(nodes[0].parent, TRASH) ? 'documents' : nodes[0].parent;
-      const parent = await dialogs.modal({
-        title: `${verb} Items`, owner, width: 330, className: 'send-to',
+      const start = vfs.isInside(nodes[0].parent, TRASH) ? 'documents' : nodes[0].parent;
+      const parent = await ops.pickFolder({ title: `${verb} Items`, verb, start, owner, text: `Select the place where you want to ${verb.toLowerCase()} ${label(nodes)}. Then click the ${verb} button.`, allow: (at) => !nodes.some((n) => vfs.isInside(at, n.id)) && !(op === 'move' && nodes.every((n) => n.parent === at)) });
+      return parent ? ops.transfer(ids, parent, op) : [];
+    },
+    /** A tree to pick a folder from. Resolves with its id, or null. */
+    pickFolder({ title, verb, text, start, owner, allow = () => true }) {
+      let at = start;
+      return dialogs.modal({
+        title, owner, width: 330, className: 'send-to',
         build(win, done) {
-          const allowed = () => vfs.has(at) && !vfs.isInside(at, TRASH) && !nodes.some((n) => vfs.isInside(at, n.id)) && !(op === 'move' && nodes.every((n) => n.parent === at));
-          const ok = dialogs.button(`&${verb}`, () => done(at)), make = dialogs.button('Make &New Folder', async () => { const n = await ops.newFolder(at); if (n) { choose(n.id); tree.render(); tree.el.focus(); } });
+          const allowed = () => vfs.has(at) && !vfs.isInside(at, TRASH) && allow(at);
+          const ok = dialogs.button(verb === 'OK' ? verb : `&${verb}`, () => done(at)), make = dialogs.button('Make &New Folder', async () => { const n = await ops.newFolder(at); if (n) { choose(n.id); tree.render(); tree.el.focus(); } });
           const choose = (id) => { at = id; ok.disabled = !allowed(); make.disabled = !vfs.has(at) || vfs.isInside(at, TRASH); };
           const tree = folderTree(os, { at: () => at, go: (id) => { choose(id); tree.mark(); } });
           tree.el.dataset.autofocus = '';
           choose(at); tree.reveal(at);
-          win.body.append(h('p', null, `Select the place where you want to ${verb.toLowerCase()} ${label(nodes)}. Then click the ${verb} button.`), tree.el, h('div', { class: 'button-row' }, make, h('span', { class: 'spring' }), ok, dialogs.button('Cancel', () => done(null))));
+          win.body.append(h('p', null, text), tree.el, h('div', { class: 'button-row' }, make, h('span', { class: 'spring' }), ok, dialogs.button('Cancel', () => done(null))));
           win.scope.on(tree.el, 'keydown', (e) => { if (e.key === 'Enter' && !ok.disabled) { e.preventDefault(); done(at); } });
         },
       });
-      return parent ? ops.transfer(ids, parent, op) : [];
     },
 
     /** Delete key: to the Recycle Bin, or for good with Shift or from inside the bin. */
@@ -134,6 +158,7 @@ export function createFileOps(os) {
       { label: '&Shortcut', icon: 'link', action: () => launch('addshortcut', { parent }) }, { sep: true },
       { label: '&Rich Text Document', icon: 'doc', action: async () => after(await ops.newRich(parent)) },
       { label: '&Text Document', icon: 'text', action: async () => after(await ops.newText(parent)) },
+      { label: '&Compressed (zipped) Folder', icon: 'zip', action: async () => after(await ops.newZip(parent)) },
     ],
     label, attempt, ROOT, TRASH,
   };

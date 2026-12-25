@@ -8,6 +8,7 @@ import { ROOT, TRASH } from '../core/vfs.js';
 import { kindOf } from '../core/registry.js';
 import { play } from '../core/sound.js';
 import { COLUMNS, attrsOf, groupOf } from '../core/folder-view.js';
+import { isZip } from './zipfolder.js';
 import { COMPUTER, computerNode, computerPage, folderTree, driveDetails } from './explorer-parts.js';
 
 const FILM = ['filmstrip', 'Filmstri&p'];
@@ -170,6 +171,7 @@ register({
         link('Empty the Recycle Bin', 'recycle', () => files.emptyBin(), !vfs.children(TRASH).length),
         sel.length ? link(sel.length > 1 ? 'Restore the selected items' : 'Restore this item', 'back', () => files.restore(ids)) : link('Restore all items', 'back', () => files.restore(vfs.children(TRASH).map((n) => n.id)), !vfs.children(TRASH).length),
       ] : sel.length ? [
+        one && isZip(one) ? link('Extract all files', 'zip', () => launch('extract', { file: one.id })) : null,
         one ? link(`Rename this ${one.type}`, 'text', () => { view.el.focus(); view.rename(one.id); }, locked()) : null,
         link(one ? `Move this ${one.type}` : 'Move the selected items', 'cut', () => files.sendTo(ids, 'move', win), locked()),
         link(one ? `Copy this ${one.type}` : 'Copy the selected items', 'copy', () => files.sendTo(ids, 'copy', win)),
@@ -214,7 +216,7 @@ register({
       return [
         { label: '&File', items: [
           { label: '&Open', disabled: !any && !page.selected, action: () => (at === COMPUTER ? page.openSelected() : view.openSelection()) }, { label: 'Ne&w', disabled: inBin() || at === COMPUTER, items: () => files.newMenu(at, made) }, { sep: true },
-          inBin() ? { label: 'R&estore', disabled: !any, action: () => files.restore(ids) } : { label: 'Create &Shortcut', disabled: !one, action: () => files.shortcutTo(ids[0]) },
+          inBin() ? null : { label: 'Se&nd To', disabled: !any, items: () => files.sendMenu(ids, (n) => { if (n) view.select([n.id]); }) }, inBin() ? { label: 'R&estore', disabled: !any, action: () => files.restore(ids) } : { label: 'Create &Shortcut', disabled: !one, action: () => files.shortcutTo(ids[0]) },
           { label: '&Delete', shortcut: 'Del', disabled: !any || locked(), action: () => files.remove(ids) }, { label: 'Rena&me', shortcut: 'F2', disabled: !one || locked() || inBin(), action: () => view.rename(ids[0]) },
           { label: 'P&roperties', action: () => (at === COMPUTER && !page.selected?.id ? launch('system') : files.properties(at === COMPUTER ? page.selected.id : one ? ids[0] : at)), disabled: !!page.selected?.empty }, { sep: true }, { label: '&Close', action: () => win.close() }] },
         { label: '&Edit', items: [
