@@ -186,7 +186,8 @@ register({
       const elsewhere = box('Other Places', places.map(([id, label]) => link(label, id === COMPUTER ? 'computer' : iconFor(vfs.get(id)), () => go(id))));
       if (at === COMPUTER) { const [name, ...rest] = driveDetails(os, page.selected); pane.replaceChildren(sysBox, elsewhere, box('Details', h('p', { class: 'pane-info' }, h('b', null, name), rest.filter(Boolean).map((x) => [h('br'), x])))); } else pane.replaceChildren(...[
         !pictures() ? null : box('Picture Tasks', link('View as a slide show', 'slideshow', () => launch('viewer', { file: (one && pictureSrc(one.content) ? one : filmPics()[0]).id, slides: true }), !filmPics().length),
-          one && pictureSrc(one.content) ? [link('Print this picture', 'print', () => os.printPicture(one.name, pictureSrc(one.content))), link('Set as desktop background', 'display', () => os.wallpaper.useImage(pictureSrc(one.content)))] : null),
+          one && pictureSrc(one.content) ? null : link('Print pictures', 'print', () => { const ids = view.selected().filter((id) => pictureSrc(vfs.get(id)?.content)); launch('photoprint', { folder: at, files: ids }); }),
+          one && pictureSrc(one.content) ? [link('Print this picture', 'print', () => launch('photoprint', { files: [one.id] })), link('Set as desktop background', 'display', () => os.wallpaper.useImage(pictureSrc(one.content)))] : null),
         !vfs.isInside(at, 'music') ? null : box('Music Tasks', link('Play all', 'media', () => launch('media', { file: listing().find((n) => n.name.endsWith('.track'))?.id }), !listing().some((n) => n.name.endsWith('.track')))),
         at !== 'network' ? null : box('Network Tasks', link('Add a network place', 'link', () => launch('addplace')), link('View network status', 'network', () => launch('netstatus'))),
         box(inBin() ? 'Recycle Bin Tasks' : 'File and Folder Tasks', tasks),

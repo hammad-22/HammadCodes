@@ -1,6 +1,6 @@
 // Printing. Whatever is printed is copied into #print-root, which is the only
 // thing the print stylesheet shows. With nothing prepared, the resume prints.
-import { h, loadImage } from '../core/util.js';
+import { h } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { pageRule } from '../core/paper.js';
 import { resumeDocument } from '../apps/resume-view.js';
@@ -11,11 +11,11 @@ export function installPrinting(os) {
   addEventListener('beforeprint', () => { root.replaceChildren(prepared || resumeDocument()); if (prepared && rule) root.append(h('style', null, rule)); });
   addEventListener('afterprint', () => { root.replaceChildren(); prepared = null; rule = ''; });
   /** Prints through the browser, or into a text file when that printer is chosen. */
-  os.print = (node, title = '', printer = null) => {
+  os.print = (node, title = '', printer = null, page = null) => {
     const { text, def } = settings.get('printers');
     if ((printer || def) === 'text' && text && node && !node.querySelector('img')) { toFile(node, title); return; }
     prepared = node || null;
-    rule = node?.matches('.print-text, .wp-print') ? pageRule(settings.get('pageSetup'), { file: title }) : ''; // Page Setup is for documents; the resume and pictures have their own
+    rule = page ? pageRule(page, { file: title }) : node?.matches('.print-text, .wp-print') ? pageRule(settings.get('pageSetup'), { file: title }) : ''; // Page Setup is for documents; the resume and pictures have their own
     try { window.print(); } catch { os.dialogs.error('This browser cannot print from here. Use the browser menu instead.', 'Print'); }
   };
   function toFile(node, title) {
@@ -27,6 +27,5 @@ export function installPrinting(os) {
       os.notify({ title: 'Printing complete', icon: 'print', text: `"${file.name}" is in My Documents. Click here to open it.`, action: () => os.files.open(file) });
     } catch (err) { os.dialogs.error(err.message, 'Print'); }
   }
-  os.printPicture = async (title, src) => { try { await loadImage(src); os.print(h('article', { class: 'print-picture' }, h('img', { src, alt: title }))); } catch (err) { os.dialogs.error(err.message, 'Print'); } };
   os.printText = (title, text) => os.print(h('article', { class: 'print-text' }, h('h1', null, title), h('pre', null, text)), title);
 }

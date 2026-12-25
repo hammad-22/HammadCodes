@@ -8,6 +8,7 @@ import './maintenance.js';
 import './unused.js';
 import './printers.js';
 import './network.js';
+import './photoprint.js';
 export { startTasks } from './tasks.js';
 import './security.js';
 import './regedit.js';

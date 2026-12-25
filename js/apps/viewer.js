@@ -51,7 +51,7 @@ register({
       load(next?.id === n.id ? null : next);
     }
     const save = async () => { const n = node(); if (n) download(n.name, await (await fetch(img.src)).blob()); };
-    const print = () => { const n = node(); if (n) os.printPicture(n.name, img.src); };
+    const print = () => { const n = node(); if (n) launch('photoprint', { files: [n.id] }); };
     const edit = () => { if (id) launch('paint', { file: id }); };
 
     function slideshow() {

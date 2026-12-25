@@ -11,5 +11,5 @@ body > * { display: none !important; }
 .job-head h3 { font-size: 11pt; font-weight: 400; } .job-head span { font-style: italic; white-space: nowrap; }
 .resume ul { padding-left: 16pt; margin: 2pt 0; } .resume li { break-inside: avoid; }
 .print-text pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 10pt/1.400 Menlo, Consolas, monospace; }
-.print-picture img { display: block; max-width: 100%; max-height: 250mm; margin: 0 auto; }
+.photo-sheet + .photo-sheet { break-before: page; } .photo-print { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .wp-print { font: 10pt/1.250 Arial, sans-serif; color: #000; white-space: pre-wrap; } .wp-print p, .wp-print li { margin: 0; } .wp-print ul { margin: 0; padding-left: 24px; }

@@ -304,7 +304,7 @@ export class FileView extends Emitter {
     return [
       { label: picture ? 'Pre&view' : '&Open', bold: true, action: () => this.openSelection() },
       picture ? { label: '&Edit', action: () => this.os.launch('paint', { file: node.id }) } : null,
-      picture ? { label: '&Print', icon: 'print', action: () => this.os.printPicture(node.name, picture) } : null,
+      picture ? { label: '&Print', icon: 'print', action: () => this.os.launch('photoprint', { files: ids.filter((id) => pictureSrc(vfs.get(id)?.content)) }) } : null,
       node.type === 'folder' ? { label: 'Open in new &window', action: () => this.os.launch('explorer', { folder: node.id }) } : null,
       one && isZip(node) ? { label: 'E&xtract All...', action: () => this.os.launch('extract', { file: node.id }) } : null,
       text ? { label: '&Edit in Notepad', action: () => files.edit(node) } : null,
