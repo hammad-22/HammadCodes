@@ -19,13 +19,13 @@ const pip = (s, x, y, k, flip) => `<path d="${PIP[s]}" transform="translate(${x}
 // Court cards are photographers: the apprentice, the artist and the master, each with their tool.
 const COURT = {
   11: (c) => `<path d="M30 50h40v22H30z" fill="url(#g-dark)"/><circle cx="50" cy="61" r="8.500" fill="url(#g-sky)" stroke="#fff" stroke-width="2"/><path d="M42 50l3-5h10l3 5z" fill="${c}"/><circle cx="50" cy="33" r="9" fill="#f3c79a" stroke="#7a4a1e"/><path d="M40 31q1-11 10-11t10 11q-10-5-20 0z" fill="${c}"/><path d="M58 29h8" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`,
-  12: (c) => `<path d="M27 74q3-22 23-22t23 22z" fill="${c}"/><circle cx="50" cy="36" r="10" fill="#f3c79a" stroke="#7a4a1e"/><path d="M38 44q-3-20 12-21 15 1 12 21-4-3-5-10-8-1-12-5-1 10-7 15z" fill="#5b2f12"/><path d="M41 21l4 4 5-7 5 7 4-4-1 7H42z" fill="url(#g-amber)" stroke="#a8650a"/><circle cx="50" cy="65" r="6" fill="url(#g-pink)"/>`,
+  12: (c) => `<path d="M27 74q3-22 23-22t23 22z" fill="${c}"/><circle cx="50" cy="36" r="10" fill="#f3c79a" stroke="#7a4a1e"/><path d="M38 44q-3-20 12-21 15 1 12 21-4-3-5-10-8-1-12-5-1 10-7 15z" fill="#5b2f12"/><path d="M41 21l4 4 5-7 5 7 4-4-1 7H42z" fill="url(#g-amber)" stroke="#a8650a"/><path d="M44 52l6 9 6-9" fill="#fff" stroke="#fff"/><circle cx="50" cy="64" r="2.500" fill="url(#g-amber)"/>`,
   13: (c) => `<path d="M24 74q2-24 26-24t26 24z" fill="${c}"/><path d="M45 51h10v23H45z" fill="url(#g-amber)"/><circle cx="50" cy="35" r="10" fill="#f3c79a" stroke="#7a4a1e"/><path d="M40 37q0 14 10 15 10-1 10-15-4 5-10 4-6 1-10-4z" fill="#d9dde6" stroke="#8a93a6"/><path d="M37 27V14l7 6 6-9 6 9 7-6v13z" fill="url(#g-amber)" stroke="#a8650a"/>`,
 };
 function faceArt(c) {
   const col = INK[c.s], half = (flip) => `<g${flip ? ' transform="rotate(180 50 70)"' : ''}><text x="11" y="23" text-anchor="middle" font-size="${c.r === 10 ? 17 : 21}" font-weight="700" letter-spacing="${c.r === 10 ? -2 : 0}" fill="${col}">${RANK[c.r - 1]}</text>${pip(c.s, 11, 34, 0.72)}</g>`;
   let mid;
-  if (c.r > 10) mid = `<rect x="22" y="14" width="56" height="112" rx="3" fill="${isRed(c) ? '#fff3ec' : '#eef3fc'}" stroke="${col}" stroke-opacity=".45"/>${COURT[c.r](col)}<g transform="rotate(180 50 70)">${COURT[c.r](col)}</g><path d="M22 70h56" stroke="${col}" stroke-opacity=".35"/>`;
+  if (c.r > 10) mid = `<rect x="22" y="14" width="56" height="112" rx="3" fill="${isRed(c) ? '#fff3ec' : '#eef3fc'}" stroke="${col}" stroke-opacity=".45"/>${[0, 180].map((a) => `<g transform="rotate(${a} 50 70)"><svg width="100" height="70" viewBox="0 0 100 70">${COURT[c.r](col)}${pip(c.s, 30, 25, 0.6)}</svg></g>`).join('')}<path d="M22 70h56" stroke="${col}" stroke-width="1.500"/>`;
   else if (c.r === 1) mid = `<circle cx="50" cy="70" r="27" fill="none" stroke="${col}" stroke-opacity=".25" stroke-width="2"/>${pip(c.s, 50, 70, 1.900)}`;
   else mid = SPOTS[c.r].map(([x, y]) => pip(c.s, 50 + x * 17, 70 + y * 22, 0.98, y > 0)).join('');
   return `<svg viewBox="0 0 100 140" aria-hidden="true" font-family="Georgia, serif">${mid}${half(false)}${half(true)}</svg>`;

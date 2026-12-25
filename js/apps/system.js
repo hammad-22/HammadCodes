@@ -110,7 +110,7 @@ register({
     function draw() {
       const all = others();
       if (!all.some((w) => w.id === sel)) sel = null;
-      list.replaceChildren(h('div', { class: 'task-row head', role: 'presentation' }, h('span', null, 'Task'), h('span', null, 'Status')), ...all.map((w) => h('div', { class: 'task-row', role: 'option', 'aria-selected': String(w.id === sel), dataset: { id: w.id }, onclick: () => { sel = w.id; draw(); }, ondblclick: () => w.focus() }, h('span', null, icon(w.iconName, 16), h('span', { class: 'task-name' }, w.title)), h('span', null, w.closing || w.blocked ? 'Waiting for you' : 'Running'))));
+      list.replaceChildren(h('div', { class: 'task-row head', role: 'presentation' }, h('span', null, 'Task'), h('span', null, 'Status')), ...all.map((w) => h('div', { class: 'task-row', role: 'option', 'aria-selected': String(w.id === sel), dataset: { id: w.id }, onclick: () => { sel = w.id; draw(); }, ondblclick: () => w.focus() }, h('span', { class: 'task-name' }, icon(w.iconName, 16), h('span', null, w.title)), h('span', null, w.closing || w.blocked ? 'Waiting for you' : 'Running'))));
       end.disabled = go.disabled = sel === null;
       status.firstChild.textContent = `Programs: ${all.length}`;
     }

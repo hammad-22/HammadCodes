@@ -27,7 +27,7 @@ register({
     let at = null, stopWait = null;
     const tool = (label, ic, fn, text) => h('button', { type: 'button', class: 'tool-btn', 'aria-label': label, title: label, onclick: fn }, icon(ic, 24), text ? h('span', null, text) : null);
     const bBack = tool('Back', 'back', () => move(back, ahead), 'Back'), bFwd = tool('Forward', 'forward', () => move(ahead, back));
-    const addr = h('input', { class: 'field', type: 'text', inputmode: 'url', 'aria-label': 'Address', autocomplete: 'off', autocapitalize: 'off', spellcheck: false });
+    const addr = h('input', { class: 'field', type: 'text', inputmode: 'url', 'aria-label': 'Address', 'data-autofocus': '', autocomplete: 'off', autocapitalize: 'off', spellcheck: false });
     const view = h('div', { class: 'web-view' });
     const status = h('div', { class: 'statusbar', role: 'status' }, h('span', null, 'Done'));
     const ext = h('a', { class: 'btn small', target: '_blank', rel: 'noopener' }, 'Open in new tab');

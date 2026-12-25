@@ -166,6 +166,6 @@ register({
     h('div', { class: 'addressbar' }, h('span', { 'aria-hidden': 'true' }, 'Address'), h('div', { class: 'addr-box' }, addrIcon, addr)),
     h('div', { class: 'explorer-main' }, pane, view.el), status);
     view.el.dataset.autofocus = '';
-    paint();
+    show(at);
   },
 });
