@@ -10,7 +10,7 @@ export function createBalloons(anchor) {
 
   function next() {
     if (current || !queue.length) return;
-    const { title, text, icon: ic = 'info', action, ms = 9000 } = queue.shift();
+    const { title, text, icon: ic = 'info', action, sound = 'notify', ms = 9000 } = queue.shift();
     let left = ms, startAt = 0, timer = 0;
     const close = h('button', { type: 'button', class: 'balloon-close', 'aria-label': 'Close notification', onclick: (e) => { e.stopPropagation(); dismiss(); } }, '×');
     const body = h(action ? 'button' : 'div', { class: 'balloon-text', type: action ? 'button' : null, onclick: action ? () => { dismiss(); action(); } : null }, h('strong', null, title), h('span', null, text));
@@ -25,7 +25,7 @@ export function createBalloons(anchor) {
     document.getElementById('overlays').append(el);
     place();
     live.textContent = `${title}. ${text}`;
-    play('notify');
+    play(sound);
     current = { dismiss };
     run();
   }

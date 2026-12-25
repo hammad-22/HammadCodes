@@ -1,6 +1,7 @@
 // The one sound manager. Every sound in Windows is synthesized here or played
 // through a channel created here, so tray volume and mute always apply.
 import { settings } from './settings.js';
+import { userSounds } from './user-sounds.js';
 
 let ctx = null;
 let master = null;
@@ -37,14 +38,15 @@ function unlock() {
   if (c.state !== 'running') c.resume?.().catch(() => {});
   if (unlocked) return;
   unlocked = true;
-  if (pending && performance.now() - pending.at < 6000) play(pending.name);
+  const p = pending;
   pending = null;
+  if (p && performance.now() - p.at < 6000) play(p.name);
 }
 for (const type of ['pointerdown', 'pointerup', 'keydown', 'touchend']) globalThis.addEventListener?.(type, unlock, { capture: true, passive: true });
 
 // ---- Building blocks ----
 function tone(out, { f, to = f, t = 0, d = 0.3, a = 0.006, v = 0.2, type = 'sine', cut = 0, pan = 0 }) {
-  const at = ctx.currentTime + 0.01 + t;
+  const ctx = out.context, at = ctx.currentTime + 0.01 + t;
   const osc = ctx.createOscillator();
   const g = ctx.createGain();
   osc.type = type;
@@ -62,6 +64,7 @@ function tone(out, { f, to = f, t = 0, d = 0.3, a = 0.006, v = 0.2, type = 'sine
 }
 let noiseBuffer = null;
 function noise(out, { t = 0, d = 0.1, v = 0.2, f = 1200, to = f, q = 1, type = 'bandpass', a = 0.004 }) {
+  const ctx = out.context;
   if (!noiseBuffer) {
     noiseBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const data = noiseBuffer.getChannelData(0);
@@ -90,22 +93,63 @@ const bell = (o, f, t, d, v, pan = 0) => {
   tone(o, { f: f * 2, t, d: d * 0.6, v: v * 0.3, pan });
   tone(o, { f: f * 3.01, t, d: d * 0.25, v: v * 0.12, pan });
 };
-const pad = (o, freqs, t, d, v) => freqs.forEach((f, i) => tone(o, { f, t, d, a: d * 0.35, v, type: 'triangle', cut: 1400, pan: (i % 2 ? 0.4 : -0.4) }));
+/** Electric piano: a round body with a soft metallic attack that dies first. */
+const keys = (o, f, t, d, v, pan = 0) => {
+  tone(o, { f, t, d, v, a: 0.004, pan });
+  tone(o, { f: f * 1.003, t, d: d * 0.8, v: v * 0.4, a: 0.006, type: 'triangle', cut: 1800, pan: -pan });
+  tone(o, { f: f * 4, t, d: d * 0.16, v: v * 0.16, a: 0.002, pan });
+  tone(o, { f: f * 7, t, d: 0.07, v: v * 0.06, a: 0.001, pan });
+};
+/** Slow strings: two detuned voices a note, spread across the room. */
+const strings = (o, freqs, t, d, v, cut = 1100) => freqs.forEach((f, i) => { for (const [n, side] of [[0.997, -1], [1.003, 1]]) tone(o, { f: f * n, t, d, a: d * 0.4, v, type: 'sawtooth', cut, pan: side * (0.25 + (i % 3) * 0.2) }); });
+/** Breathy shimmer over the top of a chord. */
+const air = (o, f, t, d, v) => { noise(o, { t, d, a: d * 0.45, v, f, to: f * 1.4, q: 5 }); };
 
-// ---- System sounds. D major with an added sixth is the Windows colour. ----
+/** A room to play in: one second and a half of fading noise, made once per context. */
+const rooms = new WeakMap();
+function room(out, wet) {
+  const c = out.context;
+  if (!rooms.has(c)) {
+    const n = Math.floor(c.sampleRate * 1.7), buf = c.createBuffer(2, n, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch); let low = 0; for (let i = 0; i < n; i++) { const k = i / n; low += (Math.random() * 2 - 1 - low) * (0.6 - 0.45 * k); d[i] = low * (1 - k) ** 3.2; } }
+    rooms.set(c, buf);
+  }
+  const bus = c.createGain(), verb = c.createConvolver(), send = c.createGain();
+  verb.buffer = rooms.get(c); send.gain.value = wet;
+  bus.connect(out); bus.connect(send).connect(verb).connect(out);
+  // Unhook the room once the sound has rung out, so nothing keeps processing silence.
+  if (!c.startRendering) setTimeout(() => { bus.disconnect(); verb.disconnect(); }, 9000);
+  return bus;
+}
+
+// ---- System sounds. Original tunes in D, voiced like the system sounds of 2001:
+// piano and warm strings in a large, soft room. ----
+const D = { A2: 110, D3: 146.83, Fs3: 185, G3: 196, A3: 220, B3: 246.94, Cs4: 277.18, D4: 293.66, E4: 329.63, Fs4: 369.99, G4: 392, A4: 440, B4: 493.88, Cs5: 554.37, D5: 587.33, E5: 659.26, Fs5: 739.99, A5: 880, B5: 987.77, D6: 1174.66, E6: 1318.51, Fs6: 1479.98 };
 const SOUNDS = {
-  startup: (o) => { pad(o, [146.8, 220, 277.2, 370], 0, 3.2, 0.07); [587.3, 740, 987.8, 880, 1174.7].forEach((f, i) => bell(o, f, 0.25 + i * 0.24, 1.7, 0.13, (i - 2) * 0.25)); },
-  shutdown: (o) => { pad(o, [146.8, 185, 246.9], 0, 2.2, 0.07); [880, 740, 587.3, 440].forEach((f, i) => bell(o, f, i * 0.22, 1.2, 0.12, (1.5 - i) * 0.25)); },
-  logon: (o) => { [440, 587.3, 740, 1108.7].forEach((f, i) => bell(o, f, i * 0.1, 0.95, 0.13)); pad(o, [220, 293.7], 0, 1.2, 0.05); },
-  logoff: (o) => { [1108.7, 740, 587.3].forEach((f, i) => bell(o, f, i * 0.12, 0.8, 0.12)); },
-  error: (o) => { tone(o, { f: 196, d: 0.42, v: 0.24, type: 'triangle' }); tone(o, { f: 207.7, d: 0.42, v: 0.18, type: 'triangle' }); tone(o, { f: 98, t: 0.02, d: 0.5, v: 0.2 }); },
-  warning: (o) => { bell(o, 622.3, 0, 0.35, 0.17); bell(o, 466.2, 0.15, 0.5, 0.17); },
-  question: (o) => { bell(o, 587.3, 0, 0.3, 0.14); bell(o, 880, 0.11, 0.45, 0.14); },
-  notify: (o) => { bell(o, 987.8, 0, 0.35, 0.12); bell(o, 1318.5, 0.09, 0.55, 0.12); },
-  click: (o) => { noise(o, { d: 0.025, v: 0.16, f: 2600, q: 1.5 }); tone(o, { f: 900, to: 420, d: 0.03, v: 0.05 }); },
-  minimize: (o) => { tone(o, { f: 720, to: 240, d: 0.17, v: 0.1 }); noise(o, { d: 0.17, v: 0.05, f: 2200, to: 500 }); },
-  restore: (o) => { tone(o, { f: 260, to: 760, d: 0.17, v: 0.1 }); noise(o, { d: 0.17, v: 0.05, f: 500, to: 2400 }); },
-  recycle: (o) => { [0, 0.06, 0.13, 0.19, 0.28].forEach((t, i) => noise(o, { t, d: 0.09, v: 0.24 - i * 0.03, f: 1500 + (i % 2) * 1900, q: 0.8 })); tone(o, { f: 180, to: 90, t: 0.3, d: 0.16, v: 0.13 }); },
+  startup: (out) => {
+    const o = room(out, 0.55);
+    strings(o, [D.D3, D.A3, D.E4], 0, 2.6, 0.03); strings(o, [D.G3, D.D4, D.Fs4, D.B4], 1.35, 3.6, 0.028, 1500);
+    [[D.A4, 0.15], [D.D5, 0.42], [D.Fs5, 0.69], [D.E5, 1.1], [D.B5, 1.5], [D.A5, 2.05], [D.D6, 2.45]].forEach(([f, t], i) => keys(o, f, t, 2.1, 0.12, ((i % 3) - 1) * 0.35));
+    air(o, 5200, 1.2, 2.6, 0.012); keys(o, D.D3, 1.4, 2.8, 0.1);
+  },
+  shutdown: (out) => {
+    const o = room(out, 0.55);
+    strings(o, [D.G3, D.B3, D.Fs4], 0, 1.7, 0.032, 1300); strings(o, [D.D3, D.A3, D.D4], 0.95, 2.4, 0.032, 800);
+    [[D.B5, 0], [D.Fs5, 0.26], [D.E5, 0.52], [D.A4, 0.95]].forEach(([f, t], i) => keys(o, f, t, 1.9, 0.12, (1 - i) * 0.25));
+  },
+  logon: (out) => { const o = room(out, 0.45); strings(o, [D.D4, D.A4], 0, 1.3, 0.024, 1500); [[D.D5, 0], [D.A5, 0.13], [D.E6, 0.3]].forEach(([f, t], i) => keys(o, f, t, 1.3, 0.12, (i - 1) * 0.3)); },
+  logoff: (out) => { const o = room(out, 0.45); strings(o, [D.G3, D.D4], 0, 1.2, 0.024, 1100); [[D.D6, 0], [D.A5, 0.15], [D.G4, 0.34]].forEach(([f, t], i) => keys(o, f, t, 1.2, 0.12, (1 - i) * 0.3)); },
+  error: (out) => { const o = room(out, 0.3); [D.D3, D.G3 * 1.0595, D.D4].forEach((f) => keys(o, f, 0, 0.75, 0.13)); tone(o, { f: 73.4, d: 0.5, v: 0.2 }); noise(o, { d: 0.05, v: 0.06, f: 420 }); },
+  warning: (out) => { const o = room(out, 0.3); [D.B3, D.Fs4].forEach((f) => keys(o, f, 0, 0.55, 0.13)); [D.G3, D.D4].forEach((f) => keys(o, f, 0.11, 0.8, 0.12)); },
+  question: (out) => { const o = room(out, 0.3); keys(o, D.A4, 0, 0.5, 0.12); keys(o, D.D5, 0.1, 0.8, 0.12); },
+  ding: (out) => { const o = room(out, 0.25); keys(o, D.Cs5, 0, 0.7, 0.15); keys(o, D.Fs5, 0.004, 0.55, 0.07); },
+  notify: (out) => { const o = room(out, 0.25); tone(o, { f: 520, to: 1180, d: 0.07, v: 0.16 }); keys(o, D.D6, 0.045, 0.35, 0.11); },
+  connect: (out) => { const o = room(out, 0.2); keys(o, D.D4, 0, 0.28, 0.14); keys(o, D.A4, 0.13, 0.5, 0.14); },
+  disconnect: (out) => { const o = room(out, 0.2); keys(o, D.A4, 0, 0.28, 0.14); keys(o, D.D4, 0.13, 0.5, 0.14); },
+  click: (o) => { noise(o, { d: 0.018, v: 0.2, f: 2100, q: 1.2 }); tone(o, { f: 620, to: 300, d: 0.022, v: 0.07 }); },
+  minimize: (o) => { noise(o, { d: 0.2, a: 0.05, v: 0.42, f: 2600, to: 420, q: 1.6 }); tone(o, { f: 560, to: 210, d: 0.16, v: 0.035 }); },
+  restore: (o) => { noise(o, { d: 0.2, a: 0.09, v: 0.5, f: 420, to: 2800, q: 1.6 }); tone(o, { f: 210, to: 580, d: 0.16, v: 0.035 }); },
+  recycle: (o) => { [0, 0.045, 0.11, 0.15, 0.23, 0.29, 0.37].forEach((t, i) => noise(o, { t, d: 0.06 + (i % 3) * 0.025, v: 0.26 - i * 0.025, f: 1300 + (i * 977) % 2600, q: 0.7 })); noise(o, { t: 0.42, d: 0.12, v: 0.12, f: 380, to: 160, type: 'lowpass' }); },
   camera: (o) => { noise(o, { d: 0.03, v: 0.3, f: 3200, q: 0.8 }); noise(o, { t: 0.07, d: 0.045, v: 0.22, f: 1900, q: 0.8 }); },
   crash: (o) => { noise(o, { d: 0.7, v: 0.3, f: 900, to: 70, type: 'lowpass' }); tone(o, { f: 130, to: 38, d: 0.9, v: 0.3, type: 'sawtooth', cut: 500 }); },
   card: (o) => noise(o, { d: 0.045, v: 0.14, f: 2700, to: 1500, q: 0.7 }),
@@ -114,15 +158,39 @@ const SOUNDS = {
 };
 export const SOUND_NAMES = Object.keys(SOUNDS);
 
-export function play(name) {
+/** The events in Sounds and Audio Devices. `file` spots the matching file among the ones a visitor picks. */
+export const SOUND_EVENTS = [
+  ['error', 'Critical Stop', /critical/i], ['ding', 'Default Beep', /\bding|default/i], ['disconnect', 'Device Disconnect', /hardware remove|disconnect/i], ['connect', 'Device Connect', /hardware insert|connect/i], ['recycle', 'Empty Recycle Bin', /recycle/i], ['warning', 'Exclamation', /exclamation/i], ['shutdown', 'Exit Windows', /shut ?down/i],
+  ['minimize', 'Minimize', /minimize/i], ['question', 'Question', /question/i], ['restore', 'Restore', /restore/i], ['click', 'Start Navigation', /navigation|\bstart\.|\bclick/i], ['startup', 'Start Windows', /start ?up/i], ['notify', 'System Notification', /balloon|notif/i], ['logoff', 'Windows Logoff', /log ?off/i], ['logon', 'Windows Logon', /log ?on/i],
+].map(([id, name, file]) => ({ id, name, file }));
+
+// A visitor's own file for an event, decoded on first use.
+const decoded = new Map();
+userSounds.on('change', (id) => { if (id) decoded.delete(id); else decoded.clear(); });
+/** Rejects when the browser cannot read the file as sound. */
+export function decode(bytes) { const C = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext; return new C(1, 1, 44100).decodeAudioData(bytes.slice(0)); }
+function playFile(id, { bytes }) {
+  if (!decoded.has(id)) decoded.set(id, decode(bytes).catch(() => null));
+  decoded.get(id).then((buffer) => {
+    if (!buffer) { SOUNDS[id](master); return; }
+    const src = ctx.createBufferSource(); src.buffer = buffer; src.connect(master); src.start(0, 0, 30);
+  });
+}
+
+/** One sound rendered to samples, for tests and for looking at a waveform. */
+export async function renderSound(name, seconds = 5, rate = 22050) { const c = new OfflineAudioContext(2, seconds * rate, rate); SOUNDS[name](c.destination); return (await c.startRendering()).getChannelData(0); }
+
+export function play(name, { always = false } = {}) {
   if (!SOUNDS[name]) throw new Error(`Unknown sound: ${name}`);
+  if (!always && settings.get('silentSounds').includes(name)) return false;
   if (!unlocked) { pending = { name, at: performance.now() }; return false; }
   if (!ensure() || level() === 0) return false;
   const now = performance.now();
   if (now - (lastPlayed.get(name) ?? -1e9) < 45) return false; // overlapping repeats add noise, not information
+  if (name === 'logon' && now - (lastPlayed.get('startup') ?? -1e9) < 1200) return false; // the first click woke the startup sound
   lastPlayed.set(name, now);
   if (ctx.state !== 'running') ctx.resume?.().catch(() => {});
-  try { SOUNDS[name](master); } catch { return false; }
+  try { const own = userSounds.files.get(name); if (own) playFile(name, own); else SOUNDS[name](master); } catch { return false; }
   return true;
 }
 

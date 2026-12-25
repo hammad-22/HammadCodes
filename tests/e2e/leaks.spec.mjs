@@ -1,6 +1,6 @@
 import { test, expect, desk } from './helpers.mjs';
 
-for (const id of ['about', 'resume', 'projects', 'contact', 'explorer', 'run', 'search', 'help', 'taskmgr', 'display', 'notepad', 'cmd', 'calculator', 'browser', 'paint', 'media', 'mines', 'solitaire', 'pinball', 'orbit']) {
+for (const id of ['about', 'resume', 'projects', 'contact', 'explorer', 'run', 'search', 'help', 'taskmgr', 'display', 'notepad', 'cmd', 'calculator', 'browser', 'paint', 'media', 'mines', 'solitaire', 'pinball', 'orbit', 'control', 'sounds', 'mouse', 'users', 'datetime', 'taskbar', 'system']) {
   test(`${id}: opened and closed 50 times leaves nothing behind`, async ({ page }) => {
     await desk(page); await page.mouse.click(700, 420);
     const r = await page.evaluate(async (app) => {

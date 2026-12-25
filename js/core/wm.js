@@ -346,7 +346,7 @@ export class Win extends Emitter {
     } else { this.shade?.remove(); this.shade = null; }
   }
   flash() {
-    play('click');
+    play('ding');
     if (reducedMotion()) return;
     this.titlebar.animate([{ filter: 'none' }, { filter: 'saturate(.3) brightness(1.3)' }, { filter: 'none' }], { duration: 120, iterations: 3 });
   }

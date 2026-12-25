@@ -26,6 +26,8 @@ const icon = `data:image/svg+xml;base64,${await read('assets/favicon.svg', 'base
 html = html.replace('assets/favicon.svg', () => icon);
 html = html.replace('<script type="module" src="js/main.js"></script>', () => `<script>globalThis.XP_ASSETS=${JSON.stringify(pictures)};</script>\n<script>${js}</script>`);
 
+html = html.replace('  <script src="js/recover.js"></script>\n', ''); // one file cannot be half updated
+
 const left = html.match(/(?:src|href)="(?:js|css|assets)\/[^"]*"/g);
 if (left) throw new Error(`Not inlined: ${left.join(', ')}`);
 await mkdir(join(root, 'dist'), { recursive: true });

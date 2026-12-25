@@ -10,6 +10,9 @@ export function createTaskbar(os, bar) {
   const { wm } = os;
   const start = h('button', { type: 'button', id: 'start-button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' }, icon('logo', 20), h('span', null, 'start'));
   const show = h('button', { type: 'button', class: 'quick', 'aria-label': 'Show Desktop', title: 'Show Desktop', onclick: () => wm.toggleDesktop() }, icon('desktop', 20));
+  const paintBar = () => { show.hidden = !settings.get('quickLaunch'); document.documentElement.classList.toggle('auto-hide', settings.get('autoHide')); };
+  for (const k of ['quickLaunch', 'autoHide']) settings.on(k, () => { paintBar(); os.desktop?.layout(); });
+  paintBar();
   const strip = h('div', { class: 'task-strip', role: 'toolbar', 'aria-label': 'Running programs' });
   const tray = h('div', { class: 'tray', role: 'group', 'aria-label': 'Notification area' });
   bar.append(start, show, strip, tray);
@@ -99,7 +102,7 @@ export function createTaskbar(os, bar) {
       { label: 'Tile Windows V&ertically', disabled: !any, action: () => wm.tile('v') },
       { label: '&Show the Desktop', action: () => wm.toggleDesktop() }, { sep: true },
       { label: 'Task &Manager', icon: 'taskmgr', action: () => launch('taskmgr') }, { sep: true },
-      { label: '&Group Similar Buttons', checked: settings.get('groupTaskbar'), action: () => settings.set('groupTaskbar', !settings.get('groupTaskbar')) },
+      { label: 'P&roperties', icon: 'taskbar', action: () => launch('taskbar') },
     ], { x: e.clientX, y: e.clientY }, { label: 'Taskbar menu' });
   });
 
@@ -150,8 +153,8 @@ export function createTaskbar(os, bar) {
     const mute = h('input', { type: 'checkbox', id: 'volume-mute' });
     const sync = () => { range.value = Math.round(settings.get('volume') * 100); out.textContent = `${range.value}%`; mute.checked = settings.get('muted'); };
     range.addEventListener('input', () => { settings.set('volume', range.value / 100); if (settings.get('muted') && range.value > 0) settings.set('muted', false); sync(); });
-    range.addEventListener('change', () => play('notify'));
-    mute.addEventListener('change', () => { settings.set('muted', mute.checked); sync(); if (!mute.checked) play('notify'); });
+    range.addEventListener('change', () => play('ding'));
+    mute.addEventListener('change', () => { settings.set('muted', mute.checked); sync(); if (!mute.checked) play('ding'); });
     sync();
     el.append(h('strong', null, 'Volume'), range, out, h('label', null, mute, ' Mute'));
   }));
@@ -161,24 +164,29 @@ export function createTaskbar(os, bar) {
 
   const net = h('button', { type: 'button', class: 'tray-btn', id: 'tray-network' });
   const paintNet = () => { const on = navigator.onLine !== false; net.replaceChildren(icon(on ? 'network' : 'offline', 16)); net.title = on ? 'Internet: connected' : 'Internet: not connected'; net.setAttribute('aria-label', net.title); };
-  const tellNet = () => { const on = navigator.onLine !== false; os.notify({ title: on ? 'Internet connection' : 'You are offline', icon: on ? 'network' : 'offline', text: on ? 'Your computer is online. Project sites will open in the Web Browser.' : 'Windows keeps working. Project sites will open when you are back online.' }); };
-  net.addEventListener('click', tellNet);
-  addEventListener('online', () => { paintNet(); if (os.shell.state === 'desktop') tellNet(); });
-  addEventListener('offline', () => { paintNet(); if (os.shell.state === 'desktop') tellNet(); });
+  const tellNet = (heard) => { const on = navigator.onLine !== false; os.notify({ title: on ? 'Internet connection' : 'You are offline', icon: on ? 'network' : 'offline', sound: heard ? (on ? 'connect' : 'disconnect') : undefined, text: on ? 'Your computer is online. Project sites will open in the Web Browser.' : 'Windows keeps working. Project sites will open when you are back online.' }); };
+  net.addEventListener('click', () => tellNet(false));
+  addEventListener('online', () => { paintNet(); if (os.shell.state === 'desktop') tellNet(true); });
+  addEventListener('offline', () => { paintNet(); if (os.shell.state === 'desktop') tellNet(true); });
   paintNet();
 
   const clock = h('button', { type: 'button', class: 'clock', id: 'clock', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' });
   let clockTimer = 0;
   function tick() {
     const now = new Date();
-    clock.textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    clock.title = now.toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    const timeZone = settings.get('timeZone') || undefined;
+    clock.hidden = !settings.get('showClock');
+    clock.textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone });
+    clock.title = now.toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone });
     clock.setAttribute('aria-label', `${clock.textContent}, ${clock.title}. Open calendar`);
     clearTimeout(clockTimer);
     clockTimer = setTimeout(tick, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 20);
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); }); // correct at once after sleep
+  for (const k of ['timeZone', 'showClock']) settings.on(k, tick);
   tick();
+  clock.addEventListener('contextmenu', (e) => { e.preventDefault(); openMenu([{ label: '&Adjust Date/Time', bold: true, icon: 'datetime', action: () => launch('datetime') }, { label: '&Customize Taskbar...', icon: 'taskbar', action: () => launch('taskbar') }], { anchor: clock, side: 'above' }, { label: 'Clock menu' }); });
+  vol.addEventListener('contextmenu', (e) => { e.preventDefault(); openMenu([{ label: '&Open Volume Control', bold: true, icon: 'volume', action: () => vol.click() }, { label: '&Adjust Audio Properties', icon: 'sounds', action: () => launch('sounds') }], { anchor: vol, side: 'above' }, { label: 'Volume menu' }); });
   clock.addEventListener('click', () => openPopup(clock, 'Calendar', (el) => { el.classList.add('calendar'); calendar(el); }));
   function calendar(el) {
     const now = new Date();
@@ -201,5 +209,5 @@ export function createTaskbar(os, bar) {
   }
   tray.append(net, vol, clock);
 
-  return { start, tray, strip, render, closePopup, focusStrip: () => (strip.querySelector('button') || start).focus() };
+  return { start, tray, strip, render, closePopup, calendar, focusStrip: () => (strip.querySelector('button') || start).focus() };
 }

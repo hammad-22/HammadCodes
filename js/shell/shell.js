@@ -3,6 +3,7 @@ import { h, reducedMotion } from '../core/util.js';
 import { Scope } from '../core/scope.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
+import { avatar } from '../core/avatars.js';
 import { play } from '../core/sound.js';
 import { launch, getApp } from '../core/registry.js';
 import { closeMenus } from '../core/menu.js';
@@ -33,18 +34,17 @@ export function createShell(os) {
 
   function boot() {
     const first = settings.get('visits') === 0;
-    const go = () => { if (state === 'boot') welcome(); };
+    const go = () => { if (state === 'boot') { welcome(); play('startup'); } };
     enter('boot', brand(96),
       h('div', { class: 'boot-bar', role: 'progressbar', 'aria-label': 'Starting Windows' }, h('div', { class: 'boot-blocks' }, h('i'), h('i'), h('i'))),
       h('p', { class: 'boot-skip' }, 'Press any key or tap to skip'));
-    play('startup');
     scope.on(window, 'keydown', (e) => { if (['Shift', 'Control', 'Alt', 'Meta', 'F5', 'F12'].includes(e.key) || e.ctrlKey || e.metaKey) return; e.preventDefault(); go(); });
     scope.on(screen, 'pointerdown', (e) => { e.preventDefault(); go(); });
     scope.timeout(go, reducedMotion() ? 700 : first ? 3400 : 1300);
   }
 
   function welcome() {
-    const user = h('button', { type: 'button', class: 'login-user', onclick: () => login() }, h('span', { class: 'avatar' }, icon('about', 48)), h('span', null, h('strong', null, person.name), h('small', null, 'Click to sign in')));
+    const user = h('button', { type: 'button', class: 'login-user', onclick: () => login() }, avatar(48), h('span', null, h('strong', null, person.name), h('small', null, 'Click to sign in')));
     enter('welcome',
       h('div', { class: 'welcome-top' }),
       h('main', { class: 'welcome-mid' }, h('div', { class: 'welcome-left' }, brand(72), h('p', null, 'To begin, click your user name')), h('div', { class: 'welcome-rule', 'aria-hidden': 'true' }), h('div', { class: 'welcome-right' }, user)),

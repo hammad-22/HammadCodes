@@ -112,7 +112,7 @@ export function createDesktop(os, root) {
     if (n.id === ROOT) return [
       { label: '&Open', bold: true, action: () => launch('explorer', { folder: ROOT }) },
       { label: '&Search...', icon: 'search', action: () => launch('search') }, { sep: true },
-      { label: 'P&roperties', action: () => launch('about') },
+      { label: 'P&roperties', action: () => launch('system') },
     ];
     if (n.id === TRASH) return [
       { label: '&Open', bold: true, action: () => launch('explorer', { folder: TRASH }) },

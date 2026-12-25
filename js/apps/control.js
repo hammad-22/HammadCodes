@@ -1,0 +1,242 @@
+// Control Panel and its property sheets: sounds, mouse, user account, date and
+// time, taskbar, system.
+import { register, launch, getApp } from '../core/registry.js';
+import { h, pickFiles, formatBytes } from '../core/util.js';
+import { icon } from '../core/icons.js';
+import { tabs } from '../core/tabs.js';
+import { settings } from '../core/settings.js';
+import { storage } from '../core/storage.js';
+import { play, decode, SOUND_EVENTS } from '../core/sound.js';
+import { userSounds, MAX_BYTES } from '../core/user-sounds.js';
+import { PICTURES, pictureOf, ownPicture, squarePicture } from '../core/avatars.js';
+import { SCHEMES, pointerPicture } from '../shell/pointer.js';
+import { person } from '../content.js';
+
+const btn = (label, onclick, props = {}) => h('button', { type: 'button', class: 'btn', onclick, ...props }, label);
+const group = (legend, ...kids) => h('fieldset', null, h('legend', null, legend), ...kids);
+
+/**
+ * A property sheet that changes nothing until OK or Apply. `build(sheet)` gets
+ * { draft, set } and returns the tabs; `extra` carries changes that are not settings.
+ */
+function sheet(win, keys, build, extra = { dirty: () => false, commit() {} }) {
+  const draft = Object.fromEntries(keys.map((k) => [k, settings.get(k)]));
+  const same = (k) => JSON.stringify(draft[k]) === JSON.stringify(settings.get(k));
+  const apply = btn('Apply', () => commit(), { disabled: true });
+  const changed = () => { apply.disabled = keys.every(same) && !extra.dirty(); };
+  const commit = () => { extra.commit(); for (const k of keys) if (!same(k)) settings.set(k, draft[k]); changed(); };
+  const set = (k, v) => { draft[k] = v; changed(); };
+  const check = (k, label) => { const c = h('input', { type: 'checkbox', checked: draft[k] }); c.addEventListener('change', () => set(k, c.checked)); return h('label', { class: 'check-row' }, c, ` ${label}`); };
+  const t = tabs(build({ draft, set, check, changed }), { label: win.title });
+  win.body.append(t.strip, t.panel, h('div', { class: 'button-row' }, btn('OK', () => { commit(); win.close(); }), btn('Cancel', () => win.close()), apply));
+  win.keys({ Escape: () => { win.close(); } });
+  return t;
+}
+const listKeys = (el, all, at, pick) => el.addEventListener('keydown', (e) => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const l = all(), i = Math.max(0, Math.min(l.length - 1, l.indexOf(at()) + d)); pick(l[i]); el.children[i]?.scrollIntoView({ block: 'nearest' }); });
+
+// ---- Control Panel ----
+const CATEGORIES = [
+  { id: 'look', name: 'Appearance and Themes', icon: 'display', tasks: [['Change the desktop background', 'display', { tab: 'desktop' }], ['Choose a screen saver', 'display', { tab: 'saver' }], ['Change the color scheme', 'display', { tab: 'look' }]], applets: ['display', 'taskbar'] },
+  { id: 'sound', name: 'Sounds, Speech, and Audio Devices', icon: 'sounds', tasks: [['Adjust the system volume', 'sounds', { tab: 'volume' }], ['Change the sound scheme', 'sounds', { tab: 'sounds' }]], applets: ['sounds'] },
+  { id: 'users', name: 'User Accounts', icon: 'users', tasks: [['Change your picture', 'users']], applets: ['users'] },
+  { id: 'date', name: 'Date, Time, Language, and Regional Options', icon: 'datetime', tasks: [['Look at the date and time', 'datetime'], ['Change the time zone of the clock', 'datetime', { tab: 'zone' }]], applets: ['datetime'] },
+  { id: 'hardware', name: 'Printers and Other Hardware', icon: 'mouse', tasks: [['Change how the pointer looks', 'mouse']], applets: ['mouse'] },
+  { id: 'system', name: 'Performance and Maintenance', icon: 'system', tasks: [['See basic information about your computer', 'system'], ['See what is running', 'taskmgr'], ['Reset Windows', 'display', { tab: 'settings' }]], applets: ['system', 'taskmgr'] },
+];
+const APPLETS = ['datetime', 'display', 'mouse', 'sounds', 'system', 'taskbar', 'users'];
+register({
+  id: 'control', name: 'Control Panel', icon: 'control', category: 'System', width: 680, height: 500, minWidth: 300, minHeight: 280, single: true, keywords: 'settings options preferences',
+  open(win) {
+    let view = settings.get('controlView'), at = null;
+    const pane = h('nav', { class: 'task-pane', 'aria-label': 'Task pane' }), main = h('div', { class: 'cp-main', tabIndex: -1 });
+    const box = (title, ...links) => { const d = h('details', { class: 'pane-box', open: true }, h('summary', null, title), h('div', null, links)); return d; };
+    const link = (label, ic, fn) => h('button', { type: 'button', class: 'pane-link', onclick: fn }, icon(ic, 16), h('span', null, label));
+    const applet = (id) => { const a = getApp(id); return h('button', { type: 'button', class: 'cp-applet', onclick: () => launch(id) }, icon(a.icon, 32), h('span', null, a.name)); };
+    const setView = (v) => { view = v; at = null; settings.set('controlView', v); draw(true); };
+    function draw(refocus) {
+      const cat = CATEGORIES.find((c) => c.id === at);
+      win.setTitle(cat ? cat.name : 'Control Panel');
+      pane.replaceChildren(box('Control Panel', view === 'category' ? link('Switch to Classic View', 'control', () => setView('classic')) : link('Switch to Category View', 'control', () => setView('category')), cat ? link('All categories', 'back', () => { at = null; draw(true); }) : null), box('See Also', link('Help and Support', 'help', () => launch('help')), link('My Computer', 'computer', () => launch('explorer', { folder: 'root' }))));
+      main.className = `cp-main ${view}`;
+      if (view === 'classic') main.replaceChildren(h('div', { class: 'cp-icons' }, APPLETS.map(applet)));
+      else if (cat) main.replaceChildren(h('button', { type: 'button', class: 'cp-back', onclick: () => { at = null; draw(true); } }, 'All categories'), h('header', null, icon(cat.icon, 48), h('h2', null, cat.name)), h('h3', null, 'Pick a task...'), h('ul', { class: 'cp-tasks' }, cat.tasks.map(([label, id, args]) => h('li', null, h('button', { type: 'button', onclick: () => launch(id, args) }, label)))), h('h3', null, 'or pick a Control Panel icon'), h('div', { class: 'cp-icons' }, cat.applets.map(applet)));
+      else main.replaceChildren(h('h2', null, 'Pick a category'), h('div', { class: 'cp-cats' }, CATEGORIES.map((c) => h('button', { type: 'button', onclick: () => { at = c.id; draw(true); } }, icon(c.icon, 48), h('span', null, c.name)))));
+      if (refocus) main.querySelector('button')?.focus();
+    }
+    win.setMenu(() => [
+      { label: '&File', items: [{ label: '&Close', action: () => win.close() }] },
+      { label: '&View', items: [{ label: '&Category View', radio: view === 'category', action: () => setView('category') }, { label: 'C&lassic View', radio: view === 'classic', action: () => setView('classic') }] },
+      { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }] },
+    ]);
+    win.keys({ Backspace: () => { if (at) { at = null; draw(true); } } });
+    win.body.classList.add('control'); win.body.append(h('div', { class: 'explorer-main' }, pane, main));
+    draw();
+  },
+});
+
+// ---- Sounds and Audio Devices ----
+register({
+  id: 'sounds', name: 'Sounds and Audio Devices', icon: 'sounds', category: null, width: 430, height: 540, minWidth: 320, minHeight: 440, resizable: false, single: true, keywords: 'volume mute sound scheme wav',
+  open(win, args, os) {
+    let sel = SOUND_EVENTS[0].id;
+    function volumeTab() {
+      const range = h('input', { type: 'range', min: 0, max: 100, step: 5, 'aria-label': 'Device volume' }), mute = h('input', { type: 'checkbox' }), out = h('output');
+      const sync = () => { range.value = Math.round(settings.get('volume') * 100); out.textContent = `${range.value}%`; mute.checked = settings.get('muted'); };
+      range.addEventListener('input', () => settings.set('volume', range.value / 100)); range.addEventListener('change', () => play('ding', { always: true })); mute.addEventListener('change', () => settings.set('muted', mute.checked));
+      win.scope.on(settings, 'volume', sync); win.scope.on(settings, 'muted', sync); sync();
+      return h('div', { class: 'display-tab' }, group('Device volume', h('div', { class: 'cp-volume' }, icon('sounds', 32), h('span', null, 'Low'), range, h('span', null, 'High'), out), h('label', { class: 'check-row' }, mute, ' Mute')), h('p', null, 'Volume changes take effect right away, for system sounds, music and games.'));
+    }
+    const build = ({ draft, set }) => {
+      const list = h('div', { class: 'pick-list tall', role: 'listbox', 'aria-label': 'Program events', tabIndex: 0 }), name = h('output', { class: 'cp-sound' });
+      const silent = (id) => draft.silentSounds.includes(id);
+      const event = () => SOUND_EVENTS.find((e) => e.id === sel);
+      const bPlay = btn('Play', () => play(sel, { always: true }), { 'aria-label': 'Play the selected sound' }), use = h('select', { class: 'field', 'aria-label': 'Sound for the selected event' });
+      const scheme = h('select', { class: 'field', id: `sch-${win.id}` }, [['default', 'Windows Default'], ['none', 'No Sounds'], ['custom', 'Custom']].map(([v, t]) => h('option', { value: v }, t)));
+      const pick = (e) => { sel = e.id; draw(); };
+      function draw() {
+        list.replaceChildren(...SOUND_EVENTS.map((e) => h('div', { role: 'option', class: 'pick', 'aria-selected': String(e.id === sel), onclick: () => pick(e) }, silent(e.id) ? h('span', { class: 'no-icon' }) : icon('volume', 16), e.name)));
+        const own = userSounds.files.get(sel);
+        use.replaceChildren(h('option', { value: 'none', selected: silent(sel) }, '(None)'), h('option', { value: 'built', selected: !silent(sel) && !own }, `${event().name} (built in)`), own ? h('option', { value: 'own', selected: !silent(sel) }, own.name) : null);
+        bPlay.disabled = silent(sel);
+        const n = draft.silentSounds.length; scheme.value = n === SOUND_EVENTS.length ? 'none' : n || userSounds.files.size ? 'custom' : 'default'; scheme.lastChild.disabled = scheme.value !== 'custom';
+        name.textContent = own ? `Your file: ${own.name}` : '';
+      }
+      use.addEventListener('change', () => { const v = use.value; set('silentSounds', v === 'none' ? [...new Set([...draft.silentSounds, sel])] : draft.silentSounds.filter((x) => x !== sel)); if (v === 'built' && userSounds.files.has(sel)) userSounds.remove(sel); else draw(); });
+      scheme.addEventListener('change', () => { if (scheme.value === 'none') set('silentSounds', SOUND_EVENTS.map((e) => e.id)); else if (scheme.value === 'default') { set('silentSounds', []); for (const id of [...userSounds.files.keys()]) userSounds.remove(id); } draw(); });
+      const browse = async () => {
+        const files = await pickFiles('audio/*,.wav,.mp3,.ogg', true); if (!files.length || win.closed) return;
+        let done = 0, last = null, kept = true; const bad = [];
+        for (const f of files) {
+          // One file goes to the selected event. Several are matched to events by their names.
+          const to = files.length === 1 ? event() : SOUND_EVENTS.find((e) => e.file.test(f.name));
+          if (!to) { bad.push(`${f.name}: no matching event`); continue; }
+          if (f.size > MAX_BYTES) { bad.push(`${f.name}: larger than ${formatBytes(MAX_BYTES)}`); continue; }
+          try { const bytes = await f.arrayBuffer(); await decode(bytes); kept = (await userSounds.set(to.id, f.name.slice(0, 120), bytes)) && kept; done++; last = to; } catch { bad.push(`${f.name}: not a sound this browser can play`); }
+        }
+        if (win.closed) return;
+        if (last) { set('silentSounds', draft.silentSounds.filter((x) => x !== last.id)); if (files.length === 1) play(last.id, { always: true }); }
+        draw();
+        if (bad.length) os.dialogs.error(`${done ? `${done} added. ` : ''}These files were left out:\n\n${bad.slice(0, 8).join('\n')}`, 'Sounds and Audio Devices', win); else if (files.length > 1 || !kept) os.dialogs.alert({ title: 'Sounds and Audio Devices', owner: win, text: kept ? `${done} sounds are now in use.` : 'The sound is in use, but this browser could not save it for your next visit.' });
+      };
+      win.scope.on(userSounds, 'change', draw);
+      listKeys(list, () => SOUND_EVENTS, event, pick);
+      draw();
+      return [{ id: 'volume', label: 'Volume', build: volumeTab }, { id: 'sounds', label: 'Sounds', build: () => h('div', { class: 'display-tab' }, h('p', null, 'A sound scheme is a set of sounds applied to events in Windows. Pick an event to hear it, silence it, or use a sound file from your computer.'), h('div', { class: 'saver-row' }, h('label', { for: scheme.id }, 'Sound scheme:'), scheme), h('div', null, h('span', null, 'Program events:'), list), h('div', { class: 'saver-row' }, use, bPlay, btn('Browse...', browse)), name, h('small', null, 'Pick several files at once and Windows matches them to events by name. Your files stay in this browser.')) }];
+    };
+    const t = sheet(win, ['silentSounds'], build);
+    t.show(args.tab || 'sounds'); win.on('args', (a) => a.tab && t.show(a.tab));
+  },
+});
+
+// ---- Mouse ----
+register({
+  id: 'mouse', name: 'Mouse', icon: 'mouse', category: null, width: 400, height: 460, minWidth: 300, minHeight: 400, resizable: false, single: true, keywords: 'pointer cursor trails', open(win) {
+    win.setTitle('Mouse Properties');
+    sheet(win, ['pointerScheme', 'pointerTrails'], ({ draft, set, check }) => [
+      { id: 'pointers', label: 'Pointers', build: () => {
+        const sel = h('select', { class: 'field', id: `ps-${win.id}` }, SCHEMES.map(([v, t]) => h('option', { value: v, selected: v === draft.pointerScheme }, t)));
+        const list = h('div', { class: 'pick-list tall', role: 'list', 'aria-label': 'Pointers' });
+        let turn = 0;
+        const draw = async () => {
+          const mine = ++turn, rows = [['arrow', 'Normal Select'], ['busy', 'Working In Background'], ['wait', 'Busy'], ['cross', 'Precision Select'], ['text', 'Text Select'], ['no', 'Unavailable'], ['ns', 'Vertical Resize'], ['ew', 'Horizontal Resize'], ['nwse', 'Diagonal Resize 1'], ['nesw', 'Diagonal Resize 2'], ['move', 'Move'], ['hand', 'Link Select']];
+          const made = await Promise.all(rows.map(async ([id, label]) => h('div', { class: 'pick pointer-row', role: 'listitem' }, h('span', null, label), h('img', { src: (await pointerPicture(id, draft.pointerScheme).catch(() => null)) || 'data:,', alt: '' }))));
+          if (mine === turn) list.replaceChildren(...made);
+        };
+        sel.addEventListener('change', () => { set('pointerScheme', sel.value); draw(); }); draw();
+        return h('div', { class: 'display-tab' }, group('Scheme', h('label', { class: 'visually-hidden', for: sel.id }, 'Scheme'), sel), h('div', null, h('span', null, 'Pointers:'), list));
+      } },
+      { id: 'options', label: 'Pointer Options', build: () => h('div', { class: 'display-tab' }, group('Visibility', check('pointerTrails', 'Display pointer trails'), h('p', null, 'Trails stay off while your computer asks for reduced motion.'))) },
+    ]);
+  },
+});
+
+// ---- User Accounts ----
+register({
+  id: 'users', name: 'User Accounts', icon: 'users', category: null, width: 470, height: 440, minWidth: 300, minHeight: 320, single: true, keywords: 'picture avatar photo account',
+  open(win, args, os) {
+    let pick = settings.get('userPicture');
+    const grid = h('div', { class: 'pic-grid', role: 'radiogroup', 'aria-label': 'Pictures' }), now = h('span');
+    const ok = btn('Change Picture', () => { settings.set('userPicture', pick); draw(); });
+    function draw() {
+      const had = grid.contains(document.activeElement), all = [...PICTURES, ...(ownPicture() ? [{ id: 'own', name: 'Your picture' }] : [])];
+      now.replaceChildren(h('span', { class: `avatar${settings.get('userPicture') === 'person' ? '' : ' photo'}` }, pictureOf(settings.get('userPicture'), 48)));
+      grid.replaceChildren(...all.map((p) => h('button', { type: 'button', role: 'radio', class: 'pic', 'aria-checked': String(p.id === pick), tabIndex: p.id === pick ? 0 : -1, title: p.name, 'aria-label': p.name, onclick: () => { pick = p.id; draw(); } }, pictureOf(p.id, 48))));
+      if (had) grid.querySelector('[aria-checked=true]')?.focus();
+      ok.disabled = pick === settings.get('userPicture');
+    }
+    grid.addEventListener('keydown', (e) => { const l = [...grid.children], i = l.indexOf(document.activeElement), d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d || i < 0) return; e.preventDefault(); l[(i + d + l.length) % l.length].click(); });
+    const browse = async () => {
+      const [f] = await pickFiles('image/*'); if (!f || win.closed) return;
+      try { const kept = storage.write('picture', await squarePicture(f)); pick = 'own'; settings.set('userPicture', 'own'); settings.emit('userPicture', 'own'); draw(); if (!kept) os.dialogs.alert({ title: 'User Accounts', owner: win, text: 'Your picture is in use, but this browser could not save it for your next visit.' }); } catch { os.dialogs.error(`"${f.name}" is not a picture Windows can use. Try a JPEG or PNG file.`, 'User Accounts', win); }
+    };
+    win.body.classList.add('users'); win.body.append(h('header', null, now, h('div', null, h('h2', null, 'Pick a new picture for your account'), h('p', null, 'It appears on the Welcome screen and the Start menu.'))), grid, h('button', { type: 'button', class: 'inline-link', onclick: browse }, 'Browse for more pictures'), h('div', { class: 'button-row' }, ok, btn('Close', () => win.close())));
+    draw();
+  },
+});
+
+// ---- Date and Time ----
+const zones = () => { try { return Intl.supportedValuesOf('timeZone'); } catch { return ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'Europe/London', 'Asia/Karachi', 'Asia/Tokyo', 'UTC']; } };
+register({
+  id: 'datetime', name: 'Date and Time', icon: 'datetime', category: null, width: 440, height: 420, minWidth: 320, minHeight: 380, resizable: false, single: true, keywords: 'clock calendar time zone',
+  open(win, args, os) {
+    win.setTitle('Date and Time Properties');
+    const home = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const t = sheet(win, ['timeZone'], ({ draft, set }) => {
+      const canvas = h('canvas', { width: 300, height: 300, role: 'img', class: 'clock-face' }), digital = h('output', { class: 'clock-digits' }), zone = h('p');
+      const parts = () => Object.fromEntries(new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23', timeZone: draft.timeZone || undefined }).formatToParts(new Date()).map((p) => [p.type, +p.value]));
+      function face() {
+        const g = canvas.getContext('2d'), { hour, minute, second } = parts(), T = Math.PI * 2;
+        g.setTransform(1, 0, 0, 1, 150, 150); g.clearRect(-150, -150, 300, 300);
+        const q = g.createRadialGradient(-40, -50, 10, 0, 0, 145); q.addColorStop(0, '#fff'); q.addColorStop(1, '#dfe8f7'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, 142, 0, T); g.fill(); g.lineWidth = 6; g.strokeStyle = '#7d95c4'; g.stroke();
+        for (let i = 0; i < 60; i++) { const a = i * T / 60, big = i % 5 === 0; g.beginPath(); g.arc(Math.sin(a) * 124, -Math.cos(a) * 124, big ? 5 : 1.800, 0, T); g.fillStyle = big ? '#1f5fc9' : '#7d95c4'; g.fill(); }
+        const hand = (turn, len, w, c) => { const a = turn * T; g.beginPath(); g.moveTo(-Math.sin(a) * len * 0.15, Math.cos(a) * len * 0.15); g.lineTo(Math.sin(a) * len, -Math.cos(a) * len); g.lineWidth = w; g.lineCap = 'round'; g.strokeStyle = c; g.stroke(); };
+        hand((hour % 12 + minute / 60) / 12, 72, 9, '#16316b'); hand((minute + second / 60) / 60, 106, 6, '#16316b'); hand(second / 60, 116, 2.500, '#d8321c'); g.beginPath(); g.arc(0, 0, 7, 0, T); g.fillStyle = '#16316b'; g.fill();
+        digital.textContent = new Date().toLocaleTimeString([], { timeZone: draft.timeZone || undefined }); canvas.setAttribute('aria-label', `Clock showing ${digital.textContent}`);
+        zone.textContent = `Current time zone: ${(draft.timeZone || home).replaceAll('_', ' ')}`;
+      }
+      win.scope.interval(face, 1000);
+      const sel = h('select', { class: 'field', id: `tz-${win.id}` }, h('option', { value: '', selected: !draft.timeZone }, `This computer's time zone (${home.replaceAll('_', ' ')})`), zones().map((z) => h('option', { value: z, selected: z === draft.timeZone }, z.replaceAll('_', ' '))));
+      sel.addEventListener('change', () => { set('timeZone', sel.value); face(); });
+      face();
+      return [
+        { id: 'date', label: 'Date & Time', build: () => { const cal = h('div', { class: 'calendar' }); os.taskbar.calendar(cal); return h('div', { class: 'display-tab' }, h('div', { class: 'datetime-cols' }, group('Date', cal), group('Time', canvas, digital)), zone, h('p', null, 'Windows takes the time from your computer.')); } },
+        { id: 'zone', label: 'Time Zone', build: () => h('div', { class: 'display-tab' }, h('label', { for: sel.id }, 'Show the taskbar clock in this time zone:'), sel) },
+      ];
+    });
+    if (args.tab) t.show(args.tab); win.on('args', (a) => a.tab && t.show(a.tab));
+  },
+});
+
+// ---- Taskbar and Start Menu ----
+register({
+  id: 'taskbar', name: 'Taskbar and Start Menu', icon: 'taskbar', category: null, width: 410, height: 430, minWidth: 300, minHeight: 340, resizable: false, single: true, keywords: 'clock quick launch group buttons',
+  open(win) {
+    win.setTitle('Taskbar and Start Menu Properties');
+    const clear = btn('Clear List', () => { settings.set('recentApps', []); clear.disabled = true; }, { disabled: !settings.get('recentApps').length });
+    sheet(win, ['groupTaskbar', 'quickLaunch', 'autoHide', 'showClock'], ({ check }) => [
+      { id: 'taskbar', label: 'Taskbar', build: () => h('div', { class: 'display-tab' }, group('Taskbar appearance', check('autoHide', 'Auto-hide the taskbar'), check('groupTaskbar', 'Group similar taskbar buttons'), check('quickLaunch', 'Show Quick Launch')), group('Notification area', check('showClock', 'Show the clock'))) },
+      { id: 'start', label: 'Start Menu', build: () => h('div', { class: 'display-tab' }, group('Programs', h('p', null, 'The Start menu keeps shortcuts to the programs you used last. Clearing the list does not delete the programs.'), clear)) },
+    ]);
+  },
+});
+
+// ---- System ----
+function browserName() {
+  const u = navigator.userAgent, brands = navigator.userAgentData?.brands?.find((b) => !/not.?a.?brand|chromium/i.test(b.brand));
+  if (brands) return `${brands.brand} ${brands.version}`;
+  const m = u.match(/(Firefox|Edg|OPR|Chrome)\/([\d]+)/) || (/Safari/.test(u) && u.match(/(Version)\/([\d.]+)/)); return m ? `${{ Edg: 'Edge', OPR: 'Opera', Version: 'Safari' }[m[1]] || m[1]} ${m[2]}` : 'Unknown browser';
+}
+register({
+  id: 'system', name: 'System', icon: 'system', category: null, width: 430, height: 460, minWidth: 300, minHeight: 360, resizable: false, single: true, keywords: 'my computer properties about version memory',
+  open(win, args, os) {
+    win.setTitle('System Properties');
+    const rows = (list) => h('dl', { class: 'perf-nums' }, list.filter(([, v]) => v).map(([k, v]) => [h('dt', null, k), h('dd', null, v)]));
+    const t = tabs([
+      { id: 'general', label: 'General', build: () => h('div', { class: 'sys-general' }, h('div', { class: 'mini-monitor', 'aria-hidden': 'true' }, h('div', { class: 'mini-screen sys-screen' }, icon('logo', 64))), h('dl', null, h('dt', null, 'System:'), h('dd', null, 'Microsoft Windows XP'), h('dd', null, 'Hammad Shahid edition'), h('dt', null, 'Registered to:'), h('dd', null, person.name), h('dt', null, 'Computer:'), h('dd', null, browserName()), navigator.hardwareConcurrency ? h('dd', null, `${navigator.hardwareConcurrency} processor cores`) : null, navigator.deviceMemory ? h('dd', null, `${navigator.deviceMemory} GB of RAM or more`) : null)) },
+      { id: 'hardware', label: 'Hardware', build: () => h('div', { class: 'display-tab' }, group('Display', rows([['Screen', `${screen.width} by ${screen.height} pixels`], ['Windows area', `${innerWidth} by ${innerHeight} pixels`], ['Pixel density', `${Math.round(devicePixelRatio * 100) / 100}x`], ['Color depth', `${screen.colorDepth} bit`]])), group('Input and network', rows([['Pointing device', matchMedia('(any-pointer: fine)').matches ? 'Mouse or trackpad' : 'Touch screen'], ['Touch points', navigator.maxTouchPoints ? String(navigator.maxTouchPoints) : ''], ['Network', navigator.onLine === false ? 'Not connected' : 'Connected']])), h('p', null, 'Your browser reports these details to this page. They are not sent anywhere.')) },
+      { id: 'disk', label: 'Disk', build: () => { const used = os.vfs.size('root') + os.vfs.size('trash'); return h('div', { class: 'display-tab' }, group('Local Disk (C:)', rows([['Files', formatBytes(used)], ['Recycle Bin', formatBytes(os.vfs.size('trash'))], ['Saved in this browser', storage.available ? 'Yes' : 'No, until the page closes']]))); } },
+    ], { label: 'System Properties' });
+    win.body.append(t.strip, t.panel, h('div', { class: 'button-row' }, btn('OK', () => win.close())));
+    win.keys({ Escape: () => { win.close(); } });
+  },
+});

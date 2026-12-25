@@ -4,11 +4,12 @@ import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
 import { launch, getApp, appsIn } from '../core/registry.js';
 import { openMenu, closeMenus, menuOpen } from '../core/menu.js';
+import { avatar } from '../core/avatars.js';
 import { play } from '../core/sound.js';
 import { person } from '../content.js';
 
 const PINNED = ['resume', 'projects', 'contact'];
-const BESIDE = ['about', 'display', 'browser', 'help', 'search', 'run']; // already in the right column
+const BESIDE = ['about', 'control', 'browser', 'help', 'search', 'run']; // already in the right column
 const FREQUENT = ['orbit', 'pinball', 'media', 'paint', 'solitaire', 'mines'];
 
 export function createStartMenu(os) {
@@ -34,7 +35,7 @@ export function createStartMenu(os) {
     all.addEventListener('pointerleave', () => clearTimeout(hover));
 
     return h('div', { class: 'start-menu', id: 'start-menu', role: 'dialog', 'aria-label': 'Start menu' },
-      h('header', { class: 'sm-head' }, h('span', { class: 'avatar' }, icon('about', 32)), h('strong', null, person.name)),
+      h('header', { class: 'sm-head' }, avatar(48), h('strong', null, person.name)),
       h('div', { class: 'sm-cols' },
         h('div', { class: 'sm-left' }, big('resume', 'Experience and skills'), big('projects', 'Emulsion, RentBack, Foreman'), big('contact', 'LinkedIn, GitHub, X, email'), h('hr'), recent.map((id) => big(id)), h('span', { class: 'sm-space' }), h('hr'), all),
         h('div', { class: 'sm-right' },
@@ -43,8 +44,8 @@ export function createStartMenu(os) {
           place('My Music', 'music', () => launch('explorer', { folder: 'music' }), true),
           place('My Computer', 'computer', () => launch('explorer', { folder: 'root' }), true), h('hr'),
           place('About Me', 'about', () => launch('about')),
-          place('Display Properties', 'display', () => launch('display')),
           place('Web Browser', 'browser', () => launch('browser')), h('hr'),
+          place('Control Panel', 'control', () => launch('control')),
           place('Help and Support', 'help', () => launch('help')),
           place('Search', 'search', () => launch('search')),
           place('Run...', 'run', () => launch('run')))),

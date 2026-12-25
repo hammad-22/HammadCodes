@@ -50,7 +50,7 @@ register({
         { label: '&View', items: viewItems }, { label: 'Arrange &Icons By', items: sortItems }, { label: 'R&efresh', shortcut: 'F5', action: refresh }, { sep: true },
         { label: '&Paste', icon: 'paste', shortcut: 'Ctrl+V', disabled: !files.canPaste(at), action: paste },
         inBin() ? { label: 'Empty Recycle &Bin', disabled: !vfs.children(TRASH).length, action: () => files.emptyBin() } : { label: 'Ne&w', items: () => files.newMenu(at, made) }, { sep: true },
-        { label: 'P&roperties', action: () => files.properties(at) },
+        { label: 'P&roperties', action: () => (at === ROOT ? launch('system') : files.properties(at)) },
       ],
     });
     view.el.dataset.drop = at;
@@ -119,7 +119,7 @@ register({
       ];
       const places = [['desktop', 'Desktop'], ['documents', 'My Documents'], ['pictures', 'My Pictures'], ['projects', 'My Projects'], [ROOT, 'My Computer'], [TRASH, 'Recycle Bin']].filter(([id]) => id !== at);
       const info = one || vfs.get(at);
-      pane.replaceChildren(
+      pane.replaceChildren(...(at === ROOT && !sel.length ? [box('System Tasks', link('View system information', 'system', () => launch('system')), link('Change a setting', 'control', () => launch('control')))] : []),
         box(inBin() ? 'Recycle Bin Tasks' : 'File and Folder Tasks', tasks),
         box('Other Places', places.map(([id, label]) => link(label, id === ROOT ? 'computer' : iconFor(vfs.get(id)), () => go(id)))),
         box('Details', h('p', { class: 'pane-info' }, h('b', null, sel.length > 1 ? `${sel.length} items selected` : nameOf(info)), sel.length > 1 ? null : [h('br'), kindOf(info), info.type === 'file' ? [h('br'), formatBytes(vfs.size(info.id)), h('br'), `Modified ${formatDate(info.modified)}`] : null, info.from ? [h('br'), `From ${info.from.path}`] : null])));

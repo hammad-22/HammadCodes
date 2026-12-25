@@ -1,6 +1,7 @@
 import './explorer.js';
 import './portfolio.js';
 import './system.js';
+import './control.js';
 import './notepad.js';
 import './cmd.js';
 import './calculator.js';

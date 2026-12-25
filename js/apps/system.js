@@ -10,7 +10,7 @@ import { SHORTCUTS } from '../shell/shortcuts.js';
 import { WALLPAPERS } from '../shell/wallpaper.js';
 import { SAVERS, runSaver } from '../shell/screensaver.js';
 
-const ALIASES = { 'notepad.exe': 'notepad', 'cmd.exe': 'cmd', command: 'cmd', prompt: 'cmd', calc: 'calculator', 'calc.exe': 'calculator', winmine: 'mines', minesweeper: 'mines', sol: 'solitaire', mspaint: 'paint', taskmgr: 'taskmgr', 'desk.cpl': 'display', control: 'display', explorer: 'explorer', iexplore: 'browser', wmplayer: 'media', cv: 'resume' };
+const ALIASES = { 'notepad.exe': 'notepad', 'cmd.exe': 'cmd', command: 'cmd', prompt: 'cmd', calc: 'calculator', 'calc.exe': 'calculator', winmine: 'mines', minesweeper: 'mines', sol: 'solitaire', mspaint: 'paint', taskmgr: 'taskmgr', 'desk.cpl': 'display', 'control.exe': 'control', 'mmsys.cpl': 'sounds', 'main.cpl': 'mouse', 'nusrmgr.cpl': 'users', 'timedate.cpl': 'datetime', 'sysdm.cpl': 'system', explorer: 'explorer', iexplore: 'browser', wmplayer: 'media', cv: 'resume' };
 
 /** Works out what a typed command means: an app, a path, a site, or nothing. */
 export function runCommand(os, raw) {
@@ -58,7 +58,7 @@ register({
       const q = input.value.trim();
       if (!q) { results.replaceChildren(h('p', { class: 'empty-note' }, 'Search programs, files and folders. You can use * and ?, as in *.txt.')); status.firstChild.textContent = 'Type to search'; return; }
       const low = q.toLowerCase();
-      const apps = allApps().filter((a) => a.category && `${a.name} ${a.keywords}`.toLowerCase().includes(low));
+      const apps = allApps().filter((a) => (a.category || a.keywords) && `${a.name} ${a.keywords}`.toLowerCase().includes(low));
       const found = vfs.search(q, { inContent: inside.checked }).concat(vfs.search(q, { from: TRASH, inContent: inside.checked }));
       results.replaceChildren(...apps.map((a) => row(a.icon, a.name, 'Program', () => launch(a.id))), ...found.map((n) => row(iconFor(n), n.name, `In ${vfs.path(n.parent || ROOT)}`, () => (vfs.isInside(n.id, TRASH) ? launch('explorer', { folder: TRASH }) : files.open(n)))));
       const n = apps.length + found.length;

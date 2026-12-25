@@ -11,6 +11,7 @@ import { connect, launch } from './core/registry.js';
 import { openMenu } from './core/menu.js';
 import { live } from './core/scope.js';
 import { play, soundState } from './core/sound.js';
+import { userSounds } from './core/user-sounds.js';
 import { createFileOps } from './shell/fileops.js';
 import { createDesktop } from './shell/desktop.js';
 import { createTaskbar } from './shell/taskbar.js';
@@ -20,6 +21,7 @@ import { createWallpaper } from './shell/wallpaper.js';
 import { createScreensaver } from './shell/screensaver.js';
 import { createShell } from './shell/shell.js';
 import { installShortcuts } from './shell/shortcuts.js';
+import { installPointer } from './shell/pointer.js';
 import { installPrinting } from './shell/printing.js';
 import './apps/index.js';
 
@@ -67,11 +69,13 @@ os.startMenu = createStartMenu(os);
 os.desktop = createDesktop(os, $('icons'));
 installShortcuts(os);
 installPrinting(os);
+installPointer();
 
-os.reset = () => { storage.clear(); location.reload(); };
+os.reset = async () => { storage.clear(); await userSounds.clear(); location.reload(); };
 
 if (damaged) setTimeout(() => os.notify({ title: 'Windows repaired its disk', icon: 'warning', text: 'The saved files could not be read, so the original files were put back.' }), 5000);
 
 // A window onto the internals for the test suite and the curious.
 window.XP = { os, live, soundState, launch, version: '1.0.0' };
+try { sessionStorage.removeItem('xp.recover'); } catch { /* storage blocked */ }
 os.shell.begin();
