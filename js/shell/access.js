@@ -2,6 +2,8 @@
 import { settings } from '../core/settings.js';
 import { play, heard } from '../core/sound.js';
 
+/** High Contrast is the Classic style with its own colors on top. */
+export function paintTheme(el, theme) { el.dataset.theme = theme === 'contrast' ? 'classic' : theme; if (theme === 'contrast') el.dataset.contrast = 'black'; else delete el.dataset.contrast; }
 export const FONT_SIZES = [['normal', 'Normal'], ['large', 'Large Fonts'], ['xlarge', 'Extra Large Fonts']];
 const LOCKS = ['CapsLock', 'NumLock', 'ScrollLock'];
 

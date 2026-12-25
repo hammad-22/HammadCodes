@@ -215,12 +215,13 @@ register({
 register({
   id: 'access', name: 'Accessibility Options', icon: 'access', category: null, width: 420, height: 420, minWidth: 300, minHeight: 340, resizable: false, single: true, keywords: 'larger text motion animation caps lock flash easier see hear',
   open(win, args) {
-    const t = sheet(win, ['toggleKeys', 'soundSentry', 'fontSize', 'calm', 'pointerScheme'], (s) => {
+    const t = sheet(win, ['toggleKeys', 'soundSentry', 'fontSize', 'calm', 'pointerScheme', 'theme'], (s) => {
       const choose = (k, label, options) => { const el = h('select', { class: 'field', id: `${k}-${win.id}` }, options.map(([v, text]) => h('option', { value: v, selected: v === s.draft[k] }, text))); el.addEventListener('change', () => s.set(k, el.value)); return [h('label', { for: el.id }, label), el]; };
+      const contrast = () => { const before = s.draft.theme === 'contrast' ? 'harbor' : s.draft.theme, c = h('input', { type: 'checkbox', checked: s.draft.theme === 'contrast' }); c.addEventListener('change', () => s.set('theme', c.checked ? 'contrast' : before)); return h('label', { class: 'check-row' }, c, ' Use High Contrast'); };
       return [
         { id: 'keyboard', label: 'Keyboard', build: () => h('div', { class: 'display-tab' }, group('ToggleKeys', h('p', null, 'Hear a tone when you press Caps Lock, Num Lock or Scroll Lock.'), s.check('toggleKeys', 'Use ToggleKeys')), group('On-Screen Keyboard', h('p', null, 'Type by pointing at keys on the screen.'), btn('Open the keyboard', () => launch('osk')))) },
         { id: 'sound', label: 'Sound', build: () => h('div', { class: 'display-tab' }, group('SoundSentry', h('p', null, 'Flash the title bar of the open window when Windows plays a sound, even if the volume is off.'), s.check('soundSentry', 'Use SoundSentry'))) },
-        { id: 'display', label: 'Display', build: () => h('div', { class: 'display-tab' }, group('Text', choose('fontSize', 'Font size:', FONT_SIZES)), group('Movement', h('p', null, 'Windows also does this when your own computer asks for less movement.'), s.check('calm', 'Turn off animations'))) },
+        { id: 'display', label: 'Display', build: () => h('div', { class: 'display-tab' }, group('Text', choose('fontSize', 'Font size:', FONT_SIZES)), group('High Contrast', h('p', null, 'White text on black, with yellow links.'), contrast()), group('Movement', h('p', null, 'Windows also does this when your own computer asks for less movement.'), s.check('calm', 'Turn off animations'))) },
         { id: 'mouse', label: 'Mouse', build: () => h('div', { class: 'display-tab' }, group('Pointer', choose('pointerScheme', 'Scheme:', SCHEMES))) },
       ];
     });

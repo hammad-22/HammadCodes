@@ -35,7 +35,7 @@ const SCHEMA = {
   autoHide: [false, bool],
   showClock: [true, bool],
   controlView: ['category', oneOf('category', 'classic')],
-  theme: ['harbor', oneOf('harbor', 'meadow', 'graphite', 'classic')],
+  theme: ['harbor', oneOf('harbor', 'meadow', 'graphite', 'classic', 'contrast')],
   wallpaper: ['meadow', (v) => typeof v === 'string' && v.length < 40],
   wallpaperFit: ['fill', oneOf('fill', 'fit', 'center', 'tile')],
   desktopColor: ['#3a6ea8', (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)],

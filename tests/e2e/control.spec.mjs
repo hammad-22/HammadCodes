@@ -56,3 +56,22 @@ test('Accessibility: larger text, no animations, ToggleKeys and SoundSentry', as
   await page.keyboard.press('CapsLock'); await expect(page.locator('.window.active')).toHaveClass(/sentry/); await expect(page.locator('.window.active')).not.toHaveClass(/sentry/);
   await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-font', 'xlarge'); await page.evaluate(() => XP.launch('display', { tab: 'look' })); await page.getByLabel('Font size:').selectOption('normal'); await page.getByRole('button', { name: 'OK' }).click(); await expect(page.locator('html')).not.toHaveAttribute('data-font');
 });
+
+test('High Contrast: every program reads as white on black, and turning it off brings the old style back', async ({ page }) => {
+  test.setTimeout(90000); await desk(page); await page.evaluate(() => XP.launch('access', { tab: 'display' })); await page.getByLabel('Use High Contrast').check(); await page.getByRole('button', { name: 'OK' }).click(); await expect(page.locator('html')).toHaveAttribute('data-contrast', 'black');
+  const bad = await page.evaluate(async () => {
+    const out = [], lum = (c) => { const v = c.match(/[\d.]+/g).slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+    for (const id of ['about', 'resume', 'projects', 'contact', 'explorer', 'run', 'search', 'help', 'taskmgr', 'display', 'notepad', 'wordpad', 'calculator', 'browser', 'media', 'volume', 'recorder', 'osk', 'mail', 'compose', 'addresses', 'tour', 'restore', 'programs', 'fonts', 'printers', 'addprinter', 'netstatus', 'tasks', 'addtask', 'access', 'control', 'sounds', 'mouse', 'users', 'datetime', 'taskbar', 'system', 'msinfo', 'moviemaker']) {
+      const w = XP.launch(id, {}, { force: true }); await new Promise((r) => setTimeout(r, 50)); const seen = new Set();
+      const walk = document.createTreeWalker(w.el, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) {
+        const el = walk.currentNode.parentElement; if (!walk.currentNode.data.trim() || el.closest('svg, option, .look-sample, .visually-hidden') || !el.getClientRects().length) continue;
+        let b = el; while (b && /rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(b).backgroundColor)) b = b.parentElement;
+        const f = lum(getComputedStyle(el).color), g = b ? lum(getComputedStyle(b).backgroundColor) : 0, r = (Math.max(f, g) + 0.05) / (Math.min(f, g) + 0.05); if (r < 4.5 && !seen.has(el.className)) { seen.add(el.className); out.push(`${id}: "${walk.currentNode.data.trim().slice(0, 25)}" .${el.className} ${r.toFixed(1)}`); }
+      }
+      w.destroy();
+    }
+    return out;
+  });
+  expect(bad).toEqual([]); await page.evaluate(() => XP.launch('access', { tab: 'display' })); await page.getByLabel('Use High Contrast').uncheck(); await page.getByRole('button', { name: 'OK' }).click(); await expect(page.locator('html')).not.toHaveAttribute('data-contrast'); await expect(page.locator('html')).toHaveAttribute('data-theme', 'harbor');
+});
