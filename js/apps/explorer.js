@@ -125,6 +125,7 @@ register({
     addr.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { addr.value = vfs.path(at); addr.select(); }
       if (e.key !== 'Enter') return;
+      e.preventDefault(); // or this same key press would also press OK on an error it opens
       const v = addr.value.trim();
       if (/^(https?:\/\/|www\.)/i.test(v)) { launch('browser', { url: v }); addr.value = vfs.path(at); return; }
       const n = /^recycle bin$/i.test(v) ? vfs.get(TRASH) : vfs.resolve(v, at);

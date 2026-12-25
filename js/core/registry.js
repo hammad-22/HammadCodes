@@ -50,6 +50,7 @@ export function launch(id, args = {}, { force = false } = {}) {
     host.os.dialogs.alert({ title: app.name, icon: 'error', text: `${app.name} could not start.` });
     return null;
   }
+  if (win.auto) win.refit(); // the content now exists, so the window can take its size
   win.focus();
   if (app.category) settings.set('recentApps', [id, ...settings.get('recentApps').filter((x) => x !== id && apps.has(x))].slice(0, 6));
   return win;

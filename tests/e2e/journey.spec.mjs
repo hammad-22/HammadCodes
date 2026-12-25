@@ -1,0 +1,16 @@
+import { test, expect, windows } from './helpers.mjs';
+
+test('a visitor: boot, sign in, resume, print, project, pinball, minimize, restore, shut down', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.addInitScript(() => { window.print = () => { window.printed = (window.printed || 0) + 1; }; });
+  await page.goto('/'); await page.mouse.click(400, 300); await page.locator('.login-user').click(); await expect(page.locator('.window.active .title-text')).toHaveText('About Me');
+  await page.getByRole('button', { name: 'View Resume' }).click(); await expect(page.locator('.window.active .title-text')).toContainText('Resume'); await page.getByRole('button', { name: 'Print or save PDF' }).click(); await expect.poll(() => page.evaluate(() => window.printed)).toBe(1);
+  await page.click('#start-button'); await page.locator('.start-menu .sm-item', { hasText: 'My Projects' }).click(); await page.locator('.window.active').getByRole('button', { name: 'Open in HammadOS' }).first().click(); await expect(page.locator('.web-blocked a.btn')).toHaveAttribute('href', /github\.com\/hammad-22\/emulsion/i);
+  await page.click('#start-button'); await page.locator('.start-menu .sm-item', { hasText: 'Darkroom Pinball' }).click(); await page.locator('.pb-cover .btn').click(); await page.waitForTimeout(300); await page.keyboard.down('Space'); await page.waitForTimeout(900); await page.keyboard.up('Space'); await expect.poll(() => page.evaluate(() => HammadOS.os.wm.active.debug.game.score), { timeout: 15000 }).toBeGreaterThan(0);
+  await page.locator('.window.active').getByRole('button', { name: 'Minimize' }).click(); await page.locator('.task', { hasText: 'Darkroom Pinball' }).click(); await expect(page.locator('.pb-cover')).toContainText('Paused'); await page.locator('.pb-cover .btn').click(); await expect(page.locator('.pb-cover')).toBeHidden();
+  await page.click('#start-button'); await page.locator('.start-menu').getByText('Turn Off').click(); await page.locator('.power-option', { hasText: 'Turn Off' }).click(); await expect(page.locator('html')).toHaveAttribute('data-state', 'halted', { timeout: 9000 }); expect(await windows(page)).toEqual([]);
+});
+test('keyboard only: sign in, open the resume, close it, open a game, turn off', async ({ page }) => {
+  await page.goto('/'); await page.keyboard.press('Enter'); await expect(page.locator('.login-user')).toBeFocused(); await page.keyboard.press('Enter'); await expect(page.locator('html')).toHaveAttribute('data-state', 'desktop'); await page.keyboard.press('Control+Alt+q');
+  await expect(page.locator('.window')).toHaveCount(0); await page.keyboard.press('F6'); await page.keyboard.press('Control+Alt+s'); await expect(page.locator('.start-menu')).toBeVisible(); await expect.poll(() => page.evaluate(() => !!document.activeElement.closest('.start-menu'))).toBe(true); await page.keyboard.press('Enter'); await expect(page.locator('.window.active .title-text')).toContainText('Resume'); await page.keyboard.press('Control+Alt+q'); await page.keyboard.press('Control+Alt+r'); await page.keyboard.type('mines'); await page.keyboard.press('Enter'); await expect(page.locator('.window.active .title-text')).toHaveText('Minesweeper'); await page.keyboard.press('Space'); expect(await page.locator('.mine.open').count()).toBeGreaterThan(0);
+});

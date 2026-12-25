@@ -8,7 +8,7 @@ const FACE = { '/': '÷', '*': '×', '-': '−', sqrt: '√', Back: 'Backspace' 
 const KEYS = { Enter: '=', '=': '=', Backspace: 'Back', Delete: 'CE', Escape: 'C', ',': '.', x: '*', X: '*', '@': 'sqrt', r: '1/x', R: '1/x', F9: '+/-' };
 
 register({
-  id: 'calculator', name: 'Calculator', icon: 'calculator', category: 'Accessories', width: 292, height: 282, resizable: false, keywords: 'math add',
+  id: 'calculator', name: 'Calculator', icon: 'calculator', category: 'Accessories', width: 0, height: 0, resizable: false, keywords: 'math add',
   open(win, args, os) {
     const c = new Calculator();
     let group = false;

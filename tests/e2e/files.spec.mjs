@@ -1,0 +1,71 @@
+import { test, expect, desk, launch, windows, icon, drag, center, menu } from './helpers.mjs';
+
+const names = (page, id) => page.evaluate((i) => HammadOS.os.vfs.children(i).map((n) => n.name), id);
+const row = (page, name) => page.locator('.window.active .fv-item', { has: page.locator('.fv-name', { hasText: name }) }).first();
+
+test('desktop: select, Ctrl and Shift select, marquee, clear', async ({ page }) => {
+  await desk(page); const sel = () => page.locator('#icons .fv-item[aria-selected=true]').count();
+  await icon(page, 'About Me').click(); expect(await sel()).toBe(1);
+  await icon(page, 'Resume').click({ modifiers: ['Control'] }); expect(await sel()).toBe(2); await icon(page, 'Resume').click({ modifiers: ['Control'] }); expect(await sel()).toBe(1);
+  await icon(page, 'Contact Me').click({ modifiers: ['Shift'] }); expect(await sel()).toBe(3);
+  await page.mouse.click(700, 400); expect(await sel()).toBe(0);
+  await page.mouse.move(400, 330); await page.mouse.down(); await page.mouse.move(20, 20, { steps: 6 }); await expect(page.locator('.marquee')).toBeVisible(); expect(await sel()).toBeGreaterThanOrEqual(4); await page.mouse.up(); await expect(page.locator('.marquee')).toHaveCount(0);
+});
+test('desktop: icons move, snap to the grid, never overlap, and stay after a reload', async ({ page }) => {
+  await desk(page); await drag(page, await center(icon(page, 'Resume')), [640, 300]); const at = await icon(page, 'Resume').boundingBox(); expect(Math.abs(at.x - 600)).toBeLessThan(90);
+  await drag(page, await center(icon(page, 'Paint')), await center(icon(page, 'Resume')));
+  await page.reload(); await expect(icon(page, 'Resume')).toBeVisible(); const now = await icon(page, 'Resume').boundingBox(); expect(Math.round(now.x)).toBe(Math.round(at.x));
+  const spots = await page.locator('#icons .fv-item').evaluateAll((l) => l.map((e) => `${e.style.left},${e.style.top}`)); expect(new Set(spots).size).toBe(spots.length);
+  await page.setViewportSize({ width: 500, height: 420 }); for (const b of await page.locator('#icons .fv-item').evaluateAll((l) => l.map((e) => e.getBoundingClientRect().toJSON()))) { expect(b.x).toBeLessThan(500); expect(b.y).toBeLessThan(400); }
+});
+test('desktop: Escape cancels a drag', async ({ page }) => { await desk(page); const was = await icon(page, 'Resume').boundingBox(); await page.mouse.move(...(await center(icon(page, 'Resume')))); await page.mouse.down(); await page.mouse.move(600, 400, { steps: 4 }); await expect(page.locator('.drag-ghost')).toHaveCount(1); await page.keyboard.press('Escape'); await page.mouse.up(); await expect(page.locator('.drag-ghost')).toHaveCount(0); expect(await icon(page, 'Resume').boundingBox()).toEqual(was); });
+test('desktop: rename with odd names', async ({ page }) => {
+  await desk(page); await page.evaluate(() => HammadOS.os.vfs.write('desktop', 'a.txt', 'hi')); await icon(page, 'a.txt').click(); await page.keyboard.press('F2');
+  await page.keyboard.press('Control+a'); await page.keyboard.type('bad/name'); await page.keyboard.press('Enter'); await expect(page.getByRole('alertdialog')).toBeVisible(); await page.keyboard.press('Enter');
+  await page.locator('.fv-rename').fill('<img src=x onerror=alert(1)> 🎞️.txt'.replace(/[<>]/g, '')); await page.keyboard.press('Enter'); expect(await names(page, 'desktop')).toContain('img src=x onerror=alert(1) 🎞️.txt');
+  await page.keyboard.press('F2'); await page.locator('.fv-rename').fill('x'.repeat(190)); await page.keyboard.press('Enter'); expect((await names(page, 'desktop')).some((n) => n.length === 190)).toBe(true);
+  await page.keyboard.press('F2'); await page.locator('.fv-rename').fill('Resume'); await page.keyboard.press('Escape'); expect((await names(page, 'desktop')).some((n) => n.length === 190)).toBe(true);
+});
+test('desktop: context menu makes files, and the keyboard walks and opens icons', async ({ page }) => {
+  await desk(page); await page.mouse.click(700, 300, { button: 'right' }); await page.locator('.menu-item', { hasText: 'New' }).click(); await page.locator('.menu-item', { hasText: 'Folder' }).click(); await page.keyboard.type('My stuff'); await page.keyboard.press('Enter'); expect(await names(page, 'desktop')).toContain('My stuff');
+  await icon(page, 'My Computer').click(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await expect(page.locator('.window.active .title-text')).toContainText('Resume');
+});
+test('Delete sends to the Recycle Bin, which restores and empties', async ({ page }) => {
+  await desk(page); await icon(page, 'Paint').click(); await page.keyboard.press('Delete'); await expect(icon(page, 'Paint')).toHaveCount(0);
+  await icon(page, 'Recycle Bin').dblclick(); await row(page, 'Paint').click(); await page.getByRole('button', { name: 'Restore this item' }).click(); await expect(icon(page, 'Paint')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Empty the Recycle Bin' }).click(); await page.getByRole('button', { name: 'Yes', exact: true }).click(); expect(await names(page, 'trash')).toEqual([]); await expect(page.getByRole('button', { name: 'Empty the Recycle Bin' })).toBeDisabled();
+});
+test('dragging onto the Recycle Bin and into a folder', async ({ page }) => {
+  await desk(page); await page.evaluate(() => { HammadOS.os.vfs.mkdir('desktop', 'Box'); HammadOS.os.vfs.write('desktop', 'n.txt', ''); }); await drag(page, await center(icon(page, 'n.txt')), await center(icon(page, 'Box'))); expect(await names(page, 'desktop')).not.toContain('n.txt');
+  await drag(page, await center(icon(page, 'Box')), await center(icon(page, 'Recycle Bin'))); await expect.poll(() => names(page, 'trash')).toContain('Box');
+});
+test('Explorer: open folders, back, forward, up, address bar and views', async ({ page }) => {
+  await desk(page); await launch(page, 'explorer', { folder: 'root' }); const title = page.locator('.window.active .title-text');
+  await page.locator('.window.active input[aria-label="Address"], .window.active .addr-box input').first().fill('C:\\Hammad\\My Pictures'); await page.keyboard.press('Enter'); await expect(title).toHaveText('My Pictures');
+  await page.keyboard.press('Backspace'); await expect(title).not.toHaveText('My Pictures'); await page.keyboard.press('Alt+ArrowLeft'); await expect(title).toHaveText('My Pictures'); await page.keyboard.press('Alt+ArrowRight'); await expect(title).not.toHaveText('My Pictures');
+  await page.locator('.window.active .addr-box input').fill('C:\\nowhere'); await page.keyboard.press('Enter'); await expect(page.getByRole('alertdialog')).toContainText('nowhere'); await page.keyboard.press('Enter'); await page.evaluate(() => HammadOS.os.wm.windows.forEach((w) => w.destroy()));
+  await launch(page, 'explorer', { folder: 'documents' });
+  for (const v of ['Thumbnails', 'Tiles', 'Icons', 'List', 'Details']) { await menu(page, 'View', v); await expect(page.locator('.window.active .fileview')).toHaveClass(new RegExp(`mode-${v.toLowerCase()}`)); await expect(page.locator('.window.active .fv-item')).toHaveCount(3); }
+  await page.locator('.detail-col', { hasText: 'Name' }).click(); await expect(page.locator('.window.active .fv-item').first()).toContainText('Resume.doc');
+});
+test('Explorer: cut, copy, paste, select all, and a folder deleted while open', async ({ page }) => {
+  await desk(page); await page.evaluate(() => { HammadOS.t = HammadOS.os.vfs.mkdir('documents', 'T').id; HammadOS.os.vfs.write(HammadOS.t, 'a.txt', '1'); HammadOS.launch('explorer', { folder: HammadOS.t }); });
+  await page.locator('.window.active .fileview').focus(); await page.keyboard.press('Control+a'); await page.keyboard.press('Control+c'); await page.keyboard.press('Control+v'); await expect(page.locator('.window.active .fv-item')).toHaveCount(2);
+  await page.evaluate(() => HammadOS.os.vfs.trash(HammadOS.t)); await page.evaluate(() => HammadOS.os.vfs.emptyTrash()); await expect(page.locator('.window.active .title-text')).toHaveText('My Documents');
+});
+test('file changes appear in every open window and in another tab', async ({ page, context }) => {
+  await desk(page); await launch(page, 'explorer', { folder: 'documents' }); const two = await context.newPage(); await two.goto('/?boot=skip'); await two.evaluate(() => HammadOS.launch('explorer', { folder: 'documents' }));
+  await page.evaluate(() => HammadOS.os.vfs.write('documents', 'shared.txt', 'hi')); await expect(row(page, 'shared.txt')).toBeVisible(); await expect(row(two, 'shared.txt')).toBeVisible();
+});
+test('corrupt, wrong and hostile storage never stops the desktop', async ({ page }) => {
+  await desk(page);
+  for (const junk of ['{', 'null', '[]', '{"version":1,"nodes":{"root":{"id":"root","parent":"root"}}}', '"<script>"']) { await page.evaluate((j) => { for (const k of ['disk', 'settings', 'visits', 'iconPositions', 'volume', 'theme', 'wallpaper', 'pinballScores', 'recentApps', 'wallpaper-image']) localStorage.setItem(`hammados.${k}`, j); localStorage.setItem('hammados.settings', j[0] === '{' && j.length > 1 ? '{"volume":"loud","theme":7,"visits":-1,"iconPositions":[1],"wallpaper":{"id":9},"pinballScores":"x","recentApps":{}}' : j); }, junk); await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-state', 'desktop'); await expect(icon(page, 'Resume')).toBeVisible(); }
+});
+test('blocked storage still gives a working session', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } })); await page.goto('/?boot=skip'); await expect(icon(page, 'Resume')).toBeVisible();
+  await page.evaluate(() => HammadOS.os.vfs.write('documents', 'temp.txt', 'x')); await expect(page.locator('.balloon')).toContainText('not being saved'); expect(await names(page, 'documents')).toContain('temp.txt');
+});
+test('full storage warns once and keeps the file for this session', async ({ page }) => {
+  await desk(page); await page.evaluate(() => { let s = 'x'.repeat(1 << 20), i = 0; while (s.length > 200) { try { localStorage.setItem(`fill${i++}`, s); } catch { s = s.slice(s.length / 2); } } HammadOS.os.vfs.write('documents', 'big.txt', 'y'.repeat(300000)); });
+  await expect(page.locator('.balloon')).toContainText('not being saved'); expect(await names(page, 'documents')).toContain('big.txt');
+});

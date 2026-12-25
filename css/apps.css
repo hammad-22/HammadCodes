@@ -83,9 +83,9 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .calc-screen { display: block; background: #fff; border: 1px solid var(--field-line); text-align: right; padding: 4px 7px; font: 18px/1.300 var(--font-ui); min-height: 33px; overflow: hidden; font-variant-numeric: tabular-nums; box-shadow: inset 1px 1px 2px rgba(0, 0, 0, .15); } .calc-screen.long { font-size: 13px; line-height: 23px; }
 .calc-top { display: grid; grid-template-columns: 38px repeat(3, 1fr); gap: 5px; } .calc-mem { border: 1px solid var(--panel-line); border-radius: 3px; display: grid; place-items: center; background: var(--panel-light); }
 .calc-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
-.calc-key { min-height: 30px; padding: 0; border: 1px solid #28508f; border-radius: 4px; color: #0c3fb0; background: linear-gradient(#fff, #f5f3ea 55%, #dcd6c4); } .calc-key.op, .calc-top .calc-key { color: #b3200d; } .calc-key.mem { color: #7c2a9a; }
+.calc-key { min-height: 30px; padding: 0; border: 1px solid #28508f; border-radius: 4px; color: #0c3fb0; background: linear-gradient(#fff, #f5f3ea 55%, #dcd6c4); } .calc-key.op, .calc-top .calc-key { color: #b3200d; } .compact .calc-top { grid-template-columns: 42px 1.500fr 1fr 1fr; } .calc-key.mem { color: #7c2a9a; }
 .calc-key:hover { box-shadow: inset 0 0 0 2px #fbc761; } .calc-key:active, .calc-key.down { background: linear-gradient(#cfc9b7, #ebe7da); }
-.compact .calc { width: min(100%, 420px); margin: 0 auto; gap: 10px; } .compact .calc-key { min-height: 54px; font-size: 17px; } .compact .calc-screen { font-size: 30px; }
+.compact .calc { width: min(100vw - 6px, 420px); margin: 0 auto; gap: 10px; } .compact .calc-key { min-height: 54px; font-size: 17px; } .compact .calc-screen { font-size: 30px; }
 
 /* ---- Web browser ---- */
 .web-view { flex: 1; min-height: 0; position: relative; background: #fff; display: flex; } .web-view iframe { flex: 1; width: 100%; border: 0; background: #fff; } .web-view > .scroll { flex: 1; overflow: auto; }

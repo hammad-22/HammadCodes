@@ -161,6 +161,7 @@ export class Win extends Emitter {
     if (!o.width || !o.height) { // size to content
       if (o.width) this.el.style.width = `${o.width}px`;
       this.auto = true;
+      this.autoWidth = !o.width;
       const r = this.el.getBoundingClientRect();
       this.rect = { x: 0, y: 0, w: o.width || r.width, h: r.height };
     } else this.rect = { x: 0, y: 0, w: Math.min(o.width, Math.max(this.min.w, a.w)), h: Math.min(o.height, Math.max(this.min.h, a.h)) };
@@ -238,7 +239,7 @@ export class Win extends Emitter {
     const keep = Math.min(KEEP, w);
     return { w, h: hh, x: clamp(r.x, keep - w, Math.max(0, a.w - keep)), y: clamp(r.y, 0, Math.max(0, a.h - this.wm.titleBarHeight())) };
   }
-  setRect(r) { this.rect = this.#clampRect({ ...this.rect, ...r }); this.auto = this.auto && r.h === undefined && r.w === undefined; this.#paint(); }
+  setRect(r) { this.rect = this.#clampRect({ ...this.rect, ...r }); if (r.h !== undefined || r.w !== undefined) this.auto = false; this.#paint(); }
   #paint() {
     const s = this.el.style, { x, y, w, h: hh } = this.rect;
     s.left = `${Math.round(x)}px`;
@@ -250,7 +251,13 @@ export class Win extends Emitter {
   refit() {
     if (this.closed) return;
     this.el.classList.toggle('filled', this.wm.compact && this.resizable);
-    if (this.auto) this.rect.h = this.el.offsetHeight || this.rect.h;
+    const area = this.wm.area();
+    if (this.auto) { // follow the content, never past the screen
+      const s = this.el.style;
+      if (this.autoWidth) { s.width = 'max-content'; this.rect.w = Math.min(area.w, Math.ceil(this.el.getBoundingClientRect().width)); s.width = `${this.rect.w}px`; } else this.rect.w = Math.min(area.w, this.preferred.w);
+      s.height = '';
+      this.rect.h = this.el.offsetHeight || this.rect.h;
+    } else if (!this.resizable) Object.assign(this.rect, { w: Math.min(area.w, this.preferred.w), h: Math.min(area.h, this.preferred.h * (this.wm.compact ? 1.300 : 1)) });
     if (this.modal && !this.moved) this.center(); else this.setRect({ x: this.rect.x, y: this.rect.y });
     if (this.wm.compact && !this.resizable && !this.modal) this.center();
   }

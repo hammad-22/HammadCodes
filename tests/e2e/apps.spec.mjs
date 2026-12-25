@@ -1,0 +1,75 @@
+import { test, expect, desk, launch, windows, menu, drag, center } from './helpers.mjs';
+
+test('Resume has the facts from the content file and prints only itself', async ({ page }) => {
+  await desk(page); const w = await launch(page, 'resume'); await expect(w.locator('.resume')).toContainText('Capital One'); await expect(w.locator('.resume')).toContainText('ResortPass'); await expect(w.locator('.resume')).toContainText('May 2026 - Present');
+  const job = w.locator('.job', { hasText: 'ResortPass' }); await expect(job.locator('li')).toHaveCount(0);
+  await page.evaluate(() => { window.print = () => { dispatchEvent(new Event('beforeprint')); window.printed = document.getElementById('print-root').innerText; }; }); await page.getByRole('button', { name: 'Print or save PDF' }).click(); await expect.poll(() => page.evaluate(() => window.printed)).toContain('Hammad Shahid');
+  await page.emulateMedia({ media: 'print' }); await expect(page.locator('#desk')).toBeHidden();
+});
+test('Projects link out safely and open in the browser', async ({ page }) => {
+  await desk(page); const w = await launch(page, 'projects'); await expect(w.locator('.project')).toHaveCount(3);
+  for (const a of await w.locator('a[href]').all()) { expect(await a.getAttribute('href')).toMatch(/^https:/); expect(await a.getAttribute('rel')).toContain('noopener'); }
+  await w.getByRole('button', { name: 'Open in HammadOS' }).first().click(); await expect(page.locator('.window.active .title-text')).toContainText('Web Browser'); await expect(page.locator('.web-blocked')).toContainText('Emulsion');
+});
+test('Contact lists every link and drafts an email', async ({ page }) => { await desk(page); const w = await launch(page, 'contact'); for (const t of ['LinkedIn', 'GitHub', '@hammadfilm', 'hammadshahid22@gmail.com']) await expect(w).toContainText(t); });
+test('Notepad: type, save as, reopen, find and replace, close prompt', async ({ page }) => {
+  await desk(page); await launch(page, 'notepad'); const area = page.locator('.notepad-area'); await area.fill('one two two <b>'); await expect(page.locator('.window.active .title-text')).toContainText('*');
+  await page.keyboard.press('Control+s'); await page.locator('.window.active input[type=text]').fill('todo'); await page.keyboard.press('Enter'); await expect(page.locator('.window.active .title-text')).toHaveText('todo.txt - Notepad'); expect(await page.evaluate(() => HammadOS.os.vfs.childNamed('documents', 'todo.txt').content)).toBe('one two two <b>');
+  await menu(page, 'Edit', 'Replace'); await page.getByLabel('Find what').fill('two'); await page.getByLabel('Replace with').fill('2'); await page.getByRole('button', { name: 'Replace All' }).click(); await expect(area).toHaveValue('one 2 2 <b>'); await page.keyboard.press('Escape');
+  await page.locator('.window.active .titlebar').getByRole('button', { name: 'Close' }).click(); await page.getByRole('button', { name: 'Cancel' }).click(); await expect(area).toHaveValue('one 2 2 <b>'); await page.keyboard.press('Escape');
+  await page.locator('.window.active .titlebar').getByRole('button', { name: 'Close' }).click(); await page.getByRole('button', { name: 'No', exact: true }).click(); await expect(page.locator('.window')).toHaveCount(0);
+});
+test('Command Prompt shares the disk and shows markup as text', async ({ page }) => {
+  await desk(page); await launch(page, 'cmd'); const run = async (c) => { await page.locator('.cmd-input').fill(c); await page.keyboard.press('Enter'); }, out = page.locator('.cmd-out');
+  await run('help'); await run('dir'); await expect(out).toContainText('My Documents'); await run('cd "My Documents"'); await run('echo <img src=x onerror=1> > "a b.txt"'); await run('type "a b.txt"'); await expect(out).toContainText('<img src=x onerror=1>'); await expect(out.locator('img')).toHaveCount(0);
+  await run('md new'); await run('cd new'); await run('cd ..'); await run('ren "a b.txt" c.txt'); await run('del c.txt'); await run('rd new'); await run('cd nowhere'); await run('blah'); await expect(out).toContainText('blah'); expect(await page.evaluate(() => HammadOS.os.vfs.children('documents').length)).toBe(3);
+  await page.keyboard.press('ArrowUp'); await expect(page.locator('.cmd-input')).toHaveValue('blah'); await page.locator('.cmd-input').fill('type Re'); await page.keyboard.press('Tab'); await expect(page.locator('.cmd-input')).toHaveValue(/Read Me|Resume/); await run('cls'); expect((await out.innerText()).trim()).toBe(''); await run('exit'); await expect(page.locator('.window')).toHaveCount(0);
+});
+test('Calculator by mouse and keyboard', async ({ page }) => { await desk(page); await launch(page, 'calculator'); await page.keyboard.type('12*3'); await page.keyboard.press('Enter'); await expect(page.locator('.calc-screen')).toHaveText('36'); await page.locator('.calc-key[data-k=C]').click(); await page.getByRole('button', { name: '7', exact: true }).click(); await page.getByRole('button', { name: 'Divide' }).click(); await page.getByRole('button', { name: '0', exact: true }).click(); await page.getByRole('button', { name: 'Equals' }).click(); await expect(page.locator('.calc-screen')).toContainText(/[Cc]annot/); });
+test('Paint: draw, fill, shapes, undo, redo, save and reopen', async ({ page }) => {
+  await desk(page); await launch(page, 'paint'); const c = page.locator('.paint-canvas'), b = await c.boundingBox(), px = (x, y) => c.evaluate((e, [i, j]) => [...e.getContext('2d').getImageData(i, j, 1, 1).data].slice(0, 3).join(), [x, y]);
+  await page.keyboard.press('r'); await drag(page, [b.x + 50, b.y + 50], [b.x + 150, b.y + 130]); expect(await px(50, 90)).toBe('0,0,0'); await page.getByRole('button', { name: 'Color #d8321c' }).click(); await page.keyboard.press('f'); await page.mouse.click(b.x + 100, b.y + 90); expect(await px(100, 90)).toBe('216,50,28'); expect(await px(20, 20)).toBe('255,255,255');
+  await page.keyboard.press('Control+z'); expect(await px(100, 90)).toBe('255,255,255'); await page.keyboard.press('Control+y'); expect(await px(100, 90)).toBe('216,50,28'); await page.keyboard.press('i'); await page.mouse.click(b.x + 50, b.y + 90);
+  await page.keyboard.press('b'); await page.mouse.move(b.x + 200, b.y + 200); await page.mouse.down(); await page.mouse.move(b.x + 260, b.y + 200, { steps: 4 }); await page.keyboard.press('Escape'); await page.mouse.up(); expect(await px(230, 200)).toBe('255,255,255');
+  await page.keyboard.press('Control+s'); await page.keyboard.press('Control+a'); await page.keyboard.type('art'); await page.keyboard.press('Enter'); await expect(page.locator('.window.active .title-text')).toHaveText('art.png - Paint'); await page.locator('.window.active .titlebar').getByRole('button', { name: 'Close' }).click();
+  await page.evaluate(() => { HammadOS.os.files.open(HammadOS.os.vfs.childNamed('pictures', 'art.png')); }); await expect(page.locator('.window.active .title-text')).toHaveText('art.png - Paint'); await expect.poll(() => px(100, 90)).toBe('216,50,28');
+  const [d] = await Promise.all([page.waitForEvent('download'), menu(page, 'File', 'Export PNG')]); expect(d.suggestedFilename()).toBe('art.png');
+});
+test('Media Player: plays, pauses, seeks, changes track, and goes quiet on close', async ({ page }) => {
+  await desk(page); await launch(page, 'media'); await page.locator('.mp-play').click(); const at = () => page.evaluate(() => HammadOS.os.wm.windows.find((w) => w.appId === 'media').debug.now()); await expect.poll(at).toBeGreaterThan(0.5); expect(await page.evaluate(() => HammadOS.soundState().channels)).toBe(1);
+  await page.getByRole('button', { name: 'Pause' }).click(); const t = await at(); await page.waitForTimeout(400); expect(await at()).toBe(t); await page.locator('.mp-seek').fill('500'); expect(await at()).toBeGreaterThan(40); await page.getByRole('button', { name: 'Next' }).click(); await expect(page.locator('.mp-now strong')).toHaveText('Contact Sheet');
+  await page.locator('.mp-play').click(); for (const v of ['Oscilloscope', 'Halation', 'Album art', 'Bars']) { await menu(page, 'View', v); await page.waitForTimeout(120); } await page.getByRole('button', { name: 'Minimize' }).click(); await page.waitForTimeout(200); await page.locator('.task').click();
+  await page.locator('.window.active .titlebar').getByRole('button', { name: 'Close' }).click(); await expect.poll(() => page.evaluate(() => HammadOS.soundState().channels)).toBe(0);
+});
+test('Media Player: opens your own file and explains a broken one', async ({ page }) => {
+  await desk(page); await launch(page, 'media'); const rate = 8000, n = rate * 2, buf = Buffer.alloc(44 + n); buf.write('RIFF', 0); buf.writeUInt32LE(36 + n, 4); buf.write('WAVEfmt ', 8); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22); buf.writeUInt32LE(rate, 24); buf.writeUInt32LE(rate, 28); buf.writeUInt16LE(1, 32); buf.writeUInt16LE(8, 34); buf.write('data', 36); buf.writeUInt32LE(n, 40); for (let i = 0; i < n; i++) buf[44 + i] = 128 + 60 * Math.sin(i / 4);
+  const open = async (f) => { const [c] = await Promise.all([page.waitForEvent('filechooser'), menu(page, 'File', 'Open from this')]); await c.setFiles(f); }; await open({ name: 'My tone.wav', mimeType: 'audio/wav', buffer: buf }); await expect(page.locator('.mp-now strong')).toHaveText('My tone'); await expect(page.locator('.mp-item').last()).toContainText('0:02');
+  await open({ name: 'bad.mp3', mimeType: 'audio/mpeg', buffer: Buffer.from('nope') }); await expect(page.getByRole('alertdialog')).toContainText('bad');
+});
+test('Web Browser: home, unsafe addresses, search text, history', async ({ page }) => {
+  await desk(page); await launch(page, 'browser'); const addr = page.getByLabel('Address', { exact: true }); await expect(page.locator('.web-home')).toBeVisible();
+  await addr.fill('javascript:alert(1)'); await page.keyboard.press('Enter'); expect(await page.locator('.web-view iframe[src^="javascript"]').count()).toBe(0); await expect(page.getByRole('alertdialog')).toContainText('javascript:'); await page.keyboard.press('Enter'); await addr.fill('https://github.com/hammad-22'); await page.keyboard.press('Enter'); await expect(page.locator('.web-blocked a.btn')).toHaveAttribute('href', 'https://github.com/hammad-22'); await page.getByRole('button', { name: 'Home', exact: true }).click(); await expect(page.locator('.web-home')).toBeVisible();
+});
+test.describe(() => { test.use({}); test('Web Browser: a site that never loads offers a way out', { annotation: [{ type: 'visits-web' }, { type: 'expects-console' }] }, async ({ page }) => { await page.route('https://**', (r) => r.abort()); await desk(page); await launch(page, 'browser', { url: 'https://rentback.nyc' }); await expect(page.locator('.web-note a')).toHaveAttribute('href', /rentback\.nyc/); }); });
+
+test('every menu item in every app works or is disabled', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.addInitScript(() => { window.print = () => {}; window.open = () => null; HTMLInputElement.prototype.click = function () {}; HTMLAnchorElement.prototype.click = function () {}; }); await desk(page);
+  const report = await page.evaluate(async () => {
+    const { os } = HammadOS, bad = [], pause = (ms) => new Promise((r) => setTimeout(r, ms)); let count = 0; const errs = []; addEventListener('error', (e) => errs.push(e.message)); addEventListener('unhandledrejection', (e) => errs.push(String(e.reason)));
+    const clear = async () => { os.wm.windows.slice().reverse().forEach((w) => w.destroy()); document.querySelectorAll('.menu').forEach((m) => m.remove()); document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); };
+    os.shell.shutDown = os.shell.restart = os.shell.logOff = async () => {};
+    for (const id of ['about', 'resume', 'projects', 'contact', 'explorer', 'taskmgr', 'notepad', 'cmd', 'calculator', 'browser', 'paint', 'media', 'mines', 'solitaire', 'pinball']) {
+      await clear(); let w = os.launch(id, {}, { force: true }); const tops = w.el.querySelectorAll('.menubar-item').length;
+      for (let t = 0; t < tops; t++) {
+        for (let i = 0; i < 60; i++) {
+          await clear(); w = os.launch(id, {}, { force: true }); w.el.querySelectorAll('.menubar-item')[t].click(); const items = [...document.querySelectorAll('.menu .menu-item')]; if (!items.length) { bad.push(`${id}: menu ${t} is empty`); break; } if (i >= items.length) break;
+          const it = items[i], label = `${id} > ${it.textContent}`; if (!it.textContent.trim()) bad.push(`${label}: no label`); if (it.getAttribute('aria-disabled') === 'true') continue; count++; errs.length = 0;
+          it.click(); await pause(4); if (it.getAttribute('aria-haspopup') && document.querySelectorAll('.menu').length < 2) bad.push(`${label}: submenu did not open`); if (errs.length) bad.push(`${label}: ${errs.join('; ')}`);
+        }
+      }
+    }
+    await clear(); return { bad, count };
+  });
+  expect(report.bad).toEqual([]); expect(report.count).toBeGreaterThan(110);
+});

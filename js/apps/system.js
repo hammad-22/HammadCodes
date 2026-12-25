@@ -26,7 +26,7 @@ export function runCommand(os, raw) {
 }
 
 register({
-  id: 'run', name: 'Run', icon: 'run', category: null, width: 380, height: 176, resizable: false, single: true,
+  id: 'run', name: 'Run', icon: 'run', category: null, width: 380, height: 0, resizable: false, single: true,
   open(win, args, os) {
     const input = h('input', { class: 'field', type: 'text', id: `run-${win.id}`, autocomplete: 'off', spellcheck: false, 'data-autofocus': '' });
     const ok = h('button', { type: 'submit', class: 'btn', disabled: true }, 'OK');
