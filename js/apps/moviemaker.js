@@ -132,6 +132,7 @@ register({
     }
     const fresh = async () => { if (!saving && (await settle())) { p = blank(); saved = JSON.stringify(p); fileId = null; name = 'Untitled'; undo.length = redo.length = 0; sel = -1; pos = 0; draw(); } };
     const open = async () => { if (saving || !(await settle())) return; const r = await dialogs.file({ mode: 'open', owner: win, filters: FILTERS }); if (r && !win.closed) load(r.node); };
+    win.resume = () => (fileId ? { file: fileId } : {});
     win.beforeClose = settle;
     const clipItems = () => [{ label: '&Edit text...', disabled: sel < 0, action: () => words('edit') }, { label: 'Move &left', shortcut: 'Alt+Left', disabled: sel < 1, action: () => shift(-1) }, { label: 'Move &right', shortcut: 'Alt+Right', disabled: sel < 0 || sel >= p.clips.length - 1, action: () => shift(1) }, { sep: true }, { label: '&Delete', shortcut: 'Del', disabled: sel < 0, action: remove }];
     win.setMenu(() => [

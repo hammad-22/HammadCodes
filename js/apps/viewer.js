@@ -25,6 +25,7 @@ register({
       stage.classList.toggle('pan', stage.scrollWidth > stage.clientWidth + 1 || stage.scrollHeight > stage.clientHeight + 1);
       sync();
     }
+    win.resume = () => (id ? { file: id } : {});
     const empty = (text) => { stage.replaceChildren(h('p', { class: 'pv-empty' }, text)); id = null; win.setTitle(NAME); sync(); };
     async function load(node) {
       const mine = ++asked;

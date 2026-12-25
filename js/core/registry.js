@@ -55,6 +55,7 @@ export function launch(id, args = {}, { force = false } = {}) {
   });
   recent.set(key, { at: now, win });
   if (recent.size > 40) recent.delete(recent.keys().next().value);
+  win.launchArgs = args;
   try {
     app.open(win, args, host.os);
   } catch (err) {

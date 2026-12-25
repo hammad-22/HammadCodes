@@ -14,11 +14,19 @@ test('Projects link out safely and open in the browser', async ({ page }) => {
 });
 test('Contact lists every link and drafts an email', async ({ page }) => { await desk(page); const w = await launch(page, 'contact'); for (const t of ['LinkedIn', 'GitHub', '@hammadfilm', 'hammadshahid22@gmail.com']) await expect(w).toContainText(t); });
 test('Notepad: type, save as, reopen, find and replace, close prompt', async ({ page }) => {
-  await desk(page); await launch(page, 'notepad'); const area = page.locator('.notepad-area'); await area.fill('one two two <b>'); await expect(page.locator('.window.active .title-text')).toContainText('*');
+  await desk(page); await launch(page, 'notepad'); const area = page.locator('.notepad-area'); await area.fill('one two two <b>'); await expect(page.locator('.window.active .title-text')).toHaveText('Untitled - Notepad');
   await page.keyboard.press('Control+s'); await page.locator('.window.active input[type=text]').fill('todo'); await page.keyboard.press('Enter'); await expect(page.locator('.window.active .title-text')).toHaveText('todo.txt - Notepad'); expect(await page.evaluate(() => XP.os.vfs.childNamed('documents', 'todo.txt').content)).toBe('one two two <b>');
   await menu(page, 'Edit', 'Replace'); await page.getByLabel('Find what').fill('two'); await page.getByLabel('Replace with').fill('2'); await page.getByRole('button', { name: 'Replace All' }).click(); await expect(area).toHaveValue('one 2 2 <b>'); await page.keyboard.press('Escape');
   await page.locator('.window.active .titlebar').getByRole('button', { name: 'Close' }).click(); await page.getByRole('button', { name: 'Cancel' }).click(); await expect(area).toHaveValue('one 2 2 <b>'); await page.keyboard.press('Escape');
   await page.locator('.window.active .titlebar').getByRole('button', { name: 'Close' }).click(); await page.getByRole('button', { name: 'No', exact: true }).click(); await expect(page.locator('.window')).toHaveCount(0);
+});
+test('Notepad: Find goes up or down, says when there is no more, and .LOG files get the time', async ({ page }) => {
+  await desk(page); const w = await launch(page, 'notepad'), area = page.locator('.notepad-area'), at = () => area.evaluate((e) => [e.selectionStart, e.selectionEnd]); await area.fill('Tea and tea\nTEA'); await area.evaluate((e) => e.setSelectionRange(0, 0));
+  await page.keyboard.press('Control+f'); const f = page.getByRole('dialog', { name: 'Find', exact: true }); await expect(f.getByRole('button', { name: 'Find Next' })).toBeDisabled(); await f.getByLabel('Find what:').fill('tea'); await page.keyboard.press('Enter'); expect(await at()).toEqual([0, 3]); await page.keyboard.press('Enter'); expect(await at()).toEqual([8, 11]); await page.keyboard.press('Enter'); expect(await at()).toEqual([12, 15]);
+  await page.keyboard.press('Enter'); await expect(page.getByRole('alertdialog')).toContainText('Cannot find "tea"'); await page.keyboard.press('Enter'); await expect(f.getByLabel('Find what:')).toBeFocused();
+  await f.getByLabel('Up').check(); await f.getByLabel('Match case').check(); await f.getByRole('button', { name: 'Find Next' }).click(); expect(await at()).toEqual([8, 11]); await area.click({ position: { x: 20, y: 60 } }); await expect(f).toBeVisible(); // the text stays usable beside it
+  await f.getByRole('button', { name: 'Cancel' }).click(); await expect(area).toBeFocused(); await page.evaluate(() => XP.os.wm.windows[0].destroy()); await expect(w).toHaveCount(0);
+  const id = await page.evaluate(() => XP.os.vfs.create('documents', { name: 'diary.txt', content: '.LOG\nFirst day' }).id); await launch(page, 'notepad', { file: id }); await expect(area).toHaveValue(/^\.LOG\nFirst day\n\d+:\d\d.*\d{4}\n$|^\.LOG\nFirst day\n\d+\/\d+\/\d{4},? \d+:\d\d.*\n$/);
 });
 test('Command Prompt shares the disk and shows markup as text', async ({ page }) => {
   await desk(page); await launch(page, 'cmd'); const run = async (c) => { await page.locator('.cmd-input').fill(c); await page.keyboard.press('Enter'); }, out = page.locator('.cmd-out');

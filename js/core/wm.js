@@ -55,7 +55,10 @@ export class WindowManager extends Emitter {
       const raise = (w) => { this.#order = this.#order.filter((x) => x !== w); this.#order.push(w); };
       const family = [];
       for (let w = win; w; w = w.owner) family.unshift(w);
-      family.forEach(raise);
+      // Windows that belong to one another rise together, and an owned one always stays above its owner.
+      const under = (w, top) => { for (let o = w.owner; o; o = o.owner) if (o === top) return true; return false; };
+      const rest = this.#order.filter((w) => !family.includes(w) && under(w, family[0]));
+      [family[0], ...rest.filter((w) => !under(w, win)), ...family.slice(1), ...rest.filter((w) => under(w, win))].forEach(raise);
       this.#restack();
       if (!win.minimized) this.#shown = null;
     }

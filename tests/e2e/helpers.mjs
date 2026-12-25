@@ -20,7 +20,7 @@ export async function desk(page, { url = '/?boot=skip', seen = true } = {}) {
   await page.goto(url);
   await expect(page.locator('html')).toHaveAttribute('data-state', 'desktop');
 }
-export const launch = async (page, id, args = {}) => { await page.evaluate(([i, a]) => { XP.launch(i, { ...window.ARGS?.[i], ...a }, { force: true }); }, [id, args]); return page.locator('section.window.active'); };
+export const launch = async (page, id, args = {}) => { await page.waitForFunction(() => document.documentElement.dataset.state === 'desktop'); /* after a reload the programs take a moment to arrive */ await page.evaluate(([i, a]) => { XP.launch(i, { ...window.ARGS?.[i], ...a }, { force: true }); }, [id, args]); return page.locator('section.window.active'); };
 export const windows = (page) => page.evaluate(() => XP.os.wm.windows.map((w) => ({ title: w.title, min: w.minimized, max: w.maximized, ...w.rect })));
 export const win = (page, name) => page.getByRole('dialog', { name, exact: false }).last();
 export const icon = (page, name) => page.locator('#icons .fv-item', { has: page.locator('.fv-name', { hasText: new RegExp(`^${name}$`) }) });

@@ -26,7 +26,7 @@ register({
   id: 'power', name: 'Power Options', icon: 'battery', category: null, width: 410, height: 430, minWidth: 300, minHeight: 360, resizable: false, sheet: true, single: true, keywords: 'battery monitor standby sleep energy scheme',
   open(win, args, os) {
     win.setTitle('Power Options Properties');
-    const t = sheet(win, ['powerScheme', 'powerMonitor', 'powerStandby', 'powerTray'], (s) => {
+    const t = sheet(win, ['powerScheme', 'powerMonitor', 'powerStandby', 'powerTray', 'hibernation'], (s) => {
       const waits = WAITS.map((m) => [m, waitName(m)]), fit = () => { const id = schemeFor(s.draft.powerMonitor, s.draft.powerStandby, s.draft.powerScheme); s.set('powerScheme', id); scheme.value = id; };
       const monitor = picker(win, s, 'powerMonitor', 'Turn off monitor:', waits, fit), standby = picker(win, s, 'powerStandby', 'System standby:', waits, fit), custom = h('option', { value: 'custom', disabled: true, selected: s.draft.powerScheme === 'custom' }, 'Custom');
       const scheme = h('select', { class: 'field', id: `pw-${win.id}` }, POWER_SCHEMES.map((p) => h('option', { value: p.id, selected: p.id === s.draft.powerScheme }, p.name)), custom);
@@ -37,6 +37,7 @@ register({
         { id: 'schemes', label: 'Power Schemes', build: () => h('div', { class: 'display-tab' }, group('Power schemes', h('label', { class: 'visually-hidden', for: scheme.id }, 'Power schemes'), scheme), group('Settings for this scheme', h('div', { class: 'region-grid' }, monitor.row, standby.row)), h('p', null, 'These act on the Windows desktop on this page, never on your real monitor or computer. Games, movies and slide shows keep it awake.')) },
         { id: 'meter', label: 'Power Meter', build: () => h('div', { class: 'display-tab' }, group('Power status', meter)) },
         { id: 'advanced', label: 'Advanced', build: () => h('div', { class: 'display-tab' }, group('Options', s.check('powerTray', 'Always show icon on the taskbar'), h('p', null, 'Otherwise the icon shows only while the computer runs on its battery.'))) },
+        { id: 'hibernate', label: 'Hibernate', build: () => h('div', { class: 'display-tab' }, group('Hibernate', h('p', null, 'When Windows hibernates, it notes which programs are open and where, and then turns off. When you log on again, even after closing this tab, they open again with the same documents.'), h('p', null, 'You are asked about unsaved work first. A game that is under way starts over.'), s.check('hibernation', 'Enable hibernation')), h('div', null, h('button', { type: 'button', class: 'btn', onclick: () => os.shell.hibernate() }, 'Hibernate now'))) },
       ];
     });
     if (args.tab) t.show(args.tab); win.on('args', (a) => a.tab && t.show(a.tab));

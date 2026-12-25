@@ -265,6 +265,7 @@ register({
     });
     win.keys({ 'Mod+S': save, 'Mod+Shift+S': saveAs, 'Mod+O': open, 'Mod+Alt+N': fresh, 'Mod+P': print, 'Mod+F': find, 'Mod+H': replace, F3: () => findNext(), 'Mod+B': () => exec('bold'), 'Mod+I': () => exec('italic'), 'Mod+U': () => exec('underline') });
     s.on(vfs, 'change', () => { const n = fileId && vfs.get(fileId); if (n && n.name !== name) { name = n.name; title(); } });
+    win.resume = () => (fileId ? { file: fileId } : {});
     win.beforeClose = settle;
     win.body.append(tools, format, ruler, page, status);
     document.execCommand('defaultParagraphSeparator', false, 'p');

@@ -16,6 +16,7 @@ register({
   id: 'cmd', name: 'Command Prompt', icon: 'cmd', category: 'Accessories', width: 640, height: 400, minWidth: 280, minHeight: 180, exts: ['bat', 'cmd'], keywords: 'terminal shell console dos batch',
   open(win, args, os) {
     const { vfs } = os;
+    win.resume = () => ({}); // a batch file does not run a second time
     let cwd = vfs.has('home') ? 'home' : ROOT;
     const hist = [];
     let at = 0, draft = '';

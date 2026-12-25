@@ -8,6 +8,8 @@ import { play } from '../core/sound.js';
 import { launch, getApp } from '../core/registry.js';
 import { closeMenus } from '../core/menu.js';
 import { person } from '../content.js';
+import { storage } from '../core/storage.js';
+import { noteSession, openSession, readSession } from '../core/session.js';
 
 export function createShell(os) {
   const screen = document.getElementById('screen');
@@ -40,7 +42,7 @@ export function createShell(os) {
     const loading = bootView[0].isConnected;
     const waited = loading ? performance.now() : 0; // time already spent looking at it
     if (loading) enter('boot'); else enter('boot', ...bootView.map((el) => el.cloneNode(true)));
-    screen.append(h('p', { class: 'boot-skip' }, 'Press any key or tap to skip'));
+    screen.append(h('p', { class: 'boot-skip' }, storage.has('hibernated') ? 'Resuming Windows... Press any key or tap to skip' : 'Press any key or tap to skip'));
     scope.on(window, 'keydown', (e) => { if (['Shift', 'Control', 'Alt', 'Meta', 'F5', 'F12'].includes(e.key) || e.ctrlKey || e.metaKey) return; e.preventDefault(); go(); });
     scope.on(screen, 'pointerdown', (e) => { e.preventDefault(); go(); });
     scope.timeout(go, Math.max(400, (reducedMotion() ? 700 : first ? 3000 : 1300) - waited));
@@ -80,6 +82,12 @@ export function createShell(os) {
     const visits = settings.get('visits');
     settings.set('visits', visits + 1);
     if (os.restored) { const point = os.restored; os.restored = null; scope.timeout(() => os.notify(point === 'Files and Settings Transfer' ? { title: 'Transfer complete', icon: 'transfer', text: 'Your files and settings are on this computer now. System Restore can undo it.' } : { title: 'Restoration complete', icon: 'success', text: `Your computer is back to: ${point}.` }), 1400); return; }
+    const slept = readSession(storage.read('hibernated', null)); storage.remove('hibernated');
+    if (slept.length) {
+      const n = openSession(slept, os);
+      if (n) { scope.timeout(() => os.notify({ title: 'Windows has resumed', icon: 'standby', text: n === 1 ? 'The program you had open is open again.' : `The ${n} programs you had open are open again.` }), 900); return; }
+    }
+    if (settings.get('restoreFolders')) openSession(readSession(storage.read('folders', null)), os);
     for (const id of settings.get('autoTools')) launch(id); // chosen in Utility Manager
     for (const n of os.vfs.children('startup').filter((x) => x.type === 'file').slice(0, 10)) os.files.open(n); // the Startup folder
     if (quiet) return;
@@ -102,9 +110,11 @@ export function createShell(os) {
   }
   function clean() { closeMenus({ refocus: false }); os.startMenu.close(false); os.taskbar.closePopup(); os.balloons.clear(); os.saver.stop(); }
 
-  async function leave(message, sound, ms) {
+  async function leave(message, sound, ms, sleep = false) {
     clean();
+    const noted = noteSession(os.wm, sleep ? undefined : (w) => w.appId === 'explorer');
     if (!(await closeAll())) return false;
+    if (sleep) storage.write('hibernated', noted()); else if (settings.get('restoreFolders')) storage.write('folders', noted());
     clean();
     enter('saving', brand(72), h('p', { class: 'saving-text', role: 'status' }, message));
     play(sound);
@@ -121,15 +131,25 @@ export function createShell(os) {
     scope.timeout(() => { scope.on(window, 'keydown', (e) => { if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) wake(e); }); scope.on(screen, 'pointerdown', wake); }, 300);
   }
   async function logOff() { if (state === 'desktop' && (await leave('Saving your settings...', 'logoff', 900))) welcome(); }
-  async function shutDown() {
-    if (state === 'desktop') { if (!(await leave('Windows is shutting down...', 'shutdown', 1700))) return; }
-    else if (state === 'welcome') { enter('saving', brand(72), h('p', { class: 'saving-text', role: 'status' }, 'Windows is shutting down...')); play('shutdown'); await wait(1500); if (state !== 'saving') return; } else return;
+  async function hibernate() { if (state === 'desktop' && (await leave('Windows is hibernating...', 'shutdown', 1200, true))) halted(); }
+  function halted() {
     const on = h('button', { type: 'button', class: 'power-on', onclick: () => boot() }, icon('shutdown', 48), h('span', null, 'Turn on'));
     enter('halted', h('p', null, 'It is now safe to close this tab.'), on);
     on.focus();
   }
+  async function shutDown() {
+    if (state === 'desktop') { if (!(await leave('Windows is shutting down...', 'shutdown', 1700))) return; }
+    else if (state === 'welcome') { enter('saving', brand(72), h('p', { class: 'saving-text', role: 'status' }, 'Windows is shutting down...')); play('shutdown'); await wait(1500); if (state !== 'saving') return; } else return;
+    halted();
+  }
   async function restart() { if (state === 'desktop' && (await leave('Windows is restarting...', 'shutdown', 1500))) boot(); }
 
+  /** Holding Shift turns a button into another one, as Stand By does with Hibernate. */
+  function whileShift(win, b, was, held, pick) {
+    const turn = (on) => { const [label, value] = on ? held : was; b.lastChild.textContent = label; pick(value); };
+    for (const t of ['keydown', 'keyup', 'pointermove', 'pointerdown']) win.scope.on(window, t, (e) => turn(e.key === 'Shift' ? t === 'keydown' : e.shiftKey), true);
+    win.scope.on(window, 'blur', () => turn(false));
+  }
   function choice(title, options) {
     clean();
     return os.dialogs.modal({
@@ -137,14 +157,14 @@ export function createShell(os) {
       build(win, done) {
         win.toolWindow = true; os.wm.emit('change'); // no taskbar button
         win.body.append(h('div', { class: 'power-head' }, h('span', null, title), icon('logo', 32)),
-          h('div', { class: 'power-options' }, options.map(([label, ic, value], i) => h('button', { type: 'button', class: 'power-option', 'data-autofocus': label === title.replace(/ computer| Windows/, '').replace('Turn off', 'Turn Off') ? '' : null, onclick: () => done(value) }, icon(ic, 48), h('span', null, label)))),
+          h('div', { class: 'power-options' }, options.map(([label, ic, value, held], i) => { const b = h('button', { type: 'button', class: 'power-option', 'data-autofocus': label === title.replace(/ computer| Windows/, '').replace('Turn off', 'Turn Off') ? '' : null, onclick: () => done(value) }, icon(ic, 48), h('span', null, label)); if (held) whileShift(win, b, [label, value], held, (v) => { value = v; }); return b; })),
           h('div', { class: 'power-foot' }, h('button', { type: 'button', class: 'btn', onclick: () => done(null) }, 'Cancel')));
       },
     });
   }
   let asking = false;
   const once = (fn) => async () => { if (asking || state !== 'desktop') return; asking = true; desk.classList.add('dimmed'); try { await fn(); } finally { asking = false; desk.classList.remove('dimmed'); } };
-  const powerDialog = once(async () => { const v = await choice('Turn off computer', [['Stand By', 'standby', 'standby'], ['Turn Off', 'shutdown', 'off'], ['Restart', 'restart', 'restart']]); desk.classList.remove('dimmed'); if (v === 'standby') standBy(); else if (v === 'off') await shutDown(); else if (v === 'restart') await restart(); });
+  const powerDialog = once(async () => { const v = await choice('Turn off computer', [['Stand By', 'standby', 'standby', settings.get('hibernation') ? ['Hibernate', 'hibernate'] : null], ['Turn Off', 'shutdown', 'off'], ['Restart', 'restart', 'restart']]); desk.classList.remove('dimmed'); if (v === 'standby') standBy(); else if (v === 'hibernate') await hibernate(); else if (v === 'off') await shutDown(); else if (v === 'restart') await restart(); });
   const logOffDialog = once(async () => { const v = await choice('Log Off Windows', [['Switch User', 'users', 'switch'], ['Log Off', 'logoff', 'go']]); desk.classList.remove('dimmed'); if (v === 'go') await logOff(); else if (v === 'switch') switchUser(); });
 
   /** Easter egg. Always recovers: by key, by tap, or on its own after a few seconds. */
@@ -189,5 +209,5 @@ export function createShell(os) {
     }
     boot();
   }
-  return { closeAll, begin, boot, welcome, login, logOff, shutDown, restart, standBy, switchUser, powerDialog, logOffDialog, crash, get state() { return state; } };
+  return { closeAll, begin, boot, welcome, login, logOff, shutDown, restart, standBy, hibernate, switchUser, powerDialog, logOffDialog, crash, get state() { return state; } };
 }

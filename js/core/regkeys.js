@@ -19,7 +19,7 @@ const PLACES = {
   [`${USER}\\Software\\Microsoft\\Internet Explorer\\Main`]: ['webHome', 'webHistory', 'webFavorites', 'webDays', 'webBar', 'webStatus', 'webNote', 'webGo', 'webClick'],
   [`${USER}\\Software\\Microsoft\\Notepad`]: ['notepadWrap', 'notepadFont'],
   [`${USER}\\Printers`]: ['printers', 'pageSetup'],
-  [`${CV}\\Explorer\\Advanced`]: ['explorerView', 'picturesView', 'showHidden', 'singleClick', 'explorerPane', 'explorerFolders', 'explorerGroups', 'explorerColumns', 'explorerToolbar', 'explorerAddress', 'explorerStatus', 'controlView', 'searchFriend'],
+  [`${CV}\\Explorer\\Advanced`]: ['explorerView', 'picturesView', 'showHidden', 'singleClick', 'restoreFolders', 'explorerPane', 'explorerFolders', 'explorerGroups', 'explorerColumns', 'explorerToolbar', 'explorerAddress', 'explorerStatus', 'controlView', 'searchFriend'],
   [`${CV}\\Explorer\\Desktop`]: ['desktopIcons', 'iconPositions', 'autoArrange', 'alignToGrid'],
   [`${CV}\\Explorer\\StartMenu`]: ['startStyle', 'startLarge', 'startCount', 'startHover', 'startDocs', 'startPins', 'recentDocs', 'recentApps', 'hiddenApps', 'removedApps'],
   [`${CV}\\Explorer\\Taskbar`]: ['lockTaskbar', 'autoHide', 'groupTaskbar', 'taskbarRows', 'quickLaunch', 'quickItems', 'showClock', 'trayHide', 'trayRules'],

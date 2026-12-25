@@ -235,12 +235,13 @@ register({
 // ---- Folder Options ----
 register({
   id: 'folderopts', name: 'Folder Options', icon: 'folder-open', category: null, width: 410, height: 430, minWidth: 300, minHeight: 340, resizable: false, sheet: true, single: true, keywords: 'hidden files single click tasks view',
-  open(win) {
+  open(win, args) {
     const choice = (s, k, options) => options.map(([v, t]) => { const r = h('input', { type: 'radio', name: `${k}-${win.id}`, checked: s.draft[k] === v }); r.addEventListener('change', () => s.set(k, v)); return h('label', { class: 'check-row' }, r, ` ${t}`); });
-    sheet(win, ['explorerPane', 'singleClick', 'showHidden'], (s) => [
+    const t = sheet(win, ['explorerPane', 'singleClick', 'showHidden', 'restoreFolders'], (s) => [
       { id: 'general', label: 'General', build: () => h('div', { class: 'display-tab' }, group('Tasks', ...choice(s, 'explorerPane', [[true, 'Show common tasks in folders'], [false, 'Use Windows classic folders']])), group('Click items as follows', ...choice(s, 'singleClick', [[true, 'Single-click to open an item (point to select)'], [false, 'Double-click to open an item (single-click to select)']]))) },
-      { id: 'view', label: 'View', build: () => h('div', { class: 'display-tab' }, group('Hidden files and folders', ...choice(s, 'showHidden', [[false, 'Do not show hidden files and folders'], [true, 'Show hidden files and folders']])), h('p', null, 'You can hide a file or folder in its Properties.')) },
+      { id: 'view', label: 'View', build: () => h('div', { class: 'display-tab' }, group('Hidden files and folders', ...choice(s, 'showHidden', [[false, 'Do not show hidden files and folders'], [true, 'Show hidden files and folders']])), group('Folder windows', s.check('restoreFolders', 'Restore previous folder windows at logon')), h('p', null, 'You can hide a file or folder in its Properties.')) },
     ]);
+    if (args.tab) t.show(args.tab); win.on('args', (a) => a.tab && t.show(a.tab));
   },
 });
 

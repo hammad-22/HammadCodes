@@ -243,6 +243,7 @@ register({
     s.on(window, 'resize', () => { if (pane.hidden === paneShown()) paintPane(); });
     s.on(os.bus, 'clipboard', paintPane);
     s.on(vfs, 'change', () => { if (treeShown()) tree.render(); if (!exists(at)) show(vfs.has('documents') ? 'documents' : ROOT); else paint(); });
+    win.resume = () => ({ folder: at });
     win.on('args', (a) => { if (a.folder) go(a.folder); });
 
     win.body.classList.add('explorer');

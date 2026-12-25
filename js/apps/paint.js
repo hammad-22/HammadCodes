@@ -178,6 +178,7 @@ register({
     const scroller = h('div', { class: 'paint-scroll scroll', tabIndex: 0, role: 'region', 'aria-label': 'Canvas', 'data-autofocus': '' }, paper);
     win.body.append(h('div', { class: 'paint-main' }, h('div', { class: 'paint-side' }, toolbox, h('div', { class: 'paint-opts' }, h('label', { for: sizeIn.id }, 'Size ', sizeOut), sizeIn, shapes)), h('div', { class: 'paint-work' }, textBar, scroller)),
       h('div', { class: 'paint-colors' }, cur, h('div', { class: 'swatches', role: 'group', 'aria-label': 'Colors' }, swatches), pick), h('div', { class: 'statusbar' }, hint, pos, dim));
+    win.resume = () => (fileId ? { file: fileId } : {});
     win.beforeClose = settle;
     s.add(() => { undo = []; redo = []; canvas.width = over.width = 1; });
     clear(); fit(); tool = ''; setTool('pencil'); showColors(); title();

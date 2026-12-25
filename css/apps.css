@@ -78,7 +78,7 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 
 /* ---- Notepad, Command Prompt, Calculator ---- */
 .notepad-area { flex: 1; min-height: 0; width: 100%; resize: none; border: 0; border-top: 1px solid var(--panel-dark); padding: 5px 7px; background: #fff; color: #000; font: 13px/1.400 var(--font-mono); outline: none; overflow: auto; }
-.find-bar { flex: none; display: grid; gap: 5px; padding: 6px 8px; background: var(--panel-light); border-top: 1px solid var(--panel-dark); } .find-bar > div { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; } .find-bar .field { flex: 1; min-width: 120px; width: auto; }
+.np-find-main { display: flex; gap: 12px; padding: 12px; } .np-find-main > div:first-child { flex: 1; min-width: 0; } .np-find-grid { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; } .np-find-grid .field { width: 100%; min-width: 0; } .np-find-row { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px; margin-top: 12px; } .np-find-row fieldset { margin: 0; padding: 2px 8px 6px; } .np-find-row fieldset label + label { margin-left: 10px; } .np-find-side { display: grid; gap: 6px; align-content: start; }
 .cmd { flex: 1; min-height: 0; overflow: auto; background: var(--cmd-bg, #05070b); color: var(--cmd-fg, #d3d7de); padding: 6px 8px; font: 13px/1.350 var(--font-mono); scrollbar-color: #6c7687 #12161f; }
 .cmd-out { white-space: pre-wrap; overflow-wrap: anywhere; } .cmd-line { display: flex; } .cmd-prompt { white-space: pre; flex: none; max-width: 70%; overflow: hidden; }
 .cmd-input { flex: 1; min-width: 60px; border: 0; background: none; color: inherit; padding: 0; outline: none; caret-color: currentColor; }

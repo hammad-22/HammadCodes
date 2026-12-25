@@ -78,6 +78,8 @@ const SCHEMA = {
   explorerView: ['tiles', oneOf('thumbnails', 'tiles', 'icons', 'list', 'details')],
   picturesView: ['', oneOf('', 'filmstrip', 'thumbnails', 'tiles', 'icons', 'list', 'details')],
   showHidden: [false, bool],
+  restoreFolders: [false, bool],
+  hibernation: [true, bool],
   singleClick: [false, bool],
   explorerPane: [true, bool],
   webHome: [HOME, (v) => normalizeUrl(v) === v],
