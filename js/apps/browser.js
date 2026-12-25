@@ -1,32 +1,34 @@
-// Web Browser. Many sites refuse to be framed, and a page cannot reliably tell
+// Internet Explorer. Many sites refuse to be framed, and a page cannot reliably tell
 // when that happens, so every site also offers a plain "open in a new tab".
 import { register, launch } from '../core/registry.js';
+import { settings } from '../core/settings.js';
+import { HOME, BLANK, normalizeUrl } from '../core/web-address.js';
+import { visit, prune, recentAddresses } from '../core/web-log.js';
+import { addFavorite, organizeFavorites, sideBar, builtIn, ownFavorites, openOptions } from './internet.js';
 import { h } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { projects, links, person } from '../content.js';
 import { play } from '../core/sound.js';
 
-const HOME = 'hammad://home';
 const REFUSES = /(^|\.)(github\.com|linkedin\.com|x\.com|twitter\.com|google\.com|youtube\.com|facebook\.com|instagram\.com|apple\.com|capitalone\.com|netlify\.com)$/i;
 
-/** Returns a safe address, or null. Only http, https and our own pages load. */
-export function normalizeUrl(raw) {
-  let t = String(raw || '').trim();
-  if (!t) return null;
-  if (/^(hammad:\/\/)?home$/i.test(t) || t.toLowerCase() === HOME) return HOME;
-  if (/^[a-z][a-z0-9+.-]*:/i.test(t) && !/^https?:/i.test(t) && !/^[\w.-]+:\d+/.test(t)) return null; // javascript:, data:, file: and friends
-  if (!/^https?:\/\//i.test(t)) t = `https://${t}`;
-  try { const u = new URL(t); return (u.hostname.includes('.') || u.hostname === 'localhost') && !/\s/.test(u.hostname) ? u.href : null; } catch { return null; }
-}
-
 register({
-  id: 'browser', name: 'Web Browser', icon: 'browser', category: 'Accessories', width: 820, height: 580, minWidth: 300, minHeight: 260, keywords: 'internet web site',
+  id: 'browser', name: 'Internet Explorer', icon: 'browser', category: 'Accessories', width: 820, height: 580, minWidth: 300, minHeight: 260, keywords: 'internet web browser site',
   open(win, args, os) {
     const s = win.scope;
     const back = [], ahead = [];
     let at = null, stopWait = null;
     const tool = (label, ic, fn, text) => h('button', { type: 'button', class: 'tool-btn', 'aria-label': label, title: label, onclick: fn }, icon(ic, 24), text ? h('span', null, text) : null);
     const bBack = tool('Back', 'back', () => move(back, ahead), 'Back'), bFwd = tool('Forward', 'forward', () => move(ahead, back));
+    const named = (url) => (url === HOME ? 'Home' : url === BLANK ? 'Blank page' : project(url)?.name || project(url)?.label || new URL(url).hostname);
+    /** The arrow beside Back or Forward: the last pages, nearest first. */
+    const trail = (label, from, to) => h('button', { type: 'button', class: 'tool-btn tool-drop desk-only', 'aria-label': label, title: label, 'aria-haspopup': 'menu', onclick: (e) => os.menu(() => from.map((url, i) => ({ label: named(url), action: () => { const moved = from.splice(i); moved.shift(); to.push(at, ...moved.reverse()); play('click'); show(url); } })).slice(-9).reverse(), { anchor: e.currentTarget, side: 'below' }, { label }) });
+    const bBackTo = trail('Recent pages to go back to', back, ahead), bFwdTo = trail('Recent pages to go forward to', ahead, back);
+    let bar = os.wm.compact ? '' : settings.get('webBar');
+    const showBar = (kind) => { bar = bar === kind ? '' : kind; if (!os.wm.compact) settings.set('webBar', bar); side.draw(); paintBars(); };
+    const add = () => (at === HOME || at === BLANK ? null : addFavorite(os, win, { url: at, title: named(at) }));
+    const organize = () => organizeFavorites(os, win);
+    const side = sideBar({ kind: () => bar, go: (url) => { if (os.wm.compact) { bar = ''; side.draw(); paintBars(); } go(url); }, close: () => { showBar(bar); view.querySelector('button, a, iframe')?.focus(); }, add, organize });
     const addr = h('input', { class: 'field', type: 'text', inputmode: 'url', 'aria-label': 'Address', 'data-autofocus': '', autocomplete: 'off', autocapitalize: 'off', spellcheck: false });
     const view = h('div', { class: 'web-view' });
     const status = h('div', { class: 'statusbar', role: 'status' }, h('span', null, 'Done'), h('span', { class: 'zone' }, icon('browser', 16), ' Internet'));
@@ -48,17 +50,19 @@ register({
       stopWait = null;
       at = url;
       addr.value = url;
-      const p = url === HOME ? null : project(url);
-      win.setTitle(`${url === HOME ? 'Home' : p?.name || p?.label || new URL(url).hostname} - Web Browser`);
+      win.setTitle(`${named(url)} - Internet Explorer`);
       bBack.disabled = !back.length;
       bFwd.disabled = !ahead.length;
+      bBackTo.disabled = bBack.disabled; bFwdTo.disabled = bFwd.disabled;
       note.hidden = true;
       if (url === HOME) { view.replaceChildren(home()); status.firstChild.textContent = 'Done'; return; }
+      if (url === BLANK) { view.replaceChildren(); status.firstChild.textContent = 'Done'; return; }
+      settings.set('webHistory', visit(settings.get('webHistory'), url, named(url), settings.get('webDays')));
       const host = new URL(url).hostname;
       if (REFUSES.test(host)) { view.replaceChildren(blocked(url, `${host} does not allow itself to be shown inside another page.`)); status.firstChild.textContent = 'Opens in a new tab'; return; }
       if (navigator.onLine === false) { view.replaceChildren(blocked(url, 'You appear to be offline. Check your connection, then press Refresh.')); status.firstChild.textContent = 'Offline'; return; }
       const frame = h('iframe', { src: url, title: host, sandbox: 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox', referrerpolicy: 'no-referrer' });
-      note.hidden = false;
+      note.hidden = !settings.get('webNote');
       note.querySelector('span').textContent = `If ${host} stays blank, it does not allow being shown here.`;
       ext.href = url;
       status.firstChild.textContent = `Opening ${host}...`;
@@ -68,9 +72,9 @@ register({
     }
     function go(raw) {
       const url = normalizeUrl(raw);
-      if (!url) { os.dialogs.error(`"${String(raw).slice(0, 200)}" is not a web address this browser can open. Try something like rentback.nyc.`, 'Web Browser', win).then(() => { addr.focus(); addr.select(); }); return; }
+      if (!url) { os.dialogs.error(`"${String(raw).slice(0, 200)}" is not a web address this browser can open. Try something like rentback.nyc.`, 'Internet Explorer', win).then(() => { addr.focus(); addr.select(); }); return; }
       if (at && at !== url) { back.push(at); ahead.length = 0; }
-      play('click');
+      if (settings.get('webClick')) play('click');
       show(url);
     }
     function move(from, to) { if (!from.length) return; to.push(at); play('click'); show(from.pop()); }
@@ -78,23 +82,37 @@ register({
     addr.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(addr.value); } else if (e.key === 'Escape') { addr.value = at; addr.select(); } });
     addr.addEventListener('focus', () => addr.select());
 
-    const favorites = () => [...projects.map((p) => ({ label: p.name, icon: p.icon, action: () => go(p.url) })), { sep: true }, ...links.filter((l) => l.id !== 'email').map((l) => ({ label: l.label, icon: l.icon, action: () => go(l.url) }))];
+    const toItems = (list) => list.map((f) => ({ label: f.name.replace(/&/g, '&&'), icon: f.icon || 'link', action: () => go(f.url) }));
+    const favorites = () => [{ label: '&Add to Favorites...', shortcut: 'Ctrl+D', disabled: at === HOME || at === BLANK, action: add }, { label: '&Organize Favorites...', action: organize }, { sep: true }, ...toItems(builtIn()), ...(ownFavorites().length ? [{ sep: true }, ...toItems(ownFavorites())] : [])];
+    const goHome = () => go(settings.get('webHome'));
+    const recent = () => { const list = recentAddresses(settings.get('webHistory')); return [{ label: HOME, icon: 'home', action: () => go(HOME) }, ...list.map((url) => ({ label: url.length > 70 ? `${url.slice(0, 69)}\u2026` : url, icon: 'link', action: () => go(url) }))]; };
+    const addrDrop = h('button', { type: 'button', class: 'addr-drop', 'aria-label': 'Recent addresses', 'aria-haspopup': 'menu', onclick: () => os.menu(recent, { anchor: addr, side: 'below' }, { label: 'Recent addresses' }) });
     win.setMenu(() => [
-      { label: '&File', items: [{ label: 'Open in new browser &tab', disabled: at === HOME, action: () => window.open(at, '_blank', 'noopener') }, { sep: true }, { label: '&Close', action: () => win.close() }] },
-      { label: '&Edit', items: [{ label: '&Copy address', icon: 'copy', disabled: at === HOME, action: () => navigator.clipboard?.writeText(at).then(() => { status.firstChild.textContent = 'Address copied'; }, () => {}) }, { label: '&Select address', shortcut: 'Ctrl+L', action: () => addr.focus() }] },
-      { label: '&View', items: [{ label: '&Back', disabled: !back.length, action: () => move(back, ahead) }, { label: '&Forward', disabled: !ahead.length, action: () => move(ahead, back) }, { label: '&Home', action: () => go(HOME) }, { sep: true }, { label: '&Stop', action: stop }, { label: '&Refresh', shortcut: 'F5', action: () => show(at) }] },
+      { label: '&File', items: [{ label: 'Open in new browser &tab', disabled: at === HOME || at === BLANK, action: () => window.open(at, '_blank', 'noopener') }, { sep: true }, { label: '&Close', action: () => win.close() }] },
+      { label: '&Edit', items: [{ label: '&Copy address', icon: 'copy', disabled: at === HOME || at === BLANK, action: () => navigator.clipboard?.writeText(at).then(() => { status.firstChild.textContent = 'Address copied'; }, () => {}) }, { label: '&Select address', shortcut: 'Ctrl+L', action: () => addr.focus() }] },
+      { label: '&View', items: [{ label: '&Back', disabled: !back.length, action: () => move(back, ahead) }, { label: '&Forward', disabled: !ahead.length, action: () => move(ahead, back) }, { label: '&Home', shortcut: 'Alt+Home', action: goHome }, { sep: true },
+        { label: '&Explorer Bar', items: [{ label: '&Favorites', shortcut: 'Ctrl+I', checked: bar === 'favorites', action: () => showBar('favorites') }, { label: '&History', shortcut: 'Ctrl+H', checked: bar === 'history', action: () => showBar('history') }] }, { label: 'Status &Bar', checked: !status.hidden, action: () => settings.set('webStatus', status.hidden) }, { sep: true }, { label: '&Stop', action: stop }, { label: '&Refresh', shortcut: 'F5', action: () => show(at) }] },
       { label: 'F&avorites', items: favorites },
-      { label: '&Tools', items: [{ label: '&Control Panel...', icon: 'control', action: () => launch('control') }] },
-      { label: '&Help', items: [{ label: '&Why do some sites open in a new tab?', action: () => os.dialogs.alert({ title: 'Web Browser', owner: win, text: 'Many sites tell browsers not to show them inside another page, as a safety measure. This browser respects that and gives you a link that opens them in a real tab instead.' }) }] },
+      { label: '&Tools', items: [{ label: 'Internet &Options...', icon: 'browser', action: openOptions }, { sep: true }, { label: '&Control Panel...', icon: 'control', action: () => launch('control') }] },
+      { label: '&Help', items: [{ label: '&Why do some sites open in a new tab?', action: () => os.dialogs.alert({ title: 'Internet Explorer', owner: win, text: 'Many sites tell browsers not to show them inside another page, as a safety measure. This browser respects that and gives you a link that opens them in a real tab instead.' }) }] },
     ]);
-    win.keys({ F5: () => show(at), 'Mod+R': () => show(at), 'Alt+ArrowLeft': () => move(back, ahead), 'Alt+ArrowRight': () => move(ahead, back), 'Mod+L': () => addr.focus() });
+    win.keys({ F5: () => show(at), 'Mod+R': () => show(at), 'Alt+ArrowLeft': () => move(back, ahead), 'Alt+ArrowRight': () => move(ahead, back), 'Mod+L': () => addr.focus(), 'Mod+D': add, 'Mod+I': () => showBar('favorites'), 'Mod+H': () => showBar('history'), 'Alt+Home': goHome, F4: () => addrDrop.click() });
+    win.address = () => at;
     win.on('args', (a) => a.url && go(a.url));
-    win.body.append(h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Browser' }, bBack, bFwd, tool('Stop', 'delete', stop), tool('Refresh', 'refresh', () => show(at)), tool('Home', 'home', () => go(HOME)), h('span', { class: 'tool-sep' }),
-      h('button', { type: 'button', class: 'tool-btn', 'aria-haspopup': 'menu', onclick: (e) => os.menu(favorites, { anchor: e.currentTarget, side: 'below' }, { label: 'Favorites' }) }, icon('star', 24), h('span', null, 'Favorites'))),
-    h('form', { class: 'addressbar', onsubmit: (e) => { e.preventDefault(); go(addr.value); } }, h('span', { 'aria-hidden': 'true' }, 'Address'), h('div', { class: 'addr-box' }, h('span', { class: 'addr-icon' }, icon('link', 16)), addr), h('button', { type: 'submit', class: 'tool-btn', 'aria-label': 'Go' }, icon('forward', 16), h('span', null, 'Go'))), note, view, status);
+    const bFav = tool('Favorites', 'star', () => showBar('favorites'), 'Favorites'), bHist = tool('History', 'datetime', () => showBar('history'), 'History');
+    const bGo = h('button', { type: 'submit', class: 'tool-btn', 'aria-label': 'Go' }, icon('go', 18), h('span', null, 'Go'));
+    const paintBars = () => { bFav.setAttribute('aria-pressed', String(bar === 'favorites')); bHist.setAttribute('aria-pressed', String(bar === 'history')); status.hidden = !settings.get('webStatus'); bGo.hidden = !settings.get('webGo'); };
+    for (const k of ['webStatus', 'webGo']) s.on(settings, k, paintBars);
+    for (const k of ['webFavorites', 'webHistory']) s.on(settings, k, side.draw);
+    s.on(settings, 'webNote', () => { if (!settings.get('webNote')) note.hidden = true; });
+    s.on(settings, 'webDays', () => settings.set('webHistory', prune(settings.get('webHistory'), settings.get('webDays'))));
+    paintBars();
+    win.body.append(h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Browser' }, bBack, bBackTo, bFwd, bFwdTo, tool('Stop', 'delete', stop), tool('Refresh', 'refresh', () => show(at)), tool('Home', 'home', goHome), h('span', { class: 'tool-sep' }), bFav, bHist),
+    h('form', { class: 'addressbar', onsubmit: (e) => { e.preventDefault(); go(addr.value); } }, h('span', { 'aria-hidden': 'true' }, 'Address'), h('div', { class: 'addr-box' }, h('span', { class: 'addr-icon' }, icon('link', 16)), addr, addrDrop), bGo), note, h('div', { class: 'web-main' }, side.el, view), status);
+    side.draw();
     const file = args.file && os.vfs.get(args.file);
-    show(normalizeUrl(file ? file.content : args.url) || HOME);
-    if (file && !normalizeUrl(file.content)) os.dialogs.error(`The shortcut "${file.name}" does not contain a web address.`, 'Web Browser', win);
+    show(normalizeUrl(file ? file.content : args.url) || settings.get('webHome'));
+    if (file && !normalizeUrl(file.content)) os.dialogs.error(`The shortcut "${file.name}" does not contain a web address.`, 'Internet Explorer', win);
   },
   exts: ['url'],
 });

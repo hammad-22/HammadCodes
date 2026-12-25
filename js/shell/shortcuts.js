@@ -39,7 +39,7 @@ export const SHORTCUTS = [
 ];
 
 /** The Help topic F1 opens in each program. */
-const HELP_FOR = { explorer: 'files', search: 'files', paint: 'pictures', viewer: 'pictures', mail: 'mail', compose: 'mail', addresses: 'mail', contact: 'mail', printers: 'print', addprinter: 'print', netstatus: 'network', addplace: 'network', tasks: 'tasks', addtask: 'tasks', media: 'sound', recorder: 'sound', volume: 'sound', osk: 'access', magnifier: 'access', restore: 'undo', taskmgr: 'stuck', browser: 'sites' };
+const HELP_FOR = { explorer: 'files', search: 'files', paint: 'pictures', viewer: 'pictures', mail: 'mail', compose: 'mail', addresses: 'mail', contact: 'mail', printers: 'print', addprinter: 'print', netstatus: 'network', addplace: 'network', tasks: 'tasks', addtask: 'tasks', media: 'sound', recorder: 'sound', volume: 'sound', osk: 'access', magnifier: 'access', restore: 'undo', taskmgr: 'stuck', browser: 'sites', inetopt: 'sites' };
 
 export function installShortcuts(os) {
   const { wm } = os;

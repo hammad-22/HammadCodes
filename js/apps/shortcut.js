@@ -3,7 +3,7 @@ import { register, appForFile } from '../core/registry.js';
 import { h } from '../core/util.js';
 import { wizard } from '../core/wizard.js';
 import { findTarget } from './system.js';
-import { normalizeUrl } from './browser.js';
+import { normalizeUrl } from '../core/web-address.js';
 
 register({
   id: 'addshortcut', name: 'Create Shortcut', icon: 'link', category: null, width: 480, height: 350, minWidth: 300, minHeight: 320, resizable: false, single: true,

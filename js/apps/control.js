@@ -21,7 +21,7 @@ const group = (legend, ...kids) => h('fieldset', null, h('legend', null, legend)
  * A property sheet that changes nothing until OK or Apply. `build(sheet)` gets
  * { draft, set } and returns the tabs; `extra` carries changes that are not settings.
  */
-function sheet(win, keys, build, extra = { dirty: () => false, commit() {} }) {
+export function sheet(win, keys, build, extra = { dirty: () => false, commit() {} }) {
   const draft = Object.fromEntries(keys.map((k) => [k, settings.get(k)]));
   const same = (k) => JSON.stringify(draft[k]) === JSON.stringify(settings.get(k));
   const apply = btn('Apply', () => commit(), { disabled: true });
@@ -46,10 +46,10 @@ const CATEGORIES = [
   { id: 'date', name: 'Date, Time, Language, and Regional Options', icon: 'datetime', tasks: [['Look at the date and time', 'datetime'], ['Change the time zone of the clock', 'datetime', { tab: 'zone' }]], applets: ['datetime'] },
   { id: 'hardware', name: 'Printers and Other Hardware', icon: 'print', tasks: [['View installed printers', 'printers'], ['Add a printer', 'addprinter'], ['Change how the pointer looks', 'mouse']], applets: ['printers', 'mouse'] },
   { id: 'security', name: 'Security Center', icon: 'shield', tasks: [['Check how your visit is protected', 'security']], applets: ['security'] },
-  { id: 'network', name: 'Network and Internet Connections', icon: 'network', tasks: [['See the status of your connection', 'netstatus'], ['Add a network place', 'addplace'], ['Look at your network places', 'explorer', { folder: 'network' }]], applets: ['netstatus'] },
+  { id: 'network', name: 'Network and Internet Connections', icon: 'network', tasks: [['See the status of your connection', 'netstatus'], ['Add a network place', 'addplace'], ['Set up or change your Internet Options', 'inetopt'], ['Look at your network places', 'explorer', { folder: 'network' }]], applets: ['netstatus', 'inetopt'] },
   { id: 'system', name: 'Performance and Maintenance', icon: 'system', tasks: [['See basic information about your computer', 'system'], ['See what is running', 'taskmgr'], ['See what happened on this computer', 'eventvwr'], ['Move files and settings to another computer', 'transfer'], ['Free up space on your hard disk', 'cleanup'], ['Rearrange items on your hard disk', 'defrag'], ['Put your computer back to an earlier time', 'restore'], ['Open a program at a set time', 'tasks'], ['Reset Windows', 'display', { tab: 'settings' }]], applets: ['tasks', 'system', 'taskmgr'] },
 ];
-const APPLETS = ['access', 'programs', 'datetime', 'display', 'folderopts', 'fonts', 'mouse', 'netstatus', 'printers', 'tasks', 'security', 'sounds', 'system', 'taskbar', 'users'];
+const APPLETS = ['access', 'programs', 'datetime', 'display', 'folderopts', 'fonts', 'inetopt', 'mouse', 'netstatus', 'printers', 'tasks', 'security', 'sounds', 'system', 'taskbar', 'users'];
 register({
   id: 'control', name: 'Control Panel', icon: 'control', category: 'System', width: 680, height: 500, minWidth: 300, minHeight: 280, single: true, keywords: 'settings options preferences',
   open(win) {

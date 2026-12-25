@@ -5,7 +5,7 @@ import { h, formatBytes } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { tabs } from '../core/tabs.js';
 import { wizard } from '../core/wizard.js';
-import { normalizeUrl } from './browser.js';
+import { normalizeUrl } from '../core/web-address.js';
 
 const span = (s) => `${s >= 86400 ? `${Math.floor(s / 86400)} day${s >= 172800 ? 's' : ''} ` : ''}${[Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, Math.floor(s) % 60].map((n) => String(n).padStart(2, '0')).join(':')}`;
 let since = 0; // when the connection last came back, on the page's own clock

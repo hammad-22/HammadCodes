@@ -9,7 +9,7 @@ test('Resume has the facts from the content file and prints only itself', async 
 test('Projects link out safely and open in the browser', async ({ page }) => {
   await desk(page); const w = await launch(page, 'projects'); await expect(w.locator('.project')).toHaveCount(3);
   for (const a of await w.locator('a[href]').all()) { expect(await a.getAttribute('href')).toMatch(/^https:/); expect(await a.getAttribute('rel')).toContain('noopener'); }
-  await w.getByRole('button', { name: 'Open in Web Browser' }).first().click(); await expect(page.locator('.window.active .title-text')).toContainText('Web Browser'); await expect(page.locator('.web-blocked')).toContainText('Emulsion');
+  await w.getByRole('button', { name: 'Open in Internet Explorer' }).first().click(); await expect(page.locator('.window.active .title-text')).toContainText('Internet Explorer'); await expect(page.locator('.web-blocked')).toContainText('Emulsion');
 });
 test('Contact lists every link and drafts an email', async ({ page }) => { await desk(page); const w = await launch(page, 'contact'); for (const t of ['LinkedIn', 'GitHub', '@hammadfilm', 'hammadshahid22@gmail.com']) await expect(w).toContainText(t); });
 test('Notepad: type, save as, reopen, find and replace, close prompt', async ({ page }) => {
@@ -46,11 +46,11 @@ test('Media Player: opens your own file and explains a broken one', async ({ pag
   const open = async (f) => { const [c] = await Promise.all([page.waitForEvent('filechooser'), menu(page, 'File', 'Open from this')]); await c.setFiles(f); }; await open({ name: 'My tone.wav', mimeType: 'audio/wav', buffer: buf }); await expect(page.locator('.mp-now strong')).toHaveText('My tone'); await expect(page.locator('.mp-item').last()).toContainText('0:02');
   await open({ name: 'bad.mp3', mimeType: 'audio/mpeg', buffer: Buffer.from('nope') }); await expect(page.getByRole('alertdialog')).toContainText('bad');
 });
-test('Web Browser: home, unsafe addresses, search text, history', async ({ page }) => {
+test('Internet Explorer: home, unsafe addresses, search text, history', async ({ page }) => {
   await desk(page); await launch(page, 'browser'); const addr = page.getByLabel('Address', { exact: true }); await expect(page.locator('.web-home')).toBeVisible();
   await addr.fill('javascript:alert(1)'); await page.keyboard.press('Enter'); expect(await page.locator('.web-view iframe[src^="javascript"]').count()).toBe(0); await expect(page.getByRole('alertdialog')).toContainText('javascript:'); await page.keyboard.press('Enter'); await addr.fill('https://github.com/hammad-22'); await page.keyboard.press('Enter'); await expect(page.locator('.web-blocked a.btn')).toHaveAttribute('href', 'https://github.com/hammad-22'); await page.getByRole('button', { name: 'Home', exact: true }).click(); await expect(page.locator('.web-home')).toBeVisible();
 });
-test.describe(() => { test.use({}); test('Web Browser: a site that never loads offers a way out', { annotation: [{ type: 'visits-web' }, { type: 'expects-console' }] }, async ({ page }) => { await page.route('https://**', (r) => r.abort()); await desk(page); await launch(page, 'browser', { url: 'https://rentback.nyc' }); await expect(page.locator('.web-note a')).toHaveAttribute('href', /rentback\.nyc/); }); });
+test.describe(() => { test.use({}); test('Internet Explorer: a site that never loads offers a way out', { annotation: [{ type: 'visits-web' }, { type: 'expects-console' }] }, async ({ page }) => { await page.route('https://**', (r) => r.abort()); await desk(page); await launch(page, 'browser', { url: 'https://rentback.nyc' }); await expect(page.locator('.web-note a')).toHaveAttribute('href', /rentback\.nyc/); }); });
 
 test('every menu item in every app works or is disabled', { annotation: [{ type: 'visits-web' }, { type: 'expects-console' }] }, async ({ page }) => {
   test.setTimeout(150_000);
@@ -59,7 +59,7 @@ test('every menu item in every app works or is disabled', { annotation: [{ type:
     const { os } = XP, bad = [], pause = (ms) => new Promise((r) => setTimeout(r, ms)); let count = 0; const errs = []; addEventListener('error', (e) => errs.push(e.message)); addEventListener('unhandledrejection', (e) => errs.push(String(e.reason)));
     const clear = async () => { os.wm.windows.slice().reverse().forEach((w) => w.destroy()); document.querySelectorAll('.menu').forEach((m) => m.remove()); document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); };
     os.shell.shutDown = os.shell.restart = os.shell.logOff = async () => {};
-    for (const id of ['magnifier', 'backgammon', 'eventvwr', 'devmgr', 'spades', 'regedit', 'transfer', 'security', 'about', 'resume', 'projects', 'contact', 'explorer', 'taskmgr', 'notepad', 'wordpad', 'charmap', 'viewer', 'cmd', 'calculator', 'browser', 'paint', 'media', 'volume', 'defrag', 'cleanup', 'msinfo', 'winver', 'mines', 'solitaire', 'freecell', 'spider', 'hearts', 'recorder', 'osk', 'mail', 'compose', 'addresses', 'reversi', 'checkers', 'moviemaker', 'tour', 'restore', 'programs', 'fonts', 'folderopts', 'unused', 'printers', 'addprinter', 'netstatus', 'addplace', 'tasks', 'addtask', 'addshortcut', 'access', 'pinball', 'orbit', 'control', 'sounds', 'mouse', 'users', 'datetime', 'taskbar', 'system']) {
+    for (const id of ['inetopt', 'magnifier', 'backgammon', 'eventvwr', 'devmgr', 'spades', 'regedit', 'transfer', 'security', 'about', 'resume', 'projects', 'contact', 'explorer', 'taskmgr', 'notepad', 'wordpad', 'charmap', 'viewer', 'cmd', 'calculator', 'browser', 'paint', 'media', 'volume', 'defrag', 'cleanup', 'msinfo', 'winver', 'mines', 'solitaire', 'freecell', 'spider', 'hearts', 'recorder', 'osk', 'mail', 'compose', 'addresses', 'reversi', 'checkers', 'moviemaker', 'tour', 'restore', 'programs', 'fonts', 'folderopts', 'unused', 'printers', 'addprinter', 'netstatus', 'addplace', 'tasks', 'addtask', 'addshortcut', 'access', 'pinball', 'orbit', 'control', 'sounds', 'mouse', 'users', 'datetime', 'taskbar', 'system']) {
       await clear(); let w = os.launch(id, {}, { force: true }); const tops = w.el.querySelectorAll('.menubar-item').length;
       for (let t = 0; t < tops; t++) {
         for (let i = 0; i < 60; i++) {
@@ -76,7 +76,7 @@ test('every menu item in every app works or is disabled', { annotation: [{ type:
 
 test('no phone number appears in any portfolio app, the prompt or the printout', async ({ page }) => {
   await desk(page); const number = /\d{3}[-. )]+\d{3}[-. ]+\d{4}/;
-  for (const id of ['magnifier', 'backgammon', 'eventvwr', 'devmgr', 'spades', 'regedit', 'transfer', 'security', 'about', 'resume', 'projects', 'contact', 'browser']) { const w = await launch(page, id); expect(await w.innerText(), id).not.toMatch(number); expect(await w.innerHTML(), id).not.toMatch(/tel:/); }
+  for (const id of ['inetopt', 'magnifier', 'backgammon', 'eventvwr', 'devmgr', 'spades', 'regedit', 'transfer', 'security', 'about', 'resume', 'projects', 'contact', 'browser']) { const w = await launch(page, id); expect(await w.innerText(), id).not.toMatch(number); expect(await w.innerHTML(), id).not.toMatch(/tel:/); }
   await page.evaluate(() => dispatchEvent(new Event('beforeprint'))); expect(await page.locator('#print-root').textContent()).not.toMatch(number);
 });
 test('Media Player: library, skins, skin mode and equalizer', async ({ page }) => {

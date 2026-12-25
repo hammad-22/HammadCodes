@@ -14,9 +14,10 @@ let closeCb = null;
 export const menuOpen = () => chain.length > 0;
 
 const parseLabel = (label) => {
-  const i = label.indexOf('&');
-  if (i < 0 || i === label.length - 1) return { text: label, key: null, at: -1 };
-  return { text: label.slice(0, i) + label.slice(i + 1), key: label[i + 1].toLowerCase(), at: i };
+  const i = label.replace(/&&/g, '\0\0').indexOf('&'); // && is a plain ampersand
+  if (i < 0 || i === label.length - 1) return { text: label.replace(/&&/g, '&'), key: null, at: -1 };
+  const before = label.slice(0, i).replace(/&&/g, '&');
+  return { text: before + label.slice(i + 1).replace(/&&/g, '&'), key: label[i + 1].toLowerCase(), at: before.length };
 };
 /** Text with its access key underlined. */
 export function accessLabel(label) {

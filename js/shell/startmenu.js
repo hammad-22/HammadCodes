@@ -46,7 +46,7 @@ export function createStartMenu(os) {
           place('My Computer', 'computer', () => launch('explorer', { folder: 'computer' }), true),
           place('My Network Places', 'network', () => launch('explorer', { folder: 'network' }), true), h('hr'),
           place('About Me', 'about', () => launch('about')),
-          place('Web Browser', 'browser', () => launch('browser')), h('hr'),
+          place('Internet Explorer', 'browser', () => launch('browser')), h('hr'),
           place('Control Panel', 'control', () => launch('control')),
           place('Printers and Faxes', 'print', () => launch('printers')),
           place('Help and Support', 'help', () => launch('help')),

@@ -1,5 +1,7 @@
 // Validated user settings. A bad value for one setting falls back to that
 // setting's default without losing the others.
+import { HOME, normalizeUrl } from './web-address.js';
+import { MAX_VISITS, MAX_FAVORITES, isVisit, isFavorite } from './web-log.js';
 import { Emitter } from './util.js';
 import { storage } from './storage.js';
 import { isTask } from './schedule.js';
@@ -52,6 +54,15 @@ const SCHEMA = {
   showHidden: [false, bool],
   singleClick: [false, bool],
   explorerPane: [true, bool],
+  webHome: [HOME, (v) => normalizeUrl(v) === v],
+  webHistory: [[], (v) => Array.isArray(v) && v.length <= MAX_VISITS && v.every(isVisit)],
+  webFavorites: [[], (v) => Array.isArray(v) && v.length <= MAX_FAVORITES && v.every(isFavorite)],
+  webDays: [20, (v) => Number.isInteger(v) && v >= 0 && v <= 99],
+  webBar: ['', oneOf('', 'favorites', 'history')],
+  webStatus: [true, bool],
+  webNote: [true, bool],
+  webGo: [true, bool],
+  webClick: [true, bool],
   explorerGroups: [false, bool],
   explorerColumns: [['size', 'kind', 'modified'], (v) => Array.isArray(v) && v.length <= 5 && new Set(v).size === v.length && v.every(oneOf('size', 'kind', 'modified', 'created', 'attrs'))],
   explorerToolbar: [true, bool],

@@ -58,6 +58,15 @@ export const NOTES = {
   'Use SoundSentry': 'Flashes the title bar whenever Windows plays a sound.',
   'Use High Contrast': 'Shows Windows in black and white with a few strong colors, which are easier to read.',
   'Open Magnifier': 'Shows the part of the screen you are using, enlarged, in a strip along the top.',
+  Address: 'Type the address of the page that opens when you click Home.',
+  'Use Current': 'Makes the page that is open in Internet Explorer your home page.',
+  'Use Default': 'Goes back to the home page this computer came with.',
+  'Use Blank': 'Starts Internet Explorer with an empty page.',
+  'Days to keep pages in history': 'Says how long the History bar remembers a page. With 0, it forgets pages at the end of the day.',
+  'Clear History': 'Empties the History bar. Windows asks before it does this.',
+  'Say when a site may refuse to be shown here': 'Shows a yellow bar above a page with a link that opens it in a real tab.',
+  'Show Go button in Address bar': 'Shows a button beside the address that opens it, the same as pressing Enter.',
+  'Play a sound when a page opens': 'Plays the navigation click each time you open a page.',
   'Turn off animations': 'Stops windows and menus from moving, sliding or fading.',
 };
 const clean = (s = '') => s.replace(/\s+/g, ' ').trim().replace(/(\.\.\.|:)$/, '');

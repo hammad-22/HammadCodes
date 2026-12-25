@@ -14,7 +14,7 @@ const A = 'assets/wallpapers/';
 const PICTURES = [['meadow', 'Meadow', 126632, 'meadow-1920'], ['golden', 'Golden Hour', 82904, 'golden-2560'], ['night', 'Clear Night', 77320, 'night-2560']];
 
 const DESKTOP_LINKS = [
-  ['about', 'About Me'], ['resume', 'Resume'], ['projects', 'My Projects'], ['contact', 'Contact Me'], ['browser', 'Web Browser'],
+  ['about', 'About Me'], ['resume', 'Resume'], ['projects', 'My Projects'], ['contact', 'Contact Me'], ['browser', 'Internet Explorer'],
   ['orbit', 'Deep Orbit Pinball'], ['pinball', 'Darkroom Pinball'], ['media', 'Media Player'], ['paint', 'Paint'],
 ];
 

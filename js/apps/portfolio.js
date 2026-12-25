@@ -65,7 +65,7 @@ register({
       h('div', { class: `project-art art-${p.id}`, 'aria-hidden': 'true' }, icon(p.icon, 96)),
       h('div', { class: 'project-text' }, h('h3', null, p.name), h('p', { class: 'project-site' }, p.site), h('p', { class: 'selectable' }, p.blurb), h('p', { class: 'project-detail selectable' }, p.detail),
         h('ul', { class: 'tags', 'aria-label': 'Built with' }, p.tags.map((t) => h('li', { class: 'chip' }, t))),
-        h('div', { class: 'project-actions' }, h('button', { type: 'button', class: 'btn primary', onclick: () => openIn(p) }, 'Open in Web Browser'), h('a', { class: 'btn', href: p.url, target: '_blank', rel: 'noopener' }, `${p.action} in new tab`)))));
+        h('div', { class: 'project-actions' }, h('button', { type: 'button', class: 'btn primary', onclick: () => openIn(p) }, 'Open in Internet Explorer'), h('a', { class: 'btn', href: p.url, target: '_blank', rel: 'noopener' }, `${p.action} in new tab`)))));
     const jump = (p) => { const el = cards[projects.indexOf(p)]; el.scrollIntoView({ block: 'start', behavior: 'instant' }); el.querySelector('button').focus({ preventScroll: true }); };
     win.setMenu(() => [
       { label: '&File', items: [...projects.map((p) => ({ label: `Open ${p.name}`, icon: p.icon, action: () => openIn(p) })), { sep: true }, { label: '&Close', action: () => win.close() }] },

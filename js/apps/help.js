@@ -38,7 +38,7 @@ const TOPICS = [
     { id: 'undo', title: 'Undo changes with System Restore', words: 'restore point backup earlier checkpoint', body: ['Windows makes a restore point the first time you sign in each day. Going back to one puts your files, icons and settings back as they were.', ['do', 'Open System Restore', 'restore']] },
     { id: 'reset', title: 'Start over', words: 'reset erase default clear', body: ['Reset Windows puts back the original files, icons and settings. Files you made are lost.', ['do', 'Go to Reset Windows', 'display', { tab: 'settings' }]] },
     { id: 'stuck', title: 'A program will not close', words: 'frozen task manager end process stuck', body: ['Open Task Manager, select the program and choose End Task.', ['do', 'Open Task Manager', 'taskmgr']] },
-    { id: 'sites', title: 'A web page will not open here', words: 'browser internet site blocked tab', body: ['Many sites tell browsers not to show them inside another page, as a safety measure. The Web Browser respects that and gives you a link that opens them in a real tab instead.', ['do', 'Open the Web Browser', 'browser']] },
+    { id: 'sites', title: 'A web page will not open here', words: 'browser internet site blocked tab', body: ['Many sites tell browsers not to show them inside another page, as a safety measure. Internet Explorer respects that and gives you a link that opens them in a real tab instead.', ['do', 'Open the Internet Explorer', 'browser']] },
   ] },
 ];
 const ALL = TOPICS.flatMap((g) => g.items);

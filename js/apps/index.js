@@ -21,6 +21,7 @@ import './charmap.js';
 import './viewer.js';
 import './tools.js';
 import './osk.js';
+import './internet.js';
 import './magnifier.js';
 import './cmd.js';
 import './calculator.js';
