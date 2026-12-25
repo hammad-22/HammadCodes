@@ -1,0 +1,196 @@
+import { register, launch } from '../core/registry.js';
+import { h, svg, formatTime, pickFiles, reducedMotion, clamp } from '../core/util.js';
+import { icon } from '../core/icons.js';
+import { channel } from '../core/sound.js';
+import { settings } from '../core/settings.js';
+import { track } from '../core/tracks.js';
+import { TRACKS } from '../core/vfs-seed.js';
+
+const AUDIO = ['track', 'mp3', 'wav', 'ogg', 'm4a', 'flac'];
+const G = { play: 'M6 3l12 8-12 8z', pause: 'M5 3h4.500v16H5zM12.500 3H17v16h-4.500z', stop: 'M5 5h12v12H5z', prev: 'M4 4h3v14H4zM18 4v14L8 11z', next: 'M15 4h3v14h-3zM4 4v14l10-7z' };
+const glyph = (n) => svg(`<svg viewBox="0 0 22 22" width="18" height="18" aria-hidden="true"><path d="${G[n]}" fill="currentColor"/></svg>`);
+const VIEWS = [['bars', 'Bars'], ['scope', 'Oscilloscope'], ['halation', 'Halation'], ['none', 'Album art']];
+
+register({
+  id: 'media', name: 'Media Player', icon: 'media', category: 'Accessories', width: 560, height: 440, minWidth: 310, minHeight: 330, exts: AUDIO, keywords: 'music audio sound mp3 visualizer',
+  open(win, args, os) {
+    const { vfs, dialogs } = os;
+    const s = win.scope;
+    const list = TRACKS.map((t) => ({ kind: 'track', id: t.id, title: t.title, length: track(t.id).duration }));
+    let at = 0, state = 'stopped', pos = 0, run = null, repeat = false, shuffle = false, view = reducedMotion() ? 'none' : 'bars', dragging = false;
+
+    // ---- Transport. A "run" is one stretch of playing; ending it silences everything it made. ----
+    const now = () => (run ? clamp(run.audio ? run.audio.currentTime : run.from + (run.ch.ctx.currentTime - run.t0), 0, Infinity) : pos);
+    const length = () => (run?.audio && Number.isFinite(run.audio.duration) ? run.audio.duration : list[at]?.length ?? 0);
+    function halt() { if (!run) return; const r = run; run = null; r.scope.dispose(); }
+    function start(from = pos) {
+      const item = list[at];
+      if (!item) return;
+      halt();
+      const scope = s.child('playback'), ch = channel(scope, 0.0001);
+      if (!ch) { scope.dispose(); dialogs.error('This browser cannot play sound.', 'Media Player', win); return; }
+      if (ch.ctx.state !== 'running') ch.ctx.resume?.().catch(() => {});
+      ch.fade(1, 0.02);
+      const an = ch.ctx.createAnalyser();
+      an.fftSize = 2048; an.smoothingTimeConstant = 0.8;
+      ch.node.connect(an);
+      scope.add(() => an.disconnect());
+      const r = run = { scope, ch, an, from, t0: ch.ctx.currentTime };
+      os.saver?.hold?.(scope);
+      state = 'playing';
+      if (item.kind === 'track') {
+        const tr = track(item.id);
+        let i = tr.events.findIndex((e) => e.t >= from - 0.02);
+        if (i < 0) i = tr.events.length;
+        const feed = () => {
+          const t = r.ch.ctx.currentTime - r.t0 + r.from;
+          for (; i < tr.events.length && tr.events[i].t < t + 1.500; i++) { // far enough ahead for throttled background tabs
+            const e = tr.events[i], dt = Math.max(0, e.t - t);
+            if (e.fn === 'bell') ch.bell(e.f, dt, e.d, e.v, e.pan); else ch[e.fn]({ ...e, t: dt });
+          }
+          if (t >= tr.duration) ended();
+        };
+        scope.interval(feed, 250);
+        feed();
+      } else {
+        const a = r.audio = new Audio(item.url);
+        const src = ch.ctx.createMediaElementSource(a);
+        src.connect(ch.node);
+        scope.add(() => { a.pause(); a.removeAttribute('src'); a.load(); src.disconnect(); });
+        scope.on(a, 'ended', () => ended());
+        scope.on(a, 'loadedmetadata', () => { item.length = a.duration; if (from) a.currentTime = Math.min(from, a.duration || from); paintList(); });
+        const bad = () => { if (run !== r) return; stop(); dialogs.error(`Media Player cannot play "${item.title}". The file may be damaged, or this browser may not support its format.`, 'Media Player', win); };
+        scope.on(a, 'error', bad);
+        a.play().catch((err) => { if (err.name === 'NotAllowedError') { if (run === r) pause(); } else if (err.name !== 'AbortError') bad(); });
+      }
+      ui();
+      draw();
+    }
+    const pause = () => { if (state !== 'playing') return; pos = now(); halt(); state = 'paused'; ui(); };
+    const stop = () => { halt(); pos = 0; state = 'stopped'; ui(); clearView(); };
+    const toggle = () => (state === 'playing' ? pause() : start());
+    const seek = (t) => { pos = clamp(t, 0, Math.max(0, length() - 0.05)); if (state === 'playing') start(pos); else ui(); };
+    function go(i, playNow = state === 'playing') { halt(); at = (i + list.length) % list.length; pos = 0; state = 'stopped'; if (playNow) start(0); else ui(); paintList(); }
+    const step = (d) => { if (d < 0 && now() > 3) { seek(0); return; } go(shuffle && list.length > 1 ? (at + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length : at + d); };
+    function ended() { if (!shuffle && !repeat && at === list.length - 1) { stop(); return; } halt(); go(shuffle ? (at + 1 + Math.floor(Math.random() * Math.max(1, list.length - 1))) % list.length : at + 1, true); }
+
+    // ---- View ----
+    const title = h('strong'), sub = h('span'), time = h('span', { class: 'mp-time' });
+    const canvas = h('canvas', { 'aria-hidden': 'true' }), g = canvas.getContext('2d');
+    const art = h('div', { class: 'mp-art' }, icon('media', 48));
+    const stage = h('div', { class: 'mp-stage' }, canvas, art);
+    const bar = h('input', { type: 'range', class: 'mp-seek', min: 0, max: 1000, value: 0, 'aria-label': 'Position' });
+    const btn = (n, label, fn, cls = '') => h('button', { type: 'button', class: `mp-btn ${cls}`, 'aria-label': label, title: label, onclick: fn }, glyph(n));
+    const playBtn = btn('play', 'Play', () => toggle(), 'mp-play');
+    const mute = h('button', { type: 'button', class: 'mp-btn', onclick: () => settings.set('muted', !settings.get('muted')) });
+    const vol = h('input', { type: 'range', min: 0, max: 100, 'aria-label': 'Volume', class: 'mp-vol' });
+    vol.addEventListener('input', () => { settings.set('volume', vol.value / 100); if (settings.get('muted') && +vol.value) settings.set('muted', false); });
+    const syncVol = () => { vol.value = Math.round(settings.get('volume') * 100); const m = settings.get('muted'); mute.replaceChildren(icon(m ? 'mute' : 'volume', 16)); mute.setAttribute('aria-label', m ? 'Turn sound on' : 'Mute'); mute.title = m ? 'Turn sound on' : 'Mute'; };
+    s.add(settings.on('volume', syncVol)); s.add(settings.on('muted', syncVol));
+    const songs = h('div', { class: 'mp-list scroll', role: 'listbox', 'aria-label': 'Playlist' });
+    function paintList() {
+      songs.replaceChildren(...list.map((it, i) => h('div', { class: 'mp-item', role: 'option', 'aria-selected': String(i === at), tabIndex: i === at ? 0 : -1, onclick: () => go(i, true) }, h('span', null, it.title), h('span', null, it.length ? formatTime(it.length) : ''))));
+    }
+    s.on(songs, 'keydown', (e) => { const i = [...songs.children].indexOf(document.activeElement); const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d) { const n = songs.children[clamp(i + d, 0, list.length - 1)]; [...songs.children].forEach((c) => { c.tabIndex = -1; }); n.tabIndex = 0; n.focus(); } else if (e.key === 'Enter' && i >= 0) { go(i, true); songs.children[i]?.focus(); } else return; e.preventDefault(); e.stopPropagation(); });
+    function tick() { const t = now(), l = length(); time.textContent = `${formatTime(t)} / ${formatTime(l)}`; if (!dragging) { bar.value = l ? Math.round(t / l * 1000) : 0; } bar.setAttribute('aria-valuetext', `${formatTime(t)} of ${formatTime(l)}`); }
+    function ui() {
+      const it = list[at];
+      title.textContent = it?.title ?? 'Nothing to play';
+      sub.textContent = { playing: 'Playing', paused: 'Paused', stopped: 'Ready' }[state] + (it?.kind === 'track' ? ', HammadOS original' : '');
+      playBtn.replaceChildren(glyph(state === 'playing' ? 'pause' : 'play'));
+      playBtn.setAttribute('aria-label', state === 'playing' ? 'Pause' : 'Play'); playBtn.title = state === 'playing' ? 'Pause' : 'Play';
+      win.setTitle(it && state !== 'stopped' ? `${it.title} - Media Player` : 'Media Player');
+      stage.classList.toggle('show-art', view === 'none' || state === 'stopped');
+      tick();
+    }
+    bar.addEventListener('input', () => { dragging = true; time.textContent = `${formatTime(bar.value / 1000 * length())} / ${formatTime(length())}`; });
+    bar.addEventListener('change', () => { dragging = false; seek(bar.value / 1000 * length()); });
+    s.interval(() => { if (state === 'playing' && !dragging) tick(); }, 250);
+
+    // ---- Visualizer ----
+    const clearView = () => g.clearRect(0, 0, canvas.width, canvas.height);
+    const size = () => { const k = Math.min(2, devicePixelRatio || 1); canvas.width = Math.max(1, Math.round(stage.clientWidth * k)); canvas.height = Math.max(1, Math.round(stage.clientHeight * k)); };
+    const ro = new ResizeObserver(size); ro.observe(stage); s.add(() => ro.disconnect());
+    let stopLoop = null; const peaks = new Float32Array(64);
+    function draw() {
+      stopLoop?.(); stopLoop = null;
+      if (state !== 'playing' || view === 'none' || win.minimized) return;
+      const f = new Uint8Array(1024), w = new Uint8Array(2048);
+      stopLoop = s.loop(() => {
+        if (!run) { stopLoop = null; return false; }
+        const W = canvas.width, H = canvas.height;
+        run.an.getByteFrequencyData(f); run.an.getByteTimeDomainData(w);
+        if (view === 'bars') {
+          g.clearRect(0, 0, W, H);
+          const n = Math.min(40, Math.floor(W / 12)), bw = W / n, grad = g.createLinearGradient(0, H, 0, 0);
+          grad.addColorStop(0, '#1d7fe0'); grad.addColorStop(0.55, '#38d3f0'); grad.addColorStop(1, '#ffd34d');
+          for (let i = 0; i < n; i++) {
+            const a = Math.floor(2 * (300 ** (i / n))), b = Math.max(a + 1, Math.floor(2 * (300 ** ((i + 1) / n))));
+            let m = 0; for (let k = a; k < b; k++) m = Math.max(m, f[k]);
+            const v = (m / 255) ** 1.3 * H * 0.9; peaks[i] = Math.max(v, peaks[i] - H * 0.008);
+            g.fillStyle = grad; g.fillRect(i * bw + 1, H - v, bw - 2, v); g.fillStyle = '#fff'; g.fillRect(i * bw + 1, H - peaks[i] - 3, bw - 2, 2);
+          }
+        } else if (view === 'scope') {
+          g.fillStyle = 'rgba(4,18,28,.35)'; g.fillRect(0, 0, W, H);
+          g.lineWidth = Math.max(2, H / 120); g.strokeStyle = '#6dffb0'; g.shadowColor = '#22ff88'; g.shadowBlur = 12; g.beginPath();
+          for (let i = 0; i < 1024; i++) g.lineTo(i / 1023 * W, H / 2 + (w[i] - 128) / 128 * H * 0.9);
+          g.stroke(); g.shadowBlur = 0;
+        } else { // halation: film-like glows that breathe with the music
+          g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(12,6,10,.22)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+          const T0 = performance.now() / 1000;
+          for (let i = 0; i < 7; i++) {
+            let m = 0; for (let k = 0; k < 6; k++) m += f[3 + i * i * 4 + k]; m /= 1530;
+            const x = W * (0.5 + 0.38 * Math.sin(T0 * (0.13 + i * 0.03) + i * 2.100)), y = H * (0.5 + 0.34 * Math.cos(T0 * (0.17 + i * 0.02) + i)), r = Math.min(W, H) * (0.08 + m * 0.5);
+            const q = g.createRadialGradient(x, y, 0, x, y, r * 1.500), hue = [18, 32, 8, 42, 350, 200, 26][i];
+            q.addColorStop(0, `hsla(${hue},100%,78%,${0.12 + m * 0.4})`); q.addColorStop(0.35, `hsla(${hue},100%,55%,${m * 0.28})`); q.addColorStop(1, 'hsla(10,100%,40%,0)');
+            g.fillStyle = q; g.fillRect(x - r * 1.500, y - r * 1.500, r * 3, r * 3);
+          }
+          g.globalCompositeOperation = 'source-over';
+        }
+        return true;
+      });
+    }
+    const setView = (v) => { view = v; clearView(); ui(); draw(); };
+    stage.addEventListener('dblclick', () => setView(VIEWS[(VIEWS.findIndex((v) => v[0] === view) + 1) % VIEWS.length][0]));
+
+    // ---- Your own files stay on your computer and last until the window closes ----
+    function addFiles(files, playNow = true) {
+      const ok = [...files].filter((f) => f.type.startsWith('audio/') || AUDIO.slice(1).some((e) => f.name.toLowerCase().endsWith(`.${e}`)));
+      if (!ok.length) { if (files.length) dialogs.error('Those are not audio files. Try MP3, WAV, OGG or M4A.', 'Media Player', win); return; }
+      const first = list.length;
+      for (const f of ok) { const url = URL.createObjectURL(f); s.add(() => URL.revokeObjectURL(url)); list.push({ kind: 'file', url, title: f.name.replace(/\.[^.]+$/, ''), length: 0 }); }
+      paintList();
+      if (playNow) go(first, true);
+    }
+    const openLocal = async () => { const f = await pickFiles('audio/*', true); if (f.length && !win.closed) addFiles(f); };
+    s.on(win.body, 'dragover', (e) => { if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); e.stopPropagation(); } });
+    s.on(win.body, 'drop', (e) => { if (e.dataTransfer?.files.length) { e.preventDefault(); e.stopPropagation(); addFiles(e.dataTransfer.files); } });
+    function openNode(id) {
+      const f = vfs.get(id);
+      if (!f) return;
+      const c = String(f.content);
+      let i = -1;
+      if (track(c)) i = list.findIndex((x) => x.id === c); else if (c.startsWith('data:audio/')) { list.push({ kind: 'file', url: c, title: f.name.replace(/\.[^.]+$/, ''), length: 0 }); i = list.length - 1; }
+      if (i < 0) { dialogs.error(`"${f.name}" is not a sound that Media Player can play.`, 'Media Player', win); return; }
+      go(i, true);
+    }
+    const openFile = async () => { const r = await dialogs.file({ mode: 'open', owner: win, folder: 'music', filters: [{ label: 'Audio', exts: AUDIO }] }); if (r) openNode(r.node.id); };
+
+    win.setMenu(() => [
+      { label: '&File', items: [{ label: '&Open...', shortcut: 'Ctrl+O', action: openFile }, { label: 'Open from this &computer...', action: openLocal }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
+      { label: '&View', items: VIEWS.map(([v, t]) => ({ label: `&${t}`, radio: view === v, action: () => setView(v) })) },
+      { label: '&Play', items: [{ label: state === 'playing' ? '&Pause' : '&Play', shortcut: 'Space', action: toggle }, { label: '&Stop', disabled: state === 'stopped', action: stop }, { sep: true }, { label: 'Pre&vious', action: () => step(-1) }, { label: '&Next', action: () => step(1) }, { sep: true }, { label: 'S&huffle', checked: shuffle, action: () => { shuffle = !shuffle; } }, { label: '&Repeat', checked: repeat, action: () => { repeat = !repeat; } }] },
+      { label: '&Help', items: [{ label: '&About the music', icon: 'media', action: () => dialogs.alert({ title: 'Media Player', owner: win, icon: 'media', text: 'Golden Hour, Contact Sheet and Night Exposure are original pieces that HammadOS performs live with your browser\'s own synthesizer.\n\nYou can also open your own audio files. They stay on your computer.' }) }, { label: '&All shortcuts', action: () => launch('help') }] },
+    ]);
+    win.keys({ 'Mod+O': openFile, Space: (e) => (e.target.matches('button,input') ? false : toggle()), ArrowRight: (e) => (e.target.matches('input') ? false : seek(now() + 5)), ArrowLeft: (e) => (e.target.matches('input') ? false : seek(now() - 5)) });
+    win.on('restore', draw);
+    win.on('args', (a) => { if (a.file) openNode(a.file); });
+    win.body.append(h('div', { class: 'mp' },
+      h('div', { class: 'mp-main' }, h('div', { class: 'mp-screen' }, h('div', { class: 'mp-now', 'aria-live': 'polite' }, title, sub), stage), songs),
+      h('div', { class: 'mp-deck' }, bar, h('div', { class: 'mp-row' }, btn('prev', 'Previous', () => step(-1)), playBtn, btn('stop', 'Stop', stop), btn('next', 'Next', () => step(1)), time, h('span', { class: 'spacer' }), mute, vol))));
+    playBtn.setAttribute('data-autofocus', '');
+    syncVol(); paintList(); ui();
+    win.debug = { get state() { return state; }, now, go, seek, track: () => list[at] };
+    if (args.file) openNode(args.file);
+  },
+});

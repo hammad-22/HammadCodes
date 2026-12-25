@@ -1,0 +1,166 @@
+// Power states: boot -> welcome -> desktop -> (log off | shut down | restart).
+import { h, reducedMotion } from '../core/util.js';
+import { Scope } from '../core/scope.js';
+import { icon } from '../core/icons.js';
+import { settings } from '../core/settings.js';
+import { play } from '../core/sound.js';
+import { launch, getApp } from '../core/registry.js';
+import { closeMenus } from '../core/menu.js';
+import { person } from '../content.js';
+
+export function createShell(os) {
+  const screen = document.getElementById('screen');
+  const desk = document.getElementById('desk');
+  let state = 'off';
+  let scope = new Scope('power');
+  let crashed = false;
+  const wait = (ms) => new Promise((r) => scope.timeout(r, reducedMotion() ? Math.min(ms, 400) : ms));
+
+  function enter(next, ...content) {
+    scope.dispose();
+    scope = new Scope(`power ${next}`);
+    state = next;
+    document.documentElement.dataset.state = next;
+    screen.className = `screen ${next}`;
+    screen.replaceChildren(...content.flat());
+    const onDesktop = next === 'desktop';
+    screen.hidden = onDesktop;
+    desk.inert = !onDesktop;
+    desk.hidden = !['desktop', 'saving'].includes(next);
+  }
+
+  const brand = (size) => h('div', { class: 'brand' }, icon('logo', size), h('div', null, h('strong', null, 'Hammad', h('em', null, 'OS')), h('small', null, 'Portfolio Edition')));
+
+  function boot() {
+    const first = settings.get('visits') === 0;
+    const go = () => { if (state === 'boot') welcome(); };
+    enter('boot', brand(96),
+      h('div', { class: 'boot-film', role: 'progressbar', 'aria-label': 'Starting HammadOS' }, h('div', { class: 'boot-frames' }, h('i'), h('i'), h('i'))),
+      h('p', { class: 'boot-skip' }, 'Press any key or tap to skip'));
+    play('startup');
+    scope.on(window, 'keydown', (e) => { if (['Shift', 'Control', 'Alt', 'Meta', 'F5', 'F12'].includes(e.key) || e.ctrlKey || e.metaKey) return; e.preventDefault(); go(); });
+    scope.on(screen, 'pointerdown', (e) => { e.preventDefault(); go(); });
+    scope.timeout(go, reducedMotion() ? 700 : first ? 3400 : 1300);
+  }
+
+  function welcome() {
+    const user = h('button', { type: 'button', class: 'login-user', onclick: () => login() }, h('span', { class: 'avatar' }, icon('about', 48)), h('span', null, h('strong', null, person.name), h('small', null, 'Click to sign in')));
+    enter('welcome',
+      h('div', { class: 'welcome-top' }),
+      h('main', { class: 'welcome-mid' }, h('div', { class: 'welcome-left' }, brand(72), h('p', null, 'To begin, click the user name')), h('div', { class: 'welcome-rule', 'aria-hidden': 'true' }), h('div', { class: 'welcome-right' }, user)),
+      h('div', { class: 'welcome-bottom' }, h('button', { type: 'button', class: 'welcome-power', onclick: () => shutDown() }, icon('shutdown', 32), h('span', null, 'Turn off HammadOS')), h('p', null, 'Everything here runs in your browser. Nothing to install, no password needed.')));
+    user.focus({ preventScroll: true });
+  }
+
+  async function login({ quiet = false } = {}) {
+    if (state !== 'welcome' && !quiet) return;
+    if (!quiet) {
+      play('logon');
+      const u = screen.querySelector('.login-user');
+      u.disabled = true;
+      u.classList.add('busy');
+      u.querySelector('small').textContent = 'Loading your personal settings...';
+      await wait(850);
+      if (state !== 'welcome') return;
+    }
+    enter('desktop');
+    os.desktop.layout();
+    os.taskbar.render();
+    os.desktop.focus();
+    os.saver.poke();
+    const visits = settings.get('visits');
+    settings.set('visits', visits + 1);
+    if (quiet) return;
+    if (visits === 0) launch('about');
+    scope.timeout(() => os.notify(visits === 0
+      ? { title: 'Welcome to HammadOS', icon: 'logo', text: `Open Resume or My Projects to see ${person.name.split(' ')[0]}'s work. Click here for tips and shortcuts.`, action: () => launch('help') }
+      : { title: 'Welcome back', icon: 'logo', text: 'Your files, icons and settings are where you left them.' }), 1400);
+  }
+
+  /** Close everything, giving apps a chance to save. Resolves false if someone cancels. */
+  async function closeAll() {
+    for (const w of [...os.wm.topLevel()].reverse()) {
+      if (w.closed) continue;
+      if (w.unsaved()) w.focus();
+      if (!(await w.close())) return false;
+    }
+    return true;
+  }
+  function clean() { closeMenus({ refocus: false }); os.startMenu.close(false); os.taskbar.closePopup(); os.balloons.clear(); os.saver.stop(); }
+
+  async function leave(message, sound, ms) {
+    clean();
+    if (!(await closeAll())) return false;
+    clean();
+    enter('saving', brand(72), h('p', { class: 'saving-text', role: 'status' }, message));
+    play(sound);
+    await wait(ms);
+    return state === 'saving';
+  }
+  async function logOff() { if (state === 'desktop' && (await leave('Saving your settings...', 'logoff', 900))) welcome(); }
+  async function shutDown() {
+    if (state === 'desktop') { if (!(await leave('HammadOS is shutting down...', 'shutdown', 1700))) return; }
+    else if (state === 'welcome') { enter('saving', brand(72), h('p', { class: 'saving-text', role: 'status' }, 'HammadOS is shutting down...')); play('shutdown'); await wait(1500); if (state !== 'saving') return; } else return;
+    const on = h('button', { type: 'button', class: 'power-on', onclick: () => boot() }, icon('shutdown', 48), h('span', null, 'Turn on'));
+    enter('halted', h('p', null, 'It is now safe to close this tab.'), on);
+    on.focus();
+  }
+  async function restart() { if (state === 'desktop' && (await leave('HammadOS is restarting...', 'shutdown', 1500))) boot(); }
+
+  function choice(title, options) {
+    clean();
+    return os.dialogs.modal({
+      title, owner: null, width: 340, className: 'power-dialog',
+      build(win, done) {
+        win.body.append(h('div', { class: 'power-head' }, h('span', null, title), icon('logo', 32)),
+          h('div', { class: 'power-options' }, options.map(([label, ic, value], i) => h('button', { type: 'button', class: 'power-option', 'data-autofocus': i === 0 ? '' : null, onclick: () => done(value) }, icon(ic, 48), h('span', null, label)))),
+          h('div', { class: 'power-foot' }, h('button', { type: 'button', class: 'btn', onclick: () => done(null) }, 'Cancel')));
+      },
+    });
+  }
+  let asking = false;
+  const once = (fn) => async () => { if (asking || state !== 'desktop') return; asking = true; desk.classList.add('dimmed'); try { await fn(); } finally { asking = false; desk.classList.remove('dimmed'); } };
+  const powerDialog = once(async () => { const v = await choice('Turn off HammadOS', [['Turn Off', 'shutdown', 'off'], ['Restart', 'restart', 'restart']]); desk.classList.remove('dimmed'); if (v === 'off') await shutDown(); else if (v === 'restart') await restart(); });
+  const logOffDialog = once(async () => { const v = await choice('Log Off HammadOS', [['Log Off', 'logoff', 'go'], ['Switch Off', 'shutdown', 'off']]); desk.classList.remove('dimmed'); if (v === 'go') await logOff(); else if (v === 'off') await shutDown(); });
+
+  /** Easter egg. Always recovers: by key, by tap, or on its own after a few seconds. */
+  function crash() {
+    if (crashed || state !== 'desktop') return;
+    crashed = true;
+    clean();
+    const back = document.activeElement;
+    const s = new Scope('crash');
+    const count = h('span', null, '12');
+    const el = h('div', { id: 'crash', role: 'alertdialog', 'aria-label': 'HammadOS has stopped. Press any key to recover.', tabIndex: -1 },
+      h('div', { class: 'crash-body' }, icon('crash', 48), h('h1', null, 'Someone opened the darkroom door.'),
+        h('p', null, 'HammadOS stopped to protect the undeveloped film. Your windows and files are safe.'),
+        h('pre', null, 'STOP: 0x00000F64 (LIGHT_LEAK_IN_CORE_SYS)\n\n  *** core.sys    exposed at ISO 400\n  *** developer   still warm\n  *** fixer       holding\n  *** your work   saved'),
+        h('p', null, 'Do not open core.sys. It said so on the label.'),
+        h('p', { class: 'crash-hint' }, 'Press any key or tap to recover. Recovering by itself in ', count, ' seconds.')));
+    document.body.append(el);
+    desk.inert = true;
+    el.focus();
+    play('crash');
+    const recover = () => {
+      s.dispose();
+      el.remove();
+      crashed = false;
+      desk.inert = false;
+      if (back?.isConnected) back.focus?.({ preventScroll: true });
+      os.notify({ title: 'HammadOS has recovered', icon: 'success', text: 'The system recovered from a serious light leak. Nothing was lost.' });
+    };
+    let n = 12;
+    s.interval(() => { count.textContent = --n; if (n <= 0) recover(); }, 1000);
+    s.timeout(() => { s.on(window, 'keydown', (e) => { if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return; e.preventDefault(); e.stopPropagation(); recover(); }, true); s.on(el, 'pointerdown', (e) => { e.preventDefault(); recover(); }); }, 350);
+  }
+
+  /** ?open=resume jumps straight to an app, so a link can point at one thing. */
+  function begin() {
+    const q = new URLSearchParams(location.search);
+    const id = q.get('open');
+    if (id && getApp(id)) { login({ quiet: true }); launch(id); return; }
+    if (q.get('boot') === 'skip') { login({ quiet: true }); return; }
+    boot();
+  }
+  return { begin, boot, welcome, login, logOff, shutDown, restart, powerDialog, logOffDialog, crash, get state() { return state; } };
+}

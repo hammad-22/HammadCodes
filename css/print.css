@@ -1,0 +1,13 @@
+@page { margin: 14mm; }
+html, body { position: static !important; height: auto !important; overflow: visible !important; background: #fff !important; }
+body > * { display: none !important; }
+#print-root { display: block !important; color: #000; }
+.resume, .print-text { font: 10.500pt/1.380 "Times New Roman", Times, serif; color: #000; background: #fff; padding: 0; max-width: none; box-shadow: none; }
+.resume a { color: #000; text-decoration: none; }
+.resume h1 { font-size: 20pt; text-align: center; }
+.resume header p { text-align: center; }
+.resume h2 { font-size: 12pt; text-transform: uppercase; border-bottom: 1px solid #000; margin: 9pt 0 4pt; break-after: avoid; }
+.job { margin-bottom: 6pt; } .job-head { display: flex; justify-content: space-between; gap: 12pt; break-after: avoid; }
+.job-head h3 { font-size: 11pt; font-weight: 400; } .job-head span { font-style: italic; white-space: nowrap; }
+.resume ul { padding-left: 16pt; margin: 2pt 0; } .resume li { break-inside: avoid; }
+.print-text pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 10pt/1.400 Menlo, Consolas, monospace; }

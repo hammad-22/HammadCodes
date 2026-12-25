@@ -1,0 +1,19 @@
+{
+  "name": "hammados",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hammad Shahid's portfolio as an early-2000s desktop. Static site; this file is only for tests and the optional preview bundle.",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8765 --bind 127.0.0.1",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test \"tests/unit/*.test.mjs\"",
+    "test:e2e": "playwright test --project=chromium",
+    "test:all-browsers": "playwright test --project=chromium --project=firefox --project=webkit",
+    "bundle": "node tools/bundle.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "esbuild": "^0.25.0"
+  }
+}

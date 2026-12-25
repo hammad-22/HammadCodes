@@ -1,0 +1,76 @@
+// Wires the parts together. Order matters only here.
+import { Emitter } from './core/util.js';
+import { storage } from './core/storage.js';
+import { settings } from './core/settings.js';
+import { Vfs, isValidTree } from './core/vfs.js';
+import { seedTree } from './core/vfs-seed.js';
+import { WindowManager } from './core/wm.js';
+import { installIconDefs } from './core/icons.js';
+import { createDialogs } from './core/dialogs.js';
+import { connect, launch } from './core/registry.js';
+import { openMenu } from './core/menu.js';
+import { live } from './core/scope.js';
+import { play, soundState } from './core/sound.js';
+import { createFileOps } from './shell/fileops.js';
+import { createDesktop } from './shell/desktop.js';
+import { createTaskbar } from './shell/taskbar.js';
+import { createStartMenu } from './shell/startmenu.js';
+import { createBalloons } from './shell/balloons.js';
+import { createWallpaper } from './shell/wallpaper.js';
+import { createScreensaver } from './shell/screensaver.js';
+import { createShell } from './shell/shell.js';
+import { installShortcuts } from './shell/shortcuts.js';
+import { installPrinting } from './shell/printing.js';
+import './apps/index.js';
+
+const $ = (id) => document.getElementById(id);
+installIconDefs();
+
+const os = { bus: new Emitter(), settings, storage, launch, menu: openMenu, play };
+os.announce = (text) => { $('announcer').textContent = ''; setTimeout(() => { $('announcer').textContent = text; }, 30); };
+
+// ---- Disk ----
+const damaged = storage.has('disk') && !isValidTree(storage.read('disk', null));
+let warnedFull = false;
+os.vfs = new Vfs(damaged || !storage.has('disk') ? seedTree() : storage.read('disk', null), (tree) => {
+  const ok = storage.write('disk', tree);
+  if (ok) warnedFull = false;
+  else if (!warnedFull) {
+    warnedFull = true;
+    setTimeout(() => os.notify({ title: 'Changes are not being saved', icon: 'warning', text: storage.available ? 'This browser has run out of room for HammadOS. Delete some pictures or music, then empty the Recycle Bin.' : 'This browser is blocking storage. Your files will last until you close the tab.' }));
+  }
+  return ok;
+});
+storage.watch('disk', () => { // another tab changed the disk
+  const tree = storage.read('disk', null, isValidTree);
+  os.vfs.load(tree || seedTree());
+});
+
+const theme = () => { document.documentElement.dataset.theme = settings.get('theme'); };
+settings.on('theme', theme);
+theme();
+
+os.wm = new WindowManager($('windows'));
+os.wm.on('announce', os.announce);
+os.dialogs = createDialogs(os);
+os.files = createFileOps(os);
+connect({ wm: os.wm, os });
+const balloons = createBalloons(() => $('tray-volume') || $('taskbar'));
+os.balloons = balloons;
+os.notify = (o) => { if (os.shell?.state === 'desktop') balloons.show(o); };
+os.wallpaper = createWallpaper($('wallpaper'), os);
+os.shell = createShell(os);
+os.saver = createScreensaver(os);
+os.taskbar = createTaskbar(os, $('taskbar'));
+os.startMenu = createStartMenu(os);
+os.desktop = createDesktop(os, $('icons'));
+installShortcuts(os);
+installPrinting(os);
+
+os.reset = () => { storage.clear(); location.reload(); };
+
+if (damaged) setTimeout(() => os.notify({ title: 'HammadOS repaired its disk', icon: 'warning', text: 'The saved files could not be read, so the original files were put back.' }), 5000);
+
+// A window onto the internals for the test suite and the curious.
+window.HammadOS = { os, live, soundState, launch, version: '1.0.0' };
+os.shell.begin();

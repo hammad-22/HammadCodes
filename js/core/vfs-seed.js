@@ -1,0 +1,67 @@
+// The disk a new visitor starts with.
+import { ROOT, TRASH } from './vfs.js';
+import { projects, resumeText, experience } from '../content.js';
+
+export const IDS = { home: 'home', desktop: 'desktop', documents: 'documents', pictures: 'pictures', music: 'music', projects: 'projects', programs: 'programs', system: 'system' };
+
+export const TRACKS = [
+  { id: 'golden-hour', title: 'Golden Hour' },
+  { id: 'contact-sheet', title: 'Contact Sheet' },
+  { id: 'night-exposure', title: 'Night Exposure' },
+];
+
+const DESKTOP_LINKS = [
+  ['about', 'About Me'], ['resume', 'Resume'], ['projects', 'My Projects'], ['contact', 'Contact Me'], ['browser', 'Web Browser'],
+  ['pinball', 'Darkroom Pinball'], ['media', 'Media Player'], ['paint', 'Paint'],
+];
+
+export const README = `Welcome to HammadOS.
+
+This desktop is Hammad Shahid's portfolio. Everything on it works:
+
+  - Resume opens a printable resume.
+  - My Projects has Emulsion, RentBack and Foreman.
+  - Contact Me has LinkedIn, GitHub, X and email.
+  - Darkroom Pinball is under Start > All Programs > Games.
+
+Files you make stay in this browser. To start over, right-click the
+desktop, choose Properties, then Settings, then Reset HammadOS.
+
+Keyboard shortcuts are listed in Start > Help and Support.
+`;
+
+function capitalOneText() {
+  const out = [];
+  for (const j of experience.filter((e) => e.company === 'Capital One')) {
+    out.push(`ROLE:  ${j.role}`, `DATE:  ${j.dates}`, '', ...j.bullets.map((b) => `- ${b}`), '', '');
+  }
+  return `EMPLOYER:  Capital One\n\n${out.join('\n').trimEnd()}\n\n--- End of File ---\n`;
+}
+
+export function seedTree(now = Date.now()) {
+  const nodes = {};
+  const folder = (id, name, parent, extra = {}) => { nodes[id] = { id, name, type: 'folder', parent, created: now, modified: now, ...extra }; };
+  const file = (id, name, parent, content = '', extra = {}) => { nodes[id] = { id, name, type: 'file', parent, content, created: now, modified: now, ...extra }; };
+  const sys = { system: true };
+
+  folder(ROOT, 'Local Disk (C:)', null, sys);
+  folder(TRASH, 'Recycle Bin', null, sys);
+  folder(IDS.home, 'Hammad', ROOT, sys);
+  folder(IDS.desktop, 'Desktop', IDS.home, sys);
+  folder(IDS.documents, 'My Documents', IDS.home, sys);
+  folder(IDS.pictures, 'My Pictures', IDS.home, sys);
+  folder(IDS.music, 'My Music', IDS.home, sys);
+  folder(IDS.projects, 'My Projects', IDS.home, sys);
+  folder(IDS.system, 'System', ROOT, sys);
+
+  for (const [app, name] of DESKTOP_LINKS) file(`lnk-${app}`, name, IDS.desktop, '', { app: { id: app }, link: true });
+  file('readme', 'Read Me.txt', IDS.documents, README);
+  file('capitalone', 'CapitalOne.txt', IDS.documents, capitalOneText());
+  file('resume-doc', 'Resume.doc', IDS.documents, resumeText(), { app: { id: 'resume' } });
+  for (const p of projects) file(`url-${p.id}`, `${p.name}.url`, IDS.projects, p.url);
+  for (const t of TRACKS) file(`trk-${t.id}`, `${t.title}.track`, IDS.music, t.id);
+  file('core-sys', 'core.sys', IDS.system, 'DO NOT OPEN\n', sys);
+  file('social', 'my_social_life.txt', TRASH, 'This file is corrupted.\n', { from: { parent: IDS.documents, path: 'C:\\Hammad\\My Documents', at: now } });
+  file('startup-wav', 'startup.track', TRASH, 'golden-hour', { from: { parent: IDS.music, path: 'C:\\Hammad\\My Music', at: now } });
+  return { version: 1, nodes };
+}

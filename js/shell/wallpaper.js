@@ -1,0 +1,69 @@
+// Desktop background: rendered landscapes, drawn patterns, or a visitor's picture.
+import { settings } from '../core/settings.js';
+import { storage } from '../core/storage.js';
+import { loadImage } from '../core/util.js';
+
+const A = 'assets/wallpapers/';
+const uri = (s) => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
+const LEADER = uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="a" cx=".7" cy=".3" r="1"><stop offset="0" stop-color="#ff8a4a"/><stop offset=".4" stop-color="#b52a1c"/><stop offset="1" stop-color="#25060a"/></radialGradient></defs><rect width="1600" height="900" fill="url(#a)"/><g fill="none" stroke="#ffd7b0"><circle cx="1120" cy="300" r="170" stroke-opacity=".35" stroke-width="3"/><circle cx="1120" cy="300" r="260" stroke-opacity=".2" stroke-width="60"/><circle cx="1120" cy="300" r="430" stroke-opacity=".1" stroke-width="90"/><path d="M1120-200V1000M400 300H1800" stroke-opacity=".18" stroke-width="2"/></g><g fill="#180407" fill-opacity=".55"><path d="M0 700h1600v110H0z"/></g><g fill="#ffcfa8" fill-opacity=".22">' + Array.from({ length: 34 }, (_, i) => `<rect x="${i * 48 + 10}" y="712" width="24" height="16" rx="4"/><rect x="${i * 48 + 10}" y="782" width="24" height="16" rx="4"/>`).join('') + '</g></svg>');
+
+export const WALLPAPERS = [
+  { id: 'none', name: '(None)' },
+  { id: 'meadow', name: 'Meadow', wide: [`${A}meadow-1920.webp`, `${A}meadow-3840.webp`], tall: `${A}meadow-portrait.webp`, thumb: `${A}meadow-thumb.webp` },
+  { id: 'golden', name: 'Golden Hour', wide: [`${A}golden-2560.webp`, `${A}golden-2560.webp`], tall: `${A}golden-portrait.webp`, thumb: `${A}golden-thumb.webp` },
+  { id: 'night', name: 'Clear Night', wide: [`${A}night-2560.webp`, `${A}night-2560.webp`], tall: `${A}night-portrait.webp`, thumb: `${A}night-thumb.webp` },
+  { id: 'safelight', name: 'Safelight', css: LEADER },
+];
+const resolveAsset = (path) => globalThis.HAMMADOS_ASSETS?.[path] || path; // filled in by the single-file preview
+
+export function createWallpaper(el, os) {
+  let custom = storage.read('wallpaper-image', null, (v) => typeof v === 'string' && v.startsWith('data:image/'));
+
+  function source(id = settings.get('wallpaper')) {
+    if (id === 'custom') return custom ? { css: `url("${custom}")`, thumb: `url("${custom}")` } : null;
+    const w = WALLPAPERS.find((x) => x.id === id);
+    if (!w || id === 'none') return null;
+    if (w.css) return { css: w.css, thumb: w.css };
+    const tall = innerHeight > innerWidth * 1.15;
+    const px = Math.max(innerWidth, innerHeight * 16 / 9) * devicePixelRatio;
+    return { css: `url("${resolveAsset(tall ? w.tall : w.wide[px > 2100 ? 1 : 0])}")`, thumb: `url("${resolveAsset(w.thumb)}")` };
+  }
+  const FIT = { fill: ['cover', 'no-repeat'], fit: ['contain', 'no-repeat'], center: ['auto', 'no-repeat'], tile: ['auto', 'repeat'] };
+  function apply() {
+    const s = source();
+    const [size, repeat] = FIT[settings.get('wallpaperFit')];
+    el.style.backgroundColor = settings.get('desktopColor');
+    // A failed image falls back to the gradient underneath, never to a blank screen.
+    el.style.backgroundImage = s ? s.css : 'none';
+    el.style.backgroundSize = size;
+    el.style.backgroundRepeat = repeat;
+    el.dataset.wallpaper = settings.get('wallpaper');
+  }
+  for (const k of ['wallpaper', 'wallpaperFit', 'desktopColor']) settings.on(k, apply);
+  storage.watch('wallpaper-image', () => { custom = storage.read('wallpaper-image', null, (v) => typeof v === 'string' && v.startsWith('data:image/')); apply(); });
+  addEventListener('resize', apply);
+  apply();
+
+  /** Shrink to screen size so it fits in storage. Rejects files that are not pictures. */
+  async function prepare(src) {
+    const img = await loadImage(src);
+    if (!img.naturalWidth) throw new Error('The picture could not be read.');
+    const k = Math.min(1, 2200 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * k));
+    c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    const x = c.getContext('2d');
+    x.fillStyle = '#fff';
+    x.fillRect(0, 0, c.width, c.height);
+    x.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.84);
+  }
+  function commitCustom(data) {
+    custom = data;
+    const kept = storage.write('wallpaper-image', data);
+    settings.set('wallpaper', 'custom');
+    apply();
+    if (!kept) os.notify({ title: 'Background not saved', icon: 'warning', text: 'Your picture is showing now, but this browser has no room to keep it for next time.' });
+  }
+  return { source, apply, prepare, commitCustom, hasCustom: () => !!custom, customData: () => custom, async useImage(src) { try { commitCustom(await prepare(src)); } catch (err) { os.dialogs.error(err.message, 'Desktop Background'); } } };
+}

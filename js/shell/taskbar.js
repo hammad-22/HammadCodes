@@ -1,0 +1,205 @@
+// Taskbar: Start button, window buttons with grouping and overflow, tray, clock.
+import { h, clamp } from '../core/util.js';
+import { icon } from '../core/icons.js';
+import { settings } from '../core/settings.js';
+import { openMenu, closeMenus } from '../core/menu.js';
+import { play } from '../core/sound.js';
+import { launch } from '../core/registry.js';
+
+export function createTaskbar(os, bar) {
+  const { wm } = os;
+  const start = h('button', { type: 'button', id: 'start-button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' }, icon('logo', 20), h('span', null, 'start'));
+  const show = h('button', { type: 'button', class: 'quick', 'aria-label': 'Show Desktop', title: 'Show Desktop', onclick: () => wm.toggleDesktop() }, icon('desktop', 20));
+  const strip = h('div', { class: 'task-strip', role: 'toolbar', 'aria-label': 'Running programs' });
+  const tray = h('div', { class: 'tray', role: 'group', 'aria-label': 'Notification area' });
+  bar.append(start, show, strip, tray);
+  start.addEventListener('click', () => os.startMenu.toggle());
+
+  // ---- Window buttons ----
+  const buttonFor = new Map(); // Win -> element
+  function render() {
+    const focusKey = strip.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+    const list = wm.topLevel();
+    buttonFor.clear();
+    const avail = strip.clientWidth;
+    const compact = wm.compact;
+    const min = compact ? 44 : 108, max = 168, gap = 2;
+    let cells = list.map((w) => [w]);
+    if (cells.length * (min + gap) > avail && settings.get('groupTaskbar')) {
+      const groups = new Map();
+      for (const w of list) { if (!groups.has(w.group)) groups.set(w.group, []); groups.get(w.group).push(w); }
+      cells = [...groups.values()];
+    }
+    const fits = Math.max(1, Math.floor((avail + gap) / (min + gap)));
+    let extra = [];
+    if (cells.length > fits) {
+      const keep = Math.max(1, Math.floor((avail - 34) / (min + gap)));
+      const act = cells.findIndex((c) => c.some((w) => active(w)));
+      if (act >= keep) cells.splice(keep - 1, 0, cells.splice(act, 1)[0]); // the active window always stays visible
+      extra = cells.slice(keep);
+      cells = cells.slice(0, keep);
+    }
+    const width = Math.min(max, Math.floor((avail - (extra.length ? 34 : 0)) / Math.max(1, cells.length)) - gap);
+    const els = cells.map((c) => (c.length > 1 ? group(c, width) : single(c[0], width)));
+    if (extra.length) {
+      const flat = extra.flat();
+      const more = h('button', { type: 'button', class: 'task-more', 'aria-haspopup': 'menu', 'aria-label': `${flat.length} more windows`, title: 'More windows', dataset: { key: 'more' }, onclick: () => openMenu(flat.map(entry), { anchor: more, side: 'above' }, { label: 'More windows', focus: 'first' }) }, '»');
+      for (const w of flat) buttonFor.set(w, more);
+      els.push(more);
+    }
+    strip.replaceChildren(...els);
+    if (focusKey) [...strip.children].find((b) => b.dataset.key === focusKey)?.focus({ preventScroll: true });
+  }
+  const top = (w) => { while (w?.owner) w = w.owner; return w; };
+  const active = (w) => top(wm.active) === w && !w.minimized;
+  const entry = (w) => ({ label: w.title.replace(/&/g, ''), icon: w.iconName, bold: active(w), action: () => w.focus() });
+
+  function single(w, width) {
+    const isActive = active(w);
+    const b = h('button', { type: 'button', class: `task${isActive ? ' active' : ''}${w.minimized ? ' minimized' : ''}`, style: { width: `${width}px` }, title: w.title, 'aria-pressed': String(isActive), dataset: { key: `w${w.id}` } }, icon(w.iconName, 16), h('span', null, w.title));
+    // The press moves focus to this button, so note whether the window was active first.
+    let was = false;
+    b.addEventListener('pointerdown', () => { was = active(w); });
+    b.addEventListener('click', (e) => { if (e.detail === 0 ? active(w) : was) w.minimize(); else w.focus(); });
+    b.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); openMenu(w.systemMenuItems(), { anchor: b, side: 'above' }, { label: `${w.title} menu` }); });
+    buttonFor.set(w, b);
+    return b;
+  }
+  function group(list, width) {
+    const isActive = list.some(active);
+    const b = h('button', { type: 'button', class: `task group${isActive ? ' active' : ''}`, style: { width: `${width}px` }, 'aria-haspopup': 'menu', title: `${list[0].group} (${list.length})`, dataset: { key: `g${list[0].group}` } },
+      icon(list[0].iconName, 16), h('b', null, list.length), h('span', null, list[0].group), h('i', { class: 'task-caret', 'aria-hidden': 'true' }));
+    b.addEventListener('click', () => openMenu(list.map(entry), { anchor: b, side: 'above' }, { label: list[0].group, focus: 'first' }));
+    b.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openMenu([
+        { label: 'Mi&nimize Group', action: () => list.forEach((w) => w.minimize({ quiet: true })) },
+        { label: '&Restore Group', action: () => list.forEach((w) => w.restore({ quiet: true })) }, { sep: true },
+        { label: '&Close Group', action: async () => { for (const w of list) if (!(await w.close())) break; } },
+      ], { anchor: b, side: 'above' }, { label: `${list[0].group} group menu` });
+    });
+    for (const w of list) buttonFor.set(w, b);
+    return b;
+  }
+  wm.taskButton = (w) => buttonFor.get(w);
+  let queued = false;
+  const queue = () => { if (queued) return; queued = true; queueMicrotask(() => { queued = false; render(); }); };
+  wm.on('change', queue);
+  settings.on('groupTaskbar', queue);
+  new ResizeObserver(queue).observe(strip);
+
+  bar.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    if (tray.contains(e.target) || start.contains(e.target)) return;
+    const any = wm.topLevel().length > 0;
+    openMenu([
+      { label: 'Casca&de Windows', disabled: !any, action: () => wm.cascadeAll() },
+      { label: 'Tile Windows &Horizontally', disabled: !any, action: () => wm.tile('h') },
+      { label: 'Tile Windows V&ertically', disabled: !any, action: () => wm.tile('v') },
+      { label: '&Show the Desktop', action: () => wm.toggleDesktop() }, { sep: true },
+      { label: 'Task &Manager', icon: 'taskmgr', action: () => launch('taskmgr') }, { sep: true },
+      { label: '&Group Similar Buttons', checked: settings.get('groupTaskbar'), action: () => settings.set('groupTaskbar', !settings.get('groupTaskbar')) },
+    ], { x: e.clientX, y: e.clientY }, { label: 'Taskbar menu' });
+  });
+
+  // ---- Tray ----
+  let popup = null;
+  function closePopup(refocus = false) {
+    if (!popup) return;
+    const p = popup;
+    popup = null;
+    p.el.remove();
+    p.off();
+    p.anchor.setAttribute('aria-expanded', 'false');
+    if (refocus) p.anchor.focus();
+  }
+  function openPopup(anchor, label, build) {
+    const again = popup?.anchor === anchor;
+    closePopup();
+    if (again) return;
+    closeMenus({ refocus: false });
+    const el = h('div', { class: 'tray-popup', role: 'dialog', 'aria-label': label });
+    build(el);
+    document.getElementById('overlays').append(el);
+    const r = anchor.getBoundingClientRect();
+    el.style.left = `${clamp(r.right - el.offsetWidth + 4, 4, innerWidth - el.offsetWidth - 4)}px`;
+    el.style.top = `${Math.max(4, bar.getBoundingClientRect().top - el.offsetHeight - 4)}px`;
+    const down = (e) => { if (!el.contains(e.target) && !anchor.contains(e.target)) closePopup(); };
+    const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePopup(true); } };
+    const size = () => closePopup();
+    document.addEventListener('pointerdown', down, true);
+    document.addEventListener('keydown', key, true);
+    addEventListener('resize', size);
+    popup = { el, anchor, off: () => { document.removeEventListener('pointerdown', down, true); document.removeEventListener('keydown', key, true); removeEventListener('resize', size); } };
+    anchor.setAttribute('aria-expanded', 'true');
+    el.querySelector('input,button')?.focus();
+  }
+
+  const vol = h('button', { type: 'button', class: 'tray-btn', id: 'tray-volume', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' });
+  const paintVol = () => {
+    const off = settings.get('muted') || settings.get('volume') === 0;
+    vol.replaceChildren(icon(off ? 'mute' : 'volume', 16));
+    vol.title = off ? 'Volume: muted' : `Volume: ${Math.round(settings.get('volume') * 100)}%`;
+    vol.setAttribute('aria-label', vol.title);
+  };
+  vol.addEventListener('click', () => openPopup(vol, 'Volume', (el) => {
+    el.classList.add('volume-popup');
+    const out = h('output', { for: 'volume-slider' });
+    const range = h('input', { type: 'range', id: 'volume-slider', min: 0, max: 100, step: 5, 'aria-label': 'Volume' });
+    const mute = h('input', { type: 'checkbox', id: 'volume-mute' });
+    const sync = () => { range.value = Math.round(settings.get('volume') * 100); out.textContent = `${range.value}%`; mute.checked = settings.get('muted'); };
+    range.addEventListener('input', () => { settings.set('volume', range.value / 100); if (settings.get('muted') && range.value > 0) settings.set('muted', false); sync(); });
+    range.addEventListener('change', () => play('notify'));
+    mute.addEventListener('change', () => { settings.set('muted', mute.checked); sync(); if (!mute.checked) play('notify'); });
+    sync();
+    el.append(h('strong', null, 'Volume'), range, out, h('label', null, mute, ' Mute'));
+  }));
+  settings.on('volume', paintVol);
+  settings.on('muted', paintVol);
+  paintVol();
+
+  const net = h('button', { type: 'button', class: 'tray-btn', id: 'tray-network' });
+  const paintNet = () => { const on = navigator.onLine !== false; net.replaceChildren(icon(on ? 'network' : 'offline', 16)); net.title = on ? 'Internet: connected' : 'Internet: not connected'; net.setAttribute('aria-label', net.title); };
+  const tellNet = () => { const on = navigator.onLine !== false; os.notify({ title: on ? 'Internet connection' : 'You are offline', icon: on ? 'network' : 'offline', text: on ? 'Your computer is online. Project sites will open in the Web Browser.' : 'HammadOS keeps working. Project sites will open when you are back online.' }); };
+  net.addEventListener('click', tellNet);
+  addEventListener('online', () => { paintNet(); if (os.shell.state === 'desktop') tellNet(); });
+  addEventListener('offline', () => { paintNet(); if (os.shell.state === 'desktop') tellNet(); });
+  paintNet();
+
+  const clock = h('button', { type: 'button', class: 'clock', id: 'clock', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' });
+  let clockTimer = 0;
+  function tick() {
+    const now = new Date();
+    clock.textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    clock.title = now.toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    clock.setAttribute('aria-label', `${clock.textContent}, ${clock.title}. Open calendar`);
+    clearTimeout(clockTimer);
+    clockTimer = setTimeout(tick, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 20);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); }); // correct at once after sleep
+  tick();
+  clock.addEventListener('click', () => openPopup(clock, 'Calendar', (el) => { el.classList.add('calendar'); calendar(el); }));
+  function calendar(el) {
+    const now = new Date();
+    let y = now.getFullYear(), m = now.getMonth();
+    const first = new Intl.Locale(navigator.language || 'en-US').getWeekInfo?.().firstDay % 7 || 0;
+    const head = h('strong', { 'aria-live': 'polite' });
+    const table = h('table', { role: 'grid' });
+    const nav = (d, label, glyph) => h('button', { type: 'button', class: 'tool-btn', 'aria-label': label, onclick: () => { m += d; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } draw(); } }, glyph);
+    function draw() {
+      const t = new Date();
+      head.textContent = new Date(y, m, 1).toLocaleDateString([], { month: 'long', year: 'numeric' });
+      const names = Array.from({ length: 7 }, (_, i) => new Date(2023, 0, 1 + ((i + first) % 7)));
+      const lead = (new Date(y, m, 1).getDay() - first + 7) % 7, days = new Date(y, m + 1, 0).getDate();
+      const rows = [];
+      for (let i = 0; i < 6; i++) rows.push(h('tr', null, Array.from({ length: 7 }, (_, j) => { const d = i * 7 + j - lead + 1; const today = d === t.getDate() && m === t.getMonth() && y === t.getFullYear(); return h('td', { class: today ? 'today' : null, 'aria-current': today ? 'date' : null }, d > 0 && d <= days ? d : '\u00a0'); })));
+      table.replaceChildren(h('thead', null, h('tr', null, names.map((d) => h('th', { scope: 'col', 'aria-label': d.toLocaleDateString([], { weekday: 'long' }) }, d.toLocaleDateString([], { weekday: 'narrow' }))))), h('tbody', null, rows));
+    }
+    draw();
+    el.append(h('div', { class: 'cal-head' }, nav(-1, 'Previous month', '‹'), head, nav(1, 'Next month', '›')), table, h('button', { type: 'button', class: 'btn', onclick: () => { y = new Date().getFullYear(); m = new Date().getMonth(); draw(); } }, 'Today'));
+  }
+  tray.append(net, vol, clock);
+
+  return { start, tray, strip, render, closePopup, focusStrip: () => (strip.querySelector('button') || start).focus() };
+}

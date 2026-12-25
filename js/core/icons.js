@@ -1,0 +1,143 @@
+// HammadOS icon set. All artwork is original and drawn on a 48 x 48 grid.
+// Each icon is a function of `d` (true when there is room for detail), so the
+// 16px version drops fine lines instead of blurring them.
+import { svg } from './util.js';
+
+const GRADS = {
+  blue: ['#8fc4ff', '#2f7de1', '#0f4aa8'], sky: ['#e2f3ff', '#8accf8', '#3b93dc'], green: ['#c3ee86', '#5db52f', '#2b7a17'],
+  red: ['#ffb09a', '#e8452c', '#a51d10'], amber: ['#fff0a3', '#fcc22d', '#dd8500'], orange: ['#ffd29a', '#f98a24', '#c9530a'],
+  steel: ['#ffffff', '#c9d3e2', '#8593ab'], dark: ['#76839c', '#3a4459', '#1a2030'], paper: ['#ffffff', '#f7faff', '#d8e2f2'],
+  folder: ['#fff3b8', '#fbd463', '#e2a22a'], folderback: ['#f8d977', '#dfa630', '#b97b14'], purple: ['#dcc6ff', '#8f64d8', '#54309c'],
+  teal: ['#b6f3ea', '#36b3a4', '#147167'], beige: ['#fffdf4', '#ebe5cf', '#bfb594'], pink: ['#ffd9e4', '#ee7da0', '#b33a64'],
+  lamp: ['#ffd0c2', '#ff5136', '#9c0f08'],
+};
+
+export function installIconDefs() {
+  if (document.getElementById('icon-defs')) return;
+  const stops = ([a, b, c]) => `<stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/>`;
+  document.body.prepend(svg(`<svg id="icon-defs" width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+    ${Object.entries(GRADS).map(([k, v]) => `<linearGradient id="g-${k}" x1=".15" y1="0" x2=".7" y2="1">${stops(v)}</linearGradient>`).join('')}
+    <radialGradient id="g-globe" cx=".35" cy=".28" r=".8"><stop offset="0" stop-color="#e6f7ff"/><stop offset=".45" stop-color="#4ea6ee"/><stop offset="1" stop-color="#0d3f96"/></radialGradient>
+    <radialGradient id="g-ball" cx=".35" cy=".28" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#cdd6e4"/><stop offset="1" stop-color="#4d5a72"/></radialGradient>
+    <radialGradient id="g-sun" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fffbd0"/><stop offset=".5" stop-color="#ffd23c"/><stop offset="1" stop-color="#f08a00"/></radialGradient>
+  </defs></svg>`));
+}
+
+const F = (g) => `fill="url(#g-${g})"`;
+const S = (c, w = 1.6) => `stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
+const gloss = (p) => `<path d="${p}" fill="#fff" opacity=".45"/>`;
+
+const page = (inner = '', d = true) => `
+  <path d="M10 5.5 31 3l9 8.6V42a2 2 0 0 1-1.8 2L12 46a2 2 0 0 1-2-2z" ${F('paper')} ${S('#6c83ab')}/>
+  <path d="M31 3l.6 7.4a1.6 1.6 0 0 0 1.7 1.5L40 11.6z" ${F('sky')} ${S('#6c83ab', 1.3)}/>${inner}`;
+const lines = (d, y0 = 19, n = 5, c = '#8ba0c4') => Array.from({ length: d ? n : 3 }, (_, i) => {
+  const y = y0 + i * (d ? 5 : 8);
+  return `<path d="M15 ${y + .6}l${i === n - 1 ? 12 : 20}-1.2" ${S(c, d ? 1.8 : 3.4)} fill="none"/>`;
+}).join('');
+const folderBase = `
+  <path d="M5 13.5A2.5 2.5 0 0 1 7.4 11l11-.8a3 3 0 0 1 2.4 1l2.8 3 15.6-.8a2.5 2.5 0 0 1 2.6 2.5V37L7 40z" ${F('folderback')} ${S('#8d5f0c')}/>`;
+const folderFront = `
+  <path d="M3.6 22.4A2.6 2.6 0 0 1 6 19.6l37-2.4a2.4 2.4 0 0 1 2.5 2.8l-3 19.6a3 3 0 0 1-2.7 2.5L9 44.2a2.6 2.6 0 0 1-2.7-2.1z" ${F('folder')} ${S('#96680f')}/>
+  <path d="M5.8 21.8l37.4-2.4" ${S('#fffbe0', 1.6)} fill="none" opacity=".9"/>`;
+const folder = (badge = '') => folderBase + folderFront + badge;
+const monitor = (screen) => `
+  <path d="M17 36h14l2.5 6.5h-19z" ${F('steel')} ${S('#5a6985')}/><path d="M11 42.5h26a1.6 1.6 0 0 1 0 3.2H11a1.6 1.6 0 0 1 0-3.2z" ${F('beige')} ${S('#7a7355', 1.3)}/>
+  <rect x="4" y="4" width="40" height="33" rx="3.6" ${F('beige')} ${S('#7a7355')}/><rect x="8" y="8" width="32" height="24" rx="1.6" fill="#14305e"/>${screen}`;
+const film = (x, y, w, hh, d) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="1.5" ${F('dark')} ${S('#10141f', 1.3)}/>` +
+  (d ? Array.from({ length: Math.floor(w / 5) }, (_, i) => `<rect x="${x + 2 + i * 5}" y="${y + 1.6}" width="2.4" height="2.4" rx=".5" fill="#e8edf7"/><rect x="${x + 2 + i * 5}" y="${y + hh - 4}" width="2.4" height="2.4" rx=".5" fill="#e8edf7"/>`).join('') : '');
+const badgeCircle = (g, stroke, mark) => `<circle cx="24" cy="24" r="20" ${F(g)} ${S(stroke, 2)}/><path d="M8.5 19A16.5 16.5 0 0 1 39.5 19 28 28 0 0 1 8.5 19z" fill="#fff" opacity=".38"/>${mark}`;
+const speaker = `<path d="M6 18h8l11-9.5v31L14 30H6a1.8 1.8 0 0 1-1.8-1.8v-8.4A1.8 1.8 0 0 1 6 18z" ${F('steel')} ${S('#46536d', 2)}/>`;
+
+const ART = {
+  // The HammadOS mark: an H whose crossbar is a hill with the sun coming up over it.
+  logo: () => `<path d="M6 8.5A3.5 3.5 0 0 1 9.5 5h4A3.5 3.5 0 0 1 17 8.5v31a3.5 3.5 0 0 1-3.5 3.5h-4A3.5 3.5 0 0 1 6 39.5z" ${F('blue')} ${S('#0b3a86', 1.4)}/>
+    <path d="M31 8.5A3.5 3.5 0 0 1 34.5 5h4A3.5 3.5 0 0 1 42 8.5v31a3.5 3.5 0 0 1-3.5 3.5h-4a3.5 3.5 0 0 1-3.5-3.5z" ${F('blue')} ${S('#0b3a86', 1.4)}/>
+    <circle cx="24" cy="16.5" r="5.6" fill="url(#g-sun)" stroke="#d97b00" stroke-width="1"/><path d="M17 26.5q7-6.5 14-2V33q-7-3-14 .8z" ${F('green')} ${S('#256a13', 1.4)}/>`,
+
+  computer: (d) => monitor(`<path d="M8 32V24q9-8 18-3t14-1v10.4a1.6 1.6 0 0 1-1.6 1.6z" ${F('green')}/><path d="M8 9.6A1.6 1.6 0 0 1 9.6 8h28.8A1.6 1.6 0 0 1 40 9.6V20q-5 4-14 1T8 24z" ${F('sky')}/>${d ? '<circle cx="33" cy="13" r="2.6" fill="url(#g-sun)"/><circle cx="39" cy="34.6" r="1" fill="#4fbf2a"/>' : ''}`),
+  display: () => monitor(`<rect x="8" y="8" width="11" height="12" ${F('amber')}/><rect x="19" y="8" width="21" height="12" ${F('sky')}/><rect x="8" y="20" width="18" height="12" ${F('green')}/><rect x="26" y="20" width="14" height="12" ${F('pink')}/>`),
+  taskmgr: (d) => monitor(`<path d="M9 26l5-1 3-9 4 13 4-17 4 14 3-5 7 1" fill="none" ${S('#7dff5a', d ? 2 : 3.6)}/>`),
+  about: () => `<path d="M7 43c0-10 7-15 17-15s17 5 17 15a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z" ${F('blue')} ${S('#0b3a86')}/><path d="M18 29l6 7 6-7z" fill="#fff"/><circle cx="24" cy="16.5" r="11" ${F('amber')} ${S('#a8650a')}/><path d="M13 15C12 5 21 3 26 4.500S36 9 35 16c-3-1-5-3-6-5-4 3-10 4-16 4z" ${F('dark')} ${S('#151a27', 1.2)}/>`,
+  resume: (d) => page(`<circle cx="18.500" cy="17" r="4" ${F('blue')}/><path d="M25 15l9-.6" ${S('#5b77a8', 2)}/>${lines(d, 27, 3)}<path d="M30 33l3.500-1 3.500 1-.5 11-3-2.600L30.500 44z" ${F('red')} ${S('#8f1a0f', 1.2)}/><circle cx="33.500" cy="32" r="5" ${F('amber')} ${S('#a8650a', 1.200)}/>`),
+  projects: () => folder(`<path d="M25 24l14-1-.9 13.500-14 1.100z" ${F('blue')} ${S('#0b3a86', 1.300)}/><path d="M28 33l3-5 2.500 3.200 2-2 1.300 3.400z" fill="#fff"/>`),
+  contact: () => `<path d="M8 6l28-2a2 2 0 0 1 2.200 2l1.600 34a2 2 0 0 1-2 2.200L11 45a2 2 0 0 1-2.200-2L6 8a2 2 0 0 1 2-2z" ${F('teal')} ${S('#0d5850')}/><path d="M38.500 10l4 .6v6.500l-3.700.2zM39 20l4 .6v6.500l-3.700.2zM39.500 30l4 .6v6.500l-3.700.2z" ${F('amber')} ${S('#a8650a', 1)}/><circle cx="23" cy="18" r="5.500" fill="#fff"/><path d="M13.500 34c0-7 4-9.500 9.800-9.900s10 2 10.300 8.700z" fill="#fff"/>`,
+  mail: () => `<path d="M4 14l38-4 2 24.500L7 39z" ${F('paper')} ${S('#5f78a3', 1.8)}/><path d="M4 14l20.500 13L42 10" ${F('sky')} ${S('#5f78a3', 1.800)}/>`,
+  people: () => `<circle cx="33" cy="17" r="7" ${F('orange')} ${S('#94420a', 1.300)}/><path d="M23 40c0-10 4-14 10-14s11 4 11 14z" ${F('green')} ${S('#256a13', 1.400)}/><circle cx="17" cy="15" r="8.500" ${F('amber')} ${S('#a8650a', 1.400)}/><path d="M3.500 43c0-12 6-16.500 13.500-16.500S30.500 31 30.500 43z" ${F('blue')} ${S('#0b3a86')}/>`,
+  code: (d) => `<rect x="4" y="7" width="40" height="34" rx="4" ${F('dark')} ${S('#10141f')}/>${d ? '<path d="M4.800 14.500h38.400" stroke="#8c99b3"/><circle cx="9.500" cy="11" r="1.500" fill="#ff7a5c"/><circle cx="14.500" cy="11" r="1.500" fill="#ffd257"/>' : ''}<path d="M17 20l-7 6 7 6M31 20l7 6-7 6M27 18l-6 17" fill="none" ${S('#9be86a', 3)}/>`,
+  chat: () => `<path d="M9 6h30a5 5 0 0 1 5 5v16a5 5 0 0 1-5 5H24l-11 11 1.500-11H9a5 5 0 0 1-5-5V11a5 5 0 0 1 5-5z" ${F('sky')} ${S('#1f66a8', 1.800)}/><path d="M12 14h24M12 20h24M12 26h14" ${S('#fff', 3)}/>`,
+
+  folder: () => folder(),
+  'folder-open': () => `${folderBase}<path d="M10 24.500a3 3 0 0 1 2.700-2.300L46 20l-6.700 20a3 3 0 0 1-2.600 2L6 44z" ${F('folder')} ${S('#96680f')}/>`,
+  documents: () => folder(`<path d="M26 22.500l9-.7 4 3.600-.6 13-13.400 1z" ${F('paper')} ${S('#6c83ab', 1.300)}/><path d="M29 29l7-.5M29 33l7-.5" ${S('#7b93bd', 1.700)}/>`),
+  pictures: () => folder(`<path d="M22.500 25l17.500-1.200-1 13.200-16.800 1.300z" ${F('sky')} ${S('#fff', 2)}/><path d="M23 35.500l5-5 4 3 3-2.500 4 4-.2 1.800-16 1.200z" ${F('green')}/><circle cx="34.500" cy="27.800" r="1.900" fill="url(#g-sun)"/>`),
+  music: () => folder(`<path d="M28 36V25l10-1.800V34" fill="none" ${S('#0f4aa8', 2.600)}/><ellipse cx="25.500" cy="36.500" rx="3.600" ry="2.800" ${F('blue')}/><ellipse cx="35.500" cy="34.500" rx="3.600" ry="2.800" ${F('blue')}/>`),
+  drive: (d) => `<path d="M9 17l28-3 7 13v11a2.500 2.500 0 0 1-2.200 2.500L7 43.500A2.500 2.500 0 0 1 4.200 41V29z" ${F('steel')} ${S('#56637d', 1.700)}/><path d="M4.500 29.500l39-2.700" ${S('#fff', 1.500)}/><path d="M9 35.500l17-1.200" ${S('#56637d', 2.400)}/>${d ? '<circle cx="37.500" cy="33.500" r="2.200" fill="#6ddc3a" stroke="#2b7a17"/>' : ''}`,
+  recycle: () => `<path d="M9 14l30-2-4 29.500a3 3 0 0 1-2.800 2.500L17 45a3 3 0 0 1-3-2.500z" ${F('sky')} ${S('#3c6796', 1.700)} fill-opacity=".9"/><ellipse cx="24" cy="13" rx="15.500" ry="5" ${F('steel')} ${S('#3c6796', 1.700)}/><ellipse cx="24" cy="13.500" rx="11.500" ry="3" fill="#48658c"/><path d="M19 32.500a6.500 6.500 0 1 0 2-7.500" fill="none" ${S('#2f8f1c', 3)}/><path d="M18 22l1.500 6 5-3.500z" fill="#2f8f1c"/>`,
+  'recycle-full': () => `<path d="M13 13L17 3.500 25 7l6-5 4.500 11z" ${F('paper')} ${S('#6c83ab', 1.300)}/><path d="M23 12l3-6 8 3-2 5z" ${F('amber')} ${S('#a8650a', 1)}/>${ART.recycle().replace(/<ellipse cx="24" cy="13.500"[^>]*>/, '').replace('ry="5"', 'ry="4"')}`,
+
+  file: () => page(),
+  text: (d) => page(lines(d)),
+  doc: (d) => page(`<path d="M14 15.500l14-1" ${S('#2f7de1', 4)}/>${lines(d, 23, 4)}`),
+  image: () => page(`<path d="M14 18l22-1.600.5 19L14 37.500z" ${F('sky')} ${S('#3b6ea8', 1.300)}/><path d="M14.500 33l7-7 5 4.500 4-3 5.500 6-.2 2.200-21.300 1.500z" ${F('green')}/><circle cx="30.500" cy="21.500" r="2.500" fill="url(#g-sun)"/>`),
+  audio: () => page(`<path d="M21 36V20.500l13-2.300V33" fill="none" ${S('#0f4aa8', 3)}/><ellipse cx="17.500" cy="36.500" rx="4.300" ry="3.300" ${F('blue')}/><ellipse cx="30.500" cy="34" rx="4.300" ry="3.300" ${F('blue')}/>`),
+  link: () => page(`<circle cx="24.500" cy="27" r="10" fill="url(#g-globe)" ${S('#0d3f96', 1.300)}/><path d="M14.700 27h19.600M24.500 17c-6 6-6 14 0 20M24.500 17c6 6 6 14 0 20" fill="none" stroke="#e6f7ff" stroke-width="1.300"/>`),
+  sysfile: () => page(`<path d="M22.500 17h5l.7 3 3-.6 2.300 4-2.200 2.300 2.200 2.500-2.300 4-3-.7-.7 3h-5l-.8-3-3 .7-2.200-4 2.200-2.500-2.200-2.300 2.200-4 3 .6z" ${F('steel')} ${S('#46536d', 1.500)}/><circle cx="25" cy="25.800" r="3.600" fill="#fff" stroke="#46536d"/>`),
+
+  notepad: (d) => `<path d="M9 9l27-3 4 34-28 4z" ${F('sky')} ${S('#24609f', 1.700)}/><path d="M12.500 12.500L34.500 10l3 27-22.500 3z" fill="#fff"/>${(d ? [17, 22, 27, 32] : [18, 27]).map((y) => `<path d="M16 ${y + 1}l16-1.900" ${S('#7b93bd', d ? 1.700 : 3)}/>`).join('')}${[13, 20, 27, 33].map((x) => `<path d="M${x} ${12 - x * .1}V${6.500 - x * .1}" ${S('#46536d', 2.200)}/>`).join('')}<path d="M41 17l4 2.500-11.500 18-5 3 .8-5.700z" ${F('amber')} ${S('#a8650a', 1.300)}/>`,
+  paint: () => `<path d="M22 8C10 9 3 17 4 27s10 16 20 15c4-.5 4-4 3-6.500-1-3 1-5 4-5l6 .2c5 0 7.500-4 6.700-9C42 12 33 7 22 8z" ${F('beige')} ${S('#7a6a3c', 1.700)}/><circle cx="14" cy="20" r="3.700" ${F('red')}/><circle cx="24" cy="14.500" r="3.700" ${F('amber')}/><circle cx="34" cy="18.500" r="3.700" ${F('green')}/><circle cx="13" cy="30.500" r="3.700" ${F('blue')}/><path d="M44.500 5L30 25l-3 6.500 6-4L47 7.500z" ${F('orange')} ${S('#7b3506', 1.300)}/>`,
+  cmd: (d) => `<path d="M4 9.500A3 3 0 0 1 6.800 6.500L41 5a3 3 0 0 1 3 3v29a3 3 0 0 1-2.800 3L7 42.500a3 3 0 0 1-3-3z" ${F('steel')} ${S('#56637d', 1.700)}/><path d="M7.500 13L40.500 11.500V36.500L7.500 39z" fill="#0c1018"/><path d="M12 20l6 4.500-6 5" fill="none" ${S('#e9f0fc', d ? 2.600 : 4)}/><path d="M21 31.500l9-.6" ${S('#e9f0fc', d ? 2.600 : 4)}/>`,
+  media: () => `<circle cx="24" cy="24" r="20" ${F('orange')} ${S('#94420a', 1.800)}/><circle cx="24" cy="24" r="14.500" ${F('blue')} ${S('#fff', 1.800)}/><path d="M19 15.500L33 24 19 32.500z" fill="#fff"/><path d="M8 19a16.500 16.500 0 0 1 32 0Q24 25 8 19z" fill="#fff" opacity=".3"/>`,
+  browser: () => `<circle cx="22" cy="24" r="18.500" fill="url(#g-globe)" ${S('#0d3f96', 1.600)}/><path d="M12 14q6-5 12-2l-2 5-7 3-3 6-6-3q1-5 6-9zM26 22l9-2 4 5-3 9-6 4-5-6zM14 31l6 2-1 7-6-3z" ${F('green')} opacity=".95"/><path d="M30 30l15 6-6.500 2.500L36 45z" fill="#fff" ${S('#223456', 1.800)}/>`,
+  calculator: (d) => `<path d="M9 6l27-2 3 38-28 3z" ${F('steel')} ${S('#46536d', 1.700)}/><path d="M13 10l20-1.500.6 7.500-20 1.500z" ${F('green')} ${S('#2c5a1c', 1.200)}/>${(d ? [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]] : [[0, 0], [2, 0], [0, 2], [2, 2]]).map(([x, y]) => `<rect x="${14.500 + x * 6.800 + y * .5}" y="${21.500 + y * 6.700 - x * .500}" width="${d ? 5 : 7}" height="${d ? 4.500 : 6}" rx="1" ${F(x === 2 ? 'orange' : 'blue')}/>`).join('')}`,
+  mines: (d) => `<rect x="4" y="4" width="40" height="40" rx="4" ${F('steel')} ${S('#56637d', 1.700)}/><circle cx="24" cy="25" r="10.500" ${F('dark')} ${S('#0a0d15', 1.200)}/><path d="M24 9v5M24 36v5M8 25h5M35 25h5M13 14l3.500 3.500M35 14l-3.500 3.500M13 36l3.500-3.500M35 36l-3.500-3.500" ${S('#1a2030', d ? 3 : 4)}/><circle cx="20.500" cy="21" r="3" fill="#fff" opacity=".85"/><circle cx="24" cy="25" r="3" fill="#ff5136"/>`,
+  solitaire: () => `<g transform="rotate(-12 18 26)"><rect x="6" y="8" width="23" height="33" rx="3" ${F('red')} ${S('#7d140a', 1.500)}/><rect x="9" y="11" width="17" height="27" rx="1.500" fill="none" stroke="#ffd9cd" stroke-width="1.500"/></g><g transform="rotate(9 30 26)"><rect x="19" y="8" width="23" height="33" rx="3" ${F('paper')} ${S('#56637d', 1.500)}/><path d="M30.500 15c4 5 8 8 8 12a4 4 0 0 1-7 2.500c.2 2.500 1 4 2.500 5h-7c1.500-1 2.300-2.500 2.500-5a4 4 0 0 1-7-2.500c0-4 4-7 8-12z" ${F('dark')}/></g>`,
+  pinball: (d) => `<path d="M12 4h24a4 4 0 0 1 4 4v34a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3V8a4 4 0 0 1 4-4z" ${F('dark')} ${S('#10141f', 1.700)}/><path d="M12 12Q24 2 36 12v22l-8 6h-8l-8-6z" ${F('lamp')}/><circle cx="18" cy="17" r="4" ${F('amber')}/><circle cx="30" cy="17" r="4" ${F('amber')}/>${d ? '<circle cx="24" cy="25" r="3.600" fill="#fff" opacity=".85"/>' : ''}<path d="M13.500 34l8 4M34.500 34l-8 4" ${S('#fff', 3.400)}/><circle cx="31" cy="28.500" r="4" fill="url(#g-ball)" stroke="#343d52"/>`,
+  film: (d) => `<path d="M24 14h20v24H24z" ${F('dark')} ${S('#10141f', 1.300)}/>${d ? [17, 22.500, 28, 33.500].map((y) => `<rect x="40.500" y="${y}" width="2" height="2.500" fill="#e8edf7"/>`).join('') : ''}<rect x="28" y="19" width="10" height="14" rx="1" ${F('orange')}/><path d="M5 11h22v30H5z" ${F('amber')} ${S('#a8650a', 1.600)}/><path d="M5 20h22v12H5z" ${F('red')}/><rect x="3" y="7" width="26" height="5" rx="1.500" ${F('steel')} ${S('#46536d', 1.400)}/><rect x="3" y="40" width="26" height="5" rx="1.500" ${F('steel')} ${S('#46536d', 1.400)}/><rect x="12" y="3" width="8" height="5" ${F('dark')}/>`,
+  house: () => `<path d="M9 22l15-13 15 13v20a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2z" ${F('beige')} ${S('#7a6a3c', 1.600)}/><path d="M3.500 24L24 5l20.500 19-4 3.500L24 12 7.500 27.500z" ${F('red')} ${S('#7d140a', 1.500)}/><circle cx="24" cy="30" r="8" ${F('green')} ${S('#256a13', 1.300)}/><path d="M27 26.500c-1-1.500-6-1.800-6 1 0 3 6.200 2 6.200 5 0 2.700-5 2.700-6.400.8M24 24v12" fill="none" ${S('#fff', 2)}/>`,
+  hardhat: () => `<path d="M7 31C7 18 14 9 24 9s17 9 17 22z" ${F('amber')} ${S('#a8650a', 1.700)}/><path d="M19.500 10q4.500-4 9 0l1 15h-11z" ${F('orange')} ${S('#a8500a', 1.300)}/><path d="M3 33q0-3 4-3h34q4 0 4 3 0 5-6 5H9q-6 0-6-5z" ${F('amber')} ${S('#a8650a', 1.700)}/>${gloss('M11 27q1-9 7-13l.5 11z')}`,
+  help: () => badgeCircle('blue', '#0b3a86', `<path d="M17.500 18.500c0-9 14-8 13 .5-.6 4.500-6 4.500-6.200 10" fill="none" ${S('#fff', 4)}/><circle cx="24.300" cy="35.500" r="2.700" fill="#fff"/>`),
+  search: () => `<path d="M29 29l14 14" ${S('#7b3506', 7)}/><path d="M29 29l14 14" ${S('#f3a14c', 4)}/><circle cx="19" cy="19" r="14" ${F('sky')} ${S('#46536d', 3)}/>${gloss('M9 18a10.500 10.500 0 0 1 15-9q-5 7-15 9z')}`,
+  run: () => `<path d="M5 11l34-3 3 26-34 4z" ${F('paper')} ${S('#46536d', 1.700)}/><path d="M5 11l34-3 .7 6L5.700 17.500z" ${F('blue')}/><path d="M22 23h12v-6l12 10-12 10v-6H22z" ${F('green')} ${S('#256a13', 1.600)}/>`,
+  settings: () => `<path d="M20.500 4h7l1.300 5.200 3.800 1.600 4.700-2.700 5 5-2.700 4.600 1.600 3.800L46 23v6.500l-5 1.200-1.600 4 2.700 4.500-5 5-4.600-2.700-3.800 1.600L27.500 48h-7l-1.300-5-3.700-1.600-4.600 2.700-5-5 2.700-4.600L7 30.700l-5-1.200V23l5-1.500 1.600-3.800-2.700-4.600 5-5 4.600 2.700 3.700-1.600z" transform="translate(1.200 -1) scale(.95)" ${F('steel')} ${S('#46536d', 1.700)}/><circle cx="24" cy="23.700" r="8" ${F('blue')} ${S('#0b3a86', 1.700)}/>`,
+  screensaver: () => monitor(`<circle cx="18" cy="18" r="5" ${F('purple')}/><circle cx="28" cy="23" r="6" ${F('teal')} opacity=".85"/><circle cx="33" cy="13" r="3" ${F('amber')}/>`),
+
+  info: () => badgeCircle('blue', '#0b3a86', `<circle cx="24" cy="13.500" r="3" fill="#fff"/><path d="M24 21v14" ${S('#fff', 5)}/>`),
+  question: () => ART.help(),
+  error: () => badgeCircle('red', '#7d140a', `<path d="M16.500 16.500l15 15M31.500 16.500l-15 15" ${S('#fff', 5)}/>`),
+  warning: () => `<path d="M21 6.500a3.500 3.500 0 0 1 6 0L44.500 38a3.500 3.500 0 0 1-3 5.200h-35a3.500 3.500 0 0 1-3-5.200z" ${F('amber')} ${S('#a8650a', 2)}/><path d="M24 17v12" ${S('#2b2205', 4.600)}/><circle cx="24" cy="36.500" r="2.700" fill="#2b2205"/>`,
+  success: () => badgeCircle('green', '#256a13', `<path d="M14 25l7 7 13-15" fill="none" ${S('#fff', 5)}/>`),
+
+  shutdown: () => `<rect x="4" y="4" width="40" height="40" rx="8" ${F('red')} ${S('#7d140a', 1.700)}/><path d="M16 17a11 11 0 1 0 16 0M24 11v13" fill="none" ${S('#fff', 4.400)}/>`,
+  restart: () => `<rect x="4" y="4" width="40" height="40" rx="8" ${F('green')} ${S('#256a13', 1.700)}/><path d="M33 17a11.500 11.500 0 1 0 2.500 9" fill="none" ${S('#fff', 4.400)}/><path d="M36.500 10v10.500H26z" fill="#fff"/>`,
+  logoff: () => `<rect x="4" y="4" width="40" height="40" rx="8" ${F('amber')} ${S('#a8650a', 1.700)}/><circle cx="19" cy="18" r="5.500" fill="none" ${S('#fff', 4)}/><path d="M23 22l12 12M31 30l4-4M27.500 26.500l3-3" fill="none" ${S('#fff', 4)}/>`,
+  volume: () => `${speaker}<path d="M31 17q5 7 0 14M36.500 11.500q9 12.500 0 25" fill="none" ${S('#2f7de1', 3.400)}/>`,
+  mute: () => `${speaker}<path d="M31 17.500l12 13M43 17.500l-12 13" ${S('#d8321c', 4)}/>`,
+  network: () => `<rect x="18" y="4" width="26" height="19" rx="2" ${F('steel')} ${S('#46536d', 1.700)}/><rect x="21" y="7" width="20" height="12.500" ${F('blue')}/><rect x="4" y="21" width="28" height="20" rx="2" ${F('steel')} ${S('#46536d', 1.700)}/><rect x="7.500" y="24.500" width="21" height="13" ${F('sky')}/><path d="M12 45h12" ${S('#46536d', 3)}/>`,
+  offline: () => `${ART.network()}<circle cx="36" cy="35" r="10" ${F('red')} ${S('#7d140a', 1.500)}/><path d="M32 31l8 8M40 31l-8 8" ${S('#fff', 3)}/>`,
+  desktop: () => `<path d="M4 14l36-3 4 21-37 5z" ${F('beige')} ${S('#7a7355', 1.700)}/><path d="M8.500 17l28-2.300 2.800 14-28 3.700z" ${F('sky')}/><path d="M10.500 28q9-8 16-3t11-1l1.200 4.700-27.500 3.700z" ${F('green')}/><path d="M44 24L30 41l-7 3 2-7.500L39 19.500z" ${F('blue')} ${S('#0b3a86', 1.400)}/>`,
+
+  back: () => badgeCircle('green', '#256a13', `<path d="M34 24H15M23 15l-9 9 9 9" fill="none" ${S('#fff', 5)}/>`),
+  forward: () => badgeCircle('green', '#256a13', `<path d="M14 24h19M25 15l9 9-9 9" fill="none" ${S('#fff', 5)}/>`),
+  up: () => folder(`<path d="M25 38V28h-5.500L30 17.500 40.500 28H35v10z" ${F('green')} ${S('#256a13', 1.500)}/>`),
+  refresh: () => page(`<path d="M18 24a8 8 0 0 1 14-2M33 29a8 8 0 0 1-14 3" fill="none" ${S('#2f8f1c', 3.600)}/><path d="M35 16v9h-9zM16 37v-8h8z" fill="#2f8f1c"/>`),
+  home: () => `<path d="M9 22l15-13 15 13v20a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2z" ${F('paper')} ${S('#6c83ab', 1.600)}/><path d="M3.500 24L24 5l20.500 19-4 3.500L24 12 7.500 27.500z" ${F('red')} ${S('#7d140a', 1.500)}/><path d="M20 44V31h9v13z" ${F('orange')} ${S('#94420a', 1.300)}/>`,
+  star: () => `<path d="M24 4l6 13.500 14.500 1.500L33.500 29 37 43.500 24 36 11 43.500 14.500 29 3.500 19 18 17.500z" ${F('amber')} ${S('#a8650a', 1.800)}/>`,
+  print: () => `<path d="M14 5l19-1 1 16H14z" ${F('paper')} ${S('#6c83ab', 1.500)}/><path d="M6 20a3 3 0 0 1 3-3h30a3 3 0 0 1 3 3v15H6z" ${F('steel')} ${S('#46536d', 1.700)}/><path d="M13 29h22l2 14H11z" ${F('paper')} ${S('#6c83ab', 1.500)}/><circle cx="36.500" cy="23" r="2" fill="#5fd02f"/>`,
+  save: () => `<path d="M6 8a3 3 0 0 1 3-3h27l6 6v29a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" ${F('blue')} ${S('#0b3a86', 1.700)}/><rect x="13" y="5.500" width="20" height="13" ${F('steel')}/><rect x="26" y="7.500" width="4.500" height="8.500" fill="#24416f"/><rect x="12" y="25" width="24" height="17.500" ${F('paper')}/>`,
+  cut: () => `<path d="M15 5l13 27M33 5L20 32" ${S('#7788a3', 4)}/><circle cx="15" cy="36" r="6" fill="none" ${S('#d8321c', 4)}/><circle cx="33" cy="36" r="6" fill="none" ${S('#d8321c', 4)}/>`,
+  copy: () => `<g transform="translate(-4 -3) scale(.8)">${page(lines(false))}</g><g transform="translate(11 10) scale(.8)">${page(lines(false))}</g>`,
+  paste: () => `<rect x="6" y="7" width="29" height="37" rx="3" ${F('orange')} ${S('#7b3506', 1.600)}/><rect x="13" y="3.500" width="15" height="8" rx="2" ${F('steel')} ${S('#46536d', 1.400)}/><g transform="translate(14 13) scale(.72)">${page(lines(false))}</g>`,
+  delete: () => `<path d="M10 10l28 28M38 10L10 38" ${S('#7d140a', 9)}/><path d="M10 10l28 28M38 10L10 38" ${S('#f05a3f', 6)}/>`,
+  shortcut: () => `<rect x="4" y="4" width="40" height="40" rx="3" fill="#fff" ${S('#46536d', 3)}/><path d="M14 36c0-12 6-17 14-17v-8l12 13-12 12v-8c-6 0-10 2-14 8z" ${F('blue')}/>`,
+  crash: () => `<path d="M6 12l36-3 1 28-36 4z" ${F('dark')} ${S('#10141f', 1.700)}/><path d="M20 9.500l5 9-6 7 7 8-3 6" fill="none" ${S('#ff8a6d', 3)}/>`,
+  sun: () => `<path d="M24 2v7M24 39v7M2 24h7M39 24h7M8.500 8.500l5 5M34.500 34.500l5 5M39.500 8.500l-5 5M13.500 34.500l-5 5" ${S('#f5a30d', 4)}/><circle cx="24" cy="24" r="12" fill="url(#g-sun)" ${S('#d97b00', 1.500)}/>`,
+};
+
+export const ICON_NAMES = Object.keys(ART);
+
+/** Returns an <svg> element. Icons are decorative; label the control instead. */
+export function icon(name, size = 16) {
+  const art = ART[name];
+  if (!art) throw new Error(`Unknown icon: ${name}`);
+  return svg(`<svg class="icon icon-${size <= 20 ? 'sm' : 'lg'}" viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true" focusable="false">${art(size > 20)}</svg>`);
+}

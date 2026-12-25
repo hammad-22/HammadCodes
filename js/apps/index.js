@@ -1,0 +1,11 @@
+import './explorer.js';
+import './portfolio.js';
+import './system.js';
+import './notepad.js';
+import './cmd.js';
+import './calculator.js';
+import './browser.js';
+import './paint.js';
+import './media.js';
+import './mines.js';
+import './solitaire.js';

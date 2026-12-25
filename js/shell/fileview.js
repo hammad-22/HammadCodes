@@ -1,0 +1,390 @@
+// The icon view used by both the desktop and Explorer: selection, marquee,
+// keyboard, rename, drag and drop, touch and context menus.
+import { h, Emitter, modKey, isMac } from '../core/util.js';
+import { icon } from '../core/icons.js';
+import { iconFor, kindOf } from '../core/registry.js';
+import { openMenu } from '../core/menu.js';
+import { TRASH, splitName } from '../core/vfs.js';
+import { formatBytes, formatDate } from '../core/util.js';
+import { play } from '../core/sound.js';
+
+const LONG_PRESS = 480;
+const SLOP = 5;
+const ICON_SIZE = { desktop: 32, thumbnails: 48, tiles: 48, icons: 32, list: 16, details: 16 };
+
+export class FileView extends Emitter {
+  selection = new Set();
+  #anchor = null;
+  #cursor = null;
+  #items = new Map(); // id -> element
+  #typed = '';
+  #typedAt = 0;
+  editing = null;
+
+  /**
+   * @param o { os, scope, mode, folder, label, nodes(): list, onOpen(node),
+   *            background(): menu items, extra(node): menu items, onDrop(ids, x, y): bool, compare }
+   */
+  constructor(o) {
+    super();
+    Object.assign(this, o);
+    this.el = h('div', { class: `fileview mode-${this.mode}`, role: 'listbox', 'aria-multiselectable': 'true', 'aria-label': this.label, tabIndex: 0 });
+    const s = this.scope;
+    s.on(this.el, 'pointerdown', (e) => this.#down(e));
+    s.on(this.el, 'dblclick', (e) => { const n = this.#nodeAt(e.target); if (n && !this.editing && !modKey(e)) this.openSelection(n); });
+    s.on(this.el, 'keydown', (e) => this.#key(e));
+    s.on(this.el, 'contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); if (this.#suppressMenu) { this.#suppressMenu = false; return; } this.menuAt(this.#nodeAt(e.target), e.clientX, e.clientY); });
+    s.on(this.el, 'focus', () => { if (!this.#cursor && this.#items.size) this.#setCursor([...this.#items.keys()][0]); });
+    s.on(this.os.vfs, 'change', () => this.render());
+    s.on(this.os.bus, 'clipboard', () => this.#paint());
+  }
+  #suppressMenu = false;
+
+  // ---- Rendering ----
+  setMode(mode) { this.el.classList.replace(`mode-${this.mode}`, `mode-${mode}`); this.mode = mode; this.render(true); }
+  render(force = false) {
+    if (this.editing && !force) { this.#stale = true; return; }
+    const { vfs } = this.os;
+    let list = this.nodes();
+    if (this.compare) list = [...list].sort(this.compare);
+    const next = new Map();
+    const wanted = [];
+    for (const n of list) {
+      const sig = `${this.mode}|${n.name}|${n.modified}|${iconFor(n)}|${n.binFull ?? ''}`;
+      let el = force ? null : this.#items.get(n.id);
+      if (!el || el._sig !== sig) { el = this.#item(n); el._sig = sig; }
+      next.set(n.id, el);
+      wanted.push(el);
+    }
+    this.#items = next;
+    if (this.mode === 'details') wanted.unshift(this.#header());
+    if (wanted.length !== this.el.children.length || wanted.some((w, i) => this.el.children[i] !== w)) this.el.replaceChildren(...wanted);
+    for (const id of [...this.selection]) if (!next.has(id)) this.selection.delete(id);
+    if (this.#cursor && !next.has(this.#cursor)) this.#cursor = null;
+    if (!list.length && this.emptyText) this.el.append(h('p', { class: 'empty-note' }, this.emptyText));
+    this.#paint();
+    this.emit('render', next);
+    void vfs;
+  }
+  #stale = false;
+  #header() {
+    const cols = [['name', 'Name'], ['size', 'Size'], ['kind', 'Type'], ['modified', 'Date Modified']];
+    return h('div', { class: 'detail-head', role: 'presentation' }, cols.map(([k, t]) => h('button', { type: 'button', class: 'detail-col', tabIndex: -1, onclick: () => this.emit('sort', k) }, t, this.sortKey === k ? h('span', { class: `sort ${this.sortDir < 0 ? 'desc' : 'asc'}`, 'aria-hidden': 'true' }) : null)));
+  }
+  #item(n) {
+    const size = ICON_SIZE[this.mode];
+    const special = n.binFull !== undefined ? (n.binFull ? 'recycle-full' : 'recycle') : iconFor(n);
+    const isImage = this.mode === 'thumbnails' && n.type === 'file' && n.content?.startsWith('data:image/');
+    const pic = h('span', { class: 'fv-icon' }, isImage ? h('img', { src: n.content, alt: '', class: 'fv-thumb', draggable: false }) : icon(special, size), n.link ? h('span', { class: 'fv-shortcut' }, icon('shortcut', size > 20 ? 12 : 8)) : null);
+    const name = h('span', { class: 'fv-name' }, n.name);
+    const el = h('div', { class: 'fv-item', role: 'option', id: `${this.el.id || (this.el.id = `fv${Math.random().toString(36).slice(2, 8)}`)}-${n.id}`, 'aria-selected': 'false', dataset: { id: n.id }, title: this.mode === 'desktop' && [...n.name].length < 24 ? null : n.name }, pic,
+      this.mode === 'tiles' ? h('span', { class: 'fv-text' }, name, h('span', { class: 'fv-sub' }, kindOf(n)), n.type === 'file' && !n.link ? h('span', { class: 'fv-sub' }, formatBytes(this.os.vfs.size(n.id))) : null) : name);
+    if (this.mode === 'details') el.append(h('span', { class: 'fv-cell num' }, n.type === 'file' ? formatBytes(this.os.vfs.size(n.id)) : ''), h('span', { class: 'fv-cell' }, kindOf(n)), h('span', { class: 'fv-cell' }, formatDate(n.modified)));
+    if (n.type === 'folder') el.dataset.drop = n.id;
+    return el;
+  }
+  #paint() {
+    const cut = this.os.files.clipboard?.op === 'cut' ? this.os.files.clipboard.ids : [];
+    for (const [id, el] of this.#items) {
+      el.setAttribute('aria-selected', String(this.selection.has(id)));
+      el.classList.toggle('cursor', id === this.#cursor);
+      el.classList.toggle('cut', cut.includes(id));
+    }
+    const c = this.#items.get(this.#cursor);
+    if (c) this.el.setAttribute('aria-activedescendant', c.id); else this.el.removeAttribute('aria-activedescendant');
+  }
+  #setCursor(id) { this.#cursor = id; this.#paint(); this.#items.get(id)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }
+
+  // ---- Selection ----
+  ids() { return [...this.#items.keys()]; }
+  itemEl(id) { return this.#items.get(id); }
+  selected() { return [...this.selection]; }
+  select(ids, { cursor } = {}) {
+    this.selection = new Set(ids.filter((id) => this.#items.has(id)));
+    if (cursor !== undefined || ids.length) { this.#cursor = cursor ?? ids.at(-1); if (!this.#anchor || ids.length <= 1) this.#anchor = this.#cursor; }
+    this.#paint();
+    this.emit('select');
+  }
+  selectAll() { this.select(this.ids()); }
+  clear() { if (!this.selection.size) return; this.selection.clear(); this.#paint(); this.emit('select'); }
+  #range(to) { const all = this.ids(), a = Math.max(0, all.indexOf(this.#anchor)), b = all.indexOf(to); return all.slice(Math.min(a, b), Math.max(a, b) + 1); }
+  #click(id, e) {
+    if (e.shiftKey && this.#anchor) { const keep = this.#anchor; const r = this.#range(id); this.select(modKey(e) ? [...this.selection, ...r] : r, { cursor: id }); this.#anchor = keep; }
+    else if (modKey(e)) { const s = new Set(this.selection); s.has(id) ? s.delete(id) : s.add(id); this.select([...s], { cursor: id }); this.#anchor = id; }
+    else this.select([id]);
+  }
+  #nodeAt(target) { const el = target.closest?.('.fv-item'); return el && this.el.contains(el) ? this.nodes().find((n) => n.id === el.dataset.id) : null; }
+
+  openSelection(n) {
+    const list = n ? [n] : this.nodes().filter((x) => this.selection.has(x.id));
+    for (const x of list) this.onOpen(x);
+  }
+
+  // ---- Pointer ----
+  #down(e) {
+    if (this.editing?.contains(e.target) || e.target.closest('.detail-head')) return;
+    if (this.editing) this.editing.blur();
+    if (e.pointerType === 'touch') { this.#touch(e); return; }
+    const node = this.#nodeAt(e.target);
+    const macMenu = isMac() && e.ctrlKey && !e.metaKey;
+    if (e.button !== 0 || macMenu) { if (node && !this.selection.has(node.id)) this.select([node.id]); else if (!node) this.clear(); return; }
+    // A click on the scrollbar is not a click on the background.
+    if (!node && (e.offsetX > this.el.clientWidth || e.offsetY > this.el.clientHeight) && e.target === this.el) return;
+    if (!node) { this.#marquee(e); return; }
+    const was = this.selection.has(node.id);
+    const alone = was && this.selection.size === 1;
+    if (!was || modKey(e) || e.shiftKey) this.#click(node.id, e);
+    this.#maybeDrag(e, {
+      onClick: () => {
+        if (was && !modKey(e) && !e.shiftKey) this.select([node.id]);
+        // A second slow click on the name starts a rename, like the original.
+        if (alone && !modKey(e) && !e.shiftKey && e.target.closest('.fv-name') && document.activeElement === this.el) {
+          const off = this.scope.timeout(() => { stop(); if (this.selection.size === 1 && this.selection.has(node.id)) this.rename(node.id); }, 650);
+          const cancel = () => { off(); stop(); };
+          const stop = () => { document.removeEventListener('pointerdown', cancel, true); document.removeEventListener('dblclick', cancel, true); document.removeEventListener('keydown', cancel, true); };
+          document.addEventListener('pointerdown', cancel, true);
+          document.addEventListener('dblclick', cancel, true);
+          document.addEventListener('keydown', cancel, true);
+        }
+      },
+    });
+  }
+
+  #maybeDrag(e, { onClick } = {}) {
+    const s = this.scope.child('file-drag');
+    let ghost = null, target = null;
+    const start = { x: e.clientX, y: e.clientY };
+    const ids = () => this.selected();
+    const begin = () => {
+      const items = ids().map((id) => this.#items.get(id)).filter(Boolean);
+      ghost = h('div', { class: 'drag-ghost', 'aria-hidden': 'true' });
+      for (const it of items.slice(0, 12)) {
+        const r = it.getBoundingClientRect(), c = it.cloneNode(true);
+        c.removeAttribute('id');
+        Object.assign(c.style, { position: 'absolute', left: `${r.left - start.x}px`, top: `${r.top - start.y}px`, width: `${r.width}px`, height: `${r.height}px`, margin: 0 });
+        ghost.append(c);
+      }
+      ghost.classList.add(...[...this.el.classList].filter((c) => c.startsWith('mode-')), 'fileview-ghost');
+      document.getElementById('overlays').append(ghost);
+      document.body.classList.add('dragging');
+    };
+    const setTarget = (el) => { if (el === target) return; target?.classList.remove('drop-target'); target = el; target?.classList.add('drop-target'); };
+    s.add(() => { ghost?.remove(); setTarget(null); document.body.classList.remove('dragging'); });
+    s.on(window, 'pointermove', (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      if (ev.pointerType === 'mouse' && ev.buttons === 0) { s.dispose(); return; }
+      if (!ghost) { if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < SLOP) return; if (!this.selection.size) return; begin(); }
+      ghost.style.transform = `translate(${ev.clientX}px, ${ev.clientY}px)`;
+      const under = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-drop]');
+      setTarget(under && !ids().includes(under.dataset.drop) ? under : null);
+    });
+    s.on(window, 'pointerup', (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      const moved = !!ghost, to = target, list = ids();
+      s.dispose();
+      if (!moved) { onClick?.(ev); return; }
+      const dest = to?.dataset.drop;
+      if (!dest || dest === this.folder()) { if (!dest || to === this.el) this.onDrop?.(list, ev.clientX - start.x, ev.clientY - start.y); return; }
+      const real = list.filter((id) => this.os.vfs.has(id) && this.os.vfs.get(id).parent);
+      if (real.length) this.os.files.transfer(real, dest, modKey(ev) ? 'copy' : 'move');
+    });
+    s.on(window, 'pointercancel', () => s.dispose());
+    s.on(window, 'blur', () => s.dispose());
+    s.on(window, 'keydown', (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); s.dispose(); } }, true);
+    return s;
+  }
+
+  /** Touch: tap opens, long press shows the menu, press-and-move drags (desktop) or scrolls. */
+  #touch(e) {
+    const node = this.#nodeAt(e.target);
+    const s = this.scope.child('touch');
+    let done = false;
+    const x = e.clientX, y = e.clientY;
+    s.timeout(() => {
+      done = true;
+      s.dispose();
+      if (node && !this.selection.has(node.id)) this.select([node.id]);
+      this.#suppressMenu = true; // Android also sends its own contextmenu
+      setTimeout(() => { this.#suppressMenu = false; }, 800);
+      this.menuAt(node, x, y);
+    }, LONG_PRESS);
+    s.on(window, 'pointermove', (ev) => {
+      if (ev.pointerId !== e.pointerId || Math.hypot(ev.clientX - x, ev.clientY - y) < 10) return;
+      s.dispose();
+      if (this.mode === 'desktop' && node) { if (!this.selection.has(node.id)) this.select([node.id]); this.#maybeDrag(e); }
+    });
+    s.on(window, 'pointerup', (ev) => { if (ev.pointerId !== e.pointerId) return; s.dispose(); if (done) return; if (node) { this.select([node.id]); this.onOpen(node); } else this.clear(); });
+    s.on(window, 'pointercancel', () => s.dispose());
+  }
+
+  #marquee(e) {
+    const s = this.scope.child('marquee');
+    const add = modKey(e) || e.shiftKey;
+    const before = add ? this.selected() : [];
+    if (!add) this.clear();
+    const host = this.el, hr = host.getBoundingClientRect();
+    const px = (ev) => ({ x: Math.min(Math.max(ev.clientX, hr.left), hr.right) - hr.left + host.scrollLeft, y: Math.min(Math.max(ev.clientY, hr.top), hr.bottom) - hr.top + host.scrollTop });
+    const from = px(e);
+    const box = h('div', { class: 'marquee', 'aria-hidden': 'true' });
+    const rects = [...this.#items].map(([id, el]) => { const r = el.getBoundingClientRect(); return { id, l: r.left - hr.left + host.scrollLeft, t: r.top - hr.top + host.scrollTop, r: r.right - hr.left + host.scrollLeft, b: r.bottom - hr.top + host.scrollTop }; });
+    s.add(() => box.remove());
+    s.on(window, 'pointermove', (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      if (ev.pointerType === 'mouse' && ev.buttons === 0) { s.dispose(); return; }
+      const p = px(ev);
+      const l = Math.min(from.x, p.x), t = Math.min(from.y, p.y), r = Math.max(from.x, p.x), b = Math.max(from.y, p.y);
+      if (!box.isConnected && Math.hypot(r - l, b - t) > 3) host.append(box);
+      Object.assign(box.style, { left: `${l}px`, top: `${t}px`, width: `${r - l}px`, height: `${b - t}px` });
+      const hit = rects.filter((q) => q.l < r && q.r > l && q.t < b && q.b > t).map((q) => q.id);
+      this.select([...new Set([...before, ...hit])], { cursor: hit.at(-1) ?? this.#cursor });
+    });
+    for (const t of ['pointerup', 'pointercancel']) s.on(window, t, () => s.dispose());
+    s.on(window, 'blur', () => s.dispose());
+  }
+
+  // ---- Menus ----
+  menuAt(node, x, y) {
+    if (node && !this.selection.has(node.id)) this.select([node.id]);
+    if (!node) this.clear();
+    openMenu(node ? this.itemMenu(node) : this.background(), { x, y }, { label: node ? node.name : `${this.label} menu`, opener: this.el });
+  }
+  itemMenu(node) {
+    const { files, vfs } = this.os;
+    const ids = this.selected();
+    const one = ids.length === 1;
+    const real = vfs.has(node.id);
+    const inBin = real && node.id !== TRASH && vfs.isInside(node.id, TRASH);
+    const custom = this.extra?.(node);
+    if (custom) return custom;
+    if (inBin) return [
+      { label: 'R&estore', bold: true, action: () => files.restore(ids) }, { sep: true },
+      { label: 'Cu&t', disabled: true }, { label: '&Delete', shortcut: 'Del', action: () => files.remove(ids) }, { sep: true },
+      { label: 'P&roperties', disabled: !one, action: () => files.properties(node.id) },
+    ];
+    const text = node.type === 'file' && !node.app && !node.content.startsWith('data:');
+    return [
+      { label: '&Open', bold: true, action: () => this.openSelection() },
+      node.type === 'folder' ? { label: 'Open in new &window', action: () => this.os.launch('explorer', { folder: node.id }) } : null,
+      text ? { label: '&Edit in Notepad', action: () => files.edit(node) } : null,
+      node.type === 'file' && node.content?.startsWith('data:image/') ? { label: 'Set as Desktop &Background', action: () => this.os.wallpaper.useImage(node.content) } : null,
+      { sep: true },
+      { label: 'Cu&t', icon: 'cut', shortcut: 'Ctrl+X', disabled: !!node.system, action: () => files.cut(ids) },
+      { label: '&Copy', icon: 'copy', shortcut: 'Ctrl+C', action: () => files.copy(ids) },
+      node.type === 'folder' ? { label: '&Paste', icon: 'paste', disabled: !files.canPaste(node.id), action: () => files.paste(node.id) } : null,
+      { sep: true },
+      { label: 'Create &Shortcut', disabled: !one, action: () => files.shortcutTo(node.id) },
+      { label: '&Delete', icon: 'delete', shortcut: 'Del', disabled: !!node.system, action: () => files.remove(ids) },
+      { label: 'Rena&me', shortcut: 'F2', disabled: !one || !!node.system, action: () => this.rename(node.id) },
+      { sep: true },
+      { label: 'P&roperties', disabled: !one, action: () => files.properties(node.id) },
+    ];
+  }
+
+  // ---- Rename ----
+  rename(id) {
+    const el = this.#items.get(id), node = this.os.vfs.get(id);
+    if (!el || !node || this.editing) return;
+    if (node.system) { this.os.dialogs.error(`Cannot rename "${node.name}". It is a system item.`, 'Rename'); return; }
+    this.select([id]);
+    const label = el.querySelector('.fv-name');
+    const input = h('textarea', { class: 'fv-rename', rows: 1, spellcheck: false, 'aria-label': `New name for ${node.name}` });
+    input.value = node.name;
+    label.hidden = true;
+    label.after(input);
+    this.editing = input;
+    const fit = () => { input.style.height = 'auto'; input.style.height = `${input.scrollHeight + 2}px`; };
+    let finished = false;
+    const finish = () => { finished = true; this.editing = null; input.remove(); label.hidden = false; const stale = this.#stale; this.#stale = false; if (stale) this.render(); };
+    const commit = async (keepFocus) => {
+      if (finished) return;
+      const value = input.value.replace(/[\r\n]+/g, ' ');
+      if (value.trim() === node.name || !this.os.vfs.has(id)) { finish(); if (keepFocus) this.el.focus({ preventScroll: true }); return; }
+      finished = true;
+      this.editing = null;
+      const err = this.os.files.rename(id, value);
+      this.editing = input;
+      if (!err) { finish(); this.render(); if (keepFocus) this.el.focus({ preventScroll: true }); return; }
+      await this.os.dialogs.error(err, 'Error Renaming File or Folder');
+      if (!input.isConnected) { this.editing = null; return; }
+      if (!value.trim()) { finish(); return; }
+      finished = false;
+      input.focus();
+      input.select();
+    };
+    input.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter') { e.preventDefault(); commit(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); finish(); this.el.focus({ preventScroll: true }); }
+      else if (e.key === 'Tab') { e.preventDefault(); commit(true); }
+    });
+    input.addEventListener('input', fit);
+    input.addEventListener('blur', () => { if (!finished) commit(false); });
+    for (const t of ['pointerdown', 'dblclick', 'contextmenu']) input.addEventListener(t, (e) => e.stopPropagation());
+    input.focus();
+    const [base, ext] = splitName(node.name);
+    input.setSelectionRange(0, node.type === 'file' && ext ? base.length : node.name.length);
+    fit();
+  }
+
+  // ---- Keyboard ----
+  #near(dir) {
+    const cur = this.#items.get(this.#cursor);
+    if (!cur) return this.ids()[0];
+    const c = cur.getBoundingClientRect(), cx = c.left + c.width / 2, cy = c.top + c.height / 2;
+    let best = null, score = Infinity;
+    for (const [id, el] of this.#items) {
+      if (id === this.#cursor) continue;
+      const r = el.getBoundingClientRect(), dx = r.left + r.width / 2 - cx, dy = r.top + r.height / 2 - cy;
+      const [along, across] = { ArrowRight: [dx, dy], ArrowLeft: [-dx, dy], ArrowDown: [dy, dx], ArrowUp: [-dy, dx] }[dir];
+      if (along < 4) continue;
+      const s = along + Math.abs(across) * 3;
+      if (s < score) { score = s; best = id; }
+    }
+    return best;
+  }
+  #key(e) {
+    if (e.target !== this.el) return;
+    const { files } = this.os;
+    const mod = modKey(e), k = e.key;
+    let used = true;
+    if (k.startsWith('Arrow') && !e.altKey) this.#moveTo(this.#near(k), e);
+    else if (k === 'Home') this.#moveTo(this.ids()[0], e);
+    else if (k === 'End') this.#moveTo(this.ids().at(-1), e);
+    else if (k === 'Enter' && !e.altKey) this.openSelection();
+    else if (k === 'Enter' && e.altKey && this.selection.size === 1) files.properties(this.selected()[0]);
+    else if (k === ' ' && !this.#typed) { if (this.#cursor) { if (mod) this.#click(this.#cursor, e); else this.select([this.#cursor]); } }
+    else if (k === 'F2') { if (this.selection.size === 1) this.rename(this.selected()[0]); }
+    else if (k === 'Delete' || (k === 'Backspace' && e.metaKey)) files.remove(this.selected(), { forever: e.shiftKey });
+    else if (k === 'F5') { this.render(true); this.emit('refresh'); }
+    else if (k === 'Escape') this.clear();
+    else if (k === 'ContextMenu' || (k === 'F10' && e.shiftKey)) {
+      const el = this.#items.get(this.#cursor), sel = this.selection.has(this.#cursor);
+      const r = (sel && el ? el : this.el).getBoundingClientRect();
+      this.menuAt(sel ? this.nodes().find((n) => n.id === this.#cursor) : null, r.left + Math.min(30, r.width / 2), r.top + Math.min(30, r.height / 2));
+    } else if (mod && !e.altKey && k.toLowerCase() === 'a') this.selectAll();
+    else if (mod && !e.altKey && k.toLowerCase() === 'c') { if (this.selection.size) files.copy(this.selected()); }
+    else if (mod && !e.altKey && k.toLowerCase() === 'x') { const ids = this.selected().filter((id) => !this.os.vfs.get(id)?.system); if (ids.length) files.cut(ids); }
+    else if (mod && !e.altKey && k.toLowerCase() === 'v') files.paste(this.folder()).then((made) => made.length && this.select(made));
+    else if (k.length === 1 && !mod && !e.altKey) this.#type(k);
+    else used = false;
+    if (used) { e.preventDefault(); e.stopPropagation(); }
+  }
+  #moveTo(id, e) {
+    if (!id) return;
+    if (e.shiftKey) { const keep = this.#anchor || id; this.#anchor = keep; const r = this.#range(id); this.select(r, { cursor: id }); this.#anchor = keep; }
+    else if (modKey(e)) this.#cursor = id;
+    else this.select([id]);
+    this.#setCursor(id);
+  }
+  #type(ch) {
+    const now = performance.now();
+    this.#typed = now - this.#typedAt > 900 ? ch : this.#typed + ch;
+    this.#typedAt = now;
+    this.scope.timeout(() => { if (performance.now() - this.#typedAt > 880) this.#typed = ''; }, 900);
+    const all = this.nodes().slice().sort((a, b) => this.ids().indexOf(a.id) - this.ids().indexOf(b.id));
+    const q = this.#typed.toLowerCase();
+    const from = all.findIndex((n) => n.id === this.#cursor) + (q.length === 1 ? 1 : 0);
+    const hit = [...all.slice(from), ...all.slice(0, from)].find((n) => n.name.toLowerCase().startsWith(q));
+    if (hit) { this.select([hit.id]); this.#setCursor(hit.id); } else if (q.length === 1) play('click');
+  }
+}

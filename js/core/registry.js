@@ -1,0 +1,75 @@
+// App registry. Apps describe themselves here; the shell and window manager
+// only ever talk to this description, never to a particular app.
+import { settings } from './settings.js';
+import { extOf } from './vfs.js';
+
+const apps = new Map();
+let host = null; // { wm, os }, supplied by main.js
+const recent = new Map(); // guards against accidental double launches
+
+/**
+ * @param def {
+ *   id, name, icon, category ('Portfolio' | 'Accessories' | 'Games' | 'System' | null),
+ *   width, height, minWidth, minHeight, resizable, maximizable, single,
+ *   exts: ['txt'], keywords: '', open(win, args, os)
+ * }
+ */
+export function register(def) {
+  if (apps.has(def.id)) throw new Error(`App registered twice: ${def.id}`);
+  apps.set(def.id, { width: 640, height: 460, minWidth: 260, minHeight: 160, resizable: true, single: false, exts: [], category: null, keywords: '', ...def });
+}
+export const getApp = (id) => apps.get(id);
+export const allApps = () => [...apps.values()];
+export const appsIn = (category) => allApps().filter((a) => a.category === category).sort((a, b) => a.name.localeCompare(b.name));
+export const connect = (h) => { host = h; };
+
+export function launch(id, args = {}, { force = false } = {}) {
+  const app = apps.get(id);
+  if (!app) return null;
+  if (app.single) {
+    const open = host.wm.windows.find((w) => w.appId === id && !w.closing);
+    if (open) { open.focus(); open.emit('args', args); return open; }
+  }
+  // Four fast clicks should not mean two windows.
+  const key = `${id}:${JSON.stringify(args)}`;
+  const prev = recent.get(key);
+  const now = performance.now();
+  if (!force && prev && now - prev.at < 600 && !prev.win.closed) { prev.win.focus(); return prev.win; }
+
+  const win = host.wm.create({
+    appId: id, title: app.name, icon: app.icon, width: app.width, height: app.height, minWidth: app.minWidth, minHeight: app.minHeight,
+    resizable: app.resizable, maximizable: app.maximizable ?? app.resizable, group: app.name,
+  });
+  recent.set(key, { at: now, win });
+  if (recent.size > 40) recent.delete(recent.keys().next().value);
+  try {
+    app.open(win, args, host.os);
+  } catch (err) {
+    console.error(`${app.name} failed to start`, err);
+    win.destroy();
+    host.os.dialogs.alert({ title: app.name, icon: 'error', text: `${app.name} could not start.` });
+    return null;
+  }
+  win.focus();
+  if (app.category) settings.set('recentApps', [id, ...settings.get('recentApps').filter((x) => x !== id && apps.has(x))].slice(0, 6));
+  return win;
+}
+
+/** Which app opens a file, by extension. */
+export const appForFile = (name) => { const ext = extOf(name); return allApps().find((a) => a.exts.includes(ext)) || null; };
+
+const KIND_ICONS = { txt: 'text', md: 'text', log: 'text', csv: 'text', json: 'text', js: 'code', html: 'code', css: 'code', doc: 'doc', png: 'image', jpg: 'image', jpeg: 'image', gif: 'image', bmp: 'image', webp: 'image', track: 'audio', mp3: 'audio', wav: 'audio', ogg: 'audio', m4a: 'audio', flac: 'audio', url: 'link', sys: 'sysfile' };
+const KIND_NAMES = { txt: 'Text Document', md: 'Text Document', log: 'Text Document', doc: 'Document', png: 'PNG Image', jpg: 'JPEG Image', jpeg: 'JPEG Image', gif: 'GIF Image', bmp: 'Bitmap Image', webp: 'WebP Image', track: 'HammadOS Track', url: 'Internet Shortcut', sys: 'System File' };
+const FOLDER_ICONS = { root: 'drive', trash: 'recycle', documents: 'documents', pictures: 'pictures', music: 'music', projects: 'projects', desktop: 'desktop' };
+
+export function iconFor(node) {
+  if (node.type === 'folder') return FOLDER_ICONS[node.id] || 'folder';
+  if (node.app) return apps.get(node.app.id)?.icon || 'file';
+  return KIND_ICONS[extOf(node.name)] || 'file';
+}
+export function kindOf(node) {
+  if (node.type === 'folder') return node.id === 'root' ? 'Local Disk' : 'File Folder';
+  if (node.link) return 'Shortcut';
+  const ext = extOf(node.name);
+  return KIND_NAMES[ext] || (ext ? `${ext.toUpperCase()} File` : 'File');
+}

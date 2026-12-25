@@ -1,0 +1,92 @@
+/* Shared design values. Colors, sizes, timing and layers all live here. */
+:root {
+  --font-ui: Tahoma, Verdana, "DejaVu Sans", Geneva, "Segoe UI", sans-serif;
+  --font-title: "Trebuchet MS", Tahoma, Verdana, "DejaVu Sans", sans-serif;
+  --font-mono: "Lucida Console", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --font-doc: "Times New Roman", Times, "Liberation Serif", serif;
+  --text: 12px;
+  --text-sm: 11px;
+
+  /* Layers */
+  --z-wallpaper: 0;
+  --z-icons: 10;
+  --z-windows: 100;
+  --z-taskbar: 5000;
+  --z-overlays: 6000;
+  --z-ghost: 6050;
+  --z-menu: 6100;
+  --z-screen: 8000;
+  --z-saver: 8500;
+  --z-crash: 9000;
+
+  /* Sizes */
+  --title-h: 30px;
+  --taskbar-h: 34px;
+  --icon-cell-w: 84px;
+  --icon-cell-h: 82px;
+  --radius-window: 9px;
+  --control: 24px;
+
+  /* Timing */
+  --fast: 90ms;
+  --med: 180ms;
+
+  /* Surfaces and text */
+  --panel: #ece7d6;
+  --panel-light: #f8f5ea;
+  --panel-dark: #cfc8ae;
+  --panel-line: #aca387;
+  --ink: #14181f;
+  --ink-soft: #4a5160;
+  --field: #ffffff;
+  --field-line: #7c97b8;
+  --disabled: #8b8672;
+  --select: #2a63c4;
+  --select-ink: #ffffff;
+  --link: #0b4fc0;
+  --focus: #ff9a1f;
+  --danger: #b3200d;
+  --marquee: rgba(70, 130, 230, .32);
+  --marquee-line: #2f6fdc;
+  --shadow-window: 0 2px 5px rgba(0, 0, 0, .28), 0 9px 26px rgba(0, 0, 0, .34);
+  --shadow-pop: 2px 3px 6px rgba(0, 0, 0, .38);
+
+  /* Theme: Harbor (blue) */
+  --t1: #4c9bff; --t2: #1767e6; --t3: #0a4fcb; --t4: #1b6bf0; --t5: #0a3ea6;
+  --t-idle1: #a9c0ec; --t-idle2: #7f9edb; --t-idle3: #93aee3;
+  --frame: #1257d3; --frame-idle: #8ba7dc;
+  --bar1: #4d92f7; --bar2: #2567dd; --bar3: #1f58c9; --bar4: #17459f;
+  --tray1: #35b3f5; --tray2: #1390e0; --tray3: #0f7ac6;
+  --task1: #5a9bff; --task2: #2f72ea; --task-on1: #194fb0; --task-on2: #2259bd;
+  --start1: #8ad36e; --start2: #3a9a2c; --start3: #2c8a22; --start4: #1f6a18;
+  --pane1: #8fb0ef; --pane2: #5f82d2; --panebox: #dbe6fb; --panehead1: #ffffff; --panehead2: #c3d5f8; --paneink: #143d96;
+  --sm1: #2f7bec; --sm2: #1450bd; --smright: #d6e6fb; --smrightink: #0c2f78; --smline: #9dbde9;
+}
+:root[data-theme="meadow"] {
+  --t1: #b7cf83; --t2: #7e9c46; --t3: #6a8836; --t4: #86a64c; --t5: #55702a;
+  --t-idle1: #dbe3c4; --t-idle2: #bccb98; --t-idle3: #c9d6aa;
+  --frame: #728f3d; --frame-idle: #bccb98;
+  --bar1: #b3c87f; --bar2: #87a24f; --bar3: #779242; --bar4: #586f2e;
+  --tray1: #cfe0a0; --tray2: #a0bb66; --tray3: #8aa551;
+  --task1: #a8c26f; --task2: #86a24c; --task-on1: #5d7631; --task-on2: #6a853a;
+  --start1: #f6b06a; --start2: #cd6d21; --start3: #b95d17; --start4: #8f440c;
+  --pane1: #ccd9ad; --pane2: #a3b87a; --panebox: #f3f6e6; --panehead1: #ffffff; --panehead2: #dfe8c5; --paneink: #45591c;
+  --sm1: #8eab52; --sm2: #64802f; --smright: #edf2dc; --smrightink: #37481a; --smline: #c3d19f;
+  --select: #64802f; --link: #3f5a10;
+}
+:root[data-theme="graphite"] {
+  --t1: #c3cad8; --t2: #8d96aa; --t3: #757f95; --t4: #939db2; --t5: #59627a;
+  --t-idle1: #e8ebf1; --t-idle2: #cdd3de; --t-idle3: #d8dde6;
+  --frame: #7b859b; --frame-idle: #c6ccd8;
+  --bar1: #b9c1d0; --bar2: #858fa4; --bar3: #737d93; --bar4: #545d73;
+  --tray1: #d5dae5; --tray2: #a9b1c2; --tray3: #939cb0;
+  --task1: #a5aec0; --task2: #7f899f; --task-on1: #596278; --task-on2: #687289;
+  --start1: #8ad36e; --start2: #3a9a2c; --start3: #2c8a22; --start4: #1f6a18;
+  --pane1: #c5cbd8; --pane2: #9ca5b8; --panebox: #f1f3f7; --panehead1: #ffffff; --panehead2: #dce0e9; --paneink: #353e53;
+  --sm1: #8a94a9; --sm2: #5f697f; --smright: #e8ebf2; --smrightink: #2f374a; --smline: #bec5d3;
+  --select: #55617c; --link: #2d4a86; --panel: #eae9ee; --panel-light: #f7f7fa; --panel-dark: #cbcad3; --panel-line: #a5a4b0;
+}
+@media (max-width: 640px), (max-height: 460px) and (pointer: coarse) {
+  :root { --text: 14px; --text-sm: 12.500px; --title-h: 44px; --taskbar-h: 48px; --icon-cell-w: 88px; --icon-cell-h: 92px; --control: 40px; --radius-window: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { :root { --fast: 0ms; --med: 0ms; } }

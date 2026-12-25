@@ -1,0 +1,70 @@
+// Validated user settings. A bad value for one setting falls back to that
+// setting's default without losing the others.
+import { Emitter } from './util.js';
+import { storage } from './storage.js';
+
+const KEY = 'settings';
+const num = (lo, hi) => (v) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+const bool = (v) => typeof v === 'boolean';
+const oneOf = (...list) => (v) => list.includes(v);
+const record = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+
+const SCHEMA = {
+  volume: [0.6, num(0, 1)],
+  muted: [false, bool],
+  theme: ['harbor', oneOf('harbor', 'meadow', 'graphite')],
+  wallpaper: ['meadow', (v) => typeof v === 'string' && v.length < 40],
+  wallpaperFit: ['fill', oneOf('fill', 'fit', 'center', 'tile')],
+  desktopColor: ['#3a6ea8', (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)],
+  screensaver: ['logo', oneOf('none', 'logo', 'bokeh', 'stars')],
+  screensaverWait: [10, num(1, 60)],
+  iconPositions: [{}, (v) => record(v) && Object.values(v).every((p) => record(p) && Number.isFinite(p.x) && Number.isFinite(p.y))],
+  autoArrange: [false, bool],
+  alignToGrid: [true, bool],
+  groupTaskbar: [true, bool],
+  explorerView: ['tiles', oneOf('thumbnails', 'tiles', 'icons', 'list', 'details')],
+  explorerPane: [true, bool],
+  notepadWrap: [true, bool],
+  visits: [0, num(0, 1e9)],
+  minesBest: [{}, record],
+  minesLevel: ['beginner', oneOf('beginner', 'intermediate', 'expert')],
+  minesMarks: [true, bool],
+  solitaireDraw: [1, oneOf(1, 3)],
+  pinballKeys: [{}, (v) => record(v) && Object.values(v).every((k) => typeof k === 'string' && k.length < 32)],
+  pinballScores: [[], (v) => Array.isArray(v) && v.length <= 10 && v.every((s) => record(s) && typeof s.name === 'string' && Number.isSafeInteger(s.score) && s.score >= 0)],
+  pinballSound: [true, bool],
+  recentApps: [[], (v) => Array.isArray(v) && v.every((s) => typeof s === 'string')],
+};
+
+class Settings extends Emitter {
+  #data = {};
+  constructor() {
+    super();
+    this.#load();
+    storage.watch(KEY, () => {
+      const before = this.#data;
+      this.#load();
+      for (const k of Object.keys(SCHEMA)) if (JSON.stringify(before[k]) !== JSON.stringify(this.#data[k])) this.emit(k, this.#data[k]);
+    });
+  }
+  #load() {
+    const saved = storage.read(KEY, {}, record);
+    this.#data = {};
+    for (const [k, [def, ok]] of Object.entries(SCHEMA)) this.#data[k] = Object.hasOwn(saved, k) && ok(saved[k]) ? saved[k] : structuredClone(def);
+  }
+  get(key) {
+    if (!Object.hasOwn(SCHEMA, key)) throw new Error(`Unknown setting: ${key}`);
+    return structuredClone(this.#data[key]);
+  }
+  set(key, value) {
+    if (!Object.hasOwn(SCHEMA, key)) throw new Error(`Unknown setting: ${key}`);
+    if (!SCHEMA[key][1](value)) return false;
+    this.#data[key] = structuredClone(value);
+    storage.write(KEY, this.#data);
+    this.emit(key, this.get(key));
+    return true;
+  }
+  default(key) { return structuredClone(SCHEMA[key][0]); }
+}
+
+export const settings = new Settings();
