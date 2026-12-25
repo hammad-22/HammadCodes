@@ -104,6 +104,7 @@ register({
     const ITEMS = [
       { name: 'Recycle Bin', icon: 'recycle', on: true, size: () => vfs.size(TRASH), text: 'The Recycle Bin holds files you have deleted. They are not permanently removed until you empty it.', clean: () => vfs.emptyTrash() },
       { name: 'Recently used programs', icon: 'run', on: true, size: () => (settings.get('recentApps').length ? bytes(settings.get('recentApps')) : 0), text: 'The list of programs you opened, which the Start menu shows. Clearing it removes no programs.', clean: () => settings.set('recentApps', []) },
+      { name: 'Recent documents', icon: 'documents', on: true, size: () => (settings.get('recentDocs').length ? bytes(settings.get('recentDocs')) : 0), text: 'The list of files you opened, which My Recent Documents shows. The files themselves stay.', clean: () => settings.set('recentDocs', []) },
       { name: 'Your desktop background picture', icon: 'image', on: false, size: () => (os.wallpaper.hasCustom() && settings.get('wallpaper') !== 'custom' ? os.wallpaper.customData().length : 0), text: 'A picture of yours that was once the background and is not in use now.', clean: () => os.wallpaper.forget() },
     ];
     const about = h('p'), total = h('strong'), ok = btn('OK', () => clean(), { 'data-autofocus': '' });

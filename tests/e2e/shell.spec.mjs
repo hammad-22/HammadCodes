@@ -71,7 +71,7 @@ test('every Start menu entry works', async ({ page }) => {
   for (let i = 0; i < n; i++) {
     if (!(await page.locator('.start-menu').isVisible())) await page.click('#start-button');
     const it = page.locator('.start-menu .sm-item').nth(i), name = await it.innerText();
-    if (/All Programs/.test(name)) continue;
+    if (/All Programs|Recent/.test(name)) continue; // these open menus
     await it.click();
     await expect(page.locator('.window.active'), name).toBeVisible();
     await page.evaluate(() => XP.os.wm.windows.slice().forEach((w) => w.destroy()));

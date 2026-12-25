@@ -36,6 +36,8 @@ export function launch(id, args = {}, { force = false } = {}) {
     host.os.dialogs.confirm({ title: app.name, icon: 'question', text: `${app.name} has been removed from this computer.\n\nDo you want to add it back?`, buttons: [{ label: '&Yes', value: true }, { label: '&No', value: false }] }).then((yes) => { if (yes) { settings.set('removedApps', settings.get('removedApps').filter((x) => x !== id)); launch(id, args); } });
     return null;
   }
+  const doc = args.file && host.os.vfs.get(args.file);
+  if (doc?.type === 'file' && !doc.app) settings.set('recentDocs', [doc.id, ...settings.get('recentDocs').filter((x) => x !== doc.id)].slice(0, 15));
   if (app.single) {
     const open = host.wm.windows.find((w) => w.appId === id && !w.closing);
     if (open) { open.focus(); open.emit('args', args); return open; }
@@ -71,7 +73,7 @@ export function launch(id, args = {}, { force = false } = {}) {
   }
   win.focus();
   if (settings.get('hiddenApps').includes(id)) settings.set('hiddenApps', settings.get('hiddenApps').filter((x) => x !== id));
-  if (app.category) settings.set('recentApps', [id, ...settings.get('recentApps').filter((x) => x !== id && apps.has(x))].slice(0, 6));
+  if (app.category) settings.set('recentApps', [id, ...settings.get('recentApps').filter((x) => x !== id && apps.has(x))].slice(0, 9));
   return win;
 }
 

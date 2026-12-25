@@ -253,11 +253,22 @@ register({
       const rules = { ...draft.trayRules }, rows = TRAY.map((t) => { const sel = h('select', { class: 'field', 'aria-label': t.name }, [['', 'Hide when inactive'], ['hide', 'Always hide'], ['show', 'Always show']].map(([v, l]) => h('option', { value: v, selected: v === (rules[t.id] || '') }, l))); sel.addEventListener('change', () => { if (sel.value) rules[t.id] = sel.value; else delete rules[t.id]; }); return h('div', { class: 'saver-row' }, icon(t.icon, 16), h('span', null, t.name), sel); });
       if (await os.dialogs.confirm({ title: 'Customize Notifications', owner: win, icon: 'taskbar', text: 'Choose which icons stay beside the clock.', content: h('div', { class: 'tray-rules' }, rows), buttons: [{ label: 'OK', value: true }, { label: 'Cancel', value: false }] })) set('trayRules', rules);
     }
-    const clear = btn('Clear List', () => { settings.set('recentApps', []); clear.disabled = true; }, { disabled: !settings.get('recentApps').length });
-    sheet(win, ['lockTaskbar', 'groupTaskbar', 'quickLaunch', 'autoHide', 'showClock', 'trayHide', 'trayRules'], ({ check, draft, set }) => [
+    async function customizeStart(draft, set) {
+      const next = Object.fromEntries(['startLarge', 'startCount', 'startHover', 'startDocs'].map((k) => [k, draft[k]])), tick = (k, label) => { const c = h('input', { type: 'checkbox', checked: next[k] }); c.addEventListener('change', () => { next[k] = c.checked; }); return h('label', { class: 'check-row' }, c, ` ${label}`); };
+      const size = [[true, 'Large icons'], [false, 'Small icons']].map(([v, t]) => { const r = h('input', { type: 'radio', name: `start-size-${win.id}`, checked: next.startLarge === v }); r.addEventListener('change', () => { next.startLarge = v; }); return h('label', { class: 'check-row' }, r, ` ${t}`); });
+      const count = h('input', { type: 'number', class: 'field', min: 0, max: 9, value: next.startCount }); count.addEventListener('change', () => { count.value = next.startCount = Math.max(0, Math.min(9, Math.round(+count.value) || 0)); });
+      const clear = (k) => { const b = btn('Clear List', () => { settings.set(k, []); b.disabled = true; }, { disabled: !settings.get(k).length }); return b; };
+      if (await os.dialogs.confirm({ title: 'Customize Start Menu', owner: win, icon: 'taskbar', text: 'Choose what the Start menu shows.', content: h('div', { class: 'display-tab start-custom' }, group('Select an icon size for programs', ...size), group('Programs', h('p', null, 'The Start menu keeps shortcuts to the programs you use. Clearing the list does not delete the programs.'), h('label', { class: 'check-row' }, 'Number of programs on Start menu: ', count), clear('recentApps')), group('Start menu settings', tick('startHover', 'Open submenus when I pause on them with my mouse'), tick('startDocs', 'List my most recently opened documents'), clear('recentDocs'))), buttons: [{ label: 'OK', value: true }, { label: 'Cancel', value: false }] })) for (const [k, v] of Object.entries(next)) set(k, v);
+    }
+    const t = sheet(win, ['startStyle', 'startLarge', 'startCount', 'startHover', 'startDocs', 'lockTaskbar', 'groupTaskbar', 'quickLaunch', 'autoHide', 'showClock', 'trayHide', 'trayRules'], ({ check, draft, set }) => [
       { id: 'taskbar', label: 'Taskbar', build: () => h('div', { class: 'display-tab' }, group('Taskbar appearance', check('lockTaskbar', 'Lock the taskbar'), check('autoHide', 'Auto-hide the taskbar'), check('groupTaskbar', 'Group similar taskbar buttons'), check('quickLaunch', 'Show Quick Launch')), group('Notification area', check('showClock', 'Show the clock'), check('trayHide', 'Hide inactive icons'), btn('Customize...', () => customize(draft, set)))) },
-      { id: 'start', label: 'Start Menu', build: () => h('div', { class: 'display-tab' }, group('Programs', h('p', null, 'The Start menu keeps shortcuts to the programs you used last. Clearing the list does not delete the programs.'), clear)) },
+      { id: 'start', label: 'Start Menu', build: () => {
+        const pic = h('div', { class: 'start-pic', 'aria-hidden': 'true' }, h('b'), h('i'), h('i'), h('u')), more = btn('Customize...', () => customizeStart(draft, set)), show = () => { pic.classList.toggle('one', draft.startStyle === 'classic'); };
+        const choice = (v, label, note) => { const r = h('input', { type: 'radio', name: `start-${win.id}`, checked: draft.startStyle === v }); r.addEventListener('change', () => { set('startStyle', v); show(); }); return [h('label', { class: 'check-row' }, r, ` ${label}`), h('p', { class: 'start-note' }, note)]; };
+        show(); return h('div', { class: 'display-tab' }, pic, ...choice('xp', 'Start menu', 'Two columns: your programs on the left, your folders and settings on the right.'), ...choice('classic', 'Classic Start menu', 'One column, as in earlier versions of Windows.'), h('div', { class: 'button-row' }, more));
+      } },
     ]);
+    if (args.tab) t.show(args.tab); win.on('args', (a) => a.tab && t.show(a.tab));
   },
 });
 

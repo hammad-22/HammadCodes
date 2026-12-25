@@ -42,7 +42,8 @@ function closeFrom(depth) { while (chain.length > depth) { chain.pop().el.remove
 
 /**
  * @param where { x, y } | { anchor, side: 'below' | 'above' | 'right' }
- * @param opts { label, onClose, onSide (dir) for menu bars, className, focus }
+ * @param opts { label, onClose, onSide (dir) for menu bars, className, focus,
+ *   rootClass and rootIcon (class and icon size of the first menu only) }
  */
 export function openMenu(items, where, opts = {}) {
   closeMenus({ refocus: false });
@@ -61,7 +62,7 @@ export function openMenu(items, where, opts = {}) {
 function show(items, where, opts, depth) {
   closeFrom(depth);
   const list = resolveItems(items);
-  const el = h('div', { class: `menu ${opts.className || ''}`, role: 'menu', 'aria-label': opts.label || 'Menu', tabIndex: -1 });
+  const el = h('div', { class: `menu ${opts.className || ''} ${opts.rootClass || ''}`, role: 'menu', 'aria-label': opts.label || 'Menu', tabIndex: -1 });
   let hoverTimer = 0;
   const buttons = [];
   const menu = { el, buttons, depth };
@@ -77,7 +78,7 @@ function show(items, where, opts, depth) {
       'aria-disabled': it.disabled ? 'true' : null, 'aria-checked': role === 'menuitem' ? null : String(!!on),
       'aria-haspopup': has ? 'menu' : null, 'aria-expanded': has ? 'false' : null,
     },
-    h('span', { class: 'menu-icon' }, on ? h('span', { class: it.radio !== undefined ? 'mark-radio' : 'mark-check' }) : it.icon ? icon(it.icon, opts.iconSize || 16) : null),
+    h('span', { class: 'menu-icon' }, on ? h('span', { class: it.radio !== undefined ? 'mark-radio' : 'mark-check' }) : it.icon ? icon(it.icon, opts.rootIcon || opts.iconSize || 16) : null),
     h('span', { class: 'menu-label' }, accessLabel(it.label)),
     it.shortcut ? h('span', { class: 'menu-key' }, it.shortcut) : null,
     has ? h('span', { class: 'menu-arrow', 'aria-hidden': 'true' }) : null);

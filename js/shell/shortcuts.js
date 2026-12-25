@@ -86,7 +86,7 @@ export function installShortcuts(os) {
     if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && letter && w?.menubar) { if (w.menubar.openByKey(letter)) stop(); return; }
     if (e.key === 'F10' && !e.shiftKey && w?.menubar) { stop(); w.menubar.focusFirst(); return; }
     if (e.key === 'F1' && !e.ctrlKey && !e.metaKey && !e.altKey) { stop(); if (w?.sheet) noteForFocus(w); else launch('help', HELP_FOR[w?.appId] ? { topic: HELP_FOR[w.appId] } : {}); return; }
-    if (e.key === 'F6') {
+    if (e.key === 'F6' && !(w?.ownsF6?.() && w.el.contains(document.activeElement))) { // Calculator's Scientific view has its own F6
       stop();
       const zone = document.getElementById('taskbar').contains(document.activeElement) ? 'bar' : document.getElementById('desktop').contains(document.activeElement) ? 'desk' : 'win';
       const top = wm.stack().find((x) => !x.minimized);

@@ -151,6 +151,12 @@ html.auto-hide:not(.compact) #taskbar { position: absolute; left: 0; right: 0; b
 .sm-item.bold { font-weight: 700; }
 .sm-item:hover, .sm-item:focus-visible, .sm-all:hover, .sm-all:focus-visible { background: var(--select); color: #fff; outline: none; }
 .sm-item:hover small, .sm-item:focus-visible small { color: #fff; }
+.sm-docs span { flex: 1; } .start-menu.small .sm-left .sm-item { min-height: 24px; padding-block: 2px; }
+.menu.classic-start { padding-left: 25px; min-width: 200px; } .menu.classic-start > .menu-item { min-height: 32px; } .menu.classic-start > .menu-item > .menu-icon { width: 30px; }
+.menu.classic-start::before { content: "Windows XP"; position: absolute; left: 0; top: 0; bottom: 0; width: 22px; padding-top: 8px; writing-mode: vertical-rl; transform: rotate(180deg); background: linear-gradient(var(--sm1), #0a2f7c); color: #fff; font: 700 15px/22px var(--font-title); }
+.start-pic { position: relative; height: 104px; margin: 0 auto 8px; width: 210px; border: 1px solid #7f9db9; background: linear-gradient(#5b9be6 60%, #6aa84a 60%); overflow: hidden; } .start-pic * { position: absolute; }
+.start-pic u { left: 0; right: 0; bottom: 0; height: 10px; background: linear-gradient(90deg, #3c9a3a 34px, #245edb 34px); } .start-pic b { left: 0; bottom: 10px; width: 84px; height: 82px; background: linear-gradient(#1868ce 12px, transparent 12px 74px, #1868ce 74px); z-index: 1; } .start-pic i { bottom: 18px; height: 62px; left: 0; width: 42px; background: repeating-linear-gradient(#fff 0 3px, #b9c4d8 3px 6px); } .start-pic i + i { left: 42px; background: repeating-linear-gradient(#cbe3ff 0 3px, #8fb1dd 3px 6px); }
+.start-pic.one b { width: 9px; background: linear-gradient(#1868ce, #0a2f7c); height: 72px; } .start-pic.one i { left: 9px; bottom: 10px; height: 72px; width: 50px; } .start-pic.one i + i { display: none; } .start-note { margin: 0 0 8px 22px; color: #5a5a50; } .start-custom { max-width: 330px; padding: 0 12px; } .start-custom input[type="number"] { width: 48px; }
 .sm-space { flex: 1; }
 .sm-all { display: flex; align-items: center; justify-content: center; gap: 10px; border: 0; background: none; padding: 7px; border-radius: 2px; min-height: 32px; position: sticky; bottom: 0; flex: none; }
 .sm-all:not(:hover, :focus-visible) { background: #fff; }

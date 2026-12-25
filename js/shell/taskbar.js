@@ -31,6 +31,10 @@ export function createTaskbar(os, bar) {
   edge.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); edge.setPointerCapture(e.pointerId); });
   edge.addEventListener('pointermove', (e) => { if (edge.hasPointerCapture(e.pointerId)) { const n = clamp(Math.round((innerHeight - e.clientY) / 30), 1, 3); if (n !== settings.get('taskbarRows')) settings.set('taskbarRows', n); } });
   start.addEventListener('click', () => os.startMenu.toggle());
+  start.addEventListener('contextmenu', (e) => {
+    e.preventDefault(); e.stopPropagation(); os.startMenu.close(false);
+    openMenu([{ label: '&Open', bold: true, action: () => os.startMenu.open() }, { label: 'E&xplore', action: () => launch('explorer', { folder: 'computer' }) }, { label: '&Search...', action: () => launch('search') }, { sep: true }, { label: 'P&roperties', action: () => launch('taskbar', { tab: 'start' }) }], { anchor: start, side: 'above' }, { label: 'Start button menu' });
+  });
 
   // ---- Window buttons ----
   const buttonFor = new Map(); // Win -> element
