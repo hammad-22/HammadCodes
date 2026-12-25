@@ -3,13 +3,13 @@
 .window-frame { height: 100%; display: flex; flex-direction: column; background: var(--frame-idle); padding: 0 3px 3px; border-radius: inherit; overflow: hidden; }
 .window.active > .window-frame { background: var(--frame); }
 .titlebar { flex: none; height: var(--title-h); margin: 0 -3px; display: flex; align-items: center; gap: 5px; padding: 0 5px 0 7px; color: #eef3ff; touch-action: none; border-radius: var(--radius-window) var(--radius-window) 0 0;
-  background: linear-gradient(var(--t-idle1), var(--t-idle2) 12%, var(--t-idle2) 50%, var(--t-idle3) 88%, var(--t-idle2)); }
-.window.active > .window-frame > .titlebar { color: #fff; background: linear-gradient(var(--t5), var(--t1) 5%, var(--t2) 14%, var(--t3) 48%, var(--t3) 62%, var(--t4) 90%, var(--t5)); }
+  background: var(--title-idle-bg); }
+.window.active > .window-frame > .titlebar { color: #fff; background: var(--title-bg); }
 .title-text { flex: 1; min-width: 0; font: 700 13px var(--font-title); text-shadow: 1px 1px 1px rgba(0, 20, 70, .75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .title-icon { border: 0; background: none; padding: 0; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 3px; }
 .title-controls { display: flex; gap: 2px; }
-.title-btn { width: 22px; height: 22px; padding: 0; display: grid; place-items: center; border: 1px solid #fff; border-radius: 4px; color: #fff; background: radial-gradient(circle at 25% 20%, var(--t1), var(--t2) 45%, var(--t5)); }
-.title-close { background: radial-gradient(circle at 25% 20%, #ffb399, #e4502f 45%, #a8200c); }
+.title-btn { width: 22px; height: 22px; padding: 0; display: grid; place-items: center; border: 1px solid #fff; border-radius: 4px; color: #fff; background: radial-gradient(circle at 90% 90%, var(--t2) 0, color-mix(in srgb, var(--t2) 88%, #8fa8d8) 55%, color-mix(in srgb, var(--t2) 70%, #fff) 72%, color-mix(in srgb, var(--t2) 35%, #fff) 92%, #fff); }
+.title-close { background: radial-gradient(circle at 90% 90%, #cc4600 0, #dc5a27 55%, #d8704a 72%, #ffccb2 92%, #fff); }
 .window:not(.active) .title-btn { opacity: .72; }
 .title-btn:hover:not(:disabled) { filter: brightness(1.200); opacity: 1; }
 .title-btn:active:not(:disabled) { filter: brightness(.78); }
@@ -47,7 +47,7 @@
 .menubar-item { border: 0; background: none; padding: 3px 7px; min-height: 22px; border-radius: 2px; }
 .menubar-item:hover, .menubar-item[aria-expanded="true"], .menubar-item:focus-visible { background: var(--select); color: #fff; outline: none; }
 .compact .menubar-item { min-height: 40px; padding: 3px 10px; }
-.menu { position: fixed; z-index: var(--z-menu); min-width: 150px; max-width: min(340px, 100vw); max-height: 100vh; max-height: 100dvh; overflow: auto; background: #fff; border: 1px solid #a19a80; box-shadow: var(--shadow-pop); padding: 2px; outline: none; user-select: none; -webkit-user-select: none; }
+.menu { position: fixed; z-index: var(--z-menu); min-width: 150px; max-width: min(340px, 100vw); max-height: 100vh; max-height: 100dvh; overflow: auto; background: #fff; border: 1px solid #aca899; box-shadow: 2px 2px 3px rgba(0, 0, 0, .45); padding: 2px; outline: none; user-select: none; -webkit-user-select: none; }
 .menu-item { display: flex; align-items: center; width: 100%; min-height: 22px; padding: 2px 8px 2px 2px; border: 0; background: none; text-align: left; gap: 4px; }
 .menu-item:focus { outline: none; background: var(--select); color: #fff; }
 .menu-item[aria-disabled="true"] { color: #8d8a7e; }
@@ -58,7 +58,7 @@
 .menu-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu-key { margin-left: 22px; opacity: .85; white-space: nowrap; }
 .menu-arrow { border: 4px solid transparent; border-left-color: currentColor; border-right: 0; margin-left: 14px; }
-.menu-sep { height: 1px; background: #c9c4b2; margin: 3px 2px; }
+.menu-sep { height: 1px; background: #aca899; margin: 3px 2px; }
 .mark-check { width: 6px; height: 10px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(42deg) translate(-1px, -1px); }
 .mark-radio { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .menu.programs .menu-item { min-height: 28px; }
@@ -115,5 +115,11 @@
 .pane-link { display: flex; gap: 6px; align-items: flex-start; text-align: left; border: 0; background: none; color: var(--paneink); padding: 2px; }
 .pane-link:hover:not(:disabled) span { text-decoration: underline; } .pane-link:disabled { opacity: .55; }
 .pane-info { overflow-wrap: anywhere; color: var(--ink); }
+.folder-tree { flex: none; width: 210px; overflow: auto; background: #fff; border-right: 3px solid var(--panel); padding: 4px 2px; outline: none; }
+.tree-row { display: flex; align-items: center; gap: 4px; white-space: nowrap; min-height: 18px; } .tree-row > span:last-child { padding: 1px 3px; } .tree-row[aria-selected="true"] > span:last-child { background: #ece9d8; } .folder-tree:focus .tree-row[aria-selected="true"] > span:last-child { background: var(--select); color: #fff; outline: 1px dotted #ffd; outline-offset: -1px; }
+.twist { width: 9px; height: 9px; font: 700 9px/7px var(--font-mono); text-align: center; border: 1px solid #7898b5; border-radius: 1px; background: linear-gradient(135deg, #fff, #d8d2c4); flex: none; } .twist.none { visibility: hidden; }
+.drives { flex: 1; min-width: 0; overflow: auto; background: #fff; padding: 4px 14px 14px; } .drives h3 { font-weight: 700; margin: 12px 0 8px; padding-bottom: 3px; border-bottom: 1px solid; border-image: linear-gradient(90deg, #70bfff, transparent 75%) 1; } .drives section > div { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.drive { display: flex; align-items: center; gap: 8px; width: 210px; padding: 3px; outline: none; } .drive b { font-weight: 400; } .drive small { display: block; color: #777; font-size: inherit; } .drive[aria-selected="true"] b { background: var(--select); color: #fff; } .drive:focus-visible b { outline: 1px dotted #000; } .drive b { padding: 0 2px; margin-left: -2px; }
+.explorer .phone-only, .compact .explorer .desk-only { display: none; } .compact .explorer .phone-only { display: inline-flex; }
 .compact .task-pane { width: 44vw; padding: 6px; }
 @media (max-width: 640px) { .explorer .toolbar .tool-btn span { display: none; } .addressbar > span { display: none; } }

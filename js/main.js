@@ -22,6 +22,7 @@ import { createScreensaver } from './shell/screensaver.js';
 import { createShell } from './shell/shell.js';
 import { installShortcuts } from './shell/shortcuts.js';
 import { installPointer } from './shell/pointer.js';
+import { installTooltips } from './shell/tooltips.js';
 import { installPrinting } from './shell/printing.js';
 import './apps/index.js';
 
@@ -70,6 +71,7 @@ os.desktop = createDesktop(os, $('icons'));
 installShortcuts(os);
 installPrinting(os);
 installPointer();
+installTooltips();
 
 os.reset = async () => { storage.clear(); await userSounds.clear(); location.reload(); };
 

@@ -64,6 +64,8 @@ export function createDesktop(os, root) {
       if (settings.get('alignToGrid')) { if (taken.has(key(c, r))) [c, r] = free(c, r); place(id, pad + c * g.w, pad + r * g.h); } else place(id, p.x, p.y);
       taken.add(key(c, r));
     }
+    // Like XP, the Recycle Bin starts in the far corner. On a phone it stays with the others.
+    if (!auto && g.cols > 5 && later.includes(TRASH) && !taken.has(key(g.cols - 1, g.rows - 1))) { later.splice(later.indexOf(TRASH), 1); taken.add(key(g.cols - 1, g.rows - 1)); place(TRASH, pad + (g.cols - 1) * g.w, pad + (g.rows - 1) * g.h); }
     for (const id of later) { const [c, r] = free(0, 0); taken.add(key(c, r)); place(id, pad + c * g.w, pad + r * g.h); }
   }
 
@@ -110,7 +112,7 @@ export function createDesktop(os, root) {
   ];
   const extra = (n) => {
     if (n.id === ROOT) return [
-      { label: '&Open', bold: true, action: () => launch('explorer', { folder: ROOT }) },
+      { label: '&Open', bold: true, action: () => launch('explorer', { folder: 'computer' }) },
       { label: '&Search...', icon: 'search', action: () => launch('search') }, { sep: true },
       { label: 'P&roperties', action: () => launch('system') },
     ];
@@ -124,7 +126,7 @@ export function createDesktop(os, root) {
 
   view = new FileView({
     os, scope, mode: 'desktop', label: 'Desktop', folder: () => 'desktop', nodes, background, extra,
-    onOpen: (n) => files.open(n), onDrop: drop,
+    onOpen: (n) => (n.computer ? launch('explorer', { folder: 'computer' }) : files.open(n)), onDrop: drop,
   });
   view.el.id = 'desktop-icons';
   view.el.dataset.drop = 'desktop';

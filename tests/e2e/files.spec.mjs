@@ -73,3 +73,17 @@ test('dragging a file over a place that cannot take it shows the no-drop pointer
   await desk(page); await launch(page, 'calculator'); await page.evaluate(() => XP.os.wm.active.setRect({ x: 600, y: 100 })); await page.mouse.move(...(await center(icon(page, 'Resume')))); await page.mouse.down(); await page.mouse.move(700, 250, { steps: 5 });
   await expect(page.locator('body')).toHaveClass(/no-drop/); expect(await page.locator('.window .titlebar').first().evaluate((e) => getComputedStyle(e).cursor)).toContain('cursors/no'); await page.mouse.move(450, 600, { steps: 3 }); await expect(page.locator('body')).not.toHaveClass(/no-drop/); await page.keyboard.press('Escape'); await page.mouse.up(); await expect(page.locator('body')).not.toHaveClass(/dragging/);
 });
+test('My Computer: drives in groups, an empty drive asks for a disk, C: opens and Up comes back', async ({ page }) => {
+  await desk(page); await icon(page, 'My Computer').dblclick(); const w = page.locator('.window', { has: page.locator('.drives') }), title = w.locator('.title-text'); await expect(title).toHaveText('My Computer'); await expect(w.locator('.drive')).toHaveCount(4);
+  await w.locator('.drive', { hasText: 'Floppy' }).dblclick(); await expect(page.locator('.window.active')).toContainText('insert a disk into drive A:'); await page.keyboard.press('Enter');
+  await w.locator('.drive', { hasText: 'Local Disk' }).click(); await expect(w.locator('.pane-info')).toContainText('Used space'); await page.keyboard.press('Enter'); await expect(title).toHaveText('Local Disk (C:)'); await expect(w.locator('.fileview')).toBeVisible();
+  await w.getByRole('button', { name: 'Up one level' }).click(); await expect(title).toHaveText('My Computer'); await expect(w.getByRole('button', { name: 'Up one level' })).toBeDisabled(); await w.getByRole('button', { name: 'Back' }).click(); await expect(title).toHaveText('Local Disk (C:)');
+});
+test('Folders tree: opens, walks with the keyboard, follows new folders', async ({ page }) => {
+  await desk(page); await launch(page, 'explorer', { folder: 'documents' }); const w = page.locator('.window.active'), title = w.locator('.title-text'); await w.getByRole('button', { name: 'Folders' }).click(); const tree = w.getByRole('tree'); await expect(tree).toBeVisible(); await expect(w.locator('.task-pane')).toBeHidden();
+  await expect(tree.getByRole('treeitem', { selected: true })).toContainText('My Documents'); await tree.getByRole('treeitem', { name: 'Recycle Bin' }).click(); await expect(title).toHaveText('Recycle Bin'); await page.keyboard.press('Home'); await expect(title).toHaveText('Desktop'); await page.keyboard.press('ArrowDown'); await expect(title).toHaveText('My Documents');
+  await page.evaluate(() => XP.os.vfs.mkdir('documents', 'Fresh')); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); await expect(title).toHaveText('Fresh'); await page.keyboard.press('ArrowLeft'); await expect(title).toHaveText('My Documents'); await w.getByRole('button', { name: 'Folders' }).click(); await expect(w.locator('.task-pane')).toBeVisible();
+});
+test('info tips are yellow boxes and the title comes back after', async ({ page }) => {
+  await desk(page); const c = page.locator('#clock'), t = await c.getAttribute('title'); await c.hover(); await expect(page.locator('.tooltip')).toHaveText(t); expect(await c.getAttribute('title')).toBe(null); await page.mouse.move(500, 300); await expect(page.locator('.tooltip')).toHaveCount(0); expect(await c.getAttribute('title')).toBe(t);
+});

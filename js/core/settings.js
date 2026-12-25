@@ -33,6 +33,7 @@ const SCHEMA = {
   groupTaskbar: [true, bool],
   explorerView: ['tiles', oneOf('thumbnails', 'tiles', 'icons', 'list', 'details')],
   explorerPane: [true, bool],
+  explorerFolders: [false, bool],
   notepadWrap: [true, bool],
   visits: [0, num(0, 1e9)],
   minesBest: [{}, record],

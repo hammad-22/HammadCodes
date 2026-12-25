@@ -44,7 +44,7 @@ test('User Accounts: the picture shows on Start and Welcome, own photo survives 
 test('Taskbar: auto-hide, Quick Launch, clock and time zone', async ({ page }) => {
   await desk(page); const top = () => page.evaluate(() => Math.round(innerHeight - document.getElementById('taskbar').getBoundingClientRect().top)); await launch(page, 'taskbar'); const w = active(page);
   await w.getByLabel('Auto-hide the taskbar').check(); await w.getByLabel('Show Quick Launch').uncheck(); await w.getByLabel('Show the clock').uncheck(); await w.getByRole('button', { name: 'OK' }).click();
-  await page.mouse.click(700, 300); await expect.poll(top).toBe(3); await expect(page.locator('#clock')).toBeHidden(); await expect(page.locator('.quick')).toBeHidden(); await page.mouse.move(500, await page.evaluate(() => innerHeight - 1)); await expect.poll(top).toBe(34);
+  await page.mouse.click(700, 300); await expect.poll(top).toBe(3); await expect(page.locator('#clock')).toBeHidden(); await expect(page.locator('.quick')).toBeHidden(); await page.mouse.move(500, await page.evaluate(() => innerHeight - 1)); await expect.poll(top).toBe(30);
   await page.evaluate(() => { XP.os.settings.set('autoHide', false); XP.os.settings.set('showClock', true); XP.os.settings.set('timeZone', 'Asia/Karachi'); }); const want = await page.evaluate(() => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Karachi' })); await expect(page.locator('#clock')).toHaveText(want);
   await page.locator('#clock').click({ button: 'right' }); await page.getByRole('menuitem', { name: 'Adjust Date/Time' }).click(); await expect(active(page).locator('.title-text')).toHaveText('Date and Time Properties');
 });

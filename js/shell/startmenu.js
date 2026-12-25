@@ -42,7 +42,7 @@ export function createStartMenu(os) {
           place('My Documents', 'documents', () => launch('explorer', { folder: 'documents' }), true),
           place('My Pictures', 'pictures', () => launch('explorer', { folder: 'pictures' }), true),
           place('My Music', 'music', () => launch('explorer', { folder: 'music' }), true),
-          place('My Computer', 'computer', () => launch('explorer', { folder: 'root' }), true), h('hr'),
+          place('My Computer', 'computer', () => launch('explorer', { folder: 'computer' }), true), h('hr'),
           place('About Me', 'about', () => launch('about')),
           place('Web Browser', 'browser', () => launch('browser')), h('hr'),
           place('Control Panel', 'control', () => launch('control')),

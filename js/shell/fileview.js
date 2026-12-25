@@ -8,6 +8,15 @@ import { TRASH, splitName } from '../core/vfs.js';
 import { formatBytes, formatDate } from '../core/util.js';
 import { play } from '../core/sound.js';
 
+/** What the yellow tip says about an item. */
+function infoTip(vfs, n) {
+  if (n.computer) return 'Shows the drives and files on this computer';
+  if (n.id === TRASH) return 'Holds the files and folders you deleted';
+  const long = [...n.name].length > 22 ? `${n.name}\n` : '';
+  if (n.type === 'folder') { const c = vfs.children(n.id).length; return `${long}${c ? `Contains: ${c} item${c === 1 ? '' : 's'}` : 'Empty folder'}`; }
+  return n.link ? `${long}Shortcut` : `${long}Type: ${kindOf(n)}\nDate Modified: ${formatDate(n.modified)}\nSize: ${formatBytes(vfs.size(n.id))}`;
+}
+
 const LONG_PRESS = 480;
 const SLOP = 5;
 const ICON_SIZE = { desktop: 32, thumbnails: 48, tiles: 48, icons: 32, list: 16, details: 16 };
@@ -73,11 +82,11 @@ export class FileView extends Emitter {
   }
   #item(n) {
     const size = ICON_SIZE[this.mode];
-    const special = n.binFull !== undefined ? (n.binFull ? 'recycle-full' : 'recycle') : iconFor(n);
+    const special = n.computer ? 'computer' : n.binFull !== undefined ? (n.binFull ? 'recycle-full' : 'recycle') : iconFor(n);
     const isImage = this.mode === 'thumbnails' && n.type === 'file' && n.content?.startsWith('data:image/');
     const pic = h('span', { class: 'fv-icon' }, isImage ? h('img', { src: n.content, alt: '', class: 'fv-thumb', draggable: false }) : icon(special, size), n.link ? h('span', { class: 'fv-shortcut' }, icon('shortcut', size > 20 ? 12 : 8)) : null);
     const name = h('span', { class: 'fv-name' }, n.name);
-    const el = h('div', { class: 'fv-item', role: 'option', id: `${this.el.id || (this.el.id = `fv${Math.random().toString(36).slice(2, 8)}`)}-${n.id}`, 'aria-selected': 'false', dataset: { id: n.id }, title: this.mode === 'desktop' && [...n.name].length < 24 ? null : n.name }, pic,
+    const el = h('div', { class: 'fv-item', role: 'option', id: `${this.el.id || (this.el.id = `fv${Math.random().toString(36).slice(2, 8)}`)}-${n.id}`, 'aria-selected': 'false', dataset: { id: n.id }, title: infoTip(this.os.vfs, n) }, pic,
       this.mode === 'tiles' ? h('span', { class: 'fv-text' }, name, h('span', { class: 'fv-sub' }, kindOf(n)), n.type === 'file' && !n.link ? h('span', { class: 'fv-sub' }, formatBytes(this.os.vfs.size(n.id))) : null) : name);
     if (this.mode === 'details') el.append(h('span', { class: 'fv-cell num' }, n.type === 'file' ? formatBytes(this.os.vfs.size(n.id)) : ''), h('span', { class: 'fv-cell' }, kindOf(n)), h('span', { class: 'fv-cell' }, formatDate(n.modified)));
     if (n.type === 'folder') el.dataset.drop = n.id;

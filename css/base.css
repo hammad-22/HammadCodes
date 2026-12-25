@@ -14,27 +14,39 @@ img, canvas, svg { display: block; }
 #print-root { display: none; }
 
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.fileview:focus-visible { outline: none; } .pick-list:focus-visible, .task-list:focus-visible, .file-list:focus-visible { outline: 1px dotted #000; outline-offset: -2px; }
 /* XP draws keyboard focus as a dotted box just inside the control. */
 .btn:focus-visible, .tab:focus-visible, .tool-btn:focus-visible, .big-link:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
 .window:focus-visible, .menu:focus-visible, #crash, #screensaver { outline: none; }
 
 /* ---- Controls ---- */
-.btn { min-width: 76px; min-height: var(--control); padding: 2px 12px; border: 1px solid #28508f; border-radius: 4px; background: linear-gradient(#fff, #f5f3ea 55%, #dcd6c4); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .7); }
-.btn:hover:not(:disabled) { box-shadow: inset 0 0 0 2px #fbc761; }
-.btn:active:not(:disabled) { background: linear-gradient(#d5cfbd, #ebe7da); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .2); }
-.btn[data-autofocus], .btn[type="submit"], .btn.primary { box-shadow: inset 0 0 0 2px #a9c6f2; }
-.btn:disabled, .tool-btn:disabled { color: var(--disabled); border-color: #c4bea9; }
+.btn { min-width: 76px; min-height: var(--control); padding: 2px 12px; border: 1px solid #003c74; border-radius: 3px; background: linear-gradient(#fff, #ecebe5 86%, #d8d0c4); }
+.btn:hover:not(:disabled) { box-shadow: inset -1px 1px #fff0cf, inset 1px 2px #fdd889, inset -2px 2px #fbc761, inset 2px -2px #e5a01a; }
+.btn:active:not(:disabled) { background: linear-gradient(#cdcac3, #e3e3db 8%, #e5e5de 94%, #f2f2f1); box-shadow: none; }
+.btn[data-autofocus], .btn[type="submit"], .btn.primary { box-shadow: inset -1px 1px #cee7ff, inset 1px 2px #98b8ea, inset -2px 2px #bcd4f6, inset 1px -1px #89ade4, inset 2px -2px #89ade4; }
+.btn:disabled, .tool-btn:disabled { color: var(--disabled); } .btn:disabled { border-color: #c9c7ba; }
 .btn:disabled { background: #f0eee4; }
 .button-row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; padding: 10px 12px 12px; }
 .button-row.center { justify-content: center; }
 .field { width: 100%; min-height: var(--control); padding: 2px 5px; border: 1px solid var(--field-line); border-radius: 0; background: var(--field); color: var(--ink); }
 select.field { padding: 1px 2px; }
-.field:focus-visible { outline-offset: -1px; }
+.field:focus-visible { outline: 1px solid var(--select); outline-offset: -1px; }
 .field-error { color: var(--danger); min-height: 1.400em; margin: 2px 0; }
-input[type="checkbox"], input[type="radio"] { accent-color: #2f8f1c; width: 15px; height: 15px; vertical-align: -3px; margin: 2px 4px 2px 0; }
-input[type="range"] { accent-color: var(--select); }
-fieldset { border: 1px solid var(--panel-line); border-radius: 5px; margin: 0; padding: 6px 10px 10px; min-width: 0; }
-legend { color: #0a3fa3; padding: 0 4px; }
+/* Check boxes, option buttons, lists and sliders, drawn the XP way in every browser. */
+input[type="checkbox"], input[type="radio"] { appearance: none; -webkit-appearance: none; width: 13px; height: 13px; flex: none; vertical-align: -2px; margin: 2px 5px 2px 0; border: 1px solid #1d5281; background: linear-gradient(135deg, #dcdcd7, #fff) center / 100% no-repeat; }
+input[type="radio"] { border-radius: 50%; }
+input[type="checkbox"]:hover:enabled, input[type="radio"]:hover:enabled { box-shadow: inset 0 0 0 2px #fac85a; }
+input[type="checkbox"]:checked { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' fill='none' stroke='%2321a121' stroke-width='2.2'%3E%3Cpath d='M2 5l2.500 3L9 2.500'/%3E%3C/svg%3E") center / 100% no-repeat, linear-gradient(135deg, #dcdcd7, #fff); }
+input[type="radio"]:checked { background: radial-gradient(circle, #6ed55c 0 18%, #21a121 40%, transparent 44%), linear-gradient(135deg, #dcdcd7, #fff); }
+input[type="checkbox"]:disabled, input[type="radio"]:disabled { border-color: #cac8bb; filter: grayscale(1); opacity: .7; }
+select { appearance: none; -webkit-appearance: none; border-radius: 0; }
+select.field { padding: 1px 22px 1px 5px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' fill='none' stroke='%234d6185' stroke-width='2'%3E%3Cpath d='M1.500 3l3 3 3-3'/%3E%3C/svg%3E") right 5px center no-repeat, linear-gradient(#e1eafe, #c3d3fd 60%, #aec8f7) right 1px center / 17px calc(100% - 2px) no-repeat, var(--field); }
+select.field:disabled { filter: grayscale(1); opacity: .7; }
+input[type="range"] { appearance: none; -webkit-appearance: none; height: 22px; background: linear-gradient(#aaa79a, #aaa79a) center / 100% 1px no-repeat, linear-gradient(#f1efe2, #fff) center / 100% 4px no-repeat; }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 21px; border: 1px solid #778f9c; border-radius: 2px 2px 5px 5px; background: linear-gradient(#21c121 0 3px, transparent 3px calc(100% - 3px), #21c121 calc(100% - 3px)), linear-gradient(90deg, #fff, #eceadb); }
+input[type="range"]::-moz-range-thumb { width: 9px; height: 19px; border: 1px solid #778f9c; border-radius: 2px 2px 5px 5px; background: linear-gradient(#21c121 0 3px, transparent 3px calc(100% - 3px), #21c121 calc(100% - 3px)), linear-gradient(90deg, #fff, #eceadb); }
+fieldset { border: 1px solid #d0d0bf; border-radius: 4px; margin: 0; padding: 6px 10px 10px; min-width: 0; }
+legend { color: #0046d5; padding: 0 4px; }
 :root[data-theme="meadow"] legend { color: #45591c; } :root[data-theme="graphite"] legend { color: #353e53; }
 
 .tool-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 28px; min-height: 28px; padding: 2px 5px; border: 1px solid transparent; border-radius: 4px; background: transparent; }
@@ -43,7 +55,22 @@ legend { color: #0a3fa3; padding: 0 4px; }
 .tool-btn:disabled .icon { filter: grayscale(1); opacity: .45; }
 .tool-sep { width: 1px; align-self: stretch; margin: 3px 4px; background: var(--panel-line); }
 
-.scroll, .file-list, .fileview, .task-pane { scrollbar-width: auto; scrollbar-color: #9db9ec #eef2fb; }
+/* Scroll bars. Firefox only takes two colors; other browsers get the full XP bar with arrow buttons. */
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-color: #c1d3fb #f3f3ec; } }
+@media (pointer: fine) {
+  ::-webkit-scrollbar { width: 17px; height: 17px; }
+  ::-webkit-scrollbar-track:vertical { background: linear-gradient(90deg, #eeede5, #f3f1ec 15%, #fefefb); } ::-webkit-scrollbar-track:horizontal { background: linear-gradient(#eeede5, #f3f1ec 15%, #fefefb); }
+  ::-webkit-scrollbar-thumb, ::-webkit-scrollbar-button:single-button { border: 1px solid #fff; border-radius: 3px; background-color: #c8d6fb; box-shadow: inset -1px -1px 1px #98b1e4, inset 1px 1px 1px #f3f7ff; }
+  ::-webkit-scrollbar-thumb:vertical { min-height: 20px; background: repeating-linear-gradient(#eef4fe 0 1px, #8cb0f8 1px 2px) center / 7px 8px no-repeat, linear-gradient(90deg, #c9d8fc, #c2d3fc 70%, #b6cdfb); }
+  ::-webkit-scrollbar-thumb:horizontal { min-width: 20px; background: repeating-linear-gradient(90deg, #eef4fe 0 1px, #8cb0f8 1px 2px) center / 8px 7px no-repeat, linear-gradient(#c9d8fc, #c2d3fc 70%, #b6cdfb); }
+  ::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-button:single-button:hover { filter: brightness(1.05); background-color: #dae6fe; }
+  ::-webkit-scrollbar-button:single-button { display: block; width: 17px; height: 17px; background-position: center; background-repeat: no-repeat; }
+  ::-webkit-scrollbar-button:single-button:vertical:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' fill='none' stroke='%234d6185' stroke-width='2'%3E%3Cpath d='M1.500 6l3-3 3 3'/%3E%3C/svg%3E"); }
+  ::-webkit-scrollbar-button:single-button:vertical:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' fill='none' stroke='%234d6185' stroke-width='2'%3E%3Cpath d='M1.500 3l3 3 3-3'/%3E%3C/svg%3E"); }
+  ::-webkit-scrollbar-button:single-button:horizontal:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' fill='none' stroke='%234d6185' stroke-width='2'%3E%3Cpath d='M6 1.500l-3 3 3 3'/%3E%3C/svg%3E"); }
+  ::-webkit-scrollbar-button:single-button:horizontal:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' fill='none' stroke='%234d6185' stroke-width='2'%3E%3Cpath d='M3 1.500l3 3-3 3'/%3E%3C/svg%3E"); }
+  ::-webkit-scrollbar-corner { background: var(--panel); }
+}
 .selectable { user-select: text; -webkit-user-select: text; }
 
 @media (pointer: coarse) {

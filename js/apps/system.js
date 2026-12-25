@@ -170,7 +170,7 @@ register({
   },
 });
 
-const THEMES = [['harbor', 'Harbor (blue)'], ['meadow', 'Meadow (olive)'], ['graphite', 'Graphite (silver)']];
+const THEMES = [['harbor', 'Default (blue)'], ['meadow', 'Olive Green'], ['graphite', 'Silver']];
 register({
   id: 'display', name: 'Display Properties', icon: 'display', category: 'System', width: 440, height: 520, minWidth: 320, minHeight: 440, resizable: false, single: true, keywords: 'wallpaper theme colors screensaver background settings reset',
   open(win, args, os) {

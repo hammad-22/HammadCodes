@@ -9,8 +9,8 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - Only claim tests that were run. Refresh the preview file only when the full suite passes.
 
 ## Next
-1. Differences from XP's look and behavior
-2. New XP-era features
+1. New XP-era features: FreeCell, Spider Solitaire, picture viewer, Character Map, WordPad
+2. More differences from XP's look and behavior
 
 ## Done
 - 2026-12-25 06:00 First full build. 59 unit and 109 browser tests passed in Chromium.
@@ -18,3 +18,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-25 06:13 Renamed to Windows XP: flag, boot and sign-in screens, 12 pixel-drawn pointers, dotted selection box and focus outline.
 - 2026-12-25 06:27 Deep Orbit Pinball: tilted 3D table, 9 missions, 8 ranks, fuel, wormholes, warp gate, skill shot, own sounds and scores. Both tables share one window and one ball engine. 82 unit and 122 browser tests passed in Chromium.
 - 2026-12-25 06:35 New system sounds with a warmer, roomier voice. Control Panel with Sounds (use your own files), Mouse (pointer schemes, trails), User Accounts (pictures), Date and Time, Taskbar (auto-hide), System. The page repairs itself when an update leaves mixed old and new files. 82 unit and 139 browser tests passed in Chromium.
+- 2026-12-25 06:43 Windows XP's own colors, Tahoma 11 sizing, buttons, check boxes, lists, sliders and scroll bars. My Computer page with drives, Folders tree, yellow info tips, Recycle Bin in the corner. 82 unit and 142 browser tests passed in Chromium.

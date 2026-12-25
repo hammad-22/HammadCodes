@@ -71,7 +71,7 @@ test('24 windows: grouping, overflow, cascade and tile stay on screen', async ({
   await page.locator('.task.group').first().click(); await expect(page.locator('.menu .menu-item')).toHaveCount(3); await page.keyboard.press('Escape');
   await page.evaluate(() => XP.os.settings.set('groupTaskbar', false)); expect(await fits()).toBe(true);
   for (const how of ['cascade', 'h', 'v']) { await page.evaluate((x) => { const wm = XP.os.wm; if (x === 'cascade') wm.cascadeAll(); else wm.tile(x); }, how); for (const w of await windows(page)) { expect(w.y).toBeGreaterThanOrEqual(0); expect(w.y).toBeLessThan(740); expect(w.x).toBeLessThan(1240); } }
-  await page.setViewportSize({ width: 700, height: 480 }); for (const w of await windows(page)) { expect(w.y).toBeLessThan(450); expect(w.x).toBeLessThan(680); } expect(await fits()).toBe(true);
+  await page.setViewportSize({ width: 700, height: 480 }); await expect.poll(async () => Math.max(...(await windows(page)).map((w) => w.x))).toBeLessThan(680); for (const w of await windows(page)) { expect(w.y).toBeLessThan(450); expect(w.x).toBeLessThan(680); } expect(await fits()).toBe(true);
 });
 test('Show Desktop hides everything and brings it back in order', async ({ page }) => {
   await desk(page); await launch(page, 'notepad'); await launch(page, 'cmd'); await page.locator('.quick').click(); expect((await windows(page)).every((w) => w.min)).toBe(true);
