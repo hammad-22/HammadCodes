@@ -164,6 +164,8 @@ const SOUNDS = {
   recycle: (o) => { [0, 0.045, 0.11, 0.15, 0.23, 0.29, 0.37].forEach((t, i) => noise(o, { t, d: 0.06 + (i % 3) * 0.025, v: 0.26 - i * 0.025, f: 1300 + (i * 977) % 2600, q: 0.7 })); noise(o, { t: 0.42, d: 0.12, v: 0.12, f: 380, to: 160, type: 'lowpass' }); },
   camera: (o) => { noise(o, { d: 0.03, v: 0.3, f: 3200, q: 0.8 }); noise(o, { t: 0.07, d: 0.045, v: 0.22, f: 1900, q: 0.8 }); },
   crash: (o) => { noise(o, { d: 0.7, v: 0.3, f: 900, to: 70, type: 'lowpass' }); tone(o, { f: 130, to: 38, d: 0.9, v: 0.3, type: 'sawtooth', cut: 500 }); },
+  dice: (o) => [0, 0.05, 0.09, 0.16, 0.2, 0.29, 0.36].forEach((t, i) => { noise(o, { t, d: 0.025, v: 0.2 - i * 0.02, f: 1500 + (i % 3) * 420, q: 2.2 }); tone(o, { f: 330 + (i % 4) * 60, t, d: 0.03, v: 0.03 }); }),
+  knock: (o) => [0, 0.09].forEach((t, i) => { noise(o, { t, d: 0.05, v: 0.3 - i * 0.12, f: 760, q: 1.6 }); tone(o, { f: 190, to: 120, t, d: 0.08, v: 0.12 }); }),
   card: (o) => noise(o, { d: 0.045, v: 0.14, f: 2700, to: 1500, q: 0.7 }),
   boom: (o) => { noise(o, { d: 0.5, v: 0.34, f: 700, to: 60, type: 'lowpass' }); tone(o, { f: 110, to: 34, d: 0.45, v: 0.34 }); },
   win: (o) => [587.3, 740, 880, 1174.7, 1480].forEach((f, i) => bell(o, f, i * 0.1, 0.7, 0.13)),

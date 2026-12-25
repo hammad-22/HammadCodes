@@ -1,16 +1,18 @@
 import { isText } from '../core/pictures.js';
 import { register, launch, allApps, getApp } from '../core/registry.js';
-import { h, isEditable } from '../core/util.js';
-import { parseLine, wildcard, completionTarget } from '../core/console-lang.js';
-import { ROOT, TRASH } from '../core/vfs.js';
+import { h, isEditable, formatBytes } from '../core/util.js';
+import { wildcard, completionTarget } from '../core/console-lang.js';
+import { createScript } from '../core/shell-script.js';
+import { ROOT, TRASH, extOf } from '../core/vfs.js';
 import { person } from '../content.js';
-import { runCommand } from './system.js';
+import { runCommand, findTarget } from './system.js';
 
 const COLORS = ['#0c0c0c', '#1d3f9e', '#1c8a2c', '#2a8a94', '#a02318', '#7d3a8f', '#a47c12', '#c9cdd6', '#767b87', '#6d9dff', '#6fdc63', '#79dfe8', '#ff7a68', '#d08bff', '#ffe27a', '#ffffff'];
-const HELP = [['CALL', ''], ['CD', 'Shows or changes the current folder.'], ['CLS', 'Clears the screen.'], ['COLOR', 'Sets text and background colors, as in COLOR 0A.'], ['COPY', 'Copies a file.'], ['DATE', 'Shows the date.'], ['DEL', 'Moves files to the Recycle Bin.'], ['DIR', 'Lists files and folders.'], ['ECHO', 'Shows text, or writes it to a file with > or >>.'], ['EXIT', 'Closes this window.'], ['FIND', 'Finds text in a file: FIND "text" file.'], ['HELP', 'Shows this list.'], ['MD', 'Makes a folder.'], ['MOVE', 'Moves a file or folder.'], ['RD', 'Removes a folder.  RD /S removes one that is not empty.'], ['REN', 'Renames a file or folder.'], ['START', 'Opens a program, file, folder or site.'], ['TASKKILL', 'Ends a program by number: TASKKILL 3.'], ['TASKLIST', 'Lists running programs.'], ['TIME', 'Shows the time.'], ['TITLE', 'Sets the window title.'], ['TREE', 'Draws the folder tree.'], ['TYPE', 'Shows a text file.'], ['VER', 'Shows the version.'], ['WHOAMI', 'Shows who this desktop belongs to.']].slice(1);
+const HELP = [['ATTRIB', 'Shows or changes file attributes: ATTRIB +R -H file.'], ['CALL', 'Runs a batch file, or a label inside one, and comes back.'], ['CD', 'Shows or changes the current folder.'], ['CHKDSK', 'Checks the disk and shows how full it is.'], ['CLS', 'Clears the screen.'], ['COLOR', 'Sets text and background colors, as in COLOR 0A.'], ['COPY', 'Copies a file.'], ['DATE', 'Shows the date.'], ['DEL', 'Moves files to the Recycle Bin.'], ['DIR', 'Lists files and folders.'], ['ECHO', 'Shows text, or writes it to a file with > or >>.'], ['EXIT', 'Closes this window. EXIT /B ends a batch file.'], ['FIND', 'Finds text in a file: FIND "text" file.'], ['FOR', 'Repeats a command: FOR %i IN (*.txt) DO TYPE "%i".'], ['GOTO', 'Goes to a :label in a batch file.'], ['HELP', 'Shows this list. HELP DIR tells about one command.'], ['HOSTNAME', 'Shows the name of this computer.'], ['IF', 'Runs a command when something is true: IF EXIST a.txt DEL a.txt.'], ['IPCONFIG', 'Shows the network connection.'], ['MD', 'Makes a folder.'], ['MORE', 'Shows text one screen at a time.'], ['MOVE', 'Moves a file or folder.'], ['PATH', 'Shows where Windows looks for programs.'], ['PAUSE', 'Waits for a key.'], ['PROMPT', 'Changes the prompt: PROMPT $T $P$G.'], ['RD', 'Removes a folder.  RD /S removes one that is not empty.'], ['REM', 'Starts a note in a batch file.'], ['REN', 'Renames a file or folder.'], ['SET', 'Shows or sets variables: SET X=1, SET /A X+=1, SET /P NAME=Who? '], ['SORT', 'Puts lines in order: DIR /B | SORT.'], ['START', 'Opens a program, file, folder or site.'], ['SYSTEMINFO', 'Shows facts about this computer.'], ['TASKKILL', 'Ends a program by number: TASKKILL 3.'], ['TASKLIST', 'Lists running programs.'], ['TIME', 'Shows the time.'], ['TITLE', 'Sets the window title.'], ['TREE', 'Draws the folder tree.'], ['TYPE', 'Shows a text file.'], ['VER', 'Shows the version.'], ['VOL', 'Shows the name of the disk.'], ['WHOAMI', 'Shows who this desktop belongs to.']];
+const HOST = 'HAMMAD-XP';
 
 register({
-  id: 'cmd', name: 'Command Prompt', icon: 'cmd', category: 'Accessories', width: 640, height: 400, minWidth: 280, minHeight: 180, keywords: 'terminal shell console dos',
+  id: 'cmd', name: 'Command Prompt', icon: 'cmd', category: 'Accessories', width: 640, height: 400, minWidth: 280, minHeight: 180, exts: ['bat', 'cmd'], keywords: 'terminal shell console dos batch',
   open(win, args, os) {
     const { vfs } = os;
     let cwd = vfs.has('home') ? 'home' : ROOT;
@@ -19,11 +21,14 @@ register({
     const out = h('div', { class: 'cmd-out selectable', role: 'log', 'aria-live': 'polite', 'aria-label': 'Output' });
     const promptEl = h('span', { class: 'cmd-prompt' });
     const input = h('input', { type: 'text', class: 'cmd-input', 'aria-label': 'Command', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, 'data-autofocus': '' });
+    let busy = false;
     const box = h('div', { class: 'cmd scroll' }, out, h('div', { class: 'cmd-line' }, promptEl, input));
-    const prompt = () => `${vfs.path(cwd)}>`;
+    const vars = { COMPUTERNAME: HOST, HOMEDRIVE: 'C:', OS: 'Windows_NT', PATH: 'C:\\System', PROMPT: '$P$G', SystemDrive: 'C:', USERNAME: person.name.split(' ')[0], USERPROFILE: vfs.path('home') };
+    const prompt = () => (script.get('PROMPT') || '$P$G').replace(/\$(.)/g, (all, c) => ({ p: vfs.path(cwd), g: '>', l: '<', b: '|', d: new Date().toLocaleDateString(), t: new Date().toLocaleTimeString(), n: 'C:', q: '=', s: ' ', v: 'Microsoft Windows XP [Version 5.1.2600]', _: '\n', $: '$', a: '&', c: '(', f: ')' }[c.toLowerCase()] ?? ''));
     const print = (text = '') => { out.append(h('div', null, text === '' ? '\u200b' : text)); while (out.childElementCount > 1500) out.firstChild.remove(); };
     const scroll = () => { box.scrollTop = box.scrollHeight; };
-    const paint = () => { promptEl.textContent = prompt(); };
+    let asked = null; // what a running command waits for: a line or a key
+    const paint = () => { promptEl.textContent = asked ? asked.text : busy ? '' : prompt(); };
     const need = (p) => { const n = vfs.resolve(p, cwd); if (!n) throw new Error('The system cannot find the file specified.'); return n; };
     const usage = () => { throw new Error('The syntax of the command is incorrect.'); };
     const pad = (s, n) => String(s).padStart(n);
@@ -37,11 +42,31 @@ register({
       if (!hits.length) throw new Error('The system cannot find the file specified.');
       return hits;
     };
+    const text = (p) => p.flatMap(match).flatMap((n) => { if (n.type === 'folder' || !isText(n.content)) throw new Error(`${n.name} is not a text file.`); return n.content.replace(/\n$/, '').split('\n'); });
     const flags = (a) => [a.filter((x) => /^\/[a-z?]$/i.test(x)).map((x) => x.toLowerCase()), a.filter((x) => !/^\/[a-z?]$/i.test(x))];
     const target = (dest, name) => { const d = vfs.resolve(dest, cwd); if (d?.type === 'folder') return { parent: d.id, name }; const r = vfs.resolveParent(dest, cwd); return { parent: r.parent.id, name: r.name || name }; };
 
     const cmds = {
-      help: () => HELP.map(([k, v]) => `${k.padEnd(10)}${v}`),
+      help: (a) => { if (!a.length) return HELP.map(([k, v]) => `${k.padEnd(12)}${v}`); const one = HELP.find(([k]) => k === a[0].toUpperCase()); if (!one) throw new Error(`This command is not supported by the help utility.  Try "${a[0]} /?".`); return [one[1]]; },
+      hostname: () => [HOST],
+      vol: () => [' Volume in drive C is Windows'],
+      path: (a, rest) => { if (rest.trim()) { script.put('PATH', rest.trim().replace(/^=/, '')); return []; } return [`PATH=${script.get('PATH') || ''}`]; },
+      prompt: (a, rest) => { script.put('PROMPT', rest.trim() || '$P$G'); return []; },
+      attrib: (a) => {
+        const marks = a.filter((x) => /^[+-][rh]$/i.test(x)), p = a.filter((x) => !/^[+-][rh]$/i.test(x)), list = p.length ? p.flatMap(match) : vfs.children(cwd).filter((n) => n.type === 'file');
+        if (!marks.length) return list.map((n) => `${n.system ? 'S' : ' '} ${n.hidden ? 'H' : ' '} ${n.readOnly ? 'R' : ' '}     ${vfs.path(n.id)}`);
+        if (!p.length) usage(); for (const n of list) vfs.setAttrs(n.id, Object.fromEntries(marks.map((m) => [m[1].toLowerCase() === 'r' ? 'readOnly' : 'hidden', m[0] === '+']))); return [];
+      },
+      sort: (a, rest, input) => { const [f, p] = flags(a), l = p.length ? text(p) : input; if (!l) usage(); const s = [...l].sort((x, y) => x.localeCompare(y, undefined, { sensitivity: 'base' })); return f.includes('/r') ? s.reverse() : s; },
+      more: async (a, rest, input) => {
+        const l = a.length ? text(a) : input; if (!l) usage(); const page = Math.max(4, Math.floor(box.clientHeight / 18) - 2);
+        for (let i = 0; i < l.length; i++) { print(l[i]); if ((i + 1) % page === 0 && i < l.length - 1) { print(`-- More (${Math.round((i + 1) / l.length * 100)}%) --`); await key(); out.lastChild.remove(); if (aborted) break; } }
+        return [];
+      },
+      ipconfig: () => ['', 'Windows IP Configuration', '', 'Ethernet adapter Local Area Connection:', '', ...(navigator.onLine === false ? ['   Media State . . . . . . . . . : Media disconnected'] : ['   Media State . . . . . . . . . : Connected', `   This page comes from  . . . . : ${location.protocol === 'file:' ? 'a file' : location.host}`, '   IP Address. . . . . . . . . . : Browsers do not tell pages this'])],
+      ping: () => { throw new Error('A web page cannot send pings. IPCONFIG shows whether you are connected.'); },
+      chkdsk: () => { let f = 0, d = 0; const walk = (id) => vfs.children(id).forEach((n) => { if (n.type === 'folder') { d++; walk(n.id); } else f++; }); walk(ROOT); return ['The type of the file system is browser storage.', '', 'Windows found no problems with the file system.', '', `${pad(vfs.size(ROOT).toLocaleString('en-US'), 12)} bytes in use.`, `${pad(f, 12)} files.`, `${pad(d, 12)} folders.`]; },
+      systeminfo: () => [['Host Name', HOST], ['OS Name', 'Microsoft Windows XP (a tribute that runs in your browser)'], ['OS Version', '5.1.2600'], ['Registered Owner', person.name], ['System Up Time', `${Math.floor(performance.now() / 60000)} minutes`], ['Processor(s)', `${navigator.hardwareConcurrency || 1} logical`], ['Total Physical Memory', navigator.deviceMemory ? `${navigator.deviceMemory} GB or more` : 'Not reported'], ['Screen', `${screen.width} x ${screen.height}`], ['Disk in use', formatBytes(vfs.size(ROOT))]].map(([k, v]) => `${`${k}:`.padEnd(24)}${v}`),
       ver: () => ['', 'Microsoft Windows XP [Version 5.1.2600]'],
       cls: () => { out.replaceChildren(); return []; },
       exit: () => { win.close(); return []; },
@@ -76,53 +101,60 @@ register({
       copy: (a) => { const [, p] = flags(a); if (p.length < 1 || p.length > 2) usage(); const list = match(p[0]); let n = 0; for (const src of list) { if (src.type === 'folder') throw new Error('COPY works on files. Use File Explorer to copy a folder.'); const t = target(p[1] || '.', src.name); const clash = vfs.childNamed(t.parent, t.name); if (clash?.id === src.id) throw new Error('The file cannot be copied onto itself.'); if (clash) vfs.update(clash.id, src.content); else { const made = vfs.copy(src.id, t.parent); if (made.name !== t.name) vfs.rename(made.id, t.name); } n++; } return [`${pad(n, 9)} file(s) copied.`]; },
       move: (a) => { const [, p] = flags(a); if (p.length !== 2) usage(); const list = match(p[0]); for (const src of list) { const t = target(p[1], src.name); const clash = vfs.childNamed(t.parent, t.name); if (clash && clash.id !== src.id) throw new Error(`${t.name} already exists.`); if (vfs.isInside(cwd, src.id)) throw new Error('The process cannot access the folder because it is in use.'); vfs.move(src.id, t.parent); if (vfs.get(src.id).name !== t.name) vfs.rename(src.id, t.name); } return [`${pad(list.length, 9)} item(s) moved.`]; },
       ren: (a) => { if (a.length !== 2) usage(); if (/[\\/]/.test(a[1])) usage(); vfs.rename(need(a[0]).id, a[1]); return []; },
-      find: (a) => { if (a.length < 2) usage(); return a.slice(1).flatMap(match).flatMap((n) => ['', `---------- ${n.name.toUpperCase()}`, ...(n.content || '').split('\n').filter((l) => isText(n.content) && l.includes(a[0]))]); },
+      find: (a, rest, input) => { const [f, q] = flags(a), has = f.includes('/i') ? (l) => l.toLowerCase().includes(q[0].toLowerCase()) : (l) => l.includes(q[0]); a = q; if (input && a.length === 1) return input.filter(has); if (a.length < 2) usage(); return a.slice(1).flatMap(match).flatMap((n) => ['', `---------- ${n.name.toUpperCase()}`, ...(n.content || '').split('\n').filter((l) => isText(n.content) && has(l))]); },
       tree: (a) => { const n = a[0] ? need(a[0]) : vfs.get(cwd); if (n.type !== 'folder') throw new Error('Invalid path.'); const lines = [vfs.path(n.id)]; const walk = (id, pre) => { const k = vfs.children(id).filter((x) => x.type === 'folder'); k.forEach((x, i) => { const last = i === k.length - 1; lines.push(`${pre}${last ? '└───' : '├───'}${x.name}`); walk(x.id, pre + (last ? '    ' : '│   ')); }); }; walk(n.id, ''); if (lines.length === 1) lines.push('No subfolders exist'); return lines; },
-      start: (a, rest) => { const q = rest.trim(); if (!q) { launch('cmd', {}, { force: true }); return []; } const n = vfs.resolve(q.replace(/"/g, ''), cwd); if (n) os.files.open(n); else if (!runCommand(os, q)) throw new Error(`The system cannot find ${q}.`); return []; },
+      start: (a, rest) => { const q = rest.trim(); if (!q) { launch('cmd', {}, { force: true }); return []; } const n = vfs.resolve(q.replace(/"/g, ''), cwd); if (n?.type === 'file' && /^(bat|cmd)$/.test(extOf(n.name))) launch('cmd', { file: n.id }, { force: true }); else if (n) os.files.open(n); else if (!runCommand(os, q)) throw new Error(`The system cannot find ${q}.`); return []; },
       tasklist: () => ['', `${'Program'.padEnd(36)}Number`, `${'='.repeat(35)} ======`, ...os.wm.topLevel().map((w) => `${w.title.slice(0, 34).padEnd(36)}${pad(w.id, 6)}`)],
       taskkill: (a) => { const id = Number(a.at(-1)); const w = os.wm.topLevel().find((x) => x.id === id); if (!a.length) usage(); if (!w) throw new Error(`The program "${a.at(-1)}" was not found.`); const t = w.title; w.destroy(); return [`Ended "${t}".`]; },
       color: (a) => { const c = a[0] || '07'; if (!/^[0-9a-f]{1,2}$/i.test(c)) usage(); const [b, f] = c.length === 2 ? c : ['0', c]; if (b === f) throw new Error('Text and background cannot be the same color.'); box.style.setProperty('--cmd-bg', COLORS[parseInt(b, 16)]); box.style.setProperty('--cmd-fg', COLORS[parseInt(f, 16)]); return []; },
     };
-    Object.assign(cmds, { chdir: cmds.cd, mkdir: cmds.md, rmdir: cmds.rd, erase: cmds.del, rename: cmds.ren, ls: cmds.dir, cat: cmds.type, clear: cmds.cls, '?': cmds.help });
+    Object.assign(cmds, { chdir: cmds.cd, mkdir: cmds.md, rmdir: cmds.rd, erase: cmds.del, rename: cmds.ren, ls: cmds.dir, cat: cmds.type, clear: cmds.cls, '?': cmds.help, findstr: cmds.find });
 
-    let busy = false;
-    async function exec(line) {
-      const { cmd, args: a, rest, redirect, error } = parseLine(line);
-      if (!cmd && !error) return;
-      try {
-        if (error) throw new Error(error);
-        let lines;
-        if (Object.hasOwn(cmds, cmd)) lines = await cmds[cmd](a, rest);
-        else {
-          const n = vfs.resolve(cmd, cwd);
-          const app = getApp(cmd) || allApps().find((x) => x.name.toLowerCase().replace(/\s/g, '') === cmd.replace(/\.exe$/, ''));
-          if (n && n.type === 'file') { os.files.open(n); lines = []; } else if (app) { launch(app.id); lines = []; } else throw new Error(`'${cmd}' is not recognized as a command, program or file.\nType HELP for a list of commands.`);
-        }
-        if (win.closed) return;
-        if (redirect) {
-          const { parent, name } = vfs.resolveParent(redirect.file, cwd);
-          const old = vfs.childNamed(parent.id, name);
-          vfs.write(parent.id, name, (redirect.append && old?.type === 'file' ? old.content : '') + lines.map((l) => `${l}\n`).join(''));
-        } else for (const l of lines) print(l);
-      } catch (err) { for (const l of err.message.split('\n')) print(l); }
+    let aborted = false;
+    const wait = (kind, label = '') => new Promise((done) => { asked = { kind, text: label, done }; if (kind === 'line') input.value = ''; paint(); scroll(); });
+    const answer = (v) => { const a = asked; asked = null; paint(); a.done(v); };
+    const key = () => wait('key');
+    const batchFile = (name) => { for (const n of /\.(bat|cmd)$/i.test(name) ? [name] : [`${name}.bat`, `${name}.cmd`]) { const f = name && vfs.resolve(n, cwd); if (f?.type === 'file' && !vfs.isInside(f.id, TRASH)) return f.content || ''; } return null; };
+    const script = createScript({
+      print, prompt, key, ask: async (label) => { const v = await wait('line', label); print(label + v); return v; },
+      tick: () => new Promise((r) => { scroll(); win.scope.timeout(r, 0); }),
+      read: (name) => (Object.hasOwn(cmds, name.toLowerCase()) ? null : batchFile(name)),
+      exists: (p) => { try { return /[*?]/.test(p) ? match(p).length > 0 : !!vfs.resolve(p, cwd); } catch { return false; } },
+      glob: (p) => { try { const at = Math.max(p.lastIndexOf('\\'), p.lastIndexOf('/')) + 1; return match(p).map((n) => p.slice(0, at) + n.name); } catch { return []; } },
+      dynamic: (n) => ({ CD: () => vfs.path(cwd), DATE: () => new Date().toLocaleDateString('en-US', { weekday: 'short', month: '2-digit', day: '2-digit', year: 'numeric' }).replace(',', ''), TIME: () => new Date().toLocaleTimeString('en-GB'), RANDOM: () => String(Math.floor(Math.random() * 32768)) }[n]?.()),
+      write(redirect, lines) {
+        if (/^nul$/i.test(redirect.file)) return;
+        const { parent, name } = vfs.resolveParent(redirect.file, cwd), old = vfs.childNamed(parent.id, name);
+        vfs.write(parent.id, name, (redirect.append && old?.type === 'file' ? old.content : '') + lines.map((l) => `${l}\n`).join(''));
+      },
+      async command({ cmd, args: a, rest }, input) {
+        if (a.includes('/?') && HELP.some(([k]) => k === cmd.toUpperCase())) return cmds.help([cmd]);
+        if (Object.hasOwn(cmds, cmd)) return cmds[cmd](a, rest, input);
+        const n = vfs.resolve(cmd, cwd), app = getApp(cmd) || allApps().find((x) => x.name.toLowerCase().replace(/\s/g, '') === cmd.replace(/\.exe$/, ''));
+        if (n && n.type === 'file') os.files.open(n); else if (app) launch(app.id); else if (!/\s/.test(cmd) && findTarget(os, cmd)?.app) runCommand(os, cmd); else throw new Error(`'${cmd}' is not recognized as an internal or external command,\noperable program or batch file.`);
+        return [];
+      },
+    }, vars);
+    /** Runs something with the prompt out of the way, then brings it back. */
+    async function work(run) {
+      busy = true; aborted = false; paint();
+      try { await run(); } catch (err) { print(err.message); }
+      busy = false; if (win.closed) return;
+      if (!vfs.has(cwd) || vfs.isInside(cwd, TRASH)) cwd = ROOT;
+      paint(); scroll();
     }
     async function submit() {
+      if (asked?.kind === 'line') { const v = input.value; input.value = ''; answer(v); return; }
       if (busy) return;
-      busy = true;
       const line = input.value;
       input.value = '';
-      print(prompt() + line);
+      for (const l of (prompt() + line).split('\n')) print(l);
       if (line.trim()) { if (hist.at(-1) !== line) hist.push(line); if (hist.length > 100) hist.shift(); }
       at = hist.length;
       draft = '';
-      await exec(line);
-      busy = false;
-      if (win.closed) return;
-      if (line.trim() && !/^\s*cls/i.test(line)) print();
-      if (!vfs.has(cwd) || vfs.isInside(cwd, TRASH)) cwd = ROOT;
-      paint();
-      scroll();
+      await work(async () => { await script.run(line); if (!win.closed && line.trim() && !/^\s*cls/i.test(line)) print(); });
     }
+    function cancel() { print(`${busy ? '' : prompt()}${input.value}^C`); input.value = ''; if (busy) { aborted = true; script.stop(); if (asked) answer(''); } scroll(); }
     let tab = null;
     function complete(back) {
       if (!tab) {
@@ -137,6 +169,7 @@ register({
       input.value = tab.base + (/\s/.test(p) ? `"${p}"` : p);
     }
     input.addEventListener('keydown', (e) => {
+      if (asked?.kind === 'key' && !['Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(e.key) && !(e.ctrlKey && e.key.toLowerCase() === 'c')) { e.preventDefault(); answer(''); return; }
       if (e.key !== 'Tab' && e.key !== 'Shift') tab = null;
       if (e.key === 'Enter') { e.preventDefault(); submit(); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); if (at === hist.length) draft = input.value; if (at > 0) input.value = hist[--at]; }
@@ -144,7 +177,7 @@ register({
       else if (e.key === 'Tab' && !e.shiftKey && input.value) { e.preventDefault(); complete(false); } // an empty line lets Tab move focus out
       else if (e.key === 'Tab' && e.shiftKey && tab) { e.preventDefault(); complete(true); }
       else if (e.key === 'Escape' && input.value) { e.preventDefault(); input.value = ''; }
-      else if (e.key.toLowerCase() === 'c' && e.ctrlKey && input.selectionStart === input.selectionEnd && getSelection().isCollapsed) { e.preventDefault(); print(`${prompt()}${input.value}^C`); input.value = ''; scroll(); }
+      else if (e.key.toLowerCase() === 'c' && e.ctrlKey && input.selectionStart === input.selectionEnd && getSelection().isCollapsed) { e.preventDefault(); cancel(); }
     });
     box.addEventListener('click', (e) => { if (!isEditable(e.target) && getSelection().isCollapsed) input.focus({ preventScroll: true }); });
     win.scope.on(vfs, 'change', () => { if (!vfs.has(cwd)) cwd = ROOT; paint(); });
@@ -153,5 +186,7 @@ register({
     print('(C) Copyright 1985-2001 Microsoft Corp.');
     print();
     paint();
+    const start = args.file && vfs.get(args.file);
+    if (start?.type === 'file') { cwd = start.parent; win.setTitle(`Command Prompt - ${start.name}`); work(() => script.file(start.content || '', [start.name])); }
   },
 });

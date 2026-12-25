@@ -76,3 +76,16 @@ test('Spades: bid, follow suit, finish a hand, see both sides\' scores', async (
   await expect(page.locator('.score-sheet th')).toHaveText(['You and Lease', 'Lens and Level']); expect(await dbg(page, (d) => d.game.tricks.reduce((a, b) => a + b))).toBe(13); await page.keyboard.press('Enter'); await expect.poll(() => dbg(page, (d) => [d.game.round, d.game.hands[0].length, d.game.dealer])).toEqual([1, 13, 0]);
   await expect(box).toBeVisible({ timeout: 6000 }); await expect(page.locator('.spades .card.up')).toHaveCount(13);
 });
+test('Backgammon: choose, move, undo, drag, let red play, and win', async ({ page }) => {
+  await desk(page); await launch(page, 'backgammon'); const w = page.locator('[data-app="backgammon"]'), table = w.locator('.bg-table');
+  const roll = (dice, more = '') => dbg(page, (d, [r, x]) => { const g = d.game; if (x) g.board = JSON.parse(x); const G = g.constructor, n = new G(); n.board = g.board; n.turn = 1; n.left = []; n.options = []; n.past = []; let k = 0; n.rng = () => [(r[0] - 0.5) / 6, (r[1] - 0.5) / 6][k++] ?? 0.4; n.pass(); d.game = n; d.step(); }, [dice, more]);
+  await roll([6, 5]); await expect(w.locator('.statusbar')).toContainText('Your turn: 6 and 5');
+  await table.focus(); await page.keyboard.press('Enter'); await expect(w.locator('.bg-man.held')).toHaveCount(1); await expect(w.locator('.bg-point.can')).toHaveCount(2); await page.keyboard.press('Escape'); await expect(w.locator('.bg-man.held')).toHaveCount(0);
+  const spot = (p) => page.evaluate((n) => { const b = document.querySelector(`.bg-point[data-p="${n}"]`).getBoundingClientRect(); return [b.x + b.width / 2, n > 12 ? b.y + 14 : b.bottom - 14]; }, p);
+  await page.mouse.click(...await spot(24)); await page.mouse.click(...await spot(18)); await expect.poll(() => dbg(page, (d) => [d.game.board[0][24], d.game.board[0][18], d.game.left])).toEqual([1, 1, [5]]);
+  await page.keyboard.press('Control+z'); expect(await dbg(page, (d) => [d.game.board[0][24], d.game.left.length])).toEqual([2, 2]);
+  await drag(page, await spot(24), await spot(13)); await expect.poll(() => dbg(page, (d) => [d.game.board[0][24], d.game.board[0][13]])).toEqual([1, 6]);
+  await expect.poll(() => dbg(page, (d) => d.game.turn === 0 && !d.waiting), { timeout: 15000 }).toBe(true); expect(await dbg(page, (d) => d.game.board[1].reduce((a, c, p) => a + c * p, 0))).not.toBe(167);
+  const end = [Array(26).fill(0), Array(26).fill(0)]; end[0][0] = 13; end[0][1] = 2; end[1][6] = 15; await roll([2, 1], JSON.stringify(end));
+  await table.focus(); for (let i = 0; i < 4; i++) await page.keyboard.press('Enter'); await expect(page.getByRole('alertdialog')).toContainText('You win! It was a gammon'); await page.getByRole('alertdialog').getByRole('button', { name: 'Yes' }).click(); await expect.poll(() => dbg(page, (d) => d.game.board[0][0])).toBe(0);
+});

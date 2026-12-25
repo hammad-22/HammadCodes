@@ -69,6 +69,8 @@ const SCHEMA = {
   soundSentry: [false, bool],
   checkersLevel: ['intermediate', oneOf('beginner', 'intermediate', 'expert')],
   checkersHints: [true, bool],
+  backgammonLevel: ['intermediate', oneOf('beginner', 'intermediate', 'expert')],
+  backgammonHints: [true, bool],
   solitaireDraw: [1, oneOf(1, 3)],
   spiderSuits: [1, oneOf(1, 2, 4)],
   cardStats: [{}, (v) => record(v) && Object.values(v).every((s) => record(s) && Number.isSafeInteger(s.played) && Number.isSafeInteger(s.won))],

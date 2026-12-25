@@ -14,6 +14,7 @@ const PLACES = {
   [`${CV}\\Explorer\\Desktop`]: ['desktopIcons', 'iconPositions', 'autoArrange', 'alignToGrid'],
   [`${CV}\\Explorer\\StartMenu`]: ['startPins', 'recentApps', 'hiddenApps', 'removedApps'],
   [`${CV}\\Explorer\\Taskbar`]: ['lockTaskbar', 'autoHide', 'groupTaskbar', 'taskbarRows', 'quickLaunch', 'quickItems', 'showClock', 'trayHide', 'trayRules'],
+  [`${USER}\\Software\\Games\\Backgammon`]: ['backgammonLevel', 'backgammonHints'],
   [`${USER}\\Software\\Games\\Cards`]: ['solitaireDraw', 'spiderSuits', 'cardStats'],
   [`${USER}\\Software\\Games\\Checkers`]: ['checkersLevel', 'checkersHints'],
   [`${USER}\\Software\\Games\\Minesweeper`]: ['minesLevel', 'minesMarks', 'minesBest'],

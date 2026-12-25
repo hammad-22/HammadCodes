@@ -59,7 +59,7 @@ test('every menu item in every app works or is disabled', { annotation: [{ type:
     const { os } = XP, bad = [], pause = (ms) => new Promise((r) => setTimeout(r, ms)); let count = 0; const errs = []; addEventListener('error', (e) => errs.push(e.message)); addEventListener('unhandledrejection', (e) => errs.push(String(e.reason)));
     const clear = async () => { os.wm.windows.slice().reverse().forEach((w) => w.destroy()); document.querySelectorAll('.menu').forEach((m) => m.remove()); document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); };
     os.shell.shutDown = os.shell.restart = os.shell.logOff = async () => {};
-    for (const id of ['eventvwr', 'devmgr', 'spades', 'regedit', 'transfer', 'security', 'about', 'resume', 'projects', 'contact', 'explorer', 'taskmgr', 'notepad', 'wordpad', 'charmap', 'viewer', 'cmd', 'calculator', 'browser', 'paint', 'media', 'volume', 'defrag', 'cleanup', 'msinfo', 'winver', 'mines', 'solitaire', 'freecell', 'spider', 'hearts', 'recorder', 'osk', 'mail', 'compose', 'addresses', 'reversi', 'checkers', 'moviemaker', 'tour', 'restore', 'programs', 'fonts', 'folderopts', 'unused', 'printers', 'addprinter', 'netstatus', 'addplace', 'tasks', 'addtask', 'addshortcut', 'access', 'pinball', 'orbit', 'control', 'sounds', 'mouse', 'users', 'datetime', 'taskbar', 'system']) {
+    for (const id of ['backgammon', 'eventvwr', 'devmgr', 'spades', 'regedit', 'transfer', 'security', 'about', 'resume', 'projects', 'contact', 'explorer', 'taskmgr', 'notepad', 'wordpad', 'charmap', 'viewer', 'cmd', 'calculator', 'browser', 'paint', 'media', 'volume', 'defrag', 'cleanup', 'msinfo', 'winver', 'mines', 'solitaire', 'freecell', 'spider', 'hearts', 'recorder', 'osk', 'mail', 'compose', 'addresses', 'reversi', 'checkers', 'moviemaker', 'tour', 'restore', 'programs', 'fonts', 'folderopts', 'unused', 'printers', 'addprinter', 'netstatus', 'addplace', 'tasks', 'addtask', 'addshortcut', 'access', 'pinball', 'orbit', 'control', 'sounds', 'mouse', 'users', 'datetime', 'taskbar', 'system']) {
       await clear(); let w = os.launch(id, {}, { force: true }); const tops = w.el.querySelectorAll('.menubar-item').length;
       for (let t = 0; t < tops; t++) {
         for (let i = 0; i < 60; i++) {
@@ -76,7 +76,7 @@ test('every menu item in every app works or is disabled', { annotation: [{ type:
 
 test('no phone number appears in any portfolio app, the prompt or the printout', async ({ page }) => {
   await desk(page); const number = /\d{3}[-. )]+\d{3}[-. ]+\d{4}/;
-  for (const id of ['eventvwr', 'devmgr', 'spades', 'regedit', 'transfer', 'security', 'about', 'resume', 'projects', 'contact', 'browser']) { const w = await launch(page, id); expect(await w.innerText(), id).not.toMatch(number); expect(await w.innerHTML(), id).not.toMatch(/tel:/); }
+  for (const id of ['backgammon', 'eventvwr', 'devmgr', 'spades', 'regedit', 'transfer', 'security', 'about', 'resume', 'projects', 'contact', 'browser']) { const w = await launch(page, id); expect(await w.innerText(), id).not.toMatch(number); expect(await w.innerHTML(), id).not.toMatch(/tel:/); }
   await page.evaluate(() => dispatchEvent(new Event('beforeprint'))); expect(await page.locator('#print-root').textContent()).not.toMatch(number);
 });
 test('Media Player: library, skins, skin mode and equalizer', async ({ page }) => {
@@ -96,4 +96,17 @@ test('Paint: select, move, copy, paste, resize, crop, text, polygon, curve and z
   await tool('Curve'); await go(300, 250, 400, 250); await go(330, 250, 330, 200); await go(370, 250, 370, 200); const bent = await page.evaluate(() => { const d = document.querySelector('.paint-canvas').getContext('2d').getImageData(350, 205, 1, 20).data; return [...d].some((v, i) => i % 4 === 1 && v < 200); }); expect(bent).toBe(true);
   await tool('Magnifier'); await tap(50, 50); await expect(page.locator('.statusbar').last()).toContainText('200%'); await tap(100, 100, { button: 'right' }); await expect(page.locator('.statusbar').last()).toContainText('100%');
   await tool('Select'); await go(100, 200, 180, 260); await menu(page, 'Image', 'Crop to Selection'); expect(await c.evaluate((k) => [k.width, k.height])).toEqual([80, 60]); await page.keyboard.press('Control+z'); expect(await c.evaluate((k) => k.width)).toBe(560);
+});
+test('Command Prompt: variables, pipes, and a batch file that asks, waits and can be stopped', async ({ page }) => {
+  await desk(page); await launch(page, 'cmd'); const input = page.locator('.cmd-input'), run = async (c) => { await input.fill(c); await page.keyboard.press('Enter'); }, out = page.locator('.cmd-out'), label = page.locator('.cmd-prompt');
+  await run('set X=blue sky& echo The %X% on %COMPUTERNAME%'); await run('echo %X%!'); await expect(out).toContainText('blue sky!'); await run('dir /b "My Documents" | sort /r > list.txt'); await run('type list.txt'); await expect(out).toContainText(/Resume\.doc\s*Read Me\.txt\s*CapitalOne\.txt/);
+  await run('attrib +h list.txt'); await run('attrib'); await expect(out).toContainText(/ H\s+C:\\Hammad\\list\.txt/); await run('nonsense'); await expect(out).toContainText("'nonsense' is not recognized as an internal or external command,"); await run('dir /?'); await expect(out).toContainText('Lists files and folders.');
+  await page.evaluate(() => XP.os.vfs.write('documents', 'greet.bat', '@echo off\nset /p NAME=Who are you? \nif "%NAME%"=="" (\n  echo Nobody\n) else (\n  echo Hello, %NAME%!\n)\npause\nfor /l %%i in (1,1,3) do echo Lap %%i\n'));
+  await run('cd "My Documents"'); await run('greet'); await expect(label).toHaveText('Who are you? '); await run('Ada'); await expect(out).toContainText('Hello, Ada!'); await expect(out).toContainText('Press any key'); await expect(out).not.toContainText('Lap 1'); await page.keyboard.press('x'); await expect(out).toContainText('Lap 3'); await expect(label).toHaveText('C:\\Hammad\\My Documents>'); await expect(input).toHaveValue('');
+  await page.evaluate(() => XP.os.vfs.write('documents', 'forever.bat', '@echo off\n:a\nset /a N+=1\ngoto a')); await run('forever'); await page.waitForTimeout(200); await expect(label).toHaveText(''); await page.keyboard.press('Control+c'); await expect(label).toHaveText('C:\\Hammad\\My Documents>'); await run('echo N is %N%'); await expect(out).toContainText(/N is \d{2,}/);
+  await run('prompt $g'); await expect(label).toHaveText('>'); await run('regedit.exe'); await expect(page.locator('[data-app="regedit"]')).toBeVisible();
+});
+test('a batch file opened from a folder runs in its own Command Prompt', async ({ page }) => {
+  await desk(page); await page.evaluate(() => { const f = XP.os.vfs.write('documents', 'one.bat', 'echo From %0\n'); XP.os.files.open(XP.os.vfs.childNamed('documents', 'one.bat')); }); const w = page.locator('[data-app="cmd"]');
+  await expect(w).toContainText('From one.bat'); await expect(w.locator('.title-text')).toHaveText('Command Prompt - one.bat'); await expect(w.locator('.cmd-prompt')).toHaveText('C:\\Hammad\\My Documents>');
 });

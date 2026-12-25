@@ -35,5 +35,6 @@ import './checkers.js';
 import './solitaire.js';
 import './hearts.js';
 import './spades.js';
+import './backgammon.js';
 import './pinball.js';
 import './orbit-pinball.js';
