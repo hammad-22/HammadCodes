@@ -40,6 +40,8 @@ const SCHEMA = {
   minesLevel: ['beginner', oneOf('beginner', 'intermediate', 'expert')],
   minesMarks: [true, bool],
   solitaireDraw: [1, oneOf(1, 3)],
+  spiderSuits: [1, oneOf(1, 2, 4)],
+  cardStats: [{}, (v) => record(v) && Object.values(v).every((s) => record(s) && Number.isSafeInteger(s.played) && Number.isSafeInteger(s.won))],
   pinballKeys: [{}, (v) => record(v) && Object.values(v).every((k) => typeof k === 'string' && k.length < 32)],
   pinballScores: [[], (v) => Array.isArray(v) && v.length <= 10 && v.every((s) => record(s) && typeof s.name === 'string' && Number.isSafeInteger(s.score) && s.score >= 0)],
   orbitScores: [[], (v) => Array.isArray(v) && v.length <= 10 && v.every((s) => record(s) && typeof s.name === 'string' && Number.isSafeInteger(s.score) && s.score >= 0)],
