@@ -1,5 +1,6 @@
 // The icon view used by both the desktop and Explorer: selection, marquee,
 // keyboard, rename, drag and drop, touch and context menus.
+import { isText, pictureSrc } from '../core/pictures.js';
 import { h, Emitter, modKey, isMac } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { iconFor, kindOf } from '../core/registry.js';
@@ -83,8 +84,8 @@ export class FileView extends Emitter {
   #item(n) {
     const size = ICON_SIZE[this.mode];
     const special = n.computer ? 'computer' : n.binFull !== undefined ? (n.binFull ? 'recycle-full' : 'recycle') : iconFor(n);
-    const isImage = this.mode === 'thumbnails' && n.type === 'file' && n.content?.startsWith('data:image/');
-    const pic = h('span', { class: 'fv-icon' }, isImage ? h('img', { src: n.content, alt: '', class: 'fv-thumb', draggable: false }) : icon(special, size), n.link ? h('span', { class: 'fv-shortcut' }, icon('shortcut', size > 20 ? 12 : 8)) : null);
+    const isImage = this.mode === 'thumbnails' && n.type === 'file' && !!pictureSrc(n.content);
+    const pic = h('span', { class: 'fv-icon' }, isImage ? h('img', { src: pictureSrc(n.content), alt: '', class: 'fv-thumb', draggable: false }) : icon(special, size), n.link ? h('span', { class: 'fv-shortcut' }, icon('shortcut', size > 20 ? 12 : 8)) : null);
     const name = h('span', { class: 'fv-name' }, n.name);
     const el = h('div', { class: 'fv-item', role: 'option', id: `${this.el.id || (this.el.id = `fv${Math.random().toString(36).slice(2, 8)}`)}-${n.id}`, 'aria-selected': 'false', dataset: { id: n.id }, title: infoTip(this.os.vfs, n) }, pic,
       this.mode === 'tiles' ? h('span', { class: 'fv-text' }, name, h('span', { class: 'fv-sub' }, kindOf(n)), n.type === 'file' && !n.link ? h('span', { class: 'fv-sub' }, formatBytes(this.os.vfs.size(n.id))) : null) : name);
@@ -271,12 +272,14 @@ export class FileView extends Emitter {
       { label: 'Cu&t', disabled: true }, { label: '&Delete', shortcut: 'Del', action: () => files.remove(ids) }, { sep: true },
       { label: 'P&roperties', disabled: !one, action: () => files.properties(node.id) },
     ];
-    const text = node.type === 'file' && !node.app && !node.content.startsWith('data:');
+    const text = node.type === 'file' && !node.app && isText(node.content), picture = node.type === 'file' ? pictureSrc(node.content) : null;
     return [
-      { label: '&Open', bold: true, action: () => this.openSelection() },
+      { label: picture ? 'Pre&view' : '&Open', bold: true, action: () => this.openSelection() },
+      picture ? { label: '&Edit', action: () => this.os.launch('paint', { file: node.id }) } : null,
+      picture ? { label: '&Print', icon: 'print', action: () => this.os.printPicture(node.name, picture) } : null,
       node.type === 'folder' ? { label: 'Open in new &window', action: () => this.os.launch('explorer', { folder: node.id }) } : null,
       text ? { label: '&Edit in Notepad', action: () => files.edit(node) } : null,
-      node.type === 'file' && node.content?.startsWith('data:image/') ? { label: 'Set as Desktop &Background', action: () => this.os.wallpaper.useImage(node.content) } : null,
+      picture ? { label: 'Set as Desktop &Background', action: () => this.os.wallpaper.useImage(picture) } : null,
       { sep: true },
       { label: 'Cu&t', icon: 'cut', shortcut: 'Ctrl+X', disabled: !!node.system, action: () => files.cut(ids) },
       { label: '&Copy', icon: 'copy', shortcut: 'Ctrl+C', action: () => files.copy(ids) },

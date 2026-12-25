@@ -10,6 +10,9 @@ export const TRACKS = [
   { id: 'night-exposure', title: 'Night Exposure' },
 ];
 
+const A = 'assets/wallpapers/';
+const PICTURES = [['meadow', 'Meadow', 126632, 'meadow-1920'], ['golden', 'Golden Hour', 82904, 'golden-2560'], ['night', 'Clear Night', 77320, 'night-2560']];
+
 const DESKTOP_LINKS = [
   ['about', 'About Me'], ['resume', 'Resume'], ['projects', 'My Projects'], ['contact', 'Contact Me'], ['browser', 'Web Browser'],
   ['orbit', 'Deep Orbit Pinball'], ['pinball', 'Darkroom Pinball'], ['media', 'Media Player'], ['paint', 'Paint'],
@@ -59,6 +62,8 @@ export function seedTree(now = Date.now()) {
   file('capitalone', 'CapitalOne.txt', IDS.documents, capitalOneText());
   file('resume-doc', 'Resume.doc', IDS.documents, resumeText(), { app: { id: 'resume' } });
   for (const p of projects) file(`url-${p.id}`, `${p.name}.url`, IDS.projects, p.url);
+  folder('samples', 'Sample Pictures', IDS.pictures);
+  for (const [id, name, bytes, path] of PICTURES) file(`pic-${id}`, `${name}.webp`, 'samples', `asset:${bytes}:${A}${path}.webp`);
   for (const t of TRACKS) file(`trk-${t.id}`, `${t.title}.track`, IDS.music, t.id);
   file('core-sys', 'core.sys', IDS.system, 'DO NOT OPEN\n', sys);
   file('social', 'my_social_life.txt', TRASH, 'This file is corrupted.\n', { from: { parent: IDS.documents, path: 'C:\\Hammad\\My Documents', at: now } });
@@ -66,15 +71,17 @@ export function seedTree(now = Date.now()) {
   return { version: 1, nodes };
 }
 
-/** The desktop shortcuts Windows comes with. */
-export const seedIds = () => DESKTOP_LINKS.map(([app]) => `lnk-${app}`);
+/** The desktop shortcuts and sample pictures Windows comes with. */
+export const seedIds = () => [...DESKTOP_LINKS.map(([app]) => `lnk-${app}`), 'samples', ...PICTURES.map(([id]) => `pic-${id}`)];
 
 /** Gives a returning visitor today's text in built-in files they never changed. */
 export function refreshSeeds(tree, seen = null) {
   const fresh = seedTree().nodes;
-  if (seen) { // a program added since their last visit gets its shortcut once; one they deleted stays deleted
-    const names = new Set(Object.values(tree.nodes).filter((n) => n.parent === IDS.desktop).map((n) => n.name.toLowerCase()));
-    for (const id of seedIds()) if (!seen.includes(id) && !tree.nodes[id] && tree.nodes[IDS.desktop] && !names.has(fresh[id].name.toLowerCase())) tree.nodes[id] = fresh[id];
+  if (seen) { // something added since their last visit appears once; what they deleted stays deleted
+    for (const id of seedIds()) {
+      const n = fresh[id], taken = Object.values(tree.nodes).some((k) => k.parent === n.parent && k.name.toLowerCase() === n.name.toLowerCase());
+      if (!seen.includes(id) && !tree.nodes[id] && tree.nodes[n.parent] && !taken) tree.nodes[id] = n;
+    }
   }
   for (const n of Object.values(tree.nodes)) {
     const now = fresh[n.id];

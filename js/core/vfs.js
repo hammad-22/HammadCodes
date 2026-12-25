@@ -1,5 +1,6 @@
 // The virtual file system. Pure logic: no DOM, no storage. Persistence is
 // injected so the same code runs in unit tests and in the browser.
+import { isText, assetSize } from './pictures.js';
 import { Emitter } from './util.js';
 
 export class VfsError extends Error {
@@ -119,6 +120,8 @@ export class Vfs extends Emitter {
     const n = this.#nodes[id];
     if (!n) return 0;
     if (n.type === 'folder') return [...(this.#kids.get(id) || [])].reduce((s, k) => s + this.size(k), 0);
+    const own = assetSize(n.content);
+    if (own !== null) return own;
     const m = /^data:[^,]*;base64,/.exec(n.content.slice(0, 100));
     return m ? Math.floor((n.content.length - m[0].length) * 0.75) : new TextEncoder().encode(n.content).length;
   }
@@ -341,7 +344,7 @@ export class Vfs extends Emitter {
       for (const k of this.children(id)) {
         if (hits.length >= limit) return;
         const name = fold(k.name);
-        if ((glob ? glob.test(name) : name.includes(q)) || (inContent && k.type === 'file' && !k.content.startsWith('data:') && fold(k.content).includes(q))) hits.push(k);
+        if ((glob ? glob.test(name) : name.includes(q)) || (inContent && k.type === 'file' && isText(k.content) && fold(k.content).includes(q))) hits.push(k);
         if (k.type === 'folder') walk(k.id);
       }
     };

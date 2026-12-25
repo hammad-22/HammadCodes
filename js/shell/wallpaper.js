@@ -2,6 +2,7 @@
 import { settings } from '../core/settings.js';
 import { storage } from '../core/storage.js';
 import { loadImage } from '../core/util.js';
+import { resolveAsset } from '../core/pictures.js';
 
 const A = 'assets/wallpapers/';
 const uri = (s) => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
@@ -14,7 +15,6 @@ export const WALLPAPERS = [
   { id: 'night', name: 'Clear Night', wide: [`${A}night-2560.webp`, `${A}night-2560.webp`], tall: `${A}night-portrait.webp`, thumb: `${A}night-thumb.webp` },
   { id: 'safelight', name: 'Safelight', css: LEADER },
 ];
-const resolveAsset = (path) => globalThis.XP_ASSETS?.[path] || path; // filled in by the single-file preview
 
 export function createWallpaper(el, os) {
   let custom = storage.read('wallpaper-image', null, (v) => typeof v === 'string' && v.startsWith('data:image/'));

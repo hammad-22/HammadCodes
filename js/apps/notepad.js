@@ -1,3 +1,4 @@
+import { isText } from '../core/pictures.js';
 import { register, launch } from '../core/registry.js';
 import { h, download, pickFiles } from '../core/util.js';
 import { settings } from '../core/settings.js';
@@ -6,7 +7,7 @@ import { TRASH } from '../core/vfs.js';
 const FILTERS = [{ label: 'Text Documents (*.txt)', exts: ['txt'] }, { label: 'All Files', exts: null }];
 
 register({
-  id: 'notepad', name: 'Notepad', icon: 'notepad', category: 'Accessories', width: 560, height: 420, minWidth: 240, minHeight: 160, exts: ['txt', 'md', 'log', 'csv', 'json', 'js', 'html', 'css', 'doc', 'ini'], keywords: 'text editor write',
+  id: 'notepad', name: 'Notepad', icon: 'notepad', category: 'Accessories', width: 560, height: 420, minWidth: 240, minHeight: 160, exts: ['txt', 'md', 'log', 'csv', 'json', 'js', 'html', 'css', 'ini'], keywords: 'text editor write',
   open(win, args, os) {
     const { vfs, dialogs } = os;
     let fileId = null, name = 'Untitled', saved = '';
@@ -20,7 +21,7 @@ register({
     const wrap = () => { area.wrap = settings.get('notepadWrap') ? 'soft' : 'off'; };
     const caret = () => { const before = area.value.slice(0, area.selectionStart).split('\n'); status.lastChild.textContent = `Ln ${before.length}, Col ${before.at(-1).length + 1}`; };
     const load = (n) => {
-      if (n.content.startsWith('data:')) { dialogs.error(`"${n.name}" is not a text file.`, 'Notepad', win); return; }
+      if (!isText(n.content)) { dialogs.error(`"${n.name}" is not a text file.`, 'Notepad', win); return; }
       fileId = n.id; name = n.name; area.value = n.content; saved = area.value; area.setSelectionRange(0, 0); area.scrollTop = 0; title(); caret();
     };
     /** Resolves false when the user cancels. */

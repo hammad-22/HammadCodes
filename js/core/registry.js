@@ -50,7 +50,11 @@ export function launch(id, args = {}, { force = false } = {}) {
     host.os.dialogs.alert({ title: app.name, icon: 'error', text: `${app.name} could not start.` });
     return null;
   }
-  if (win.auto) win.refit(); // the content now exists, so the window can take its size
+  if (win.auto) { // the content now exists, so the window can take its size, and must still fit above the taskbar
+    win.refit();
+    const room = Math.max(0, host.wm.area().h - win.rect.h);
+    if (win.rect.y > room) win.setRect({ y: room });
+  }
   win.focus();
   if (app.category) settings.set('recentApps', [id, ...settings.get('recentApps').filter((x) => x !== id && apps.has(x))].slice(0, 6));
   return win;
@@ -59,8 +63,8 @@ export function launch(id, args = {}, { force = false } = {}) {
 /** Which app opens a file, by extension. */
 export const appForFile = (name) => { const ext = extOf(name); return allApps().find((a) => a.exts.includes(ext)) || null; };
 
-const KIND_ICONS = { txt: 'text', md: 'text', log: 'text', csv: 'text', json: 'text', js: 'code', html: 'code', css: 'code', doc: 'doc', png: 'image', jpg: 'image', jpeg: 'image', gif: 'image', bmp: 'image', webp: 'image', track: 'audio', mp3: 'audio', wav: 'audio', ogg: 'audio', m4a: 'audio', flac: 'audio', url: 'link', sys: 'sysfile' };
-const KIND_NAMES = { txt: 'Text Document', md: 'Text Document', log: 'Text Document', doc: 'Document', png: 'PNG Image', jpg: 'JPEG Image', jpeg: 'JPEG Image', gif: 'GIF Image', bmp: 'Bitmap Image', webp: 'WebP Image', track: 'Audio Track', url: 'Internet Shortcut', sys: 'System File' };
+const KIND_ICONS = { txt: 'text', md: 'text', log: 'text', csv: 'text', json: 'text', js: 'code', html: 'code', css: 'code', doc: 'doc', rtf: 'doc', png: 'image', jpg: 'image', jpeg: 'image', gif: 'image', bmp: 'image', webp: 'image', track: 'audio', mp3: 'audio', wav: 'audio', ogg: 'audio', m4a: 'audio', flac: 'audio', url: 'link', sys: 'sysfile' };
+const KIND_NAMES = { txt: 'Text Document', md: 'Text Document', log: 'Text Document', doc: 'Document', rtf: 'Rich Text Document', png: 'PNG Image', jpg: 'JPEG Image', jpeg: 'JPEG Image', gif: 'GIF Image', bmp: 'Bitmap Image', webp: 'WebP Image', track: 'Audio Track', url: 'Internet Shortcut', sys: 'System File' };
 const FOLDER_ICONS = { root: 'drive', trash: 'recycle', documents: 'documents', pictures: 'pictures', music: 'music', projects: 'projects', desktop: 'desktop' };
 
 export function iconFor(node) {

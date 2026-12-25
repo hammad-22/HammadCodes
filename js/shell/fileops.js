@@ -1,4 +1,5 @@
 // What can be done to files, shared by the desktop, Explorer and the Recycle Bin.
+import { isText } from '../core/pictures.js';
 import { h, formatBytes, formatDate } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { launch, appForFile, iconFor, kindOf, getApp } from '../core/registry.js';
@@ -40,7 +41,7 @@ export function createFileOps(os) {
       if (app) launch(app.id, { file: node.id }); else ops.openWith(node);
     },
     async openWith(node) {
-      const text = !node.content.startsWith('data:');
+      const text = isText(node.content);
       if (!text) { dialogs.alert({ title: node.name, icon: 'info', text: 'Windows does not know how to open this kind of file.' }); return; }
       if (await dialogs.confirm({ title: 'Open With', text: `Windows does not recognize "${node.name}".\n\nDo you want to open it in Notepad?` })) launch('notepad', { file: node.id });
     },

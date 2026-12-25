@@ -2,6 +2,7 @@ import { register, launch } from '../core/registry.js';
 import { h, svg, download, pickFiles, readAsDataURL, loadImage, clamp } from '../core/util.js';
 import { floodFill, hexToRgb, rgbToHex } from '../core/paint-engine.js';
 import { TRASH } from '../core/vfs.js';
+import { pictureSrc } from '../core/pictures.js';
 
 const COLORS = ['#000000', '#7f7f7f', '#7c1009', '#d8321c', '#f98a24', '#fcc22d', '#3a9a2c', '#1f9e93', '#1767e6', '#54309c', '#d2568a', '#7b4a21', '#ffffff', '#c3c3c3', '#e0897d', '#ffb7a6', '#ffd29a', '#fff0a3', '#c3ee86', '#b6f3ea', '#8fc4ff', '#dcc6ff', '#ffd9e4', '#d9b892'];
 const T = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="#1f3a68" stroke-width="1.700" stroke-linejoin="round" stroke-linecap="round">${d}</svg>`;
@@ -21,7 +22,7 @@ const SHAPES = new Set(['line', 'rect', 'round', 'ellipse']);
 const MAX_SIDE = 2400;
 
 register({
-  id: 'paint', name: 'Paint', icon: 'paint', category: 'Accessories', width: 720, height: 520, minWidth: 310, minHeight: 300, exts: ['png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp'], keywords: 'draw picture image',
+  id: 'paint', name: 'Paint', icon: 'paint', category: 'Accessories', width: 720, height: 520, minWidth: 310, minHeight: 300, keywords: 'draw picture image',
   open(win, args, os) {
     const { vfs, dialogs } = os;
     const s = win.scope;
@@ -125,7 +126,7 @@ register({
     async function save() { const n = fileId && vfs.get(fileId); if (!n || vfs.isInside(fileId, TRASH) || !/\.png$/i.test(n.name)) return saveAs(); try { return done(vfs.update(fileId, canvas.toDataURL('image/png'))); } catch (err) { dialogs.error(err.message, 'Paint', win); return false; } }
     async function saveAs() { const r = await dialogs.file({ mode: 'save', owner: win, folder: 'pictures', name: name === 'Untitled' ? 'Untitled.png' : name.replace(/\.\w+$/, '.png'), filters: [{ label: 'PNG (*.png)', exts: ['png'] }], defaultExt: 'png' }); if (!r || win.closed) return false; try { return done(vfs.write(r.parent, r.name, canvas.toDataURL('image/png'))); } catch (err) { dialogs.error(err.message, 'Paint', win); return false; } }
     const fresh = async () => { if (!(await settle())) return; canvas.width = small ? 340 : 560; canvas.height = small ? 380 : 340; clear(); fileId = null; name = 'Untitled'; undo = []; redo = []; mark = savedMark = ++seq; fit(); title(); };
-    const open = async () => { if (!(await settle())) return; const r = await dialogs.file({ mode: 'open', owner: win, folder: 'pictures', filters: [{ label: 'Pictures', exts: ['png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp'] }, { label: 'All Files', exts: null }] }); if (r) loadFrom(r.node.content, r.node.name, r.node.id); };
+    const open = async () => { if (!(await settle())) return; const r = await dialogs.file({ mode: 'open', owner: win, folder: 'pictures', filters: [{ label: 'Pictures', exts: ['png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp'] }, { label: 'All Files', exts: null }] }); if (r) loadFrom(pictureSrc(r.node.content) || 'data:,', r.node.name, r.node.id); };
     const upload = async () => { if (!(await settle())) return; const [f] = await pickFiles('image/*'); if (f && !win.closed) loadFrom(await readAsDataURL(f), f.name); };
     const exportPng = () => canvas.toBlob((b) => b && download(`${name.replace(/\.\w+$/, '') || 'picture'}.png`, b), 'image/png');
     const flip = (hz) => { push(); const c = h('canvas', { width: canvas.width, height: canvas.height }); c.getContext('2d').drawImage(canvas, 0, 0); x.save(); x.translate(hz ? canvas.width : 0, hz ? 0 : canvas.height); x.scale(hz ? -1 : 1, hz ? 1 : -1); x.drawImage(c, 0, 0); x.restore(); };
@@ -155,6 +156,6 @@ register({
     s.add(() => { undo = []; redo = []; canvas.width = over.width = 1; });
     clear(); fit(); setTool('pencil'); showColors(); title();
     const f = args.file && vfs.get(args.file);
-    if (f) loadFrom(f.content, f.name, f.id);
+    if (f) loadFrom(pictureSrc(f.content) || 'data:,', f.name, f.id);
   },
 });

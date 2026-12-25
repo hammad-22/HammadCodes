@@ -32,7 +32,7 @@ test('Paint: draw, fill, shapes, undo, redo, save and reopen', async ({ page }) 
   await page.keyboard.press('Control+z'); expect(await px(100, 90)).toBe('255,255,255'); await page.keyboard.press('Control+y'); expect(await px(100, 90)).toBe('216,50,28'); await page.keyboard.press('i'); await page.mouse.click(b.x + 50, b.y + 90);
   await page.keyboard.press('b'); await page.mouse.move(b.x + 200, b.y + 200); await page.mouse.down(); await page.mouse.move(b.x + 260, b.y + 200, { steps: 4 }); await page.keyboard.press('Escape'); await page.mouse.up(); expect(await px(230, 200)).toBe('255,255,255');
   await page.keyboard.press('Control+s'); await page.keyboard.press('Control+a'); await page.keyboard.type('art'); await page.keyboard.press('Enter'); await expect(page.locator('.window.active .title-text')).toHaveText('art.png - Paint'); await page.locator('.window.active .titlebar').getByRole('button', { name: 'Close' }).click();
-  await page.evaluate(() => { XP.os.files.open(XP.os.vfs.childNamed('pictures', 'art.png')); }); await expect(page.locator('.window.active .title-text')).toHaveText('art.png - Paint'); await expect.poll(() => px(100, 90)).toBe('216,50,28');
+  await page.evaluate(() => { XP.os.files.open(XP.os.vfs.childNamed('pictures', 'art.png')); }); await expect(page.locator('.window.active .title-text')).toHaveText('art.png - Windows Picture and Fax Viewer'); await page.keyboard.press('Control+e'); await expect(page.locator('.window.active .title-text')).toHaveText('art.png - Paint'); await expect.poll(() => px(100, 90)).toBe('216,50,28');
   const [d] = await Promise.all([page.waitForEvent('download'), menu(page, 'File', 'Export PNG')]); expect(d.suggestedFilename()).toBe('art.png');
 });
 test('Media Player: plays, pauses, seeks, changes track, and goes quiet on close', async ({ page }) => {
@@ -59,7 +59,7 @@ test('every menu item in every app works or is disabled', { annotation: [{ type:
     const { os } = XP, bad = [], pause = (ms) => new Promise((r) => setTimeout(r, ms)); let count = 0; const errs = []; addEventListener('error', (e) => errs.push(e.message)); addEventListener('unhandledrejection', (e) => errs.push(String(e.reason)));
     const clear = async () => { os.wm.windows.slice().reverse().forEach((w) => w.destroy()); document.querySelectorAll('.menu').forEach((m) => m.remove()); document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); };
     os.shell.shutDown = os.shell.restart = os.shell.logOff = async () => {};
-    for (const id of ['about', 'resume', 'projects', 'contact', 'explorer', 'taskmgr', 'notepad', 'cmd', 'calculator', 'browser', 'paint', 'media', 'mines', 'solitaire', 'freecell', 'spider', 'pinball', 'orbit', 'control', 'sounds', 'mouse', 'users', 'datetime', 'taskbar', 'system']) {
+    for (const id of ['about', 'resume', 'projects', 'contact', 'explorer', 'taskmgr', 'notepad', 'wordpad', 'charmap', 'viewer', 'cmd', 'calculator', 'browser', 'paint', 'media', 'mines', 'solitaire', 'freecell', 'spider', 'pinball', 'orbit', 'control', 'sounds', 'mouse', 'users', 'datetime', 'taskbar', 'system']) {
       await clear(); let w = os.launch(id, {}, { force: true }); const tops = w.el.querySelectorAll('.menubar-item').length;
       for (let t = 0; t < tops; t++) {
         for (let i = 0; i < 60; i++) {

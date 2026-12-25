@@ -83,3 +83,7 @@ test('Task Manager lists programs, ends one, and warns about unsaved work', asyn
   await page.locator('.task-row', { hasText: 'Notepad' }).click(); await page.getByRole('button', { name: 'End Task' }).click(); await page.getByRole('button', { name: 'No', exact: true }).click(); await expect(page.locator('.task-row', { hasText: 'Notepad' })).toHaveCount(1);
   await page.getByRole('button', { name: 'End Task' }).click(); await page.getByRole('button', { name: 'Yes', exact: true }).click(); await expect(page.locator('.notepad-area')).toHaveCount(0);
 });
+test('a window that sizes itself always opens above the taskbar', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 }); await desk(page);
+  for (let i = 0; i < 9; i++) { await launch(page, 'calculator'); const r = await page.evaluate(() => { const w = XP.os.wm.active; return w.rect.y + w.el.offsetHeight - XP.os.wm.area().h; }); expect(r, `window ${i}`).toBeLessThanOrEqual(0); }
+});
