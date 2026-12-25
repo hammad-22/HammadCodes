@@ -181,15 +181,16 @@ register({
     let stopPreview = null;
     function saverTab() {
       const [mon, inner] = screen();
-      const start = () => { stopPreview?.(); inner.replaceChildren(); if (draft.screensaver === 'none') { inner.style.background = '#3a6ea8'; return; } const c = h('canvas'); inner.append(c); const sc = win.scope.child('preview'); stopPreview = () => sc.dispose(); requestAnimationFrame(() => { if (!sc.disposed) runSaver(draft.screensaver, c, sc); }); };
+      const start = () => { stopPreview?.(); inner.replaceChildren(); if (draft.screensaver === 'none') { inner.style.background = '#3a6ea8'; return; } const c = h('canvas'); inner.append(c); const sc = win.scope.child('preview'); stopPreview = () => sc.dispose(); requestAnimationFrame(() => { if (!sc.disposed) runSaver(draft.screensaver, c, sc, os.vfs); }); };
       const sel = select(`ss-${win.id}`, SAVERS.map((x) => [x.id, x.name]), 'screensaver', 'Screen saver:');
       const preview = h('button', { type: 'button', class: 'btn', disabled: draft.screensaver === 'none', onclick: () => os.saver.start(draft.screensaver) }, 'Preview');
-      sel[1].addEventListener('change', () => { preview.disabled = draft.screensaver === 'none'; start(); });
+      const setup = h('button', { type: 'button', class: 'btn', disabled: draft.screensaver !== 'marquee', onclick: async () => { const v = await os.dialogs.prompt({ title: 'Marquee Setup', text: 'Text to show:', value: settings.get('marqueeText'), owner: win, validate: (s) => (!s.trim() ? 'Type some text first.' : s.length > 120 ? 'Use 120 characters or fewer.' : '') }); if (v) settings.set('marqueeText', v.trim()); } }, 'Settings');
+      sel[1].addEventListener('change', () => { preview.disabled = draft.screensaver === 'none'; setup.disabled = draft.screensaver !== 'marquee'; start(); });
       const wait = h('input', { type: 'number', class: 'field', id: `sw-${win.id}`, min: 1, max: 60, value: draft.screensaverWait });
       wait.addEventListener('input', () => { const n = Math.round(Number(wait.value)); if (n >= 1 && n <= 60) set('screensaverWait', n); });
       wait.addEventListener('blur', () => { wait.value = draft.screensaverWait; });
       queueMicrotask(start);
-      const node = h('div', { class: 'display-tab' }, mon, h('fieldset', null, h('legend', null, 'Screen saver'), h('div', { class: 'saver-row' }, ...sel, preview), h('div', { class: 'saver-row' }, h('label', { for: wait.id }, 'Wait:'), wait, h('span', null, 'minutes'))));
+      const node = h('div', { class: 'display-tab' }, mon, h('fieldset', null, h('legend', null, 'Screen saver'), h('div', { class: 'saver-row' }, ...sel), h('div', { class: 'saver-row' }, setup, preview), h('div', { class: 'saver-row' }, h('label', { for: wait.id }, 'Wait:'), wait, h('span', null, 'minutes'))));
       node._start = start;
       return node;
     }

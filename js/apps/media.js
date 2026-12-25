@@ -9,10 +9,13 @@ import { TRACKS } from '../core/vfs-seed.js';
 const AUDIO = ['track', 'mp3', 'wav', 'ogg', 'm4a', 'flac'];
 const G = { play: 'M6 3l12 8-12 8z', pause: 'M5 3h4.500v16H5zM12.500 3H17v16h-4.500z', stop: 'M5 5h12v12H5z', prev: 'M4 4h3v14H4zM18 4v14L8 11z', next: 'M15 4h3v14h-3zM4 4v14l10-7z' };
 const glyph = (n) => svg(`<svg viewBox="0 0 22 22" width="18" height="18" aria-hidden="true"><path d="${G[n]}" fill="currentColor"/></svg>`);
+const SKINS = [['xp', 'Windows XP'], ['silver', 'Silver'], ['darkroom', 'Darkroom'], ['meadow', 'Meadow']];
+const BANDS = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+const PRESETS = [['Default', [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ['Rock', [5, 4, 2, -1, -2, 0, 2, 4, 5, 5]], ['Jazz', [3, 2, 1, 2, -1, -1, 0, 1, 2, 3]], ['Classical', [4, 3, 2, 1, 0, 0, 0, 2, 3, 4]], ['Dance', [6, 5, 3, 0, 0, -2, 1, 2, 3, 2]], ['Speech', [-6, -5, -2, 1, 3, 4, 4, 3, 0, -3]], ['More bass', [8, 7, 5, 2, 0, 0, 0, 0, 0, 0]]];
 const VIEWS = [['bars', 'Bars'], ['scope', 'Oscilloscope'], ['halation', 'Halation'], ['none', 'Album art']];
 
 register({
-  id: 'media', name: 'Media Player', icon: 'media', category: 'Accessories', width: 560, height: 440, minWidth: 310, minHeight: 330, exts: AUDIO, keywords: 'music audio sound mp3 visualizer',
+  id: 'media', name: 'Media Player', icon: 'media', category: 'Accessories', width: 640, height: 460, minWidth: 310, minHeight: 330, exts: AUDIO, keywords: 'music audio sound mp3 visualizer',
   open(win, args, os) {
     const { vfs, dialogs } = os;
     const s = win.scope;
@@ -33,9 +36,11 @@ register({
       ch.fade(1, 0.02);
       const an = ch.ctx.createAnalyser();
       an.fftSize = 2048; an.smoothingTimeConstant = 0.8;
-      ch.node.connect(an);
+      const chain = BANDS.map((f, i) => { const q = ch.ctx.createBiquadFilter(); q.type = i ? i === 9 ? 'highshelf' : 'peaking' : 'lowshelf'; q.frequency.value = f; q.Q.value = 1.4; return q; });
+      ch.insert(chain); chain.at(-1).connect(an);
       scope.add(() => an.disconnect());
-      const r = run = { scope, ch, an, from, t0: ch.ctx.currentTime };
+      const r = run = { scope, ch, an, chain, from, t0: ch.ctx.currentTime };
+      equalize();
       os.saver?.hold?.(scope);
       state = 'playing';
       if (item.kind === 'track') {
@@ -74,6 +79,16 @@ register({
     const step = (d) => { if (d < 0 && now() > 3) { seek(0); return; } go(shuffle && list.length > 1 ? (at + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length : at + d); };
     function ended() { if (!shuffle && !repeat && at === list.length - 1) { stop(); return; } halt(); go(shuffle ? (at + 1 + Math.floor(Math.random() * Math.max(1, list.length - 1))) % list.length : at + 1, true); }
 
+    // ---- Graphic equalizer ----
+    let eq = settings.get('mediaEq');
+    function equalize() { run?.chain.forEach((q, i) => { q.gain.value = eq.on ? eq.bands[i] : 0; }); }
+    const eqOn = h('button', { type: 'button', class: 'mp-link', onclick: () => saveEq({ on: !eq.on }) }), preset = h('select', { class: 'field', 'aria-label': 'Equalizer preset' }, PRESETS.map(([n], i) => h('option', { value: i }, n)), h('option', { value: '', hidden: true }, 'Custom'));
+    const faders = BANDS.map((f, i) => { const r = h('input', { type: 'range', min: -12, max: 12, step: 1, 'aria-label': `${f >= 1000 ? `${f / 1000} kilohertz` : `${f} hertz`}`, 'aria-orientation': 'vertical' }); r.addEventListener('input', () => { const b = [...eq.bands]; b[i] = +r.value; saveEq({ bands: b, on: true }); }); return r; });
+    const eqPane = h('div', { class: 'mp-eq', role: 'group', 'aria-label': 'Graphic Equalizer', hidden: true }, h('div', { class: 'mp-eq-head' }, h('strong', null, 'Graphic Equalizer'), eqOn, preset), h('div', { class: 'mp-faders' }, faders.map((r, i) => h('label', null, r, h('span', null, BANDS[i] >= 1000 ? `${BANDS[i] / 1000}K` : BANDS[i])))));
+    const saveEq = (part) => { settings.set('mediaEq', { ...eq, ...part }); };
+    function paintEq() { eq = settings.get('mediaEq'); eqOn.textContent = eq.on ? 'Turn off' : 'Turn on'; faders.forEach((r, i) => { r.value = eq.bands[i]; r.setAttribute('aria-valuetext', `${eq.bands[i]} decibels`); }); const k = PRESETS.findIndex(([, b]) => b.join() === eq.bands.join()); preset.value = k < 0 ? '' : k; eqPane.classList.toggle('off', !eq.on); equalize(); }
+    preset.addEventListener('change', () => { const b = PRESETS[preset.value]?.[1]; if (b) saveEq({ bands: b, on: true }); }); s.on(settings, 'mediaEq', paintEq);
+
     // ---- View ----
     const title = h('strong'), sub = h('span'), time = h('span', { class: 'mp-time' });
     const canvas = h('canvas', { 'aria-hidden': 'true' }), g = canvas.getContext('2d');
@@ -96,7 +111,7 @@ register({
     function ui() {
       const it = list[at];
       title.textContent = it?.title ?? 'Nothing to play';
-      sub.textContent = { playing: 'Playing', paused: 'Paused', stopped: 'Ready' }[state] + (it?.kind === 'track' ? ', Windows original' : '');
+      sub.textContent = { playing: 'Playing', paused: 'Paused', stopped: 'Ready' }[state] + (it?.kind === 'track' ? ', made for this site' : '');
       playBtn.replaceChildren(glyph(state === 'playing' ? 'pause' : 'play'));
       playBtn.setAttribute('aria-label', state === 'playing' ? 'Pause' : 'Play'); playBtn.title = state === 'playing' ? 'Pause' : 'Play';
       win.setTitle(it && state !== 'stopped' ? `${it.title} - Media Player` : 'Media Player');
@@ -176,18 +191,36 @@ register({
     }
     const openFile = async () => { const r = await dialogs.file({ mode: 'open', owner: win, folder: 'music', filters: [{ label: 'Audio', exts: AUDIO }] }); if (r) openNode(r.node.id); };
 
+    // ---- Now Playing, Media Library and Skin Chooser down the left side ----
+    let page = 'now', small = false, wasBig = null;
+    const library = h('div', { class: 'mp-page scroll', hidden: true }), chooser = h('div', { class: 'mp-page scroll', hidden: true });
+    const nav = h('div', { class: 'mp-nav', role: 'tablist', 'aria-label': 'Media Player', 'aria-orientation': 'vertical' }, [['now', 'Now Playing'], ['library', 'Media Library'], ['skins', 'Skin Chooser']].map(([id, t]) => h('button', { type: 'button', role: 'tab', dataset: { page: id }, onclick: () => show(id) }, t)));
+    s.on(nav, 'keydown', (e) => { const d = { ArrowDown: 1, ArrowUp: -1, ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); const l = [...nav.children], n = l[(l.indexOf(document.activeElement) + d + l.length) % l.length]; n.click(); n.focus(); });
+    const files = () => vfs.search('*', { from: 'root' }).filter((n) => n.type === 'file' && !n.link && AUDIO.includes(n.name.split('.').pop().toLowerCase()));
+    function paintLibrary() {
+      const mine = list.map((x, i) => [x, i]).filter(([x]) => x.kind === 'file' && x.url.startsWith('blob:')), row = (name, where, len, fn) => h('button', { type: 'button', class: 'mp-song', onclick: fn }, h('span', null, name), h('span', null, where), h('span', null, len));
+      library.replaceChildren(h('div', { class: 'mp-song head', 'aria-hidden': 'true' }, h('span', null, 'Title'), h('span', null, 'Where'), h('span', null, 'Length')), ...files().map((n) => row(n.name.replace(/\.[^.]+$/, ''), vfs.path(n.parent), track(String(n.content)) ? formatTime(track(String(n.content)).duration) : '', () => { show('now'); openNode(n.id); })), ...mine.map(([x, i]) => row(x.title, 'Your computer', x.length ? formatTime(x.length) : '', () => { show('now'); go(i, true); })), h('p', null, h('button', { type: 'button', class: 'mp-link', onclick: openLocal }, 'Add music from your computer...'), ' Your files stay on your computer.'));
+    }
+    const paintSkins = () => chooser.replaceChildren(h('p', null, 'Pick a look for Media Player.'), h('div', { class: 'mp-skins', role: 'radiogroup', 'aria-label': 'Skins' }, SKINS.map(([id, t]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(settings.get('mediaSkin') === id), dataset: { skin: id }, onclick: () => { settings.set('mediaSkin', id); chooser.querySelector(`[data-skin="${id}"]`)?.focus(); } }, h('span', { class: 'mp-swatch', 'aria-hidden': 'true' }), t))), h('p', null, h('button', { type: 'button', class: 'mp-link', onclick: () => setSmall(true) }, 'Switch to skin mode')));
+    function show(id) { page = id; main.hidden = id !== 'now'; library.hidden = id !== 'library'; chooser.hidden = id !== 'skins'; if (id === 'library') paintLibrary(); if (id === 'skins') paintSkins(); for (const b of nav.children) { const on = b.dataset.page === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; } }
+    function setSmall(on) { if (on === small) return; if (on) { show('now'); if (win.maximized) win.restore(); wasBig = win.rect; } small = on; root.classList.toggle('small', on); win.min.h = on ? 150 : 330; win.setRect(on ? { ...wasBig, w: 340, h: 172 } : wasBig); playBtn.focus(); }
+    const backBig = h('button', { type: 'button', class: 'mp-link mp-full', onclick: () => setSmall(false) }, 'Full mode');
+    const paintSkin = () => { root.dataset.skin = settings.get('mediaSkin'); if (page === 'skins') paintSkins(); };
+    s.on(settings, 'mediaSkin', paintSkin); s.on(vfs, 'change', () => page === 'library' && paintLibrary());
+
     win.setMenu(() => [
       { label: '&File', items: [{ label: '&Open...', shortcut: 'Ctrl+O', action: openFile }, { label: 'Open from this &computer...', action: openLocal }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
-      { label: '&View', items: VIEWS.map(([v, t]) => ({ label: `&${t}`, radio: view === v, action: () => setView(v) })) },
+      { label: '&View', items: [{ label: '&Full Mode', radio: !small, action: () => setSmall(false) }, { label: '&Skin Mode', radio: small, disabled: win.maximized || os.wm.compact, action: () => setSmall(true) }, { sep: true }, ...VIEWS.map(([v, t]) => ({ label: `&${t}`, radio: view === v, action: () => { setView(v); show('now'); } })), { sep: true }, { label: '&Graphic Equalizer', checked: !eqPane.hidden, disabled: small, action: () => { eqPane.hidden = !eqPane.hidden; show('now'); } }] },
       { label: '&Play', items: [{ label: state === 'playing' ? '&Pause' : '&Play', shortcut: 'Space', action: toggle }, { label: '&Stop', disabled: state === 'stopped', action: stop }, { sep: true }, { label: 'Pre&vious', action: () => step(-1) }, { label: '&Next', action: () => step(1) }, { sep: true }, { label: 'S&huffle', checked: shuffle, action: () => { shuffle = !shuffle; } }, { label: '&Repeat', checked: repeat, action: () => { repeat = !repeat; } }] },
       { label: '&Help', items: [{ label: '&About the music', icon: 'media', action: () => dialogs.alert({ title: 'Media Player', owner: win, icon: 'media', text: 'Golden Hour, Contact Sheet and Night Exposure are original pieces that Media Player performs live with your browser\'s own synthesizer.\n\nYou can also open your own audio files. They stay on your computer.' }) }, { label: '&All shortcuts', action: () => launch('help') }] },
     ]);
     win.keys({ 'Mod+O': openFile, Space: (e) => (e.target.matches('button,input') ? false : toggle()), ArrowRight: (e) => (e.target.matches('input') ? false : seek(now() + 5)), ArrowLeft: (e) => (e.target.matches('input') ? false : seek(now() - 5)) });
     win.on('restore', draw);
     win.on('args', (a) => { if (a.file) openNode(a.file); });
-    win.body.append(h('div', { class: 'mp' },
-      h('div', { class: 'mp-main' }, h('div', { class: 'mp-screen' }, h('div', { class: 'mp-now', 'aria-live': 'polite' }, title, sub), stage), songs),
-      h('div', { class: 'mp-deck' }, bar, h('div', { class: 'mp-row' }, btn('prev', 'Previous', () => step(-1)), playBtn, btn('stop', 'Stop', stop), btn('next', 'Next', () => step(1)), time, h('span', { class: 'spacer' }), mute, vol))));
+    const main = h('div', { class: 'mp-main' }, h('div', { class: 'mp-screen' }, h('div', { class: 'mp-now', 'aria-live': 'polite' }, title, sub), stage, eqPane), songs);
+    const root = h('div', { class: 'mp' }, h('div', { class: 'mp-top' }, nav, main, library, chooser),
+      h('div', { class: 'mp-deck' }, bar, h('div', { class: 'mp-row' }, btn('prev', 'Previous', () => step(-1)), playBtn, btn('stop', 'Stop', stop), btn('next', 'Next', () => step(1)), time, backBig, h('span', { class: 'spacer' }), mute, vol)));
+    win.body.append(root); show('now'); paintSkin(); paintEq();
     playBtn.setAttribute('data-autofocus', '');
     syncVol(); paintList(); ui();
     win.debug = { get state() { return state; }, now, go, seek, track: () => list[at] };

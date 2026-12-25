@@ -7,6 +7,7 @@ const KEY = 'settings';
 const num = (lo, hi) => (v) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
 const bool = (v) => typeof v === 'boolean';
 const oneOf = (...list) => (v) => list.includes(v);
+const ids = (v) => Array.isArray(v) && v.length <= 60 && v.every((s) => typeof s === 'string' && s.length < 30);
 const record = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
 const SCHEMA = {
@@ -20,6 +21,12 @@ const SCHEMA = {
   pointerTrails: [false, bool],
   timeZone: ['', (v) => { if (v === '') return true; try { return typeof v === 'string' && !!new Intl.DateTimeFormat('en', { timeZone: v }); } catch { return false; } }],
   quickLaunch: [true, bool],
+  quickItems: [['browser', 'media'], ids],
+  mediaSkin: ['xp', oneOf('xp', 'silver', 'darkroom', 'meadow')],
+  mediaEq: [{ on: false, bands: Array(10).fill(0) }, (v) => record(v) && bool(v.on) && Array.isArray(v.bands) && v.bands.length === 10 && v.bands.every(num(-12, 12))],
+  startPins: [['resume', 'projects', 'contact'], ids],
+  hiddenApps: [[], ids],
+  marqueeText: ['Hammad Shahid', (v) => typeof v === 'string' && !!v.trim() && v.length <= 120],
   autoHide: [false, bool],
   showClock: [true, bool],
   controlView: ['category', oneOf('category', 'classic')],
@@ -27,7 +34,7 @@ const SCHEMA = {
   wallpaper: ['meadow', (v) => typeof v === 'string' && v.length < 40],
   wallpaperFit: ['fill', oneOf('fill', 'fit', 'center', 'tile')],
   desktopColor: ['#3a6ea8', (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)],
-  screensaver: ['logo', oneOf('none', 'logo', 'bokeh', 'stars')],
+  screensaver: ['logo', oneOf('none', 'blank', 'logo', 'bokeh', 'stars', 'marquee', 'mystify', 'pictures', 'pipes', 'starfield')],
   screensaverWait: [10, num(1, 60)],
   iconPositions: [{}, (v) => record(v) && Object.values(v).every((p) => record(p) && Number.isFinite(p.x) && Number.isFinite(p.y))],
   autoArrange: [false, bool],

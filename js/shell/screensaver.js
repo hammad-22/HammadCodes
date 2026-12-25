@@ -4,8 +4,10 @@ import { h, reducedMotion } from '../core/util.js';
 import { Scope } from '../core/scope.js';
 import { settings } from '../core/settings.js';
 import { icon } from '../core/icons.js';
+import { pictureSrc } from '../core/pictures.js';
+import { EXTRA } from './savers.js';
 
-export const SAVERS = [{ id: 'none', name: '(None)' }, { id: 'logo', name: 'Windows XP' }, { id: 'bokeh', name: 'Bokeh' }, { id: 'stars', name: 'Long Exposure' }];
+export const SAVERS = [['none', '(None)'], ['pipes', '3D Pipes'], ['blank', 'Blank'], ['bokeh', 'Bokeh'], ['stars', 'Long Exposure'], ['marquee', 'Marquee'], ['pictures', 'My Pictures Slideshow'], ['mystify', 'Mystify'], ['starfield', 'Starfield'], ['logo', 'Windows XP']].map(([id, name]) => ({ id, name }));
 
 let logoImage = null;
 function logo() {
@@ -18,7 +20,10 @@ function logo() {
   return logoImage;
 }
 
-export function runSaver(id, canvas, scope) {
+/** Pictures for the slideshow: everything in My Pictures that can be shown. */
+const photos = (vfs) => (vfs?.has('pictures') ? vfs.search('*', { from: 'pictures' }).filter((n) => n.type === 'file').map((n) => pictureSrc(n.content)).filter(Boolean) : []);
+
+export function runSaver(id, canvas, scope, vfs) {
   const x = canvas.getContext('2d');
   const size = () => { const r = canvas.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); canvas.width = Math.max(1, r.width * d); canvas.height = Math.max(1, r.height * d); };
   size();
@@ -29,13 +34,15 @@ export function runSaver(id, canvas, scope) {
   const rnd = (a, b) => a + Math.random() * (b - a);
   const blobs = Array.from({ length: 26 }, () => ({ x: Math.random(), y: Math.random(), r: rnd(0.04, 0.16), s: rnd(0.01, 0.035), p: rnd(0, 7), c: ['255,190,90', '255,110,60', '120,190,255', '255,225,170', '190,120,255'][Math.floor(rnd(0, 5))] }));
   const stars = Array.from({ length: 170 }, () => ({ r: Math.sqrt(Math.random()) * 1.25, a: rnd(0, 7), w: rnd(0.4, 1.8), c: ['#fff', '#cfe1ff', '#ffe6c4'][Math.floor(rnd(0, 3))] }));
+  const extra = EXTRA[id]?.(photos(vfs));
   let last = 0, t = 0, px = Math.random(), py = Math.random(), dx = 0.05, dy = 0.037;
   scope.loop((now) => {
     const dt = last ? Math.min(0.1, (now - last) / 1000) * slow : 0;
     last = now;
     t += dt;
     const W = canvas.width, H = canvas.height, m = Math.min(W, H);
-    if (id === 'logo') {
+    if (extra) extra(x, W, H, dt, t);
+    else if (id === 'logo') {
       x.fillStyle = '#000';
       x.fillRect(0, 0, W, H);
       const s = Math.max(28, m * 0.2);
@@ -82,7 +89,7 @@ export function createScreensaver(os) {
     const el = h('div', { id: 'screensaver', role: 'img', 'aria-label': 'Screen saver. Press any key to return.', tabIndex: -1 }, canvas);
     document.body.append(el);
     el.focus();
-    runSaver(id, canvas, scope);
+    runSaver(id, canvas, scope, os.vfs);
     let origin = null;
     const s = scope;
     const stop = (e) => { e?.preventDefault?.(); e?.stopPropagation?.(); s.dispose(); };

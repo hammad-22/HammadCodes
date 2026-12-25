@@ -80,7 +80,8 @@ body.dragging iframe { pointer-events: none; }
   background: linear-gradient(var(--start1), var(--start2) 14%, var(--start3) 50%, var(--start3) 80%, var(--start4)); box-shadow: inset 0 1px 1px rgba(255, 255, 255, .5), inset -3px -2px 5px rgba(0, 0, 0, .25), 2px 0 4px rgba(0, 0, 0, .35); }
 #start-button:hover { filter: brightness(1.100); }
 #start-button:active, #start-button.open { filter: brightness(.88); box-shadow: inset 2px 2px 5px rgba(0, 0, 0, .45); }
-.quick { flex: none; align-self: center; width: 28px; height: 28px; margin: 0 4px 0 8px; display: grid; place-items: center; border: 1px solid transparent; border-radius: 4px; background: none; }
+.quick { flex: none; align-self: center; width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 4px; background: none; }
+.quick-bar { flex: none; display: flex; align-items: center; padding: 0 5px 0 8px; } .quick-bar + .task-strip { box-shadow: -1px 0 0 rgba(0, 0, 0, .28), inset 1px 0 0 rgba(255, 255, 255, .28); }
 .quick:hover { background: rgba(255, 255, 255, .2); border-color: rgba(255, 255, 255, .35); }
 .quick:active { background: rgba(0, 0, 0, .2); }
 .task-strip { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; padding: 0 4px; overflow: hidden; }
@@ -97,7 +98,8 @@ body.dragging iframe { pointer-events: none; }
 .clock { border: 0; background: none; color: #fff; padding: 4px 4px; border-radius: 3px; white-space: nowrap; text-shadow: 0 1px 1px rgba(0, 0, 0, .35); }
 :root[data-theme="graphite"] .clock, :root[data-theme="meadow"] .clock { color: #14181f; text-shadow: none; }
 .compact #start-button { padding: 0 14px 0 8px; font-size: 18px; }
-.compact .quick { margin: 0 0 0 4px; width: 36px; height: 40px; }
+.compact .quick-bar { padding: 0 0 0 4px; } .compact .quick-app { display: none; }
+.compact .quick { width: 36px; height: 40px; }
 .compact .task { padding: 0 6px; justify-content: center; }
 .compact .tray { padding: 0 4px; }
 .compact .tray-btn { width: 32px; height: 40px; }
@@ -130,7 +132,7 @@ button.balloon-text:hover span { text-decoration: underline; }
 .start-menu { position: fixed; left: 0; bottom: calc(var(--taskbar-h) + env(safe-area-inset-bottom)); width: min(400px, 100vw); max-height: calc(100% - var(--taskbar-h)); display: flex; flex-direction: column; color: var(--ink); background: var(--sm2); border-radius: 8px 8px 0 0; box-shadow: 3px 0 9px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .45); padding: 0 2px; }
 .sm-head { display: flex; align-items: center; gap: 10px; padding: 7px 8px; margin: 0 -2px; border-radius: 8px 8px 0 0; background: var(--sm-head); color: #fff; font: 700 16px var(--font-title); text-shadow: 1px 1px 2px rgba(0, 0, 0, .5); }
 html.auto-hide:not(.compact) #taskbar { position: absolute; left: 0; right: 0; bottom: 0; transition: transform .2s; } html.auto-hide:not(.compact) #taskbar:not(:hover, :focus-within, :has([aria-expanded="true"])) { transform: translateY(calc(100% - 3px)); }
-[hidden].clock, [hidden].quick { display: none; }
+[hidden].clock, [hidden].quick, [hidden].quick-bar { display: none; }
 .tooltip { position: fixed; z-index: 99998; max-width: 300px; padding: 2px 4px 3px; color: #000; background: #ffffe1; border: 1px solid #000; box-shadow: 2px 2px 3px rgba(0, 0, 0, .35); pointer-events: none; white-space: pre-line; overflow-wrap: anywhere; font: var(--text)/1.300 var(--font-ui); }
 .pointer-trail { position: fixed; left: 0; top: 0; z-index: 99999; pointer-events: none; }
 .avatar.photo { padding: 0; overflow: hidden; background: none; } .avatar img, .avatar > svg { display: block; }

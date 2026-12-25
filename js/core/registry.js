@@ -56,6 +56,7 @@ export function launch(id, args = {}, { force = false } = {}) {
     if (win.rect.y > room) win.setRect({ y: room });
   }
   win.focus();
+  if (settings.get('hiddenApps').includes(id)) settings.set('hiddenApps', settings.get('hiddenApps').filter((x) => x !== id));
   if (app.category) settings.set('recentApps', [id, ...settings.get('recentApps').filter((x) => x !== id && apps.has(x))].slice(0, 6));
   return win;
 }

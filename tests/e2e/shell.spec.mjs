@@ -125,7 +125,7 @@ test('core.sys crashes the system and it always recovers', async ({ page }) => {
 });
 test('screen saver starts from Display Properties and any key ends it', async ({ page }) => {
   await desk(page);
-  for (const id of ['logo', 'bokeh', 'stars']) { await page.evaluate((i) => XP.os.saver.start(i), id); await expect(page.locator('#screensaver')).toBeVisible(); await page.waitForTimeout(700); await page.keyboard.press('a'); await expect(page.locator('#screensaver')).toHaveCount(0); }
+  for (const id of ['logo', 'bokeh', 'stars', 'pipes', 'blank', 'marquee', 'pictures', 'mystify', 'starfield']) { await page.evaluate((i) => XP.os.saver.start(i), id); await expect(page.locator('#screensaver')).toBeVisible(); await page.waitForTimeout(700); await page.keyboard.press('a'); await expect(page.locator('#screensaver')).toHaveCount(0); }
 });
 test('theme, wallpaper and reset', async ({ page }) => {
   await desk(page);
@@ -193,4 +193,14 @@ test('XP pointers load and are used', async ({ page }) => {
 test('selection is dotted: the drag box and the focused icon label', async ({ page }) => {
   await desk(page); await page.locator('#icons .fv-item').first().click(); const n = page.locator('#icons .fv-item[aria-selected=true] .fv-name'); expect(await n.evaluate((e) => { const c = getComputedStyle(e); return `${c.outlineStyle} ${c.outlineWidth}`; })).toBe('dotted 1px');
   await page.mouse.move(420, 330); await page.mouse.down(); await page.mouse.move(200, 160, { steps: 4 }); const m = page.locator('.marquee'); expect(await m.evaluate((e) => { const c = getComputedStyle(e); return [c.backgroundColor, /repeating-linear-gradient/.test(c.backgroundImage)]; })).toEqual(['rgba(0, 0, 0, 0)', true]); await page.mouse.up();
+});
+
+test('pin to the Start menu and Quick Launch, and remove from the list', async ({ page }) => {
+  await desk(page); const item = (id) => page.locator(`.start-menu .sm-item[data-app="${id}"]`), pick = (t) => page.locator('.menu .menu-item', { hasText: t }).click(), quick = page.locator('.quick-app'); await expect(quick).toHaveCount(2);
+  await page.click('#start-button'); await item('paint').click({ button: 'right' }); await pick('Pin to Start menu'); await expect(page.locator('.sm-left .sm-item').nth(3)).toContainText('Paint'); await item('solitaire').click({ button: 'right' }); await pick('Remove from This List'); await expect(item('solitaire')).toHaveCount(0);
+  await item('paint').click({ button: 'right' }); await pick('Add to Quick Launch'); await expect(quick).toHaveCount(3); await item('paint').click({ button: 'right' }); await pick('Unpin'); await page.keyboard.press('Escape'); await quick.nth(2).click(); await expect(page.locator('.window.active .title-text')).toContainText('Paint'); await quick.nth(2).click({ button: 'right' }); await pick('Remove from Quick Launch'); await expect(quick).toHaveCount(2);
+  await page.click('#start-button'); await page.locator('.sm-all').click(); await page.locator('.menu .menu-item', { hasText: 'Accessories' }).click(); await page.locator('.menu .menu-item', { hasText: 'Calculator' }).click({ button: 'right' }); await pick('Send to Desktop'); await expect(page.locator('#icons .fv-name', { hasText: 'Calculator' })).toHaveCount(1); await page.keyboard.press('Escape'); await launch(page, 'solitaire'); await page.click('#start-button'); await expect(item('solitaire')).toBeVisible();
+});
+test('the marquee screen saver takes its own text', async ({ page }) => {
+  await desk(page); await launch(page, 'display', { tab: 'saver' }); const setup = page.getByRole('button', { name: 'Settings', exact: true }); await expect(setup).toBeDisabled(); await page.getByLabel('Screen saver:').selectOption('marquee'); await setup.click(); await page.getByLabel('Text to show:').fill('Hello'); await page.getByRole('button', { name: 'OK', exact: true }).last().click(); expect(await page.evaluate(() => XP.os.settings.get('marqueeText'))).toBe('Hello');
 });

@@ -74,8 +74,8 @@ test('24 windows: grouping, overflow, cascade and tile stay on screen', async ({
   await page.setViewportSize({ width: 700, height: 480 }); await expect.poll(async () => Math.max(...(await windows(page)).map((w) => w.x))).toBeLessThan(680); for (const w of await windows(page)) { expect(w.y).toBeLessThan(450); expect(w.x).toBeLessThan(680); } expect(await fits()).toBe(true);
 });
 test('Show Desktop hides everything and brings it back in order', async ({ page }) => {
-  await desk(page); await launch(page, 'notepad'); await launch(page, 'cmd'); await page.locator('.quick').click(); expect((await windows(page)).every((w) => w.min)).toBe(true);
-  await page.locator('.quick').click(); expect((await windows(page)).some((w) => w.min)).toBe(false); await expect(page.locator('.window.active .title-text')).toHaveText('Command Prompt');
+  await desk(page); await launch(page, 'notepad'); await launch(page, 'cmd'); await page.locator('[title="Show Desktop"]').click(); expect((await windows(page)).every((w) => w.min)).toBe(true);
+  await page.locator('[title="Show Desktop"]').click(); expect((await windows(page)).some((w) => w.min)).toBe(false); await expect(page.locator('.window.active .title-text')).toHaveText('Command Prompt');
 });
 test('Task Manager lists programs, ends one, and warns about unsaved work', async ({ page }) => {
   await desk(page); await launch(page, 'notepad'); await page.locator('.notepad-area').fill('x'); await launch(page, 'calculator'); await launch(page, 'taskmgr');

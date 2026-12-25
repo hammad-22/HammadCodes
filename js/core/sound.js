@@ -220,6 +220,8 @@ export function channel(scope, gain = 1, id = 'games') {
     tone: (o) => tone(node, o),
     noise: (o) => noise(node, o),
     bell: (f, t, d, v, pan) => bell(node, f, t, d, v, pan),
+    /** Sends everything through extra audio nodes before the speakers. */
+    insert(nodes) { node.disconnect(); nodes.reduce((a, b) => { a.connect(b); return b; }, node).connect(bus(id)); scope.add(() => nodes.forEach((n) => n.disconnect())); },
     fade(to, secs = 0.03) { node.gain.cancelScheduledValues(c.currentTime); node.gain.setTargetAtTime(to, c.currentTime, secs); },
   };
   channels.add(ch);

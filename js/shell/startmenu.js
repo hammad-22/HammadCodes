@@ -7,8 +7,9 @@ import { openMenu, closeMenus, menuOpen } from '../core/menu.js';
 import { avatar } from '../core/avatars.js';
 import { play } from '../core/sound.js';
 import { person } from '../content.js';
+import { pinned, programMenu } from './pins.js';
 
-const PINNED = ['resume', 'projects', 'contact'];
+const NOTE = { resume: 'Experience and skills', projects: 'Emulsion, RentBack, Foreman', contact: 'LinkedIn, GitHub, X, email' };
 const BESIDE = ['about', 'control', 'browser', 'help', 'search', 'run']; // already in the right column
 const FREQUENT = ['orbit', 'pinball', 'media', 'paint', 'solitaire', 'mines'];
 
@@ -18,14 +19,14 @@ export function createStartMenu(os) {
   const run = (fn) => () => { close(false); play('click'); fn(); };
 
   function programs() {
-    const folder = (label, cat) => ({ label, icon: 'folder', items: () => appsIn(cat).map((a) => ({ label: a.name, icon: a.icon, action: run(() => launch(a.id)) })) });
-    return [folder('Accessories', 'Accessories'), folder('Games', 'Games'), folder('System Tools', 'System'), { sep: true }, ...appsIn('Portfolio').map((a) => ({ label: a.name, icon: a.icon, action: run(() => launch(a.id)) }))];
+    const folder = (label, cat) => ({ label, icon: 'folder', items: () => appsIn(cat).map((a) => ({ label: a.name, icon: a.icon, context: () => programMenu(os, a.id, { open: run(() => launch(a.id)) }), action: run(() => launch(a.id)) })) });
+    return [folder('Accessories', 'Accessories'), folder('Games', 'Games'), folder('System Tools', 'System'), { sep: true }, ...appsIn('Portfolio').map((a) => ({ label: a.name, icon: a.icon, context: () => programMenu(os, a.id, { open: run(() => launch(a.id)) }), action: run(() => launch(a.id)) }))];
   }
 
   function build() {
-    const big = (id, sub) => { const a = getApp(id); return h('button', { type: 'button', class: 'sm-item sm-big', onclick: run(() => launch(id)) }, icon(a.icon, 32), h('span', null, sub ? h('b', null, a.name) : a.name, sub ? h('small', null, sub) : null)); };
+    const big = (id, sub, recent) => { const a = getApp(id); return h('button', { type: 'button', class: 'sm-item sm-big', dataset: { app: id }, onclick: run(() => launch(id)), oncontextmenu: (e) => { e.preventDefault(); e.stopPropagation(); openMenu(programMenu(os, id, { recent, open: run(() => launch(id)) }), e.clientX ? { x: e.clientX, y: e.clientY } : { anchor: e.currentTarget }, { label: `${a.name} menu` }); } }, icon(a.icon, 32), h('span', null, sub ? h('b', null, a.name) : a.name, sub ? h('small', null, sub) : null)); };
     const place = (label, ic, fn, bold) => h('button', { type: 'button', class: `sm-item${bold ? ' bold' : ''}`, onclick: run(fn) }, icon(ic, 24), h('span', null, label));
-    const recent = [...settings.get('recentApps').filter((id) => !PINNED.includes(id) && !BESIDE.includes(id) && getApp(id)), ...FREQUENT].filter((id, i, a) => a.indexOf(id) === i).slice(0, 5);
+    const pins = pinned('start'), gone = settings.get('hiddenApps'), recent = [...settings.get('recentApps'), ...FREQUENT].filter((id, i, a) => getApp(id) && !pins.includes(id) && !BESIDE.includes(id) && !gone.includes(id) && a.indexOf(id) === i).slice(0, Math.max(0, 8 - pins.length));
     const all = h('button', { type: 'button', class: 'sm-all', 'aria-haspopup': 'menu' }, h('b', null, 'All Programs'), h('span', { class: 'sm-arrow', 'aria-hidden': 'true' }));
     const flyout = () => { if (!menuOpen()) openMenu(programs, { anchor: all, side: 'right' }, { label: 'All Programs', opener: all, focus: 'first', className: 'programs' }); };
     all.addEventListener('click', flyout);
@@ -37,7 +38,7 @@ export function createStartMenu(os) {
     return h('div', { class: 'start-menu', id: 'start-menu', role: 'dialog', 'aria-label': 'Start menu' },
       h('header', { class: 'sm-head' }, avatar(48), h('strong', null, person.name)),
       h('div', { class: 'sm-cols' },
-        h('div', { class: 'sm-left' }, big('resume', 'Experience and skills'), big('projects', 'Emulsion, RentBack, Foreman'), big('contact', 'LinkedIn, GitHub, X, email'), h('hr'), recent.map((id) => big(id)), h('span', { class: 'sm-space' }), h('hr'), all),
+        h('div', { class: 'sm-left' }, pins.map((id) => big(id, NOTE[id])), pins.length && recent.length ? h('hr') : null, recent.map((id) => big(id, '', true)), h('span', { class: 'sm-space' }), h('hr'), all),
         h('div', { class: 'sm-right' },
           place('My Documents', 'documents', () => launch('explorer', { folder: 'documents' }), true),
           place('My Pictures', 'pictures', () => launch('explorer', { folder: 'pictures' }), true),
@@ -98,5 +99,7 @@ export function createStartMenu(os) {
     start().classList.remove('open');
     if (refocus) start().focus();
   }
+  // Pinning or removing something redraws the open menu.
+  for (const k of ['startPins', 'recentApps', 'hiddenApps']) settings.on(k, () => { if (!el) return; const fresh = build(); el.replaceWith(fresh); el = fresh; focusables(el)[0].focus({ preventScroll: true }); });
   return { open, close, toggle: () => (el ? close(true) : open()), get isOpen() { return !!el; } };
 }

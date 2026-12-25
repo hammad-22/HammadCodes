@@ -4,18 +4,22 @@ import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
 import { openMenu, closeMenus } from '../core/menu.js';
 import { play } from '../core/sound.js';
-import { launch } from '../core/registry.js';
+import { pinned, programMenu } from './pins.js';
+import { launch, getApp } from '../core/registry.js';
 
 export function createTaskbar(os, bar) {
   const { wm } = os;
   const start = h('button', { type: 'button', id: 'start-button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' }, icon('logo', 20), h('span', null, 'start'));
   const show = h('button', { type: 'button', class: 'quick', 'aria-label': 'Show Desktop', title: 'Show Desktop', onclick: () => wm.toggleDesktop() }, icon('desktop', 20));
-  const paintBar = () => { show.hidden = !settings.get('quickLaunch'); document.documentElement.classList.toggle('auto-hide', settings.get('autoHide')); };
+  const quick = h('div', { class: 'quick-bar', role: 'toolbar', 'aria-label': 'Quick Launch' });
+  const paintQuick = () => quick.replaceChildren(show, ...pinned('quick').map((id) => { const a = getApp(id); return h('button', { type: 'button', class: 'quick quick-app', 'aria-label': a.name, title: a.name, dataset: { app: id }, onclick: () => launch(id), oncontextmenu: (e) => { e.preventDefault(); e.stopPropagation(); openMenu(programMenu(os, id), { anchor: e.currentTarget, side: 'above' }, { label: `${a.name} menu` }); } }, icon(a.icon, 20)); }));
+  settings.on('quickItems', paintQuick); paintQuick();
+  const paintBar = () => { show.hidden = quick.hidden = !settings.get('quickLaunch'); document.documentElement.classList.toggle('auto-hide', settings.get('autoHide')); };
   for (const k of ['quickLaunch', 'autoHide']) settings.on(k, () => { paintBar(); os.desktop?.layout(); });
   paintBar();
   const strip = h('div', { class: 'task-strip', role: 'toolbar', 'aria-label': 'Running programs' });
   const tray = h('div', { class: 'tray', role: 'group', 'aria-label': 'Notification area' });
-  bar.append(start, show, strip, tray);
+  bar.append(start, quick, strip, tray);
   start.addEventListener('click', () => os.startMenu.toggle());
 
   // ---- Window buttons ----

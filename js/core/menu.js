@@ -1,7 +1,8 @@
 // Menus: context menus, menu bars, flyouts. One menu chain is open at a time.
 //
 // Item: { label: '&Open', icon, shortcut, action, disabled, checked, radio,
-//         bold, items (array or function), sep: true }
+//         bold, items (array or function), context (function giving the
+//         items for a right-click on this item), sep: true }
 import { h, clamp } from './util.js';
 import { icon } from './icons.js';
 
@@ -94,6 +95,7 @@ function show(items, where, opts, depth) {
       clearTimeout(hoverTimer);
       hoverTimer = setTimeout(() => { if (!el.isConnected) return; if (has) expand(false); else closeFrom(depth + 1); }, 160);
     });
+    if (it.context) btn.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); const at = e.clientX ? { x: e.clientX, y: e.clientY } : { x: btn.getBoundingClientRect().left + 20, y: btn.getBoundingClientRect().bottom }; openMenu(it.context(), at, { label: `${parseLabel(it.label).text} menu` }); });
     btn.addEventListener('click', () => {
       if (it.disabled) return;
       if (has) { expand(true); return; }
