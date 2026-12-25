@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 const get = (page, k) => page.evaluate((key) => XP.os.settings.get(key), k);
 
 test('Registry Editor: a changed value takes effect, a wrong one is refused, delete puts the standard back', async ({ page }) => {
-  await desk(page); await launch(page, 'regedit'); const w = page.locator('[data-app="regedit"]'), row = (n) => w.getByRole('option', { name: n }), dlg = page.locator('.window.modal');
+  await desk(page); await launch(page, 'regedit'); const w = page.locator('[data-app="regedit"]'), row = (n) => w.getByRole('option', { name: new RegExp(`^${n} `) }), dlg = page.locator('.window.modal');
   await expect(w.locator('.statusbar')).toHaveText('My Computer\\HKEY_CURRENT_USER\\Control Panel\\Desktop');
   await row('desktopColor').dblclick(); await dlg.getByRole('textbox').fill('red'); await dlg.getByRole('button', { name: 'OK' }).click(); await expect(dlg).toContainText('cannot hold'); await dlg.getByRole('textbox').fill('#112233'); await page.keyboard.press('Enter');
   await expect(row('desktopColor')).toContainText('#112233'); expect(await get(page, 'desktopColor')).toBe('#112233');

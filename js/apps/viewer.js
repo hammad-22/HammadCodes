@@ -102,7 +102,7 @@ register({
       for (const t of ['pointerup', 'pointercancel', 'blur']) d.on(window, t, () => d.dispose());
     });
     s.on(stage, 'dblclick', () => { if (img.isConnected) setZoom(zoom === 'fit' ? 1 : 'fit'); });
-    s.on(stage, 'contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); os.menu([{ label: 'Set as Desktop &Background', disabled: !img.isConnected, action: () => os.wallpaper.useImage(img.src) }, { label: '&Edit', disabled: T.edit.disabled, action: edit }, { label: '&Print', icon: 'print', disabled: T.print.disabled, action: print }, { sep: true }, { label: 'P&roperties', disabled: !id, action: () => os.files.properties(id) }], { x: e.clientX, y: e.clientY }); });
+    s.on(stage, 'contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); os.menu([{ label: 'Set as Desktop &Background', disabled: !img.isConnected, action: () => os.wallpaper.useImage(img.src) }, { label: '&Edit', disabled: T.edit.disabled, action: edit }, { label: '&Print', icon: 'print', disabled: T.print.disabled, action: print }, { sep: true }, { label: 'Se&nd To', disabled: !id, items: () => os.files.sendMenu([id]) }, { sep: true }, { label: 'P&roperties', disabled: !id, action: () => os.files.properties(id) }], { x: e.clientX, y: e.clientY }); });
     s.on(vfs, 'change', () => { const n = node(); if (n) win.setTitle(`${n.name} - ${NAME}`); sync(); });
     const ro = new ResizeObserver(place); ro.observe(stage); s.add(() => { asked++; ro.disconnect(); });
     win.body.append(stage, bar);

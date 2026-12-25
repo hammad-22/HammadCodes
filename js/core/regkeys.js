@@ -4,7 +4,7 @@
 const USER = 'HKEY_CURRENT_USER', CV = `${USER}\\Software\\Microsoft\\Windows\\CurrentVersion`;
 const PLACES = {
   [`${USER}\\Control Panel\\Accessibility`]: ['calm', 'toggleKeys', 'soundSentry'],
-  [`${USER}\\Control Panel\\Appearance`]: ['theme', 'fontSize'],
+  [`${USER}\\Control Panel\\Appearance`]: ['theme', 'fontSize', 'savedThemes'],
   [`${USER}\\Control Panel\\Desktop`]: ['wallpaper', 'wallpaperFit', 'desktopColor', 'screensaver', 'screensaverWait', 'marqueeText'],
   [`${USER}\\Control Panel\\International`]: ['timeZone', 'region', 'clock', 'weekStart'],
   [`${CV}\\Explorer\\BitBucket`]: ['confirmDelete', 'binBypass'],

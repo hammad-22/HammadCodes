@@ -57,6 +57,8 @@ export function seedTree(now = Date.now()) {
   folder(IDS.projects, 'My Projects', IDS.home, sys);
   folder(IDS.system, 'System', ROOT, sys);
   folder(IDS.network, 'My Network Places', IDS.home, sys);
+  folder('startmenu', 'Start Menu', IDS.home, sys);
+  folder('startup', 'Startup', 'startmenu', sys);
   for (const l of links.filter((x) => x.id !== 'email')) file(`net-${l.id}`, `Hammad on ${l.label}.url`, IDS.network, l.url);
 
   for (const [app, name] of DESKTOP_LINKS) file(`lnk-${app}`, name, IDS.desktop, '', { app: { id: app }, link: true });
@@ -80,6 +82,7 @@ export const seedIds = () => [...DESKTOP_LINKS.map(([app]) => `lnk-${app}`), 'sa
 export function refreshSeeds(tree, seen = null) {
   const fresh = seedTree().nodes;
   if (!tree.nodes[IDS.network] && tree.nodes[IDS.home]) for (const n of Object.values(fresh)) if (n.id === IDS.network || n.parent === IDS.network) tree.nodes[n.id] = n; // disks from before this folder existed
+  if (tree.nodes[IDS.home]) for (const id of ['startmenu', 'startup']) tree.nodes[id] ??= fresh[id];
   if (seen) { // something added since their last visit appears once; what they deleted stays deleted
     for (const id of seedIds()) {
       const n = fresh[id], taken = Object.values(tree.nodes).some((k) => k.parent === n.parent && k.name.toLowerCase() === n.name.toLowerCase());

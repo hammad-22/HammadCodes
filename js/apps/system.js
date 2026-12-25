@@ -8,6 +8,7 @@ import { settings } from '../core/settings.js';
 import { live } from '../core/scope.js';
 import { ROOT, TRASH } from '../core/vfs.js';
 import { WALLPAPERS } from '../shell/wallpaper.js';
+import { THEMES, THEME_KEYS, matching } from '../core/themes.js';
 import { FONT_SIZES, CLASSIC, paintTheme } from '../shell/access.js';
 import { SAVERS, runSaver } from '../shell/screensaver.js';
 
@@ -146,11 +147,11 @@ register({
   },
 });
 
-const THEMES = [['harbor', 'Default (blue)'], ['meadow', 'Olive Green'], ['graphite', 'Silver']];
+const COLORS = [['harbor', 'Default (blue)'], ['meadow', 'Olive Green'], ['graphite', 'Silver']];
 register({
   id: 'display', name: 'Display Properties', icon: 'display', category: 'System', width: 440, height: 520, minWidth: 320, minHeight: 440, resizable: false, sheet: true, single: true, keywords: 'wallpaper theme colors screensaver background settings reset',
   open(win, args, os) {
-    const KEYS = ['wallpaper', 'wallpaperFit', 'desktopColor', 'theme', 'fontSize', 'screensaver', 'screensaverWait'];
+    const KEYS = [...THEME_KEYS, 'fontSize', 'screensaverWait'];
     const draft = Object.fromEntries(KEYS.map((k) => [k, settings.get(k)]));
     let picture = os.wallpaper.customData();
     let newPicture = false;
@@ -165,9 +166,27 @@ register({
     const select = (id, options, k, label, num) => { const el = h('select', { class: 'field', id }, options.map(([v, t]) => h('option', { value: v, selected: v === draft[k] }, t))); el.addEventListener('change', () => { set(k, num ? Number(el.value) : el.value); }); return [h('label', { for: id }, label), el]; };
     const screen = () => { const inner = h('div', { class: 'mini-screen' }); return [h('div', { class: 'mini-monitor', 'aria-hidden': 'true' }, inner), inner]; };
 
+    /** Two windows in the colors of the draft. The colors are read from the page while it wears them for a moment. */
+    const lookSample = () => h('div', { class: 'look-sample', 'aria-hidden': 'true' }, ...['Inactive Window', 'Active Window'].map((t, i) => h('div', { class: `window look-win${i ? ' active' : ''}` }, h('div', { class: 'window-frame' }, h('div', { class: 'titlebar' }, h('span', { class: 'title-text' }, t), h('span', { class: 'title-btn title-close' }, h('span', { class: 'glyph glyph-close' }))), h('div', { class: 'window-body' }, i ? 'Window text' : '')))));
+    const dress = (sample) => { paintTheme(sample, draft.theme); const root = document.documentElement; paintTheme(root, draft.theme); const cs = getComputedStyle(root); const vars = ['--t1', '--t2', '--t3', '--t4', '--t5', '--t-idle1', '--t-idle2', '--t-idle3', '--frame', '--frame-idle', '--panel', '--title-bg', '--title-idle-bg', '--radius-window', '--shadow-window', '--up'].map((v) => [v, cs.getPropertyValue(v)]); paintTheme(root, settings.get('theme')); for (const [k, v] of vars) sample.style.setProperty(k, v); };
+    const backdrop = (el) => { const src = draft.wallpaper === 'custom' ? (picture ? { thumb: `url("${picture}")` } : null) : os.wallpaper.source(draft.wallpaper); Object.assign(el.style, { backgroundColor: draft.desktopColor, backgroundImage: src ? src.thumb : 'none', backgroundSize: { fill: 'cover', fit: 'contain', center: '60%', tile: '34%' }[draft.wallpaperFit], backgroundRepeat: draft.wallpaperFit === 'tile' ? 'repeat' : 'no-repeat', backgroundPosition: 'center' }); };
+
+    let themeShown = null;
+    function themesTab() {
+      const all = () => [...THEMES, ...settings.get('savedThemes').map((t) => ({ ...t, saved: true }))], sample = lookSample(), bin = h('span', { class: 'theme-bin' }, icon('recycle', 32)); sample.classList.add('theme-sample'); sample.append(bin);
+      const sel = h('select', { class: 'field', id: `tm-${win.id}` }), drop = h('button', { type: 'button', class: 'btn', onclick: () => { const at = matching(draft, all()); settings.set('savedThemes', settings.get('savedThemes').filter((t) => t.name !== at.name)); show(); } }, 'Delete');
+      const show = () => { const now = matching(draft, all()); sel.replaceChildren(...(now ? [] : [h('option', { value: '' }, 'My Current Theme')]), ...all().map((t) => h('option', { value: t.name }, t.name))); sel.value = now?.name || ''; drop.disabled = !now?.saved; backdrop(sample); dress(sample); };
+      sel.addEventListener('change', () => { const to = all().find((x) => x.name === sel.value); if (!to) return; Object.assign(draft, to.values, to.values.wallpaper === 'custom' && !picture ? { wallpaper: 'none' } : {}); t.forget(); changed(); show(); });
+      const saveAs = async () => {
+        const name = await os.dialogs.prompt({ title: 'Save Theme As', text: 'Theme name:', value: 'My Favorite Theme', owner: win, ok: 'Save', validate: (v) => (!v.trim() ? 'Type a name first.' : v.trim().length > 40 ? 'Use 40 characters or fewer.' : THEMES.some((t) => t.name.toLowerCase() === v.trim().toLowerCase()) || v.trim() === 'My Current Theme' ? 'Windows has a theme with that name. Choose another.' : settings.get('savedThemes').length > 11 && !settings.get('savedThemes').some((t) => t.name === v.trim()) ? 'Delete a saved theme first. There is room for 12.' : '') });
+        if (!name || win.closed) return; settings.set('savedThemes', [...settings.get('savedThemes').filter((t) => t.name !== name.trim()), { name: name.trim(), values: Object.fromEntries(THEME_KEYS.map((k) => [k, draft[k]])) }]); show();
+      };
+      themeShown = show; show();
+      return h('div', { class: 'display-tab' }, h('p', null, 'A theme is a background plus a color scheme, a screen saver and pointers that go together.'), h('label', { for: sel.id }, 'Theme:'), h('div', { class: 'theme-row' }, sel, h('button', { type: 'button', class: 'btn', onclick: saveAs }, 'Save As...'), drop), h('span', null, 'Sample:'), sample);
+    }
     function desktopTab() {
       const [mon, inner] = screen();
-      const paint = () => { const src = draft.wallpaper === 'custom' ? (picture ? { thumb: `url("${picture}")` } : null) : os.wallpaper.source(draft.wallpaper); Object.assign(inner.style, { backgroundColor: draft.desktopColor, backgroundImage: src ? src.thumb : 'none', backgroundSize: { fill: 'cover', fit: 'contain', center: '60%', tile: '34%' }[draft.wallpaperFit], backgroundRepeat: draft.wallpaperFit === 'tile' ? 'repeat' : 'no-repeat', backgroundPosition: 'center' }); };
+      const paint = () => { backdrop(inner); };
       const list = h('div', { class: 'pick-list', role: 'listbox', 'aria-label': 'Background', tabIndex: 0 });
       const options = () => [...WALLPAPERS, ...(picture ? [{ id: 'custom', name: 'My picture' }] : [])];
       const draw = () => { list.replaceChildren(...options().map((w) => h('div', { role: 'option', class: 'pick', 'aria-selected': String(w.id === draft.wallpaper), onclick: () => pick(w.id) }, icon(w.id === 'none' ? 'file' : 'image', 16), w.name))); paint(); };
@@ -202,11 +221,10 @@ register({
       return node;
     }
     function lookTab() {
-      const sample = h('div', { class: 'look-sample', 'aria-hidden': 'true' }, ...['Inactive Window', 'Active Window'].map((t, i) => h('div', { class: `window look-win${i ? ' active' : ''}` }, h('div', { class: 'window-frame' }, h('div', { class: 'titlebar' }, h('span', { class: 'title-text' }, t), h('span', { class: 'title-btn title-close' }, h('span', { class: 'glyph glyph-close' }))), h('div', { class: 'window-body' }, i ? 'Window text' : '')))));
-      const show = () => { paintTheme(sample, draft.theme); const root = document.documentElement; paintTheme(root, draft.theme); const cs = getComputedStyle(root); const vars = ['--t1', '--t2', '--t3', '--t4', '--t5', '--t-idle1', '--t-idle2', '--t-idle3', '--frame', '--frame-idle', '--panel', '--title-bg', '--title-idle-bg', '--radius-window', '--shadow-window', '--up'].map((v) => [v, cs.getPropertyValue(v)]); paintTheme(root, settings.get('theme')); for (const [k, v] of vars) sample.style.setProperty(k, v); };
-      const sel = select(`th-${win.id}`, THEMES, 'theme', 'Color scheme:');
+      const sample = lookSample(), show = () => dress(sample);
+      const sel = select(`th-${win.id}`, COLORS, 'theme', 'Color scheme:');
       const style = h('select', { class: 'field', id: `st-${win.id}` }, h('option', { value: 'xp' }, 'Windows XP style'), h('option', { value: 'classic' }, 'Windows Classic style'));
-      const fill = () => { const old = CLASSIC.some(([v]) => v === draft.theme); style.value = old ? 'classic' : 'xp'; sel[1].replaceChildren(...(old ? CLASSIC : THEMES).map(([v, t]) => h('option', { value: v }, t))); sel[1].value = draft.theme; show(); };
+      const fill = () => { const old = CLASSIC.some(([v]) => v === draft.theme); style.value = old ? 'classic' : 'xp'; sel[1].replaceChildren(...(old ? CLASSIC : COLORS).map(([v, t]) => h('option', { value: v }, t))); sel[1].value = draft.theme; show(); };
       style.addEventListener('change', () => { set('theme', style.value === 'classic' ? 'classic' : 'harbor'); fill(); });
       sel[1].addEventListener('change', show);
       fill();
@@ -218,7 +236,7 @@ register({
         h('fieldset', null, h('legend', null, 'Reset'), h('p', null, 'Puts back the original files, icon positions, background, volume and high scores. Files you made will be lost.'), h('button', { type: 'button', class: 'btn', onclick: reset }, 'Reset Windows...')));
     }
     const reset = async () => { if (await os.dialogs.confirm({ title: 'Reset Windows', owner: win, icon: 'warning', text: 'This deletes every file and setting you have saved here in this browser.\n\nDo you want to continue?', buttons: [{ label: '&Reset', value: true }, { label: 'Cancel', value: false }] })) os.reset(); };
-    const t = tabs([{ id: 'desktop', label: 'Desktop', build: desktopTab }, { id: 'saver', label: 'Screen Saver', build: saverTab }, { id: 'look', label: 'Appearance', build: lookTab }, { id: 'settings', label: 'Settings', build: settingsTab }], { label: 'Display Properties', onShow: (id) => { if (id !== 'saver') { stopPreview?.(); stopPreview = null; } else t?.panel.querySelector('.display-tab')?._start?.(); } });
+    const t = tabs([{ id: 'themes', label: 'Themes', build: themesTab }, { id: 'desktop', label: 'Desktop', build: desktopTab }, { id: 'saver', label: 'Screen Saver', build: saverTab }, { id: 'look', label: 'Appearance', build: lookTab }, { id: 'settings', label: 'Settings', build: settingsTab }], { label: 'Display Properties', onShow: (id) => { if (id === 'themes') themeShown?.(); if (id !== 'saver') { stopPreview?.(); stopPreview = null; } else t?.panel.querySelector('.display-tab')?._start?.(); } });
     win.on('args', (a) => a.tab && t.show(a.tab));
     if (args.tab) t.show(args.tab);
     for (const k of KEYS) win.scope.on(settings, k, changed);

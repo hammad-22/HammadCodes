@@ -39,7 +39,7 @@ const listKeys = (el, all, at, pick) => el.addEventListener('keydown', (e) => { 
 
 // ---- Control Panel ----
 const CATEGORIES = [
-  { id: 'look', name: 'Appearance and Themes', icon: 'display', tasks: [['Change the desktop background', 'display', { tab: 'desktop' }], ['Choose a screen saver', 'display', { tab: 'saver' }], ['Change the color scheme', 'display', { tab: 'look' }]], applets: ['display', 'folderopts', 'fonts', 'taskbar'] },
+  { id: 'look', name: 'Appearance and Themes', icon: 'display', tasks: [['Change the computer\'s theme', 'display', { tab: 'themes' }], ['Change the desktop background', 'display', { tab: 'desktop' }], ['Choose a screen saver', 'display', { tab: 'saver' }], ['Change the color scheme', 'display', { tab: 'look' }]], applets: ['display', 'folderopts', 'fonts', 'taskbar'] },
   { id: 'sound', name: 'Sounds, Speech, and Audio Devices', icon: 'sounds', tasks: [['Adjust the system volume', 'sounds', { tab: 'volume' }], ['Change the sound scheme', 'sounds', { tab: 'sounds' }]], applets: ['sounds'] },
   { id: 'programs', name: 'Add or Remove Programs', icon: 'addremove', tasks: [['Remove a program, or add one back', 'programs']], applets: ['programs'] },
   { id: 'users', name: 'User Accounts', icon: 'users', tasks: [['Change your picture', 'users']], applets: ['users'] },

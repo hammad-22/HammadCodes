@@ -70,6 +70,7 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 @media (pointer: coarse) { .pick { min-height: 38px; } }
 .saver-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; } .saver-row .field { width: auto; min-width: 70px; max-width: 220px; }
 .look-sample { position: relative; height: 140px; background: linear-gradient(#5ea2ea, #8fc7f5 60%, #69ad3a 61%); border: 1px solid var(--panel-line); overflow: hidden; }
+.theme-sample { height: 190px; background: none; background-size: cover; } .theme-bin { position: absolute; right: 10px; bottom: 8px; } .theme-row { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; } .theme-row .btn { min-width: 74px; }
 .look-win { width: 62%; height: 84px; left: 6%; top: 10px; } .look-win.active { left: 28%; top: 42px; } .look-win .window-body { padding: 6px; }
 .check-row { display: block; padding: 3px 0; }
 @media (max-width: 420px) { .display-cols { grid-template-columns: 1fr; } }

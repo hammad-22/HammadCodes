@@ -8,6 +8,7 @@ import { MAX_VISITS, MAX_FAVORITES, isVisit, isFavorite } from './web-log.js';
 import { Emitter } from './util.js';
 import { storage } from './storage.js';
 import { isTask } from './schedule.js';
+import { isTheme } from './themes.js';
 
 const KEY = 'settings';
 const num = (lo, hi) => (v) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
@@ -52,6 +53,7 @@ const SCHEMA = {
   startHover: [true, bool],
   startDocs: [true, bool],
   recentDocs: [[], (v) => Array.isArray(v) && v.length <= 15 && v.every((s) => typeof s === 'string')],
+  savedThemes: [[], (v) => Array.isArray(v) && v.length <= 12 && v.every(isTheme)],
   calcView: ['standard', oneOf('standard', 'scientific')],
   calcGroup: [false, bool],
   marqueeText: ['Hammad Shahid', (v) => typeof v === 'string' && !!v.trim() && v.length <= 120],

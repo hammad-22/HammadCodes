@@ -31,5 +31,7 @@ export function tabs(defs, { label, onShow } = {}) {
   });
   strip.append(...buttons);
   show(defs[0].id);
-  return { strip, panel, show, get current() { return at; } };
+  /** Builds every tab again when it is next shown, except the one in view. */
+  const forget = () => { for (const id of built.keys()) if (id !== at) built.delete(id); };
+  return { strip, panel, show, forget, get current() { return at; } };
 }

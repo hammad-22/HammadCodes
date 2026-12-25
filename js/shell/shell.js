@@ -81,6 +81,7 @@ export function createShell(os) {
     settings.set('visits', visits + 1);
     if (os.restored) { const point = os.restored; os.restored = null; scope.timeout(() => os.notify(point === 'Files and Settings Transfer' ? { title: 'Transfer complete', icon: 'transfer', text: 'Your files and settings are on this computer now. System Restore can undo it.' } : { title: 'Restoration complete', icon: 'success', text: `Your computer is back to: ${point}.` }), 1400); return; }
     for (const id of settings.get('autoTools')) launch(id); // chosen in Utility Manager
+    for (const n of os.vfs.children('startup').filter((x) => x.type === 'file').slice(0, 10)) os.files.open(n); // the Startup folder
     if (quiet) return;
     if (visits === 0) launch('about');
     // On a phone About Me fills the screen and says the same, so nothing covers it.

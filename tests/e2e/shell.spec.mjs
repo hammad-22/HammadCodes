@@ -129,12 +129,12 @@ test('screen saver starts from Display Properties and any key ends it', async ({
 });
 test('theme, wallpaper and reset', async ({ page }) => {
   await desk(page);
-  await launch(page, 'display');
+  await launch(page, 'display', { tab: 'desktop' });
   await page.locator('.pick', { hasText: 'Golden Hour' }).click(); await page.getByRole('tab', { name: 'Appearance' }).click(); await page.getByLabel('Color scheme:').selectOption('graphite');
   await page.getByRole('button', { name: 'Apply' }).click();
   await expect(page.locator('#wallpaper')).toHaveAttribute('data-wallpaper', 'golden'); await expect(page.locator('html')).toHaveAttribute('data-theme', 'graphite');
   await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-theme', 'graphite');
-  await launch(page, 'display'); await page.locator('.pick', { hasText: 'Safelight' }).click(); await page.getByRole('button', { name: 'Cancel' }).click();
+  await launch(page, 'display', { tab: 'desktop' }); await page.locator('.pick', { hasText: 'Safelight' }).click(); await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.locator('#wallpaper')).toHaveAttribute('data-wallpaper', 'golden');
   await launch(page, 'display', { tab: 'settings' }); await page.getByRole('button', { name: 'Reset Windows...' }).click(); await page.getByRole('button', { name: 'Yes', exact: true }).or(page.getByRole('button', { name: 'Reset', exact: true })).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'harbor');
@@ -142,7 +142,7 @@ test('theme, wallpaper and reset', async ({ page }) => {
 test('uploading a wallpaper: a picture works and a text file is refused', async ({ page }) => {
   await desk(page);
   const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 32; c.getContext('2d').fillRect(0, 0, 9, 9); return c.toDataURL().split(',')[1]; });
-  await launch(page, 'display');
+  await launch(page, 'display', { tab: 'desktop' });
   let [f] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Browse...' }).click()]);
   await f.setFiles({ name: 'x.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
   await page.getByRole('button', { name: 'Apply' }).click();
