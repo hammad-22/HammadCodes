@@ -73,3 +73,9 @@ test('every menu item in every app works or is disabled', { annotation: [{ type:
   });
   expect(report.bad).toEqual([]); expect(report.count).toBeGreaterThan(110);
 });
+
+test('no phone number appears in any portfolio app, the prompt or the printout', async ({ page }) => {
+  await desk(page); const number = /\d{3}[-. )]+\d{3}[-. ]+\d{4}/;
+  for (const id of ['about', 'resume', 'projects', 'contact', 'browser']) { const w = await launch(page, id); expect(await w.innerText(), id).not.toMatch(number); expect(await w.innerHTML(), id).not.toMatch(/tel:/); }
+  await page.evaluate(() => dispatchEvent(new Event('beforeprint'))); expect(await page.locator('#print-root').textContent()).not.toMatch(number);
+});

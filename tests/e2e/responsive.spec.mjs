@@ -36,3 +36,19 @@ test('2x screens and reduced motion', async ({ browser, baseURL }) => { const c 
 test('page zoom: small CSS viewports still work', async ({ page }) => { await page.setViewportSize({ width: 640, height: 400 }); await desk(page); await page.click('#start-button'); const b = await page.locator('.start-menu').boundingBox(); expect(b.y).toBeGreaterThanOrEqual(0); });
 test('missing wallpaper and slow files still give a usable desktop', { annotation: { type: 'expects-console' } }, async ({ page }) => { await page.route('**/*.webp', (r) => r.abort()); await page.route('**/*.js', async (r) => { await new Promise((f) => setTimeout(f, 40)); r.continue(); }); await desk(page); await expect(page.locator('#icons .fv-item').first()).toBeVisible(); await launch(page, 'display'); });
 test('names for assistive technology', async ({ page }) => { await desk(page); for (const id of APPS) { await launch(page, id); const bad = await page.evaluate(() => [...document.querySelectorAll('button, input, select, textarea, [role=listbox], [role=dialog], [role=img]')].filter((e) => e.offsetParent && !(e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.textContent.trim() || e.title || e.labels?.length)).map((e) => e.outerHTML.slice(0, 120))); expect(bad, id).toEqual([]); await page.evaluate(() => HammadOS.os.wm.windows.slice().forEach((x) => x.destroy())); } });
+test.describe('phone Explorer', () => {
+  test.use({ viewport: { width: 375, height: 667 }, ...touch });
+  test('the Tasks button shows and hides the task pane', async ({ page }) => {
+    await desk(page); await launch(page, 'explorer'); const pane = page.locator('.window.active nav.task-pane'), b = page.locator('.window.active [aria-label*="task pane" i], .window.active [title*="task pane" i]').first();
+    await expect(pane).toBeHidden(); await expect(b).toHaveAttribute('aria-pressed', 'false'); await b.tap(); await expect(pane).toBeVisible(); await expect(b).toHaveAttribute('aria-pressed', 'true'); await b.tap(); await expect(pane).toBeHidden();
+  });
+});
+test('Contact: the email address stays on one line', async ({ page }) => { await desk(page); const w = await launch(page, 'contact'); const s = w.locator('.big-link small', { hasText: '@gmail.com' }); expect(await s.evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getClientRects().length; })).toBe(1); });
+test('titles are readable in every color scheme', async ({ page }) => {
+  await desk(page); await launch(page, 'notepad');
+  for (const t of ['harbor', 'graphite', 'meadow']) {
+    await page.evaluate((x) => HammadOS.os.settings.set('theme', x), t);
+    const k = await page.locator('.window.active .titlebar').evaluate((e) => { const L = (c) => { const f = c.match(/[\d.]+/g).slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; }; const probe = document.createElement('i'); e.append(probe); const l = ['--t2', '--t3'].map((v) => { probe.style.color = `var(${v})`; return L(getComputedStyle(probe).color); }); probe.remove(); return 1.05 / (Math.max(...l) + 0.05); });
+    expect(k, t).toBeGreaterThanOrEqual(4.5);
+  }
+});

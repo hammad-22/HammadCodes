@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Vfs, VfsError, checkName, splitName, extOf, isValidTree, ROOT, TRASH, MAX_NAME } from '../../js/core/vfs.js';
-import { seedTree } from '../../js/core/vfs-seed.js';
+import { seedTree, refreshSeeds } from '../../js/core/vfs-seed.js';
 
 const fresh = (save) => new Vfs(seedTree(), save);
 const fails = (fn, code) => assert.throws(fn, (e) => e instanceof VfsError && (!code || e.code === code), `expected ${code || 'a VfsError'}`);
@@ -119,4 +119,13 @@ test('2,000 random operations never leave an invalid disk', () => {
   }
   assert.ok(isValidTree(v.toJSON()));
   for (const id of Object.keys(v.toJSON().nodes)) { const names = v.children(id).map((n) => n.name.toLowerCase()); if (id !== TRASH) assert.equal(new Set(names).size, names.length, `duplicate names in ${id}`); }
+});
+
+test('built-in files a visitor never touched follow the site, and their own edits stay', () => {
+  const old = seedTree(1000); old.nodes['resume-doc'].content = 'an old resume'; old.nodes.readme.content = 'my notes'; old.nodes.readme.modified = 2000;
+  const t = refreshSeeds(old);
+  assert.equal(t.nodes['resume-doc'].content, seedTree().nodes['resume-doc'].content); assert.equal(t.nodes.readme.content, 'my notes');
+});
+test('no phone number is published anywhere in the files', () => {
+  for (const n of Object.values(seedTree().nodes)) assert.doesNotMatch(n.content || '', /\d{3}[-. )]+\d{3}[-. ]+\d{4}/, n.name);
 });

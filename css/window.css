@@ -105,9 +105,9 @@
 .addressbar { flex: none; display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-bottom: 1px solid var(--panel-dark); color: var(--ink-soft); }
 .addr-box { flex: 1; min-width: 0; position: relative; } .addr-box .field { padding-left: 26px; } .addr-icon { position: absolute; left: 5px; top: 50%; transform: translateY(-50%); }
 .explorer-main { flex: 1; min-height: 0; display: flex; } .explorer-main .fileview { flex: 1; min-width: 0; }
-.task-pane { flex: none; width: 186px; overflow: auto; padding: 10px; background: linear-gradient(var(--pane1), var(--pane2)); display: flex; flex-direction: column; gap: 12px; }
+.task-pane { flex: none; width: 196px; overflow: auto; padding: 10px 9px; background: linear-gradient(var(--pane1), var(--pane2)); display: flex; flex-direction: column; gap: 12px; }
 .pane-box { flex: none; border-radius: 5px 5px 0 0; background: var(--panebox); }
-.pane-box summary { list-style: none; padding: 5px 9px; font-weight: 700; color: var(--paneink); border-radius: 5px 5px 0 0; background: linear-gradient(90deg, var(--panehead1), var(--panehead2)); position: relative; }
+.pane-box summary { list-style: none; padding: 5px 22px 5px 9px; font-weight: 700; color: var(--paneink); border-radius: 5px 5px 0 0; background: linear-gradient(90deg, var(--panehead1), var(--panehead2)); position: relative; }
 .pane-box summary::-webkit-details-marker { display: none; }
 .pane-box summary::after { content: ""; position: absolute; right: 10px; top: 10px; width: 6px; height: 6px; border: solid currentColor; border-width: 2px 0 0 2px; transform: rotate(45deg); }
 .pane-box:not([open]) summary::after { transform: rotate(225deg); top: 6px; }

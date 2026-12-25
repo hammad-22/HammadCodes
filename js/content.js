@@ -7,7 +7,6 @@ export const person = {
   company: 'ResortPass',
   summary: 'I build scalable backend APIs, immersive frontends, and AI-powered observability platforms. Based in New York City.',
   email: 'hammadshahid22@gmail.com',
-  phone: '929-255-5622',
 };
 
 export const links = [
@@ -90,7 +89,7 @@ export const projects = [
 
 /** Plain-text version of the resume, used by the file system and the prompt. */
 export function resumeText() {
-  const out = [person.name.toUpperCase(), `${person.email} | ${person.phone}`, links.slice(0, 3).map((l) => l.text).join(' | '), '', 'EXPERIENCE', ''];
+  const out = [person.name.toUpperCase(), person.email, links.slice(0, 3).map((l) => l.text).join(' | '), '', 'EXPERIENCE', ''];
   for (const j of experience) {
     out.push(`${j.company} - ${j.role}`, [j.place, j.dates].filter(Boolean).join(' | '));
     for (const b of j.bullets) out.push(`  * ${b}`);

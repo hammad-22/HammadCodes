@@ -1,5 +1,5 @@
 /* ---- Desktop ---- */
-#desk { position: absolute; inset: 0; display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; }
+#desk { position: absolute; inset: 0; display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #desktop { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 #wallpaper { position: absolute; inset: 0; z-index: var(--z-wallpaper); background: #3a6ea8 center / cover no-repeat; }
 #icons { position: absolute; inset: 0; z-index: var(--z-icons); }

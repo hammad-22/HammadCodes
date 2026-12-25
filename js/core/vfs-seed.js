@@ -65,3 +65,13 @@ export function seedTree(now = Date.now()) {
   file('startup-wav', 'startup.track', TRASH, 'golden-hour', { from: { parent: IDS.music, path: 'C:\\Hammad\\My Music', at: now } });
   return { version: 1, nodes };
 }
+
+/** Gives a returning visitor today's text in built-in files they never changed. */
+export function refreshSeeds(tree) {
+  const fresh = seedTree().nodes;
+  for (const n of Object.values(tree.nodes)) {
+    const now = fresh[n.id];
+    if (now && n.type === 'file' && n.modified === n.created) n.content = now.content;
+  }
+  return tree;
+}

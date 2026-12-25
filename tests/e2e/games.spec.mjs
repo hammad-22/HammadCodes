@@ -22,3 +22,9 @@ test('Pinball: changes keys and saves a high score', async ({ page }) => {
   await desk(page); await launch(page, 'pinball'); await menu(page, 'Options', 'Controls'); await page.getByRole('button', { name: /^Left flipper/ }).click(); await page.keyboard.press('a'); await page.getByRole('button', { name: 'OK' }).click(); await page.locator('.pb-cover .btn').click(); await page.keyboard.down('a'); await expect.poll(() => dbg(page, (d) => d.game.input.left)).toBe(true); await page.keyboard.up('a');
   await dbg(page, (d) => { d.game.score = 123456; d.game.ball = 3; d.game.balls = []; d.game.pending = []; }); await page.locator('.window.active input').fill('Ansel <b>', { timeout: 9000 }); await page.keyboard.press('Enter'); await expect(page.locator('.pb-board')).toContainText('Ansel <b>'); await page.reload(); await launch(page, 'pinball'); await expect(page.locator('.pb-board')).toContainText('123,456');
 });
+test('Pinball: the launch prompt goes away once the ball is in play', async ({ page }) => {
+  await desk(page); await launch(page, 'pinball'); await page.locator('.pb-cover .btn').click(); const message = page.locator('.pb-message'); await expect(message).toContainText('Load the camera');
+  // Keep the ball in play and out of trouble, so no other message can replace the prompt.
+  await dbg(page, (d) => { const b = d.game.balls[0]; Object.defineProperty(d.game, 'waiting', { get: () => false }); d.game.advance = () => 1; return !!b; });
+  await expect(message).toHaveText('', { timeout: 5000 });
+});

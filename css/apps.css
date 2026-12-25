@@ -38,10 +38,10 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .project-text h3 { font: 700 18px/1.200 var(--font-title); color: #123c86; } .project-site { color: #35733a; margin-bottom: 6px; } .project-detail { margin: 6px 0 9px; color: var(--ink-soft); }
 .tags { list-style: none; padding: 0; } .tags .chip { margin-right: 5px; }
 .project-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 5px; }
-.contact { flex: 1; overflow: auto; padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.200fr); gap: 16px; align-content: start; }
+.contact { flex: 1; overflow: auto; padding: 14px; display: grid; grid-template-columns: minmax(0, 1.150fr) minmax(0, 1.200fr); gap: 12px; align-content: start; }
 .contact form label { display: block; margin: 7px 0 3px; } .contact textarea { resize: vertical; display: block; } .contact .hint { margin-top: 7px; } .contact .button-row { padding: 9px 0 0; }
 .compact .explorer-main { flex-direction: row; }
-@media (max-width: 640px) { .contact { grid-template-columns: 1fr; } .project { grid-template-columns: 1fr; } .project-art { height: 120px; } .compact .projects-main .task-pane, .compact nav.task-pane { display: none; } }
+@media (max-width: 640px) { .contact { grid-template-columns: 1fr; } .project { grid-template-columns: 1fr; } .project-art { height: 120px; } .compact .projects-main .task-pane { display: none; } .compact .explorer-main .task-pane { width: 62%; } }
 
 /* ---- Run, Search, Help, Task Manager, Display ---- */
 .run-form { padding: 14px 12px 0; } .run-main { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; } .run-row { display: flex; gap: 10px; align-items: center; }
@@ -109,7 +109,7 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .mp-now { flex: none; display: flex; justify-content: space-between; gap: 10px; padding: 6px 11px; background: linear-gradient(#1c2b49, #0c1528); } .mp-now strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mp-now span { color: #a9c6f7; white-space: nowrap; }
 .mp-stage { flex: 1; min-height: 60px; position: relative; } .mp-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .mp-art { position: absolute; inset: 0; display: none; place-items: center; background: radial-gradient(circle at 50% 45%, #29569f, #071022 72%); } .mp-art .icon { width: 116px; height: 116px; } .show-art .mp-art { display: grid; } .show-art canvas { visibility: hidden; }
 .mp-list { overflow: auto; background: #0b1830; border-radius: 9px; padding: 4px; } .mp-item { display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 5px; } .mp-item span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mp-item:hover { background: #1b3157; } .mp-item[aria-selected="true"] { background: #2e63bd; color: #fff; }
-.mp-deck { flex: none; } .mp-seek { width: 100%; margin: 0 0 6px; } .mp-row { display: flex; align-items: center; gap: 6px; } .mp-time { margin-left: 7px; font-variant-numeric: tabular-nums; white-space: nowrap; } .mp-vol { width: 88px; min-width: 40px; }
+.mp-deck { flex: none; } .mp-seek { width: 100%; margin: 0 0 6px; } .mp-row { display: flex; align-items: center; gap: 6px; } .mp-time { margin-left: 7px; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; } .mp-vol { width: 88px; min-width: 40px; }
 .mp-btn { width: 32px; height: 32px; border-radius: 50%; border: 1px solid #142a5c; display: grid; place-items: center; padding: 0; color: #17346f; background: radial-gradient(circle at 35% 25%, #fff, #c4d6f5 55%, #7f9fdb); box-shadow: 0 1px 2px rgba(0, 0, 0, .45); } .mp-btn:hover { filter: brightness(1.080); } .mp-btn:active { filter: brightness(.85); } .mp-play { width: 44px; height: 44px; color: #fff; background: radial-gradient(circle at 35% 25%, #a9e77f, #3f9f2f 55%, #1f6a18); }
 .mp input[type="range"] { accent-color: #7fc4ff; }
 @media (max-width: 640px) { .mp-main { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1.400fr) minmax(90px, 1fr); } .mp-item { min-height: 42px; align-items: center; } .mp-btn { width: 40px; height: 40px; } .mp-play { width: 50px; height: 50px; } }

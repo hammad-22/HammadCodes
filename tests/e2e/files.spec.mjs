@@ -16,7 +16,7 @@ test('desktop: icons move, snap to the grid, never overlap, and stay after a rel
   await drag(page, await center(icon(page, 'Paint')), await center(icon(page, 'Resume')));
   await page.reload(); await expect(icon(page, 'Resume')).toBeVisible(); const now = await icon(page, 'Resume').boundingBox(); expect(Math.round(now.x)).toBe(Math.round(at.x));
   const spots = await page.locator('#icons .fv-item').evaluateAll((l) => l.map((e) => `${e.style.left},${e.style.top}`)); expect(new Set(spots).size).toBe(spots.length);
-  await page.setViewportSize({ width: 500, height: 420 }); for (const b of await page.locator('#icons .fv-item').evaluateAll((l) => l.map((e) => e.getBoundingClientRect().toJSON()))) { expect(b.x).toBeLessThan(500); expect(b.y).toBeLessThan(400); }
+  await page.setViewportSize({ width: 500, height: 420 }); await expect.poll(() => page.locator('#icons .fv-item').evaluateAll((l) => l.filter((e) => { const b = e.getBoundingClientRect(); return b.x >= 500 || b.y >= 400; }).length)).toBe(0);
 });
 test('desktop: Escape cancels a drag', async ({ page }) => { await desk(page); const was = await icon(page, 'Resume').boundingBox(); await page.mouse.move(...(await center(icon(page, 'Resume')))); await page.mouse.down(); await page.mouse.move(600, 400, { steps: 4 }); await expect(page.locator('.drag-ghost')).toHaveCount(1); await page.keyboard.press('Escape'); await page.mouse.up(); await expect(page.locator('.drag-ghost')).toHaveCount(0); expect(await icon(page, 'Resume').boundingBox()).toEqual(was); });
 test('desktop: rename with odd names', async ({ page }) => {

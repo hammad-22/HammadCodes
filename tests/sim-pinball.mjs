@@ -5,7 +5,7 @@ import { STEP, MAX_SPEED } from '../js/core/pinball-physics.js';
 
 export function playGame(seed, style = 'skill', maxSeconds = 1800) {
   const g = new PinballGame({ seed });
-  let r = seed * 7919 + 1; const rnd = () => ((r = (r * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  let r = seed * 7919 + 1; const rnd = () => { r = (r + 0x6d2b79f5) | 0; let t = Math.imul(r ^ (r >>> 15), 1 | r); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const stats = { seed, problems: [], events: {}, heat: null, seconds: 0 };
   const hold = [0, 0];
   g.start();

@@ -56,3 +56,16 @@ test('a ball cradled on a raised flipper is left alone', () => { const g = ready
 test('high scores sort, cap and refuse bad numbers', () => { let l = []; for (const n of [5, 9, 1, 7]) l = rankScore(l, 'a', n, 3).list; assert.deepEqual(l.map((x) => x.score), [9, 7, 5]); assert.equal(rankScore(l, 'b', 1, 3).place, -1); for (const bad of [NaN, -1, 0, 1.5, Infinity]) assert.equal(rankScore(l, 'b', bad).place, -1); assert.equal(rankScore([], '   ', 5).list[0].name, 'Anonymous'); assert.equal(rankScore([], 'x'.repeat(99), 5).list[0].name.length, 20); });
 test('table is mirror-symmetric where it should be', () => { const [l, r] = TABLE.flippers; assert.equal(l.x + r.x, 392); assert.equal(l.y, r.y); });
 for (const [style, n] of [['skill', 12], ['random', 20], ['idle', 5]]) test(`${n} ${style} games: no escapes, tunneling, stuck balls or bad scores`, () => { for (let s = 1; s <= n; s++) { const g = playGame(s * 101, style); assert.deepEqual(g.problems, [], `seed ${s * 101}`); assert.ok(g.finished, `seed ${s * 101} did not finish`); assert.ok(g.rescues <= 1); } });
+
+test('plays the same at 60, 120 and 144 frames a second', () => {
+  const play = (fps) => {
+    const g = new PinballGame({ seed: 11 });
+    g.start(); for (let i = 0; i < 480; i++) g.step();
+    g.launch(0.9);
+    const seconds = 6; for (let i = 0; i < fps * seconds; i++) g.advance(1 / fps);
+    while (g.carry >= STEP) g.advance(0);
+    return { t: g.time, score: g.score, y: g.balls[0]?.y };
+  };
+  const [a, b, c] = [60, 120, 144].map(play);
+  for (const o of [b, c]) { assert.ok(Math.abs(o.t - a.t) <= 2 * STEP); assert.equal(o.score, a.score); }
+});

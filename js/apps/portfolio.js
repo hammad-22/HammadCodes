@@ -80,7 +80,7 @@ register({
 });
 
 register({
-  id: 'contact', name: 'Contact Me', icon: 'contact', category: 'Portfolio', width: 520, height: 470, minWidth: 300, minHeight: 300, single: true, keywords: 'email linkedin github x twitter message',
+  id: 'contact', name: 'Contact Me', icon: 'contact', category: 'Portfolio', width: 560, height: 470, minWidth: 300, minHeight: 300, single: true, keywords: 'email linkedin github x twitter message',
   open(win, args, os) {
     const subject = h('input', { class: 'field', id: `c-sub-${win.id}`, type: 'text', maxLength: 150, autocomplete: 'off' });
     const message = h('textarea', { class: 'field', id: `c-msg-${win.id}`, rows: 5, maxLength: 1500 });

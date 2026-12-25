@@ -72,7 +72,7 @@ register({
     const paintKeys = () => { help.textContent = `${keyName(savedKeys.left)} and ${keyName(savedKeys.right)}: flippers\n${keyName(savedKeys.plunger)}: hold and release to launch\n${keyName(savedKeys.nudgeLeft)}, ${keyName(savedKeys.nudgeRight)}, ${keyName(savedKeys.nudgeUp)}: nudge\nP: pause`; };
     let messages = [], messageUntil = 0;
     const say = (text, big) => { if (big) messages = messages.filter((m) => m.big); messages.push({ text, big }); if (messages.length > 3) messages.shift(); if (big) messageUntil = 0; };
-    function showMessage(now) { if (now < messageUntil) return; const m = messages.shift(); if (m) { put(message, m.text); message.classList.toggle('big', !!m.big); messageUntil = now + (m.big ? 1900 : 1500); } }
+    function showMessage(now) { if (now < messageUntil) return; const m = messages.shift(); if (m) { put(message, m.text); message.classList.toggle('big', !!m.big); messageUntil = now + (m.big ? 1900 : 1500); } else if (!game.waiting && now > messageUntil + 1200) put(message, ''); }
     const coverUp = (t, text, label) => { title.textContent = t; sub.textContent = text; go.textContent = label; cover.hidden = false; };
 
     // ---- Running ----

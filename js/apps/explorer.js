@@ -22,7 +22,11 @@ register({
 
     const tool = (label, ic, fn, text) => h('button', { type: 'button', class: 'tool-btn', 'aria-label': label, title: label, onclick: fn }, icon(ic, 24), text ? h('span', null, text) : null);
     const bBack = tool('Back', 'back', () => goBack(), 'Back'), bFwd = tool('Forward', 'forward', () => goForward()), bUp = tool('Up one level', 'up', () => goUp());
-    const bPane = tool('Show or hide the task pane', 'folder-open', () => settings.set('explorerPane', !settings.get('explorerPane')), 'Tasks');
+    // On a phone the pane covers most of the window, so it starts closed there and is not remembered.
+    let phonePane = false;
+    const paneShown = () => (os.wm.compact ? phonePane : settings.get('explorerPane'));
+    const togglePane = () => { if (os.wm.compact) { phonePane = !phonePane; paintPane(); } else settings.set('explorerPane', !settings.get('explorerPane')); };
+    const bPane = tool('Show or hide the task pane', 'folder-open', togglePane, 'Tasks');
     const addr = h('input', { type: 'text', class: 'field', 'aria-label': 'Address', autocomplete: 'off', spellcheck: false });
     const addrIcon = h('span', { class: 'addr-icon' });
     const pane = h('nav', { class: 'task-pane', 'aria-label': 'Task pane' });
@@ -93,7 +97,7 @@ register({
       status.replaceChildren(h('span', null, sel.length ? `${sel.length} object${sel.length === 1 ? '' : 's'} selected` : `${all.length} object${all.length === 1 ? '' : 's'}`), h('span', null, size(sel.length ? sel : all)));
     }
     function paintPane() {
-      const show = settings.get('explorerPane');
+      const show = paneShown();
       pane.hidden = !show;
       bPane.setAttribute('aria-pressed', String(show));
       if (!show) return;
@@ -147,7 +151,7 @@ register({
           { label: '&Paste', icon: 'paste', shortcut: 'Ctrl+V', disabled: !files.canPaste(at), action: paste }, { sep: true },
           { label: 'Select &All', shortcut: 'Ctrl+A', action: () => { view.el.focus(); view.selectAll(); } },
           { label: '&Invert Selection', action: () => { const cur = new Set(view.selected()); view.select(view.ids().filter((id) => !cur.has(id))); } }] },
-        { label: '&View', items: [{ label: 'Task &Pane', checked: settings.get('explorerPane'), action: () => settings.set('explorerPane', !settings.get('explorerPane')) }, { sep: true }, ...viewItems(), { sep: true }, { label: 'Arrange &Icons By', items: sortItems }, { label: '&Refresh', shortcut: 'F5', action: refresh }] },
+        { label: '&View', items: [{ label: 'Task &Pane', checked: paneShown(), action: togglePane }, { sep: true }, ...viewItems(), { sep: true }, { label: 'Arrange &Icons By', items: sortItems }, { label: '&Refresh', shortcut: 'F5', action: refresh }] },
         { label: 'F&avorites', items: ['emulsion', 'rentback', 'foreman'].map((id) => { const n = vfs.get(`url-${id}`); return n ? { label: n.name.replace(/\.url$/, ''), icon: 'link', action: () => files.open(n) } : null; }).concat([{ sep: true }, { label: '&Web Browser', icon: 'browser', action: () => launch('browser') }]) },
         { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }] },
       ];
@@ -157,6 +161,7 @@ register({
       'Alt+D': () => addr.focus(), F4: () => addr.focus(),
     });
     s.on(settings, 'explorerPane', paintPane);
+    s.on(window, 'resize', () => { if (pane.hidden === paneShown()) paintPane(); });
     s.on(os.bus, 'clipboard', paintPane);
     s.on(vfs, 'change', () => { if (!vfs.has(at)) show(vfs.has('documents') ? 'documents' : ROOT); else paint(); });
     win.on('args', (a) => { if (a.folder) go(a.folder); });

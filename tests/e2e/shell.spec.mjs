@@ -172,3 +172,11 @@ test('single and double click on desktop icons', async ({ page }) => {
   await icon(page, 'Resume').click(); await page.waitForTimeout(100); expect((await windows(page)).length).toBe(0);
   await icon(page, 'Resume').dblclick(); await expect(page.locator('.window.active .title-text')).toContainText('Resume');
 });
+test('the screen saver starts after the wait, and not while music plays', async ({ page }) => {
+  await page.clock.install(); await desk(page); await page.evaluate(() => { HammadOS.os.settings.set('screensaver', 'logo'); HammadOS.os.settings.set('screensaverWait', 1); }); await page.mouse.move(600, 300);
+  await page.clock.fastForward(30_000); await expect(page.locator('#screensaver')).toHaveCount(0); await page.clock.runFor(45_000); await expect(page.locator('#screensaver')).toHaveCount(1); await page.keyboard.press('a'); await expect(page.locator('#screensaver')).toHaveCount(0);
+  await launch(page, 'media'); await page.locator('.mp-play').click(); await page.clock.runFor(70_000); await expect(page.locator('#screensaver')).toHaveCount(0);
+});
+test('the clock is right again after the computer sleeps', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-05-04T10:00:00') }); await desk(page); await expect(page.locator('#clock')).toContainText('10:00'); await page.clock.setSystemTime(new Date('2026-05-04T15:42:00')); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await expect(page.locator('#clock')).toContainText('3:42');
+});
