@@ -74,7 +74,7 @@
   [data-theme="classic"] ::-webkit-scrollbar-button:single-button:hover { filter: saturate(0) contrast(3); }
 }
 @supports not selector(::-webkit-scrollbar) { [data-theme="classic"] * { scrollbar-color: var(--c-shadow) var(--c-face); } }
-[data-theme="classic"] .prog-nav { background: var(--c-shadow); } [data-theme="classic"] .tour { background: linear-gradient(120deg, var(--c-title1), var(--c-title2)); }
+[data-theme="classic"] .prog-nav { background: var(--c-title1); } [data-theme="classic"] .tour { background: var(--c-title1); }
 [data-theme="classic"][data-font]:not(.compact) .window-frame { --title-h: 25px; } [data-theme="classic"][data-font] .title-text { font-size: var(--text); }
 [data-theme="classic"] .calc-key { border: 0; border-radius: 0; background: var(--c-face); box-shadow: var(--up); } [data-theme="classic"] .calc-key:is(:active, .down) { background: var(--c-face); box-shadow: var(--down, var(--thin-in)); } [data-theme="classic"] .calc-mem { border: 0; border-radius: 0; box-shadow: var(--thin-in); }
 [data-theme="classic"] .sec-part { border-radius: 0; }

@@ -64,7 +64,7 @@
   --tray1: #35b3f5; --tray2: #1390e0; --tray3: #0f7ac6;
   --task1: #5e9dff; --task2: #3c81f3; --task-on1: #1a4eb0; --task-on2: #1e52b7;
   --start1: #7fc873; --start2: #45a13e; --start3: #3c8f35; --start4: #26701f;
-  --pane1: #7ba2e7; --pane2: #6375d6; --panebox: #d6dff7; --panehead1: #ffffff; --panehead2: #c6d3f7; --paneink: #215dc6;
+  --pane1: #7ba2e7; --pane2: #6375d6; --panebox: #d6dff7; --panehead1: #ffffff; --panehead2: #c6d3f7; --paneink: #1b54b6;
   --sm1: #1868ce; --sm2: #0f61cb; --smright: #cbe3ff; --smrightink: #00136b; --smline: #95bdee;
   --sm-head: linear-gradient(#1868ce, #0e60cb 12%, #0e60cb 20%, #1164cf 32%, #1b6cd3 47%, #2476dc 60%, #3482e3 77%, #428ee9 90%, #4791eb);
   --sm-foot: linear-gradient(#4282d6, #3b85e0 3%, #418ae3 5%, #418ae3 17%, #3786e4 26%, #2e7ee1 39%, #2072db 57%, #176bd8 72%, #1165d2 83%, #0f61cb 88%);
@@ -83,7 +83,7 @@
   --start1: #f6b06a; --start2: #cd6d21; --start3: #b95d17; --start4: #8f440c;
   --pane1: #ccd9ad; --pane2: #a3b87a; --panebox: #f3f6e6; --panehead1: #ffffff; --panehead2: #dfe8c5; --paneink: #45591c;
   --sm1: #8eab52; --sm2: #64802f; --smright: #edf2dc; --smrightink: #37481a; --smline: #c3d19f;
-  --select: #64802f; --link: #3f5a10;
+  --select: #617c2c; --link: #3f5a10;
 }
 :root[data-theme="graphite"] {
   --title-bg: linear-gradient(var(--t5), var(--t1) 5%, var(--t2) 14%, var(--t3) 48%, var(--t3) 62%, var(--t4) 90%, var(--t5));

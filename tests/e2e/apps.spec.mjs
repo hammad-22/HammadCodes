@@ -1,4 +1,5 @@
 import { test, expect, desk, launch, windows, menu, drag, center } from './helpers.mjs';
+import { PROGRAMS, arm } from './programs.mjs';
 
 test('Resume has the facts from the content file and prints only itself', async ({ page }) => {
   await desk(page); const w = await launch(page, 'resume'); await expect(w.locator('.resume')).toContainText('Capital One'); await expect(w.locator('.resume')).toContainText('ResortPass'); await expect(w.locator('.resume')).toContainText('May 2026 - Present');
@@ -54,16 +55,16 @@ test.describe(() => { test.use({}); test('Internet Explorer: a site that never l
 
 test('every menu item in every app works or is disabled', { annotation: [{ type: 'visits-web' }, { type: 'expects-console' }] }, async ({ page }) => {
   test.setTimeout(150_000);
-  await page.addInitScript(() => { window.print = () => {}; window.open = () => null; HTMLInputElement.prototype.click = function () {}; HTMLAnchorElement.prototype.click = function () {}; }); await desk(page);
+  await page.addInitScript(() => { window.print = () => {}; window.open = () => null; HTMLInputElement.prototype.click = function () {}; HTMLAnchorElement.prototype.click = function () {}; }); await desk(page); await arm(page);
   const report = await page.evaluate(async () => {
     const { os } = XP, bad = [], pause = (ms) => new Promise((r) => setTimeout(r, ms)); let count = 0; const errs = []; addEventListener('error', (e) => errs.push(e.message)); addEventListener('unhandledrejection', (e) => errs.push(String(e.reason)));
     const clear = async () => { os.wm.windows.slice().reverse().forEach((w) => w.destroy()); document.querySelectorAll('.menu').forEach((m) => m.remove()); document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); };
     os.shell.shutDown = os.shell.restart = os.shell.logOff = async () => {};
-    for (const id of ['binprops', 'region', 'power', 'narrator', 'utilman', 'inetopt', 'magnifier', 'backgammon', 'eventvwr', 'devmgr', 'spades', 'regedit', 'transfer', 'security', 'about', 'resume', 'projects', 'contact', 'explorer', 'taskmgr', 'notepad', 'wordpad', 'charmap', 'viewer', 'cmd', 'calculator', 'browser', 'paint', 'media', 'volume', 'defrag', 'cleanup', 'msinfo', 'winver', 'mines', 'solitaire', 'freecell', 'spider', 'hearts', 'recorder', 'osk', 'mail', 'compose', 'addresses', 'reversi', 'checkers', 'moviemaker', 'tour', 'restore', 'programs', 'fonts', 'folderopts', 'unused', 'printers', 'addprinter', 'netstatus', 'addplace', 'tasks', 'addtask', 'addshortcut', 'access', 'pinball', 'orbit', 'control', 'sounds', 'mouse', 'users', 'datetime', 'taskbar', 'system']) {
-      await clear(); let w = os.launch(id, {}, { force: true }); const tops = w.el.querySelectorAll('.menubar-item').length;
+    for (const id of window.IDS) {
+      await clear(); let w = os.launch(id, window.ARGS[id] || {}, { force: true }); const tops = w.el.querySelectorAll('.menubar-item').length;
       for (let t = 0; t < tops; t++) {
         for (let i = 0; i < 60; i++) {
-          await clear(); w = os.launch(id, {}, { force: true }); w.el.querySelectorAll('.menubar-item')[t].click(); const items = [...document.querySelectorAll('.menu .menu-item')]; if (!items.length) { bad.push(`${id}: menu ${t} is empty`); break; } if (i >= items.length) break;
+          await clear(); w = os.launch(id, window.ARGS[id] || {}, { force: true }); w.el.querySelectorAll('.menubar-item')[t].click(); const items = [...document.querySelectorAll('.menu .menu-item')]; if (!items.length) { bad.push(`${id}: menu ${t} is empty`); break; } if (i >= items.length) break;
           const it = items[i], label = `${id} > ${it.textContent}`; if (!it.textContent.trim()) bad.push(`${label}: no label`); if (it.getAttribute('aria-disabled') === 'true') continue; count++; errs.length = 0;
           it.click(); await pause(4); if (it.getAttribute('aria-haspopup') && document.querySelectorAll('.menu').length < 2) bad.push(`${label}: submenu did not open`); if (errs.length) bad.push(`${label}: ${errs.join('; ')}`);
         }
@@ -75,8 +76,8 @@ test('every menu item in every app works or is disabled', { annotation: [{ type:
 });
 
 test('no phone number appears in any portfolio app, the prompt or the printout', async ({ page }) => {
-  await desk(page); const number = /\d{3}[-. )]+\d{3}[-. ]+\d{4}/;
-  for (const id of ['binprops', 'region', 'power', 'narrator', 'utilman', 'inetopt', 'magnifier', 'backgammon', 'eventvwr', 'devmgr', 'spades', 'regedit', 'transfer', 'security', 'about', 'resume', 'projects', 'contact', 'browser']) { const w = await launch(page, id); expect(await w.innerText(), id).not.toMatch(number); expect(await w.innerHTML(), id).not.toMatch(/tel:/); }
+  await desk(page); await arm(page); const number = /\d{3}[-. )]+\d{3}[-. ]+\d{4}/;
+  for (const id of PROGRAMS) { const w = await launch(page, id); expect(await w.innerText(), id).not.toMatch(number); expect(await w.innerHTML(), id).not.toMatch(/tel:/); }
   await page.evaluate(() => dispatchEvent(new Event('beforeprint'))); expect(await page.locator('#print-root').textContent()).not.toMatch(number);
 });
 test('Media Player: library, skins, skin mode and equalizer', async ({ page }) => {

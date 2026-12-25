@@ -1,4 +1,6 @@
 import { test, expect, desk, launch } from './helpers.mjs';
+import { PROGRAMS, arm } from './programs.mjs';
+const DRAWN = ['mines', 'reversi', 'checkers', 'solitaire', 'freecell', 'spider', 'hearts', 'pinball', 'orbit', 'paint', 'winver']; // game boards and pictures keep their own colors
 
 /** A tiny real WAV file. */
 function wav(seconds = 0.1) { const n = Math.floor(8000 * seconds), b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(16000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40); for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(Math.sin(i / 3) * 8000), 44 + i * 2); return b; }
@@ -58,11 +60,11 @@ test('Accessibility: larger text, no animations, ToggleKeys and SoundSentry', as
 });
 
 test('High Contrast: every program reads as white on black, and turning it off brings the old style back', async ({ page }) => {
-  test.setTimeout(90000); await desk(page); await page.evaluate(() => XP.launch('access', { tab: 'display' })); await page.getByLabel('Use High Contrast').check(); await page.getByRole('button', { name: 'OK' }).click(); await expect(page.locator('html')).toHaveAttribute('data-contrast', 'black');
+  test.setTimeout(90000); await desk(page); await page.evaluate(() => XP.launch('access', { tab: 'display' })); await page.getByLabel('Use High Contrast').check(); await page.getByRole('button', { name: 'OK' }).click(); await expect(page.locator('html')).toHaveAttribute('data-contrast', 'black'); await arm(page, PROGRAMS.filter((id) => !DRAWN.includes(id)));
   const bad = await page.evaluate(async () => {
     const out = [], lum = (c) => { const v = c.match(/[\d.]+/g).slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
-    for (const id of ['binprops', 'region', 'power', 'narrator', 'utilman', 'inetopt', 'magnifier', 'backgammon', 'eventvwr', 'devmgr', 'spades', 'regedit', 'transfer', 'security', 'about', 'resume', 'projects', 'contact', 'explorer', 'run', 'search', 'help', 'taskmgr', 'display', 'notepad', 'wordpad', 'calculator', 'browser', 'media', 'volume', 'recorder', 'osk', 'mail', 'compose', 'addresses', 'tour', 'restore', 'programs', 'fonts', 'printers', 'addprinter', 'netstatus', 'tasks', 'addtask', 'access', 'control', 'sounds', 'mouse', 'users', 'datetime', 'taskbar', 'system', 'msinfo', 'moviemaker']) {
-      const w = XP.launch(id, {}, { force: true }); await new Promise((r) => setTimeout(r, 50)); const seen = new Set();
+    for (const id of window.IDS) {
+      const w = XP.launch(id, window.ARGS[id] || {}, { force: true }); await new Promise((r) => setTimeout(r, 50)); const seen = new Set();
       const walk = document.createTreeWalker(w.el, NodeFilter.SHOW_TEXT);
       while (walk.nextNode()) {
         const el = walk.currentNode.parentElement; if (!walk.currentNode.data.trim() || el.closest('svg, option, .look-sample, .visually-hidden') || !el.getClientRects().length) continue;
