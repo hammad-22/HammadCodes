@@ -42,7 +42,7 @@ const CATEGORIES = [
   { id: 'sound', name: 'Sounds, Speech, and Audio Devices', icon: 'sounds', tasks: [['Adjust the system volume', 'sounds', { tab: 'volume' }], ['Change the sound scheme', 'sounds', { tab: 'sounds' }]], applets: ['sounds'] },
   { id: 'programs', name: 'Add or Remove Programs', icon: 'addremove', tasks: [['Remove a program, or add one back', 'programs']], applets: ['programs'] },
   { id: 'users', name: 'User Accounts', icon: 'users', tasks: [['Change your picture', 'users']], applets: ['users'] },
-  { id: 'access', name: 'Accessibility Options', icon: 'access', tasks: [['Make the text on the screen larger', 'access', { tab: 'display' }], ['See a flash when Windows plays a sound', 'access', { tab: 'sound' }], ['Type with the mouse', 'osk']], applets: ['access'] },
+  { id: 'access', name: 'Accessibility Options', icon: 'access', tasks: [['Make the text on the screen larger', 'access', { tab: 'display' }], ['See a flash when Windows plays a sound', 'access', { tab: 'sound' }], ['Type with the mouse', 'osk'], ['Enlarge part of the screen', 'magnifier']], applets: ['access'] },
   { id: 'date', name: 'Date, Time, Language, and Regional Options', icon: 'datetime', tasks: [['Look at the date and time', 'datetime'], ['Change the time zone of the clock', 'datetime', { tab: 'zone' }]], applets: ['datetime'] },
   { id: 'hardware', name: 'Printers and Other Hardware', icon: 'print', tasks: [['View installed printers', 'printers'], ['Add a printer', 'addprinter'], ['Change how the pointer looks', 'mouse']], applets: ['printers', 'mouse'] },
   { id: 'security', name: 'Security Center', icon: 'shield', tasks: [['Check how your visit is protected', 'security']], applets: ['security'] },
@@ -223,7 +223,7 @@ register({
       return [
         { id: 'keyboard', label: 'Keyboard', build: () => h('div', { class: 'display-tab' }, group('ToggleKeys', h('p', null, 'Hear a tone when you press Caps Lock, Num Lock or Scroll Lock.'), s.check('toggleKeys', 'Use ToggleKeys')), group('On-Screen Keyboard', h('p', null, 'Type by pointing at keys on the screen.'), btn('Open the keyboard', () => launch('osk')))) },
         { id: 'sound', label: 'Sound', build: () => h('div', { class: 'display-tab' }, group('SoundSentry', h('p', null, 'Flash the title bar of the open window when Windows plays a sound, even if the volume is off.'), s.check('soundSentry', 'Use SoundSentry'))) },
-        { id: 'display', label: 'Display', build: () => h('div', { class: 'display-tab' }, group('Text', choose('fontSize', 'Font size:', FONT_SIZES)), group('High Contrast', h('p', null, 'White text on black, with yellow links.'), contrast()), group('Movement', h('p', null, 'Windows also does this when your own computer asks for less movement.'), s.check('calm', 'Turn off animations'))) },
+        { id: 'display', label: 'Display', build: () => h('div', { class: 'display-tab' }, group('Text', choose('fontSize', 'Font size:', FONT_SIZES)), group('High Contrast', h('p', null, 'White text on black, with yellow links.'), contrast()), group('Movement', h('p', null, 'Windows also does this when your own computer asks for less movement.'), s.check('calm', 'Turn off animations')), group('Magnifier', h('p', null, 'Show the part of the screen you are using, enlarged.'), btn('Open Magnifier', () => launch('magnifier')))) },
         { id: 'mouse', label: 'Mouse', build: () => h('div', { class: 'display-tab' }, group('Pointer', choose('pointerScheme', 'Scheme:', SCHEMES))) },
       ];
     });

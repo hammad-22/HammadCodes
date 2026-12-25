@@ -140,6 +140,7 @@ function show(items, where, opts, depth) {
 
 function place(el, where) {
   const vw = innerWidth, vh = innerHeight, { offsetWidth: w, offsetHeight: hh } = el;
+  const roof = document.getElementById('desktop').getBoundingClientRect().top; // below Magnifier, when it is open
   let x, y;
   if (where.anchor) {
     const r = where.anchor.getBoundingClientRect();
@@ -148,7 +149,7 @@ function place(el, where) {
     else { x = r.left; y = r.bottom; if (y + hh > vh && r.top - hh >= 0) y = r.top - hh; }
   } else { ({ x, y } = where); if (x + w > vw) x -= w; if (y + hh > vh) y -= hh; }
   el.style.left = `${clamp(x, 0, Math.max(0, vw - w))}px`;
-  el.style.top = `${clamp(y, 0, Math.max(0, vh - hh))}px`;
+  el.style.top = `${clamp(y, roof, Math.max(roof, vh - hh))}px`;
 }
 
 /** Builds a menu bar. `spec()` returns [{ label, items }] and is read on every open. */

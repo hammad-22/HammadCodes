@@ -344,3 +344,20 @@ select.field[size], [data-theme] select.field[size] { background: var(--field); 
 .bg-man { transition: transform .42s cubic-bezier(.3, .8, .4, 1); pointer-events: none; } .bg-man.drag { transition: none; } .bg-man.white circle { fill: #fbf7ec; stroke: #6f6555; } .bg-man.red circle { fill: #b32a1c; stroke: #4c0d07; } .bg-man circle { stroke-width: 1.300; } .bg-man .ring { fill-opacity: .35; stroke-opacity: .5; } .bg-man.held circle:first-child { stroke: #ffb400; stroke-width: 3.500; } .bar-cursor .bg-man.white:last-child circle:first-child { stroke: #ffd34d; stroke-width: 3; }
 .bg-count { font: 700 12px var(--font-ui); text-anchor: middle; } .bg-man.white .bg-count { fill: #222; } .bg-man.red .bg-count { fill: #fff; }
 .bg-die rect { fill: #fff; stroke: #333; } .bg-die.red rect { fill: #c23b2a; stroke: #4c0d07; } .bg-die circle { fill: #1b2230; } .bg-die.red circle { fill: #fff; } .bg-die.used { opacity: .38; } @media (prefers-reduced-motion: reduce) { .bg-man { transition: none; } } [data-calm] .bg-man { transition: none; }
+
+/* ---- Magnifier ---- */
+.magnifier { position: fixed; inset: 0 0 auto; z-index: var(--z-menu); background: #000; user-select: none; -webkit-user-select: none; }
+.mag-view { position: absolute; inset: 0 0 4px; overflow: hidden; } .magnifier.invert .mag-view { filter: invert(1); }
+.mag-view iframe { position: absolute; left: 0; top: 0; border: 0; max-width: none; transform-origin: 0 0; pointer-events: none; background: #000; }
+.mag-pointer { position: absolute; left: 0; top: 0; width: 32px; height: 32px; transform-origin: 0 0; background: url(../assets/cursors/arrow.png) 0 0 no-repeat; image-rendering: pixelated; pointer-events: none; }
+.mag-edge { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: linear-gradient(#f4f2e8, #aca899); cursor: var(--cur-ns); touch-action: none; } .mag-edge:focus-visible { background: var(--select); outline: none; } .mag-edge::before { content: ""; position: absolute; inset: -4px 0; } @media (pointer: coarse) { .mag-edge::before { inset: -14px 0 -8px; } }
+.mag-settings { overflow: auto; padding: 12px; display: grid; gap: 10px; } .mag-level { display: flex; align-items: center; gap: 8px; } .mag-level .field { width: 64px; } .mag-settings .button-row { padding: 0; }
+.compact .mag-settings { padding: 8px 10px; gap: 6px; } .compact .mag-settings .hint { display: none; }
+
+/* ---- Explorer: history arrows, places list, Copy and Move Items ---- */
+.tool-btn.tool-drop { min-width: 0; width: 13px; padding: 0; margin-left: -4px; } .tool-drop::before { content: ""; border: 3px solid transparent; border-top-color: currentColor; border-bottom: 0; margin: auto; }
+.addr-box .field.field { padding-right: 20px; }
+.addr-drop { position: absolute; right: 1px; top: 1px; bottom: 1px; width: 17px; border: 1px solid #b7c9f5; border-radius: 2px; background: linear-gradient(#e3ebfe, #bccffb); display: grid; place-items: center; } .addr-drop::before { content: ""; width: 5px; height: 5px; border: solid #4d6185; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); } .addr-drop:hover { background: linear-gradient(#f2f6ff, #cfdefe); }
+@media (pointer: coarse) { .addr-drop { width: 36px; } .addr-box .field.field { padding-right: 40px; } }
+[data-theme="classic"] .addr-drop { border: 0; border-radius: 0; background: var(--c-face); box-shadow: var(--up); }
+.send-to .window-body > p { padding: 12px 12px 8px; } .send-to .folder-tree { width: auto; height: 210px; flex: none; margin: 0 12px; border: 1px solid #7f9db9; } .send-to .spring { flex: 1; } .send-to .button-row { padding: 12px; }

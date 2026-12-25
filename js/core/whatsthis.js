@@ -57,6 +57,7 @@ export const NOTES = {
   'Open the keyboard': 'Opens a keyboard on the screen that you can type on with the mouse.',
   'Use SoundSentry': 'Flashes the title bar whenever Windows plays a sound.',
   'Use High Contrast': 'Shows Windows in black and white with a few strong colors, which are easier to read.',
+  'Open Magnifier': 'Shows the part of the screen you are using, enlarged, in a strip along the top.',
   'Turn off animations': 'Stops windows and menus from moving, sliding or fading.',
 };
 const clean = (s = '') => s.replace(/\s+/g, ' ').trim().replace(/(\.\.\.|:)$/, '');

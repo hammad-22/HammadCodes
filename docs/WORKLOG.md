@@ -9,7 +9,7 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - Only claim tests that were run. Refresh the preview file only when the full suite passes.
 
 ## Next
-1. Magnifier (if a live zoomed view can be done well), Explorer against XP (Customize This Folder, filmstrip, status bar), HyperTerminal or Phone Dialer only if they can do something real
+1. Explorer: Show in Groups, Choose Details, Customize This Folder. HyperTerminal or Phone Dialer only if they can do something real
 2. More differences from XP's look and behavior
 3. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
@@ -42,3 +42,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-25 10:38 Spades with a partner (Hearts and Spades now share one card table), Event Viewer over a real log of starts, messages, errors and restore points, and Device Manager over what the browser reports. The computer's Spades bids were tuned by playing hundreds of games. 131 unit and 247 browser tests passed in Chromium.
 - 2026-12-25 11:25 Backgammon with three levels (tuned by self-play), and a much fuller Command Prompt: batch files that run by double-click, variables, IF, FOR, GOTO, CALL, pipes, and more of XP's commands. Fixed windows of games without a set size opening a pixel past the right edge. 146 unit and 251 browser tests passed in Chromium.
 - 2026-12-25 11:43 Main path polish. The boot screen is now in the page itself and all modules are asked for up front (`npm run preload` keeps the list), so on emulated slow 4G with compression it shows after 0.6 s and sign-in after 4.5 s, down from 4.2 s and 7.6 s; time spent loading counts toward the boot time. On phones: My Projects no longer cut off, All Programs always in sight, notifications stay off the Start menu, and pinball held sideways gets a full-height table. Contact Me fits its content. 147 unit tests passed. 257 of 258 browser tests passed on the full run in Chromium; the last was the Contact Me reference picture, which passed after being updated for the new size.
+- 2026-12-25 11:52 Magnifier: a strip along the top with a live enlarged copy of the desktop, levels 1 to 9, follows mouse, keyboard focus and typing, inverts colors, and pushes the desktop down while it is open. Explorer: Copy Items and Move Items windows with a folder tree, lists of recent places beside Back and Forward, a drop-down address list, Go To, and toolbars and a status bar that can be turned off. 147 unit tests passed. 266 of 267 browser tests passed on the full run in Chromium; the last had an ambiguous button name in the test and passed after the test was corrected.

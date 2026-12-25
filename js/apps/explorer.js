@@ -42,6 +42,14 @@ register({
     const pane = h('nav', { class: 'task-pane', 'aria-label': 'Task pane' });
     const status = h('div', { class: 'statusbar', role: 'status' });
 
+    const PLACES = [['desktop', 'Desktop'], ['documents', 'My Documents'], ['pictures', 'My Pictures'], ['music', 'My Music'], [COMPUTER, 'My Computer'], [ROOT, 'Local Disk (C:)'], ['network', 'My Network Places'], [TRASH, 'Recycle Bin']];
+    const placeIcon = (id) => (id === COMPUTER ? 'computer' : iconFor(vfs.get(id)));
+    const bar = ([key, label]) => ({ label, checked: settings.get(key), action: () => settings.set(key, !settings.get(key)) });
+    /** The arrow beside Back or Forward: the last places, newest first. */
+    const trail = (label, from, to) => h('button', { type: 'button', class: 'tool-btn tool-drop desk-only', 'aria-label': label, title: label, 'aria-haspopup': 'menu', onclick: (e) => os.menu(() => from.map((id, i) => [id, i]).filter(([id]) => exists(id)).slice(-9).reverse().map(([id, i]) => ({ label: nameOf(nodeAt(id)), icon: placeIcon(id), action: () => { const moved = from.splice(i); moved.shift(); to.push(at, ...moved.reverse()); play('click'); show(id); } })), { anchor: e.currentTarget, side: 'below' }, { label }) });
+    const bBackTo = trail('Recent places to go back to', back, ahead), bFwdTo = trail('Recent places to go forward to', ahead, back);
+    const addrDrop = h('button', { type: 'button', class: 'addr-drop', 'aria-label': 'Places', 'aria-haspopup': 'menu', onclick: () => os.menu(() => PLACES.map(([id, label]) => ({ label, icon: placeIcon(id), radio: id === at, action: () => go(id) })), { anchor: addr, side: 'below' }, { label: 'Places' }) });
+
     const COMPARE = {
       name: (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }), size: (a, b) => vfs.size(a.id) - vfs.size(b.id),
       kind: (a, b) => kindOf(a).localeCompare(kindOf(b)), modified: (a, b) => a.modified - b.modified,
@@ -102,17 +110,20 @@ register({
       addrIcon.replaceChildren(icon((at === COMPUTER ? 'computer' : iconFor(n)), 16));
       bBack.disabled = !back.some((id) => exists(id));
       bFwd.disabled = !ahead.some((id) => exists(id));
+      bBackTo.disabled = bBack.disabled; bFwdTo.disabled = bFwd.disabled;
       bUp.disabled = at === COMPUTER;
       paintPane();
       tree.mark();
       paintStatus();
       paintFilm();
     }
+    const zone = () => h('span', { class: 'zone' }, icon('computer', 16), ' My Computer');
+    const paintBars = () => { toolbar.hidden = !settings.get('explorerToolbar'); addrBar.hidden = !settings.get('explorerAddress'); status.hidden = !settings.get('explorerStatus'); };
     function paintStatus() {
-      if (at === COMPUTER) { status.replaceChildren(h('span', null, page.selected ? '1 object selected' : '4 objects')); return; }
+      if (at === COMPUTER) { status.replaceChildren(h('span', null, page.selected ? '1 object selected' : '4 objects'), zone()); return; }
       const all = listing(), sel = selectedNodes();
       const size = (list) => formatBytes(list.filter((n) => n.type === 'file').reduce((t, n) => t + vfs.size(n.id), 0));
-      status.replaceChildren(h('span', null, sel.length ? `${sel.length} object${sel.length === 1 ? '' : 's'} selected` : `${all.length} object${all.length === 1 ? '' : 's'}`), h('span', null, size(sel.length ? sel : all)));
+      status.replaceChildren(h('span', null, sel.length ? `${sel.length} object${sel.length === 1 ? '' : 's'} selected` : `${all.length} object${all.length === 1 ? '' : 's'}`), h('span', null, size(sel.length ? sel : all)), zone());
     }
     // ---- Filmstrip: one large picture over a row of small ones ----
     const film = h('div', { class: 'film', hidden: true }), filmPics = () => view.ids().map((id) => vfs.get(id)).filter((n) => n?.type === 'file' && pictureSrc(n.content));
@@ -143,7 +154,8 @@ register({
         sel.length ? link(sel.length > 1 ? 'Restore the selected items' : 'Restore this item', 'back', () => files.restore(ids)) : link('Restore all items', 'back', () => files.restore(vfs.children(TRASH).map((n) => n.id)), !vfs.children(TRASH).length),
       ] : sel.length ? [
         one ? link(`Rename this ${one.type}`, 'text', () => { view.el.focus(); view.rename(one.id); }, locked()) : null,
-        link(one ? `Copy this ${one.type}` : 'Copy the selected items', 'copy', () => files.copy(ids)),
+        link(one ? `Move this ${one.type}` : 'Move the selected items', 'cut', () => files.sendTo(ids, 'move', win), locked()),
+        link(one ? `Copy this ${one.type}` : 'Copy the selected items', 'copy', () => files.sendTo(ids, 'copy', win)),
         link(one ? `Delete this ${one.type}` : 'Delete the selected items', 'delete', () => files.remove(ids), locked()),
       ] : [
         link('Make a new folder', 'folder', async () => made(await files.newFolder(at))),
@@ -191,9 +203,12 @@ register({
         { label: '&Edit', items: [
           { label: 'Cu&t', icon: 'cut', shortcut: 'Ctrl+X', disabled: !any || locked() || inBin(), action: () => files.cut(ids) }, { label: '&Copy', icon: 'copy', shortcut: 'Ctrl+C', disabled: !any || inBin(), action: () => files.copy(ids) },
           { label: '&Paste', icon: 'paste', shortcut: 'Ctrl+V', disabled: !files.canPaste(at), action: paste }, { sep: true },
+          { label: 'Copy to &Folder...', disabled: !any || inBin(), action: () => files.sendTo(ids, 'copy', win) }, { label: 'Mo&ve to Folder...', disabled: !any || locked() || inBin(), action: () => files.sendTo(ids, 'move', win) }, { sep: true },
           { label: 'Select &All', shortcut: 'Ctrl+A', disabled: at === COMPUTER, action: () => { view.el.focus(); view.selectAll(); } },
           { label: '&Invert Selection', disabled: at === COMPUTER, action: () => { const cur = new Set(view.selected()); view.select(view.ids().filter((id) => !cur.has(id))); } }] },
-        { label: '&View', items: [{ label: 'Task &Pane', checked: paneShown(), action: togglePane }, { label: '&Folders', checked: treeShown(), disabled: os.wm.compact, action: () => settings.set('explorerFolders', !settings.get('explorerFolders')) }, { sep: true }, ...viewItems(), { sep: true }, { label: 'Arrange &Icons By', items: sortItems }, { label: '&Refresh', shortcut: 'F5', action: refresh }] },
+        { label: '&View', items: [{ label: '&Toolbars', items: [['explorerToolbar', '&Standard Buttons'], ['explorerAddress', '&Address Bar']].map(bar) }, bar(['explorerStatus', 'Status &Bar']), { label: 'Task &Pane', checked: paneShown(), action: togglePane }, { label: '&Folders', checked: treeShown(), disabled: os.wm.compact, action: () => settings.set('explorerFolders', !settings.get('explorerFolders')) }, { sep: true }, ...viewItems(), { sep: true }, { label: 'Arrange &Icons By', items: sortItems }, { sep: true },
+          { label: 'G&o To', items: [{ label: '&Back', shortcut: 'Alt+Left', disabled: bBack.disabled, action: goBack }, { label: '&Forward', shortcut: 'Alt+Right', disabled: bFwd.disabled, action: goForward }, { label: '&Up One Level', disabled: bUp.disabled, action: goUp }, { sep: true }, ...PLACES.map(([id, label]) => ({ label, icon: placeIcon(id), radio: id === at, action: () => go(id) }))] },
+          { label: '&Refresh', shortcut: 'F5', action: refresh }] },
         { label: 'F&avorites', items: ['emulsion', 'rentback', 'foreman'].map((id) => { const n = vfs.get(`url-${id}`); return n ? { label: n.name.replace(/\.url$/, ''), icon: 'link', action: () => files.open(n) } : null; }).concat([{ sep: true }, { label: '&Web Browser', icon: 'browser', action: () => launch('browser') }]) },
         { label: '&Tools', items: [{ label: '&Search...', icon: 'search', action: () => launch('search') }, { label: 'Disk &Cleanup...', icon: 'cleanup', action: () => launch('cleanup') }, { sep: true }, { label: 'Folder &Options...', action: () => launch('folderopts') }] },
         { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }, { sep: true }, { label: '&About Windows', action: () => launch('winver') }] },
@@ -201,7 +216,7 @@ register({
     });
     win.keys({
       Backspace: (e) => { if (e.target !== view.el && !page.el.contains(e.target)) return false; goUp(); }, 'Alt+ArrowLeft': goBack, 'Alt+ArrowRight': goForward, 'Alt+ArrowUp': goUp, F5: refresh,
-      'Alt+D': () => addr.focus(), F4: () => addr.focus(),
+      'Alt+D': () => addr.focus(), F4: () => (addrBar.hidden ? false : addrDrop.click()),
     });
     s.on(settings, 'explorerPane', paintPane); s.on(settings, 'showHidden', refresh); s.on(settings, 'explorerFolders', paintPane);
     s.on(window, 'resize', () => { if (pane.hidden === paneShown()) paintPane(); });
@@ -210,10 +225,12 @@ register({
     win.on('args', (a) => { if (a.folder) go(a.folder); });
 
     win.body.classList.add('explorer');
-    win.body.append(h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Navigation' }, bBack, bFwd, bUp, h('span', { class: 'tool-sep' }), bFind, bTree, bPane,
-      h('button', { type: 'button', class: 'tool-btn', 'aria-haspopup': 'menu', onclick: (e) => os.menu(viewItems, { anchor: e.currentTarget, side: 'below' }, { label: 'View' }) }, icon('pictures', 24), h('span', null, 'Views'))),
-    h('div', { class: 'addressbar' }, h('span', { 'aria-hidden': 'true' }, 'Address'), h('div', { class: 'addr-box' }, addrIcon, addr), h('button', { type: 'button', class: 'tool-btn go-btn', onclick: () => visit() }, icon('go', 18), h('span', null, 'Go'))),
-    h('div', { class: 'explorer-main' }, pane, tree.el, h('div', { class: 'explorer-files' }, film, view.el, page.el)), status);
+    const toolbar = h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Navigation' }, bBack, bBackTo, bFwd, bFwdTo, bUp, h('span', { class: 'tool-sep' }), bFind, bTree, bPane,
+      h('button', { type: 'button', class: 'tool-btn', 'aria-haspopup': 'menu', onclick: (e) => os.menu(viewItems, { anchor: e.currentTarget, side: 'below' }, { label: 'View' }) }, icon('pictures', 24), h('span', null, 'Views')));
+    const addrBar = h('div', { class: 'addressbar' }, h('span', { 'aria-hidden': 'true' }, 'Address'), h('div', { class: 'addr-box' }, addrIcon, addr, addrDrop), h('button', { type: 'button', class: 'tool-btn go-btn', onclick: () => visit() }, icon('go', 18), h('span', null, 'Go')));
+    for (const k of ['explorerToolbar', 'explorerAddress', 'explorerStatus']) s.on(settings, k, paintBars);
+    paintBars();
+    win.body.append(toolbar, addrBar, h('div', { class: 'explorer-main' }, pane, tree.el, h('div', { class: 'explorer-files' }, film, view.el, page.el)), status);
     tree.el.hidden = true; if (at === COMPUTER) page.el.querySelector('.drive').dataset.autofocus = ''; else view.el.dataset.autofocus = '';
     show(at);
   },

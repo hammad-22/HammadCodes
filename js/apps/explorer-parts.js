@@ -66,6 +66,8 @@ export function folderTree(os, { at, go }) {
   let cursor = null;
   function mark() { const r = here(); for (const x of rows) x.row.setAttribute('aria-selected', String(x === r)); if (r) { cursor = r.key; el.setAttribute('aria-activedescendant', r.row.id); r.row.scrollIntoView({ block: 'nearest' }); } }
   function toggle(key, id, wide) { if (wide) { open.delete(key); open.delete(id); } else open.add(key); render(); }
+  /** Open the branches that lead to a folder, then show it. */
+  function reveal(id) { const path = []; for (let k = id; k && k !== 'desktop'; k = k === ROOT ? COMPUTER : k === COMPUTER ? 'desktop' : vfs.get(k)?.parent) path.unshift(k); for (let i = 0; i <= path.length; i++) open.add(['desktop', ...path.slice(0, i)].join('/')); render(); }
   el.dataset.n = Math.random().toString(36).slice(2, 7);
   el.addEventListener('keydown', (e) => {
     const r = here(), i = rows.indexOf(r); if (i < 0) return;
@@ -74,7 +76,7 @@ export function folderTree(os, { at, go }) {
     else if (e.key === 'ArrowRight' && r.sub) { if (r.wide) step(i + 1); else toggle(r.key, r.id, false); } else if (e.key === 'ArrowLeft') { if (r.wide && r.sub) toggle(r.key, r.id, true); else step(rows.findLastIndex((x) => r.key.startsWith(`${x.key}/`))); } else return;
     e.preventDefault(); e.stopPropagation();
   });
-  return { el, render, mark };
+  return { el, render, mark, reveal };
 }
 
 /** What the Details box says about the page of drives. */

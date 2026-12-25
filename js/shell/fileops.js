@@ -4,6 +4,8 @@ import { launch, appForFile, getApp } from '../core/registry.js';
 import { TRASH, ROOT, extOf } from '../core/vfs.js';
 import { play } from '../core/sound.js';
 import { showProperties } from './properties.js';
+import { h } from '../core/util.js';
+import { folderTree } from '../apps/explorer-parts.js';
 
 export function createFileOps(os) {
   const { vfs, dialogs } = os;
@@ -74,6 +76,28 @@ export function createFileOps(os) {
       }
       if (parent === TRASH && out.length) play('recycle');
       return out;
+    },
+
+    /** Copy or Move to a folder picked from a tree. Resolves with the new ids. */
+    async sendTo(ids, op, owner) {
+      const nodes = live(ids);
+      if (!nodes.length) return [];
+      const verb = op === 'move' ? 'Move' : 'Copy';
+      let at = vfs.isInside(nodes[0].parent, TRASH) ? 'documents' : nodes[0].parent;
+      const parent = await dialogs.modal({
+        title: `${verb} Items`, owner, width: 330, className: 'send-to',
+        build(win, done) {
+          const allowed = () => vfs.has(at) && !vfs.isInside(at, TRASH) && !nodes.some((n) => vfs.isInside(at, n.id)) && !(op === 'move' && nodes.every((n) => n.parent === at));
+          const ok = dialogs.button(`&${verb}`, () => done(at)), make = dialogs.button('Make &New Folder', async () => { const n = await ops.newFolder(at); if (n) { choose(n.id); tree.render(); tree.el.focus(); } });
+          const choose = (id) => { at = id; ok.disabled = !allowed(); make.disabled = !vfs.has(at) || vfs.isInside(at, TRASH); };
+          const tree = folderTree(os, { at: () => at, go: (id) => { choose(id); tree.mark(); } });
+          tree.el.dataset.autofocus = '';
+          choose(at); tree.reveal(at);
+          win.body.append(h('p', null, `Select the place where you want to ${verb.toLowerCase()} ${label(nodes)}. Then click the ${verb} button.`), tree.el, h('div', { class: 'button-row' }, make, h('span', { class: 'spring' }), ok, dialogs.button('Cancel', () => done(null))));
+          win.scope.on(tree.el, 'keydown', (e) => { if (e.key === 'Enter' && !ok.disabled) { e.preventDefault(); done(at); } });
+        },
+      });
+      return parent ? ops.transfer(ids, parent, op) : [];
     },
 
     /** Delete key: to the Recycle Bin, or for good with Shift or from inside the bin. */
