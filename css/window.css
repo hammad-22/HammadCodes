@@ -139,3 +139,6 @@
 .statusbar .zone { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; }
 .window.sentry .titlebar, #taskbar.sentry { background: #ffd94a !important; } .window.sentry .title-text { color: #000 !important; text-shadow: none; }
 .title-help .glyph { width: auto; height: auto; font: 700 14px/1 var(--font-ui); }
+.prop-with { display: flex; gap: 8px; align-items: center; justify-content: space-between; } .prop-tools { display: grid; gap: 10px; } .prop-tools .button-row { padding: 6px 0 0; }
+.ow { display: grid; gap: 10px; padding: 12px; } .ow-head { display: flex; gap: 12px; align-items: start; } .ow-head p { margin: 0; overflow-wrap: anywhere; line-height: 1.5; } .ow-list { height: 132px; overflow: auto; background: var(--field); border: 1px solid var(--field-line); } .ow-list .pick, .ft-list .pick { display: flex; gap: 7px; align-items: center; }
+.ft-list { height: 158px; overflow: auto; background: var(--field); border: 1px solid var(--field-line); } .ft-list .pick span:first-of-type { flex: 0 0 72px; } .ft-head { display: flex; margin-bottom: -10px; font-size: var(--text-sm); } .ft-head span:first-child { flex: 0 0 100px; } .ft-opens { display: flex; gap: 6px; align-items: center; margin: 4px 0; } .ft-opens b { font-weight: 400; }

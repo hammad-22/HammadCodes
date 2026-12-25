@@ -298,7 +298,7 @@ export class FileView extends Emitter {
     if (inBin) return [
       { label: 'R&estore', bold: true, action: () => files.restore(ids) }, { sep: true },
       { label: 'Cu&t', disabled: true }, { label: '&Delete', shortcut: 'Del', action: () => files.remove(ids) }, { sep: true },
-      { label: 'P&roperties', disabled: !one, action: () => files.properties(node.id) },
+      { label: 'P&roperties', disabled: !ids.every((id) => vfs.has(id)), action: () => files.properties(ids) },
     ];
     const text = node.type === 'file' && !node.app && isText(node.content), picture = node.type === 'file' ? pictureSrc(node.content) : null;
     return [
@@ -307,6 +307,7 @@ export class FileView extends Emitter {
       picture ? { label: '&Print', icon: 'print', action: () => this.os.launch('photoprint', { files: ids.filter((id) => pictureSrc(vfs.get(id)?.content)) }) } : null,
       node.type === 'folder' ? { label: 'Open in new &window', action: () => this.os.launch('explorer', { folder: node.id }) } : null,
       one && isZip(node) ? { label: 'E&xtract All...', action: () => this.os.launch('extract', { file: node.id }) } : null,
+      one && node.type === 'file' && !node.app && !node.name.endsWith('.sys') ? files.openWithMenu(node) : null,
       text ? { label: '&Edit in Notepad', action: () => files.edit(node) } : null,
       picture ? { label: 'Set as Desktop &Background', action: () => this.os.wallpaper.useImage(picture) } : null,
       { sep: true },
@@ -319,7 +320,7 @@ export class FileView extends Emitter {
       { label: '&Delete', icon: 'delete', shortcut: 'Del', disabled: !!node.system, action: () => files.remove(ids) },
       { label: 'Rena&me', shortcut: 'F2', disabled: !one || !!node.system, action: () => this.rename(node.id) },
       { sep: true },
-      { label: 'P&roperties', disabled: !one, action: () => files.properties(node.id) },
+      { label: 'P&roperties', disabled: !ids.every((id) => vfs.has(id)), action: () => files.properties(ids) },
     ];
   }
 
@@ -394,7 +395,7 @@ export class FileView extends Emitter {
     else if (k === 'Home') this.#moveTo(this.ids()[0], e);
     else if (k === 'End') this.#moveTo(this.ids().at(-1), e);
     else if (k === 'Enter' && !e.altKey) this.openSelection();
-    else if (k === 'Enter' && e.altKey && this.selection.size === 1) files.properties(this.selected()[0]);
+    else if (k === 'Enter' && e.altKey && this.selection.size && this.selected().every((id) => this.os.vfs.has(id))) files.properties(this.selected());
     else if (k === ' ' && !this.#typed) { if (this.#cursor) { if (mod) this.#click(this.#cursor, e); else this.select([this.#cursor]); } }
     else if (k === 'F2') { if (this.selection.size === 1) this.rename(this.selected()[0]); }
     else if (modKey(e) && k.toLowerCase() === 'z' && !e.shiftKey && !e.altKey) files.undo();

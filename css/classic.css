@@ -39,6 +39,7 @@
 [data-theme="classic"] .field { border: 0; box-shadow: var(--in); padding: 3px 6px; }
 [data-theme="classic"] select.field { padding-right: 24px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4'%3E%3Cpath d='M0 0h7L3.500 4z'/%3E%3C/svg%3E") right 7px center no-repeat, linear-gradient(var(--c-face), var(--c-face)) right 2px center / 16px calc(100% - 4px) no-repeat, #fff; }
 [data-theme="classic"] :is(input[type="checkbox"], input[type="radio"]) { border: 0; background: #fff; box-shadow: var(--in); } [data-theme="classic"] :is(input[type="checkbox"], input[type="radio"]):hover:enabled { box-shadow: var(--in); }
+[data-theme="classic"] input[type="checkbox"]:indeterminate { background: linear-gradient(#808080, #808080) center / 7px 7px no-repeat, #fff; }
 [data-theme="classic"] input[type="checkbox"]:checked { background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 13' fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M3 6l2.500 3L10 4'/%3E%3C/svg%3E") center / 100% no-repeat; }
 [data-theme="classic"] input[type="radio"]:checked { background: radial-gradient(circle, #000 0 22%, #fff 26%); }
 [data-theme="classic"] input[type="range"]::-webkit-slider-thumb { border: 0; border-radius: 0; background: var(--c-face); box-shadow: var(--up); }

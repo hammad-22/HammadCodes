@@ -218,7 +218,7 @@ register({
           { label: '&Open', disabled: !any && !page.selected, action: () => (at === COMPUTER ? page.openSelected() : view.openSelection()) }, { label: 'Ne&w', disabled: inBin() || at === COMPUTER, items: () => files.newMenu(at, made) }, { sep: true },
           inBin() ? null : { label: 'Se&nd To', disabled: !any, items: () => files.sendMenu(ids, (n) => { if (n) view.select([n.id]); }) }, inBin() ? { label: 'R&estore', disabled: !any, action: () => files.restore(ids) } : { label: 'Create &Shortcut', disabled: !one, action: () => files.shortcutTo(ids[0]) },
           { label: '&Delete', shortcut: 'Del', disabled: !any || locked(), action: () => files.remove(ids) }, { label: 'Rena&me', shortcut: 'F2', disabled: !one || locked() || inBin(), action: () => view.rename(ids[0]) },
-          { label: 'P&roperties', action: () => (at === COMPUTER && !page.selected?.id ? launch('system') : files.properties(at === COMPUTER ? page.selected.id : one ? ids[0] : at)), disabled: !!page.selected?.empty }, { sep: true }, { label: '&Close', action: () => win.close() }] },
+          { label: 'P&roperties', action: () => (at === COMPUTER && !page.selected?.id ? launch('system') : files.properties(at === COMPUTER ? page.selected.id : any ? ids : at)), disabled: !!page.selected?.empty }, { sep: true }, { label: '&Close', action: () => win.close() }] },
         { label: '&Edit', items: [
           { label: files.undoLabel, shortcut: 'Ctrl+Z', disabled: !files.canUndo(), action: () => files.undo() }, { sep: true },
           { label: 'Cu&t', icon: 'cut', shortcut: 'Ctrl+X', disabled: !any || locked() || inBin(), action: () => files.cut(ids) }, { label: '&Copy', icon: 'copy', shortcut: 'Ctrl+C', disabled: !any || inBin(), action: () => files.copy(ids) },

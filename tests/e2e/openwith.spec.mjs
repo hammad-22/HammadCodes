@@ -1,0 +1,26 @@
+import { test, expect, desk, launch, icon } from './helpers.mjs';
+
+const active = (page) => page.locator('section.window.active');
+const make = (page, name, content = 'x', parent = 'desktop') => page.evaluate(([n, c, p]) => XP.os.vfs.create(p, { name: n, content: c }).id, [name, content, parent]);
+const context = async (page, name, ...path) => { await icon(page, name).click({ button: 'right' }); for (const p of path) await page.locator('.menu .menu-item', { hasText: p }).last().click(); };
+
+test('Open With opens a file in another program once, or from then on', async ({ page }) => {
+  await desk(page); await make(page, 'note.txt', 'hello'); await context(page, 'note.txt', 'Open With', /^WordPad$/); await expect(active(page).locator('.title-text')).toHaveText('note.txt - WordPad'); await page.evaluate(() => XP.os.wm.active.destroy());
+  await icon(page, 'note.txt').dblclick(); await expect(active(page).locator('.title-text')).toHaveText('note.txt - Notepad'); await page.evaluate(() => XP.os.wm.active.destroy()); // once was once
+  await context(page, 'note.txt', 'Open With', 'Choose Program'); const d = page.getByRole('dialog', { name: 'Open With' }); await expect(d.getByRole('option')).toHaveText(['Notepad', 'WordPad']); await page.keyboard.press('ArrowDown'); await d.getByLabel('Always use the selected program').check(); await d.getByRole('button', { name: 'OK' }).click(); await expect(active(page).locator('.title-text')).toHaveText('note.txt - WordPad'); await page.evaluate(() => XP.os.wm.active.destroy());
+  await page.reload(); await expect(icon(page, 'note.txt')).toBeVisible(); await icon(page, 'note.txt').dblclick(); await expect(active(page).locator('.title-text')).toHaveText('note.txt - WordPad'); await page.evaluate(() => XP.os.wm.active.destroy());
+  // Folder Options shows it, and puts the first program back.
+  const o = await launch(page, 'folderopts', { tab: 'types' }); await expect(o.getByRole('option', { name: 'TXT' })).toBeInViewport(); await o.getByRole('option', { name: 'TXT' }).click(); await expect(o.locator('.ft-opens')).toContainText('WordPad'); await o.getByRole('button', { name: 'Restore' }).click(); await expect(o.locator('.ft-opens')).toContainText('Notepad');
+  await o.getByRole('option', { name: 'PNG' }).click(); await o.getByRole('button', { name: 'Change...' }).click(); await d.getByRole('option', { name: 'Paint' }).click(); await d.getByRole('button', { name: 'OK' }).click(); await expect(o.locator('.ft-opens')).toContainText('Paint'); await o.getByRole('button', { name: 'OK' }).click(); expect(await page.evaluate(() => XP.os.settings.get('fileTypes'))).toEqual({ png: 'paint' });
+});
+test('a file with an unknown ending can still be opened, and its Properties change the program', async ({ page }) => {
+  await desk(page); await make(page, 'list.xyz', 'a,b'); await icon(page, 'list.xyz').dblclick(); const d = page.getByRole('dialog', { name: 'Open With' }); await expect(d).toContainText('list.xyz'); await page.keyboard.press('Enter'); await expect(active(page).locator('.title-text')).toHaveText('list.xyz - Notepad'); await page.evaluate(() => XP.os.wm.active.destroy());
+  await context(page, 'list.xyz', 'Properties'); const w = page.getByRole('dialog', { name: 'list.xyz Properties' }); await expect(w.getByRole('button', { name: 'Apply' })).toBeDisabled(); await w.getByRole('button', { name: 'Change...' }).click(); await d.getByRole('option', { name: 'WordPad' }).click(); await d.getByRole('button', { name: 'OK' }).click(); await w.getByRole('button', { name: 'Apply' }).click(); await expect(w.getByRole('button', { name: 'Apply' })).toBeDisabled(); await w.getByRole('button', { name: 'OK' }).click();
+  await icon(page, 'list.xyz').dblclick(); await expect(active(page).locator('.title-text')).toHaveText('list.xyz - WordPad');
+});
+test('Properties of several files at once, and the tools of the C: drive', async ({ page }) => {
+  await desk(page); const ids = [await make(page, 'a.txt', 'one', 'documents'), await make(page, 'b.txt', 'three', 'documents')]; await page.evaluate((i) => XP.os.vfs.setAttrs(i, { readOnly: true }), ids[0]);
+  await page.evaluate((i) => { XP.os.files.properties(i); }, ids); const w = page.getByRole('dialog', { name: 'a.txt, ... Properties' }); await expect(w).toContainText('2 Files, 0 Folders'); await expect(w).toContainText('All of type Text Document'); await expect(w).toContainText('8 bytes'); const ro = w.getByLabel('Read-only'); expect(await ro.evaluate((c) => c.indeterminate)).toBe(true);
+  await w.getByLabel('Hidden').check(); await w.getByRole('button', { name: 'OK' }).click(); expect(await page.evaluate((l) => l.map((i) => { const n = XP.os.vfs.get(i); return [!!n.readOnly, !!n.hidden]; }), ids)).toEqual([[true, true], [false, true]]); // the mixed box changed nothing
+  await page.evaluate(() => { XP.os.files.properties('root'); }); const c = page.getByRole('dialog', { name: 'Local Disk (C:) Properties' }); await c.getByRole('tab', { name: 'Tools' }).click(); await c.getByRole('button', { name: 'Check Now...' }).click(); await expect(page.getByRole('alertdialog')).toContainText('No problems were found'); await page.keyboard.press('Enter'); await c.getByRole('button', { name: 'Defragment Now...' }).click(); await expect(page.locator('[data-app="defrag"]')).toBeVisible();
+});

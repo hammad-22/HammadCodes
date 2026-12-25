@@ -1,9 +1,9 @@
 // What can be done to files, shared by the desktop, Explorer and the Recycle Bin.
-import { isText } from '../core/pictures.js';
-import { launch, appForFile, getApp, isZip } from '../core/registry.js';
+import { launch, appForFile, getApp, isZip, openers } from '../core/registry.js';
 import { TRASH, ROOT, extOf } from '../core/vfs.js';
 import { play } from '../core/sound.js';
-import { showProperties } from './properties.js';
+import { showProperties, showManyProperties } from './properties.js';
+import { chooseProgram, setAlways } from './openwith.js';
 import { formatBytes, formatDate, h } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { openZip, packNodes, zipContent, zipName } from '../core/zip-files.js';
@@ -72,9 +72,15 @@ export function createFileOps(os) {
       if (app) launch(app.id, { file: node.id }); else ops.openWith(node);
     },
     async openWith(node) {
-      const text = isText(node.content);
-      if (!text) { dialogs.alert({ title: node.name, icon: 'info', text: 'Windows does not know how to open this kind of file.' }); return; }
-      if (await dialogs.confirm({ title: 'Open With', text: `Windows does not recognize "${node.name}".\n\nDo you want to open it in Notepad?` })) launch('notepad', { file: node.id });
+      if (!openers(node.name, node.content).length) { dialogs.alert({ title: node.name, icon: 'info', text: 'Windows does not know how to open this kind of file.' }); return; }
+      const got = await chooseProgram(os, node); if (!got || !vfs.has(node.id)) return;
+      if (got.always) setAlways(node.name, got.id);
+      launch(got.id, { file: node.id });
+    },
+    /** The Open With part of a file's menu. */
+    openWithMenu(node) {
+      const list = openers(node.name, node.content), choose = { label: '&Choose Program...', action: () => ops.openWith(node) };
+      return list.length > 1 ? { label: 'Open Wit&h', items: [...list.map((a) => ({ label: a.name, icon: a.icon, action: () => launch(a.id, { file: node.id }) })), { sep: true }, choose] } : { ...choose, label: 'Open Wit&h...', disabled: !list.length };
     },
     edit(node) { launch('notepad', { file: node.id }); },
 
@@ -225,7 +231,8 @@ export function createFileOps(os) {
     /** Returns null on success or an error message for the inline editor. */
     rename(id, name) { try { const was = vfs.get(id)?.name; vfs.rename(id, name); did('Rename', () => { if (vfs.has(id)) vfs.rename(id, was); }); return null; } catch (err) { if (err.name !== 'VfsError') throw err; return err.message; } },
 
-    properties: (id, tab) => (id === TRASH ? launch('binprops') : showProperties(os, id, tab)),
+    /** One item's sheet, or one for several. */
+    properties: (id, tab) => { const list = [id].flat(); if (list.length > 1) showManyProperties(os, list); else if (list[0] === TRASH) launch('binprops'); else showProperties(os, list[0], tab); },
 
     newMenu: (parent, after) => [
       { label: '&Folder', icon: 'folder', action: async () => after(await ops.newFolder(parent)) },

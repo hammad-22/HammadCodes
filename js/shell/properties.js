@@ -2,8 +2,9 @@
 import { h, formatBytes, formatDate } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { tabs } from '../core/tabs.js';
-import { launch, iconFor, kindOf, getApp, appForFile, FOLDER_PICTURES } from '../core/registry.js';
-import { TRASH, ROOT } from '../core/vfs.js';
+import { chooseProgram, setAlways } from './openwith.js';
+import { launch, iconFor, kindOf, getApp, appForFile, openers, FOLDER_PICTURES } from '../core/registry.js';
+import { TRASH, ROOT, isValidTree } from '../core/vfs.js';
 
 const ROOM = 5 * 1024 * 1024; // what browsers usually let one site keep
 
@@ -16,20 +17,26 @@ export function showProperties(os, id, tab) {
   dialogs.modal({
     title: `${id === ROOT ? 'Local Disk (C:)' : n.name} Properties`, width: 372, height: 0, owner: null,
     build(win, done) {
-      const draft = { name: n.name, readOnly: !!n.readOnly, hidden: !!n.hidden, icon: n.icon || '' };
-      const dirty = () => { const now = vfs.get(id); return !!now && (draft.name.trim() !== now.name || draft.readOnly !== !!now.readOnly || draft.hidden !== !!now.hidden || draft.icon !== (now.icon || '')); };
+      const draft = { name: n.name, readOnly: !!n.readOnly, hidden: !!n.hidden, icon: n.icon || '', app: opens?.id };
+      let kept = draft.app;
+      const dirty = () => { const now = vfs.get(id); return !!now && (draft.name.trim() !== now.name || draft.readOnly !== !!now.readOnly || draft.hidden !== !!now.hidden || draft.icon !== (now.icon || '') || draft.app !== kept); };
       const apply = h('button', { type: 'button', class: 'btn', disabled: true, onclick: () => commit() }, 'Apply'), changed = () => { apply.disabled = !dirty(); };
       async function commit() {
         if (!dirty()) return true;
-        try { if (draft.name.trim() !== vfs.get(id).name) vfs.rename(id, draft.name); vfs.setAttrs(id, draft); changed(); return true; } catch (err) { if (err.name !== 'VfsError') throw err; await dialogs.error(err.message, 'Properties', win); return false; }
+        try { if (draft.name.trim() !== vfs.get(id).name) vfs.rename(id, draft.name); vfs.setAttrs(id, draft); if (draft.app !== kept) { setAlways(n.name, draft.app); kept = draft.app; } changed(); return true; } catch (err) { if (err.name !== 'VfsError') throw err; await dialogs.error(err.message, 'Properties', win); return false; }
       }
       const pic = h('span', { class: 'prop-icon' }), paintPic = () => pic.replaceChildren(icon(draft.icon && folder ? draft.icon : iconFor({ ...n, icon: draft.icon }), 32)); paintPic();
       const name = h('input', { class: 'field', value: n.name, 'aria-label': 'Name', autocomplete: 'off', spellcheck: false }); name.addEventListener('input', () => { draft.name = name.value; changed(); });
       const flag = (k, label) => { const c = h('input', { type: 'checkbox', checked: draft[k] }); c.addEventListener('change', () => { draft[k] = c.checked; changed(); }); return h('label', { class: 'check-row' }, c, ` ${label}`); };
+      // Another program for every file of this kind. Like the name, it waits for OK or Apply.
+      const withRow = () => {
+        const label = h('span', null, opens?.name || 'Unknown'), b = h('button', { type: 'button', class: 'btn small', onclick: async () => { const got = await chooseProgram(os, n, { owner: win, kind: true, now: draft.app }); if (!got || win.closed) return; draft.app = got.id; label.textContent = getApp(got.id).name; changed(); } }, 'Change...');
+        return h('span', { class: 'prop-with' }, label, n.name.includes('.') && !fixed ? b : null);
+      };
       const general = () => {
         const c = folder ? count(id) : null;
         return h('div', { class: 'prop-sheet' }, h('div', { class: 'prop-head' }, pic, fixed ? h('strong', null, n.name) : name),
-          h('dl', null, row('Type:', id === ROOT ? 'Local Disk' : kindOf(n)), n.app || (opens && !folder) ? row('Opens with:', opens?.name || 'Unknown') : null, row('Location:', n.parent ? vfs.path(n.parent) : 'My Computer'), row('Size:', formatBytes(vfs.size(id))), c ? row('Contains:', `${c[0]} file${c[0] === 1 ? '' : 's'}, ${c[1]} folder${c[1] === 1 ? '' : 's'}`) : null,
+          h('dl', null, row('Type:', id === ROOT ? 'Local Disk' : kindOf(n)), n.app ? row('Opens with:', opens?.name || 'Unknown') : folder || !openers(n.name, n.content).length ? null : row('Opens with:', withRow()), row('Location:', n.parent ? vfs.path(n.parent) : 'My Computer'), row('Size:', formatBytes(vfs.size(id))), c ? row('Contains:', `${c[0]} file${c[0] === 1 ? '' : 's'}, ${c[1]} folder${c[1] === 1 ? '' : 's'}`) : null,
             n.from ? row('Original location:', n.from.path) : null, row('Created:', formatDate(n.created)), row('Modified:', formatDate(n.modified))),
           fixed ? null : h('div', { class: 'prop-row prop-attrs' }, h('span', null, 'Attributes:'), h('span', null, flag('readOnly', 'Read-only'), flag('hidden', 'Hidden'))));
       };
@@ -39,16 +46,41 @@ export function showProperties(os, id, tab) {
         const key = (c, k, v) => h('div', { class: 'prop-row' }, h('dt', null, h('i', { class: 'prop-key', style: { background: c } }), k), h('dd', null, v));
         return h('div', { class: 'prop-sheet' }, h('div', { class: 'prop-head' }, pic, h('strong', null, 'Local Disk (C:)')), h('dl', null, row('Type:', 'Local Disk'), row('File system:', 'Saved in this browser')), h('dl', { class: 'prop-disk' }, key('#2f55e0', 'Used space:', formatBytes(used)), key('#e65cf0', 'Free space:', `about ${formatBytes(Math.max(0, ROOM - used))}`), row('Capacity:', `about ${formatBytes(ROOM)}`)), pie, h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn', onclick: () => { done(null); launch('cleanup'); } }, 'Disk Cleanup')));
       };
+      const tools = () => {
+        const part = (title, text, label, fn) => h('fieldset', null, h('legend', null, title), h('p', null, text), h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn', onclick: fn }, label)));
+        const check = () => {
+          const [files, folders] = count(ROOT), sound = isValidTree(vfs.toJSON());
+          dialogs.alert({ title: 'Checking Disk Local Disk (C:)', owner: win, icon: sound ? 'info' : 'warning', text: `${sound ? 'Disk check is complete. No problems were found.' : 'Windows found damage in the list of files. System Restore can take the disk back to an earlier day.'}\n\n${files} files and ${folders} folders were checked.` });
+        };
+        return h('div', { class: 'prop-sheet prop-tools' }, part('Error-checking', 'This looks through the list of files for damage.', 'Check Now...', check), part('Defragmentation', 'This shows how the files lie on the disk and tidies them.', 'Defragment Now...', () => launch('defrag')), part('Backup', 'This saves your files and settings to your own computer.', 'Backup Now...', () => launch('transfer')));
+      };
       const custom = () => {
         const pick = (v) => { draft.icon = v; for (const b of grid.children) b.setAttribute('aria-checked', String(b.dataset.icon === v)); paintPic(); changed(); };
         const grid = h('div', { class: 'prop-icons', role: 'radiogroup', 'aria-label': 'Folder icon' }, ['', ...FOLDER_PICTURES].map((v) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(draft.icon === v), 'aria-label': v || 'Usual icon', title: v || 'Usual icon', dataset: { icon: v }, onclick: () => pick(v) }, icon(v || iconFor({ ...n, icon: '' }), 32))));
         return h('div', { class: 'prop-sheet' }, h('fieldset', null, h('legend', null, 'Folder icons'), h('p', null, 'Choose the picture this folder shows. The first one puts the usual icon back.'), grid));
       };
-      const defs = [{ id: 'general', label: 'General', build: id === ROOT ? disk : general }]; if (folder && !fixed) defs.push({ id: 'custom', label: 'Customize', build: custom });
+      const defs = [{ id: 'general', label: 'General', build: id === ROOT ? disk : general }]; if (id === ROOT) defs.push({ id: 'tools', label: 'Tools', build: tools }); if (folder && !fixed) defs.push({ id: 'custom', label: 'Customize', build: custom });
       const t = tabs(defs, { label: win.title }), ok = h('button', { type: 'button', class: 'btn', 'data-autofocus': '', onclick: async () => { if (await commit()) done(null); } }, 'OK');
       name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } });
       win.body.append(t.strip, t.panel, h('div', { class: 'button-row' }, ok, h('button', { type: 'button', class: 'btn', onclick: () => done(null) }, 'Cancel'), fixed ? null : apply));
       if (tab) t.show(tab);
     },
   });
+}
+
+/** One sheet for several items. A box that is neither on nor off leaves each of them as it is. */
+export function showManyProperties(os, ids) {
+  const { vfs, dialogs } = os, list = ids.map((i) => vfs.get(i)).filter(Boolean); if (!list.length) return;
+  const walk = (n) => (n.type === 'folder' ? vfs.children(n.id).reduce((a, k) => { const c = walk(k); return [a[0] + c[0], a[1] + c[1]]; }, [0, 1]) : [1, 0]), [f, d] = list.map(walk).reduce((a, c) => [a[0] + c[0], a[1] + c[1]]);
+  const all = (fn, one, many) => { const set = new Set(list.map(fn)); return set.size === 1 ? one([...set][0]) : many; }, fixed = list.some((n) => n.system || vfs.isInside(n.id, TRASH)), row = (k, v) => h('div', { class: 'prop-row' }, h('dt', null, k), h('dd', null, v));
+  dialogs.modal({ title: `${list[0].name}, ... Properties`, width: 372, height: 0, owner: null, build(win, done) {
+    const boxes = {}, flag = (k, label) => { const on = list.filter((n) => n[k]).length, c = boxes[k] = h('input', { type: 'checkbox', checked: on === list.length }); c.indeterminate = on > 0 && on < list.length; c.addEventListener('change', () => { apply.disabled = false; }); return h('label', { class: 'check-row' }, c, ` ${label}`); };
+    const apply = h('button', { type: 'button', class: 'btn', disabled: true, onclick: () => commit() }, 'Apply');
+    const commit = () => { if (apply.disabled) return; const set = Object.fromEntries(Object.entries(boxes).filter(([, c]) => !c.indeterminate).map(([k, c]) => [k, c.checked])); for (const n of list) if (vfs.has(n.id)) vfs.setAttrs(n.id, set); apply.disabled = true; };
+    const sheet = () => h('div', { class: 'prop-sheet' }, h('div', { class: 'prop-head' }, icon('documents', 32), h('strong', null, `${f} File${f === 1 ? '' : 's'}, ${d} Folder${d === 1 ? '' : 's'}`)),
+      h('dl', null, row('Type:', all(kindOf, (v) => `All of type ${v}`, 'Multiple Types')), row('Location:', all((n) => n.parent, (v) => `All in ${vfs.path(v)}`, 'Various Folders')), row('Size:', formatBytes(list.reduce((a, n) => a + vfs.size(n.id), 0)))),
+      fixed ? null : h('div', { class: 'prop-row prop-attrs' }, h('span', null, 'Attributes:'), h('span', null, flag('readOnly', 'Read-only'), flag('hidden', 'Hidden'))));
+    const t = tabs([{ id: 'general', label: 'General', build: sheet }], { label: win.title });
+    win.body.append(t.strip, t.panel, h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn', 'data-autofocus': '', onclick: () => { commit(); done(null); } }, 'OK'), h('button', { type: 'button', class: 'btn', onclick: () => done(null) }, 'Cancel'), fixed ? null : apply));
+  } });
 }
