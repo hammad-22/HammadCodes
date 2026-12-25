@@ -2,6 +2,8 @@ import './explorer.js';
 import './portfolio.js';
 import './system.js';
 import './search.js';
+import './tour.js';
+import './unused.js';
 import './control.js';
 import './notepad.js';
 import './wordpad.js';

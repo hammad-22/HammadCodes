@@ -78,7 +78,7 @@ export function createShell(os) {
     if (quiet) return;
     if (visits === 0) launch('about');
     scope.timeout(() => os.notify(visits === 0
-      ? { title: 'Welcome to Windows XP', icon: 'logo', text: `Open Resume or My Projects to see ${person.name.split(' ')[0]}'s work. Click here for tips and shortcuts.`, action: () => launch('help') }
+      ? { title: 'Welcome to Windows XP', icon: 'logo', text: `Open Resume or My Projects to see ${person.name.split(' ')[0]}'s work. Click here to take a tour of Windows XP.`, action: () => launch('tour') }
       : { title: 'Welcome back', icon: 'logo', text: 'Your files, icons and settings are where you left them.' }), 1400);
   }
 

@@ -213,8 +213,8 @@ register({
   open(win) {
     win.setTitle('Taskbar and Start Menu Properties');
     const clear = btn('Clear List', () => { settings.set('recentApps', []); clear.disabled = true; }, { disabled: !settings.get('recentApps').length });
-    sheet(win, ['groupTaskbar', 'quickLaunch', 'autoHide', 'showClock'], ({ check }) => [
-      { id: 'taskbar', label: 'Taskbar', build: () => h('div', { class: 'display-tab' }, group('Taskbar appearance', check('autoHide', 'Auto-hide the taskbar'), check('groupTaskbar', 'Group similar taskbar buttons'), check('quickLaunch', 'Show Quick Launch')), group('Notification area', check('showClock', 'Show the clock'))) },
+    sheet(win, ['lockTaskbar', 'groupTaskbar', 'quickLaunch', 'autoHide', 'showClock'], ({ check }) => [
+      { id: 'taskbar', label: 'Taskbar', build: () => h('div', { class: 'display-tab' }, group('Taskbar appearance', check('lockTaskbar', 'Lock the taskbar'), check('autoHide', 'Auto-hide the taskbar'), check('groupTaskbar', 'Group similar taskbar buttons'), check('quickLaunch', 'Show Quick Launch')), group('Notification area', check('showClock', 'Show the clock'))) },
       { id: 'start', label: 'Start Menu', build: () => h('div', { class: 'display-tab' }, group('Programs', h('p', null, 'The Start menu keeps shortcuts to the programs you used last. Clearing the list does not delete the programs.'), clear)) },
     ]);
   },

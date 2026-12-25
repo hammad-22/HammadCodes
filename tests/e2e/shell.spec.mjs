@@ -1,4 +1,4 @@
-import { test, expect, desk, launch, windows, icon } from './helpers.mjs';
+import { test, expect, desk, launch, windows, icon, drag } from './helpers.mjs';
 
 test('boot, welcome, desktop: first visit opens About Me', async ({ page }) => {
   await page.goto('/');
@@ -203,4 +203,15 @@ test('pin to the Start menu and Quick Launch, and remove from the list', async (
 });
 test('the marquee screen saver takes its own text', async ({ page }) => {
   await desk(page); await launch(page, 'display', { tab: 'saver' }); const setup = page.getByRole('button', { name: 'Settings', exact: true }); await expect(setup).toBeDisabled(); await page.getByLabel('Screen saver:').selectOption('marquee'); await setup.click(); await page.getByLabel('Text to show:').fill('Hello'); await page.getByRole('button', { name: 'OK', exact: true }).last().click(); expect(await page.evaluate(() => XP.os.settings.get('marqueeText'))).toBe('Hello');
+});
+test('taskbar: unlock, drag taller, lock again; desktop icons hide', async ({ page }) => {
+  await desk(page); const bar = page.locator('#taskbar'), tall = async () => (await bar.boundingBox()).height, at = async () => { const b = await bar.boundingBox(); return [b.x + 700, b.y + 15]; }, pick = async (...names) => { await page.mouse.click(...(await at()), { button: 'right' }); for (const n of names) await page.locator('.menu .menu-item', { hasText: n }).click(); };
+  await expect(page.locator('.bar-edge')).toBeHidden(); await pick('Lock the Taskbar'); const b = await bar.boundingBox(); await drag(page, [500, b.y - 1], [500, b.y - 31]); expect(await tall()).toBe(60);
+  for (let i = 0; i < 9; i++) await launch(page, ['notepad', 'cmd', 'paint', 'mines', 'calculator', 'help', 'charmap', 'wordpad', 'media'][i]); const rows = await page.locator('.task').evaluateAll((l) => l.map((e) => e.getBoundingClientRect()).every((r) => r.bottom <= innerHeight && r.right <= innerWidth)); expect(rows).toBe(true); await expect(page.locator('.task')).toHaveCount(9);
+  await page.evaluate(() => { const w = XP.os.wm.windows.at(-1); w.maximize?.(); XP.os.wm.windows.slice().forEach((x) => x.destroy()); }); await page.locator('.tray').click({ position: { x: 1, y: 50 } }); await page.evaluate(() => XP.os.settings.set('taskbarRows', 1)); expect(await tall()).toBe(30); await pick('Lock the Taskbar'); await expect(page.locator('.bar-edge')).toBeHidden();
+  await page.mouse.click(700, 300, { button: 'right' }); await page.locator('.menu .menu-item', { hasText: 'Arrange' }).click(); await page.locator('.menu .menu-item', { hasText: 'Show Desktop Icons' }).click(); await expect(icon(page, 'Resume')).toBeHidden();
+});
+test('Desktop Cleanup Wizard moves checked shortcuts; the tour runs to the end', async ({ page }) => {
+  await desk(page); await launch(page, 'unused'); await page.getByRole('button', { name: 'Next' }).click(); await page.getByLabel('Paint').check(); await page.getByRole('button', { name: 'Next' }).click(); await expect(page.locator('.wizard li')).toHaveText(['Paint']); await page.getByRole('button', { name: 'Finish' }).click(); await expect(icon(page, 'Paint')).toHaveCount(0); await expect(icon(page, 'Unused Desktop Shortcuts')).toBeVisible();
+  await launch(page, 'tour'); await expect(page.locator('.tour-page')).not.toContainText('null'); for (const t of ['See the work', 'Find your way', 'Take a break', 'Make it yours']) { await page.keyboard.press('Enter'); await expect(page.locator('.tour-page h2')).toContainText(t); } await page.getByRole('button', { name: 'Finish' }).click(); await expect(page.locator('.tour')).toHaveCount(0);
 });

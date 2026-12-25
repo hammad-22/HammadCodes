@@ -1,6 +1,6 @@
 import { test, expect, desk, launch } from './helpers.mjs';
 
-const APPS = ['about', 'resume', 'projects', 'contact', 'explorer', 'run', 'search', 'help', 'taskmgr', 'display', 'notepad', 'wordpad', 'charmap', 'viewer', 'cmd', 'calculator', 'browser', 'paint', 'media', 'volume', 'defrag', 'cleanup', 'msinfo', 'winver', 'mines', 'solitaire', 'freecell', 'spider', 'hearts', 'recorder', 'osk', 'pinball', 'orbit', 'control', 'sounds', 'mouse', 'users', 'datetime', 'taskbar', 'system'];
+const APPS = ['about', 'resume', 'projects', 'contact', 'explorer', 'run', 'search', 'help', 'taskmgr', 'display', 'notepad', 'wordpad', 'charmap', 'viewer', 'cmd', 'calculator', 'browser', 'paint', 'media', 'volume', 'defrag', 'cleanup', 'msinfo', 'winver', 'mines', 'solitaire', 'freecell', 'spider', 'hearts', 'recorder', 'osk', 'tour', 'unused', 'pinball', 'orbit', 'control', 'sounds', 'mouse', 'users', 'datetime', 'taskbar', 'system'];
 const touch = { hasTouch: true, isMobile: true };
 for (const [w, h, opts] of [[375, 667, touch], [667, 375, touch], [768, 1024, touch], [1024, 768, {}], [1440, 900, {}], [2560, 1440, {}]]) {
   test.describe(`${w} x ${h}`, () => {

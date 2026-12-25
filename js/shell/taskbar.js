@@ -19,7 +19,13 @@ export function createTaskbar(os, bar) {
   paintBar();
   const strip = h('div', { class: 'task-strip', role: 'toolbar', 'aria-label': 'Running programs' });
   const tray = h('div', { class: 'tray', role: 'group', 'aria-label': 'Notification area' });
-  bar.append(start, quick, strip, tray);
+  const edge = h('div', { class: 'bar-edge', 'aria-hidden': 'true' });
+  bar.append(start, quick, strip, tray, edge);
+  // An unlocked taskbar shows its grips and can be dragged up to three rows tall.
+  const root = document.documentElement;
+  const paintRows = () => { root.classList.toggle('bar-unlocked', !settings.get('lockTaskbar')); root.style.setProperty('--bar-rows', wm.compact ? 1 : settings.get('taskbarRows')); render(); dispatchEvent(new Event('resize')); };
+  edge.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); edge.setPointerCapture(e.pointerId); });
+  edge.addEventListener('pointermove', (e) => { if (edge.hasPointerCapture(e.pointerId)) { const n = clamp(Math.round((innerHeight - e.clientY) / 30), 1, 3); if (n !== settings.get('taskbarRows')) settings.set('taskbarRows', n); } });
   start.addEventListener('click', () => os.startMenu.toggle());
 
   // ---- Window buttons ----
@@ -28,25 +34,25 @@ export function createTaskbar(os, bar) {
     const focusKey = strip.contains(document.activeElement) ? document.activeElement.dataset.key : null;
     const list = wm.topLevel();
     buttonFor.clear();
-    const avail = strip.clientWidth;
+    const avail = strip.clientWidth - 8; // less its padding
     const compact = wm.compact;
     const min = compact ? 44 : 108, max = 168, gap = 2;
     let cells = list.map((w) => [w]);
-    if (cells.length * (min + gap) > avail && settings.get('groupTaskbar')) {
+    if (cells.length > Math.max(1, Math.floor((avail + gap) / (min + gap))) * (compact ? 1 : settings.get('taskbarRows')) && settings.get('groupTaskbar')) {
       const groups = new Map();
       for (const w of list) { if (!groups.has(w.group)) groups.set(w.group, []); groups.get(w.group).push(w); }
       cells = [...groups.values()];
     }
-    const fits = Math.max(1, Math.floor((avail + gap) / (min + gap)));
+    const rows = compact ? 1 : settings.get('taskbarRows'), perRow = Math.max(1, Math.floor((avail + gap) / (min + gap))), fits = perRow * rows;
     let extra = [];
     if (cells.length > fits) {
-      const keep = Math.max(1, Math.floor((avail - 34) / (min + gap)));
+      const keep = perRow * (rows - 1) + Math.max(1, Math.floor((avail - 34) / (min + gap)));
       const act = cells.findIndex((c) => c.some((w) => active(w)));
       if (act >= keep) cells.splice(keep - 1, 0, cells.splice(act, 1)[0]); // the active window always stays visible
       extra = cells.slice(keep);
       cells = cells.slice(0, keep);
     }
-    const width = Math.min(max, Math.floor((avail - (extra.length ? 34 : 0)) / Math.max(1, cells.length)) - gap);
+    const width = Math.min(max, Math.floor((avail - (extra.length ? 34 : 0)) / Math.max(1, Math.min(perRow, cells.length))) - gap);
     const els = cells.map((c) => (c.length > 1 ? group(c, width) : single(c[0], width)));
     if (extra.length) {
       const flat = extra.flat();
@@ -94,6 +100,7 @@ export function createTaskbar(os, bar) {
   const queue = () => { if (queued) return; queued = true; queueMicrotask(() => { queued = false; render(); }); };
   wm.on('change', queue);
   settings.on('groupTaskbar', queue);
+  settings.on('lockTaskbar', paintRows); settings.on('taskbarRows', paintRows); queueMicrotask(paintRows);
   new ResizeObserver(queue).observe(strip);
 
   bar.addEventListener('contextmenu', (e) => {
@@ -106,6 +113,8 @@ export function createTaskbar(os, bar) {
       { label: 'Tile Windows V&ertically', disabled: !any, action: () => wm.tile('v') },
       { label: '&Show the Desktop', action: () => wm.toggleDesktop() }, { sep: true },
       { label: 'Task &Manager', icon: 'taskmgr', action: () => launch('taskmgr') }, { sep: true },
+      { label: '&Lock the Taskbar', checked: settings.get('lockTaskbar'), action: () => settings.set('lockTaskbar', !settings.get('lockTaskbar')) },
+      settings.get('lockTaskbar') || wm.compact ? null : { label: 'Taskbar Hei&ght', items: [1, 2, 3].map((n) => ({ label: n === 1 ? '&1 row' : `&${n} rows`, radio: settings.get('taskbarRows') === n, action: () => settings.set('taskbarRows', n) })) },
       { label: 'P&roperties', icon: 'taskbar', action: () => launch('taskbar') },
     ], { x: e.clientX, y: e.clientY }, { label: 'Taskbar menu' });
   });

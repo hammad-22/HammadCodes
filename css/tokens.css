@@ -21,7 +21,8 @@
 
   /* Sizes */
   --title-h: 29px;
-  --taskbar-h: 30px;
+  --bar-row: 30px;
+  --taskbar-h: calc(var(--bar-row) * var(--bar-rows, 1));
   --icon-cell-w: 78px;
   --icon-cell-h: 76px;
   --radius-window: 8px;
@@ -101,6 +102,6 @@
   --select: #55617c; --link: #2d4a86; --panel: #eae9ee; --panel-light: #f7f7fa; --panel-dark: #cbcad3; --panel-line: #a5a4b0;
 }
 @media (max-width: 640px), (max-height: 460px) and (pointer: coarse) {
-  :root { --text: 14px; --text-sm: 12.500px; --title-h: 44px; --taskbar-h: 48px; --icon-cell-w: 88px; --icon-cell-h: 92px; --control: 40px; --radius-window: 8px; }
+  :root { --text: 14px; --text-sm: 12.500px; --title-h: 44px; --bar-row: 48px; --taskbar-h: 48px; --icon-cell-w: 88px; --icon-cell-h: 92px; --control: 40px; --radius-window: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { :root { --fast: 0ms; --med: 0ms; } }

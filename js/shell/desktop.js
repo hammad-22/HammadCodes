@@ -101,7 +101,9 @@ export function createDesktop(os, root) {
       { label: '&Name', action: () => arrange('name') }, { label: '&Size', action: () => arrange('size') },
       { label: '&Type', action: () => arrange('kind') }, { label: '&Modified', action: () => arrange('modified') }, { sep: true },
       { label: '&Auto Arrange', checked: settings.get('autoArrange'), action: () => settings.set('autoArrange', !settings.get('autoArrange')) },
-      { label: 'Ali&gn to Grid', checked: settings.get('alignToGrid'), action: () => settings.set('alignToGrid', !settings.get('alignToGrid')) },
+      { label: 'Ali&gn to Grid', checked: settings.get('alignToGrid'), action: () => settings.set('alignToGrid', !settings.get('alignToGrid')) }, { sep: true },
+      { label: 'Show &Desktop Icons', checked: settings.get('desktopIcons'), action: () => settings.set('desktopIcons', !settings.get('desktopIcons')) },
+      { label: '&Run Desktop Cleanup Wizard', action: () => launch('unused') },
     ] },
     { label: 'R&efresh', shortcut: 'F5', action: () => { view.render(true); layout(); } },
     { sep: true },
@@ -142,5 +144,7 @@ export function createDesktop(os, root) {
   scope.on(view.el, 'pointerdown', () => { os.wm.activate(null); if (!view.editing) view.el.focus({ preventScroll: true }); });
   scope.on(os.wm, 'idle', () => { if (os.shell.state === 'desktop') view.el.focus({ preventScroll: true }); });
 
+  const paintIcons = (on) => { document.documentElement.classList.toggle('no-desktop-icons', !on); if (!on) view?.select([]); };
+  settings.on('desktopIcons', paintIcons); paintIcons(settings.get('desktopIcons'));
   return { view, layout, arrange, focus: () => view.el.focus({ preventScroll: true }), dispose: () => { scope.dispose(); view.el.remove(); } };
 }
