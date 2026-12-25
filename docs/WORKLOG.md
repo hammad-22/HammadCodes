@@ -9,7 +9,7 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - Only claim tests that were run. Refresh the preview file only when the full suite passes.
 
 ## Next
-1. Notepad and WordPad page setup, more keyboard paths. HyperTerminal or Phone Dialer only if they can do something real
+1. Move and size windows from the keyboard, Character Map and WordPad details (Paragraph, Tabs, Replace), more keyboard paths. HyperTerminal or Phone Dialer only if they can do something real
 2. More differences from XP's look and behavior
 3. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
@@ -45,3 +45,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-25 11:52 Magnifier: a strip along the top with a live enlarged copy of the desktop, levels 1 to 9, follows mouse, keyboard focus and typing, inverts colors, and pushes the desktop down while it is open. Explorer: Copy Items and Move Items windows with a folder tree, lists of recent places beside Back and Forward, a drop-down address list, Go To, and toolbars and a status bar that can be turned off. 147 unit tests passed. 266 of 267 browser tests passed on the full run in Chromium; the last had an ambiguous button name in the test and passed after the test was corrected.
 - 2026-12-25 11:56 Explorer: Show in Groups (by first letter, size, type or date), Choose Details with two new columns, Customize This Folder. 149 unit and all 269 browser tests passed in Chromium.
 - 2026-12-25 12:21 Web Browser is now Internet Explorer: Favorites and History side bars, Add and Organize Favorites, Internet Options (home page, days of history, Clear History, advanced switches) also in Control Panel, recent addresses, lists beside Back and Forward, Alt+Home, Ctrl+D, Ctrl+H, Ctrl+I. History stays in the visitor's browser. Names with an ampersand now show right in menus. 152 unit tests passed. 273 of 274 browser tests passed on the full run in Chromium; the last found Internet Options missing from the classic Control Panel and passed after the fix.
+- 2026-12-25 12:30 Page Setup (paper, orientation, margins, header and footer codes) for Notepad and WordPad, Print Preview for WordPad and the resume that breaks pages where printing does, Font and Go To in Notepad. 154 unit and all 278 browser tests passed in Chromium.

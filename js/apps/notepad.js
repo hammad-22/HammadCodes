@@ -3,6 +3,7 @@ import { register, launch } from '../core/registry.js';
 import { h, download, pickFiles } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { TRASH } from '../core/vfs.js';
+import { pageSetup, chooseFont } from '../shell/paper.js';
 
 const FILTERS = [{ label: 'Text Documents (*.txt)', exts: ['txt'] }, { label: 'All Files', exts: null }];
 
@@ -18,6 +19,18 @@ register({
     const dirty = () => area.value !== saved;
     win.unsaved = dirty;
     const title = () => { const t = `${dirty() ? '*' : ''}${name} - Notepad`; if (win.title !== t) win.setTitle(t); };
+    const FAMILIES = ['Arial', 'Comic Sans MS', 'Courier New', 'Georgia', 'Lucida Console', 'Tahoma', 'Times New Roman', 'Trebuchet MS', 'Verdana'];
+    const fontCss = () => { const f = settings.get('notepadFont'); return `${f.italic ? 'italic ' : ''}${f.bold ? 700 : 400} ${f.points}pt/1.4 "${f.family}", ${/Console|Courier/.test(f.family) ? 'var(--font-mono)' : 'sans-serif'}`; };
+    const dress = () => { area.style.font = fontCss(); };
+    const print = () => os.print(h('article', { class: 'print-text' }, h('pre', { style: { font: fontCss() } }, area.value)), name);
+    const fonts = async () => { const f = await chooseFont(os, win, settings.get('notepadFont'), FAMILIES); if (f) settings.set('notepadFont', f); };
+    const goTo = async () => {
+      const lines = area.value.split('\n');
+      const n = await dialogs.prompt({ title: 'Go To Line', owner: win, text: 'Line number:', value: String(area.value.slice(0, area.selectionStart).split('\n').length), validate: (v) => (!/^\d+$/.test(v.trim()) || +v < 1 ? 'Type a line number.' : +v > lines.length ? `The last line is ${lines.length}.` : null) });
+      if (!n || win.closed) return;
+      const at = lines.slice(0, +n - 1).reduce((t, l) => t + l.length + 1, 0), lh = parseFloat(getComputedStyle(area).lineHeight) || 16;
+      area.focus(); area.setSelectionRange(at, at); if (!settings.get('notepadWrap')) area.scrollTop = (+n - 3) * lh; caret();
+    };
     const wrap = () => { area.wrap = settings.get('notepadWrap') ? 'soft' : 'off'; };
     const caret = () => { const before = area.value.slice(0, area.selectionStart).split('\n'); status.lastChild.textContent = `Ln ${before.length}, Col ${before.at(-1).length + 1}`; };
     const load = (n) => {
@@ -84,23 +97,23 @@ register({
       const sel = area.selectionStart !== area.selectionEnd, any = area.value.length > 0;
       return [
         { label: '&File', items: [{ label: '&New', shortcut: 'Ctrl+Alt+N', action: fresh }, { label: '&Open...', shortcut: 'Ctrl+O', action: open }, { label: '&Save', shortcut: 'Ctrl+S', action: save }, { label: 'Save &As...', shortcut: 'Ctrl+Shift+S', action: saveAs }, { sep: true },
-          { label: 'Open from this &computer...', action: upload }, { label: '&Download a copy', disabled: !any, action: () => download(/\.\w+$/.test(name) ? name : `${name}.txt`, new Blob([area.value], { type: 'text/plain' })) }, { sep: true }, { label: '&Print...', shortcut: 'Ctrl+P', disabled: !any, action: () => os.printText(name, area.value) }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
+          { label: 'Open from this &computer...', action: upload }, { label: '&Download a copy', disabled: !any, action: () => download(/\.\w+$/.test(name) ? name : `${name}.txt`, new Blob([area.value], { type: 'text/plain' })) }, { sep: true }, { label: 'Page Set&up...', action: () => pageSetup(os, win) }, { label: '&Print...', shortcut: 'Ctrl+P', disabled: !any, action: print }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
         { label: '&Edit', items: [{ label: '&Undo', shortcut: 'Ctrl+Z', action: () => exec('undo') }, { label: '&Redo', shortcut: 'Ctrl+Y', action: () => exec('redo') }, { sep: true }, { label: 'Cu&t', icon: 'cut', shortcut: 'Ctrl+X', disabled: !sel, action: () => copy(true) }, { label: '&Copy', icon: 'copy', shortcut: 'Ctrl+C', disabled: !sel, action: () => copy(false) }, { label: '&Paste', icon: 'paste', shortcut: 'Ctrl+V', action: paste }, { label: 'De&lete', shortcut: 'Del', disabled: !sel, action: () => exec('delete') }, { sep: true },
-          { label: '&Find...', shortcut: 'Ctrl+F', action: () => openFind() }, { label: 'Find &Next', shortcut: 'F3', disabled: !find.text, action: () => findNext() }, { label: 'R&eplace...', shortcut: 'Ctrl+H', action: () => openFind(true) }, { sep: true }, { label: 'Select &All', shortcut: 'Ctrl+A', disabled: !any, action: () => { area.focus(); area.select(); } }, { label: 'Time/&Date', shortcut: 'F5', action: stamp }] },
-        { label: 'F&ormat', items: [{ label: '&Word Wrap', checked: settings.get('notepadWrap'), action: () => settings.set('notepadWrap', !settings.get('notepadWrap')) }] },
+          { label: '&Find...', shortcut: 'Ctrl+F', action: () => openFind() }, { label: 'Find &Next', shortcut: 'F3', disabled: !find.text, action: () => findNext() }, { label: 'R&eplace...', shortcut: 'Ctrl+H', action: () => openFind(true) }, { label: '&Go To...', shortcut: 'Ctrl+G', disabled: settings.get('notepadWrap'), action: goTo }, { sep: true }, { label: 'Select &All', shortcut: 'Ctrl+A', disabled: !any, action: () => { area.focus(); area.select(); } }, { label: 'Time/&Date', shortcut: 'F5', action: stamp }] },
+        { label: 'F&ormat', items: [{ label: '&Word Wrap', checked: settings.get('notepadWrap'), action: () => settings.set('notepadWrap', !settings.get('notepadWrap')) }, { label: '&Font...', action: fonts }] },
         { label: '&View', items: [{ label: '&Status Bar', checked: showStatus, action: () => { showStatus = !showStatus; status.hidden = !showStatus; caret(); } }] },
         { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }] },
       ];
     });
-    win.keys({ 'Mod+S': save, 'Mod+Shift+S': saveAs, 'Mod+O': open, 'Mod+Alt+N': fresh, 'Mod+F': () => openFind(), 'Mod+H': () => openFind(true), 'Mod+P': () => os.printText(name, area.value), F3: () => { findNext(); }, 'Shift+F3': () => { findNext(true); }, F5: stamp, Escape: () => { if (!bar.isConnected) return false; closeFind(); return true; } });
+    win.keys({ 'Mod+S': save, 'Mod+Shift+S': saveAs, 'Mod+O': open, 'Mod+Alt+N': fresh, 'Mod+F': () => openFind(), 'Mod+H': () => openFind(true), 'Mod+P': print, 'Mod+G': () => { if (!settings.get('notepadWrap')) goTo(); }, F3: () => { findNext(); }, 'Shift+F3': () => { findNext(true); }, F5: stamp, Escape: () => { if (!bar.isConnected) return false; closeFind(); return true; } });
     area.addEventListener('input', () => { title(); caret(); });
     for (const t of ['keyup', 'click', 'select']) area.addEventListener(t, caret);
     area.addEventListener('keydown', (e) => { if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); edit('\t'); } });
-    win.scope.on(settings, 'notepadWrap', wrap);
+    win.scope.on(settings, 'notepadWrap', wrap); win.scope.on(settings, 'notepadFont', dress);
     win.scope.on(vfs, 'change', () => { const n = fileId && vfs.get(fileId); if (n && n.name !== name) { name = n.name; title(); } });
     win.beforeClose = settle;
     win.body.append(area, status);
-    wrap();
+    wrap(); dress();
     if (args.file && vfs.get(args.file)) load(vfs.get(args.file)); else title();
   },
 });

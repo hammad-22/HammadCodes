@@ -1,5 +1,6 @@
 // Validated user settings. A bad value for one setting falls back to that
 // setting's default without losing the others.
+import { PAGE, isPage } from './paper.js';
 import { HOME, normalizeUrl } from './web-address.js';
 import { MAX_VISITS, MAX_FAVORITES, isVisit, isFavorite } from './web-log.js';
 import { Emitter } from './util.js';
@@ -70,6 +71,8 @@ const SCHEMA = {
   explorerStatus: [true, bool],
   explorerFolders: [false, bool],
   notepadWrap: [true, bool],
+  notepadFont: [{ family: 'Lucida Console', points: 10, bold: false, italic: false }, (v) => record(v) && typeof v.family === 'string' && v.family.length > 0 && v.family.length <= 60 && !/["\\;{}<]/.test(v.family) && Number.isFinite(v.points) && v.points >= 6 && v.points <= 72 && typeof v.bold === 'boolean' && typeof v.italic === 'boolean'],
+  pageSetup: [PAGE, isPage],
   visits: [0, num(0, 1e9)],
   minesBest: [{}, record],
   minesLevel: ['beginner', oneOf('beginner', 'intermediate', 'expert')],

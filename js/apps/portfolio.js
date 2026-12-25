@@ -1,4 +1,6 @@
 // About Me, Resume, Projects and Contact. All facts come from content.js.
+import { printPreview } from '../shell/paper.js';
+import { RESUME_PAGE } from '../core/paper.js';
 import { register, launch } from '../core/registry.js';
 import { h } from '../core/util.js';
 import { icon } from '../core/icons.js';
@@ -42,7 +44,7 @@ register({
     const text = () => doc.innerText;
     win.setTitle('Resume.doc - Resume Viewer');
     win.setMenu(() => [
-      { label: '&File', items: [{ label: '&Print or save as PDF...', icon: 'print', shortcut: 'Ctrl+P', action: print }, { sep: true }, { label: '&Close', action: () => win.close() }] },
+      { label: '&File', items: [{ label: '&Print or save as PDF...', icon: 'print', shortcut: 'Ctrl+P', action: print }, { label: 'Print Pre&view', action: () => printPreview(os, win, { title: 'Resume', node: resumeDocument(), page: RESUME_PAGE, print }) }, { sep: true }, { label: '&Close', action: () => win.close() }] },
       { label: '&Edit', items: [{ label: '&Copy all text', icon: 'copy', action: () => copyText(os, text(), 'The resume text') }, { label: 'Select &All', shortcut: 'Ctrl+A', action: selectAll }] },
       { label: '&View', items: [{ label: 'Zoom &In', disabled: zoom === ZOOMS.at(-1), action: () => step(1) }, { label: 'Zoom &Out', disabled: zoom === ZOOMS[0], action: () => step(-1) }, { sep: true }, ...ZOOMS.map((z) => ({ label: `${z}%`, radio: z === zoom, action: () => setZoom(z) }))] },
       { label: '&Help', items: [{ label: '&About Hammad', icon: 'about', action: () => launch('about') }, { label: '&Contact Hammad', icon: 'contact', action: () => launch('contact') }] },
