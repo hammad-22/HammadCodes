@@ -79,7 +79,7 @@ export class OrbitGame extends PinballBase {
     this.world.drops.forEach((d) => { d.on = true; });
     return { lanes: [false, false, false], cargo: [false, false, false], signals: [false, false, false], holes: [false, false, false], pick: 0, mission: null, done: 0, rank: 0, lamps: 0, fuel: FUEL, burnAt: 0, warp: 0, warpUntil: 0, extraGiven: 0, shields: [true, true], jackpots: 0, level: 1, radar: 0, radarSpeed: 0, cargoReset: 0, chute: null };
   }
-  freshBall() { return { lanes: [false, false, false], level: 1, warp: 0, warpUntil: 0, chute: null }; }
+  freshBall() { return { lanes: [false, false, false], level: 1, warp: 0, warpUntil: 0, chute: null, skill: Math.floor(this.random() * 3) }; }
   get opening() { return 'Awaiting launch. Hold and release the plunger.'; }
   tiltedOut() { this.mission = null; }
   get rankName() { return RANKS[Math.min(RANKS.length - 1, this.rank)]; }
@@ -97,7 +97,8 @@ export class OrbitGame extends PinballBase {
   }
   rules() {
     if (this.cargoReset && this.time > this.cargoReset && !this.balls.some((b) => b.x > 76 && b.x < 170 && b.y > 285 && b.y < 360)) { this.cargoReset = 0; this.cargo.fill(false); this.world.drops.forEach((d) => { d.on = true; }); this.emit('reset'); }
-    if (this.mission && this.time > this.burnAt && this.balls.some((b) => !this.inLane(b))) {
+    if (this.mission && !this.balls.some((b) => !this.inLane(b))) this.burnAt += STEP; // the engine idles on the plunger
+    if (this.mission && this.time > this.burnAt) {
       this.fuel--; this.burnAt = this.time + BURN;
       if (this.fuel <= 0) { this.say(`Out of fuel. ${this.mission.name} aborted.`, true); this.mission = null; this.fuel = FUEL; this.emit('fail'); } else if (this.fuel === 1) { this.say('Fuel low. Shoot the fuel chute.'); this.emit('warn'); }
     }
@@ -157,6 +158,7 @@ export class OrbitGame extends PinballBase {
     const i = +id.at(-1);
     if (id.startsWith('lane')) {
       this.add(2000); this.bonus += 300;
+      if (this.skill !== null) { if (this.skill === i) { this.add(25000); this.say('Skill shot: 25,000', true); this.emit('good'); } this.skill = null; }
       if (this.lanes[i]) return;
       this.lanes[i] = true; this.emit('lane');
       if (this.lanes.every(Boolean)) { this.lanes.fill(false); this.level = Math.min(4, this.level + 1); this.mult = Math.min(8, this.mult + 1); this.add(12000); this.say(`Reactors at level ${this.level}. Bonus x${this.mult}`, true); this.emit('good'); }
@@ -169,7 +171,7 @@ export class OrbitGame extends PinballBase {
       if (up) return;
       const side = id === 'outL' ? 0 : 1;
       if (this.shields[side] && !this.tilted) { this.shields[side] = false; b.vy = -1250; b.vx = 0; b.x = side ? 358 : 32; this.emit('kickback'); this.say('Shield held!'); } else { this.add(4000); this.emit('out'); }
-    } else if (id.startsWith('in') && !up) { this.add(800); this.bonus += 100; this.emit('in'); }
+    } else if (id.startsWith('in') && !up) { this.skill = null; this.add(800); this.bonus += 100; this.emit('in'); }
   }
   struck(t, v) {
     const { id } = t;

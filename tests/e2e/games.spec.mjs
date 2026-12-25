@@ -28,3 +28,12 @@ test('Pinball: the launch prompt goes away once the ball is in play', async ({ p
   await dbg(page, (d) => { const b = d.game.balls[0]; Object.defineProperty(d.game, 'waiting', { get: () => false }); d.game.advance = () => 1; return !!b; });
   await expect(message).toHaveText('', { timeout: 5000 });
 });
+
+test('Deep Orbit: launch, fly a mission, keep its own scores', async ({ page }) => {
+  await desk(page); await launch(page, 'orbit'); await expect(page.locator('.pb-cover')).toContainText('Deep Orbit Pinball'); await page.locator('.pb-cover .btn').click(); await expect.poll(() => dbg(page, (d) => d.game.waiting)).toBe(true);
+  await page.keyboard.down('Space'); await page.waitForTimeout(900); await page.keyboard.up('Space'); await expect.poll(() => dbg(page, (d) => d.game.waiting)).toBe(false);
+  await dbg(page, (d) => { d.game.crested(); }); await expect(page.locator('.pb-shot')).toContainText('Shakedown Flight'); await expect(page.locator('.pb-dots.cyan .on')).toHaveCount(5);
+  await dbg(page, (d) => { d.game.progress('ramp'); d.game.progress('ramp'); }); await expect(page.locator('.pb-dots.gold .on')).toHaveCount(3);
+  await dbg(page, (d) => { d.game.saving = false; d.game.saveUntil = 0; d.game.score = 777; d.game.bonus = 0; d.game.ball = 3; d.game.balls = []; d.game.pending = []; }); await page.locator('.window.active input').fill('Ada', { timeout: 9000 }); await page.keyboard.press('Enter'); await expect(page.locator('.pb-board')).toContainText('Ada');
+  expect(await page.evaluate(() => [XP.os.settings.get('orbitScores').length, XP.os.settings.get('pinballScores').length])).toEqual([1, 0]);
+});

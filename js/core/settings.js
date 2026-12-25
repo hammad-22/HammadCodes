@@ -32,6 +32,7 @@ const SCHEMA = {
   solitaireDraw: [1, oneOf(1, 3)],
   pinballKeys: [{}, (v) => record(v) && Object.values(v).every((k) => typeof k === 'string' && k.length < 32)],
   pinballScores: [[], (v) => Array.isArray(v) && v.length <= 10 && v.every((s) => record(s) && typeof s.name === 'string' && Number.isSafeInteger(s.score) && s.score >= 0)],
+  orbitScores: [[], (v) => Array.isArray(v) && v.length <= 10 && v.every((s) => record(s) && typeof s.name === 'string' && Number.isSafeInteger(s.score) && s.score >= 0)],
   pinballSound: [true, bool],
   recentApps: [[], (v) => Array.isArray(v) && v.every((s) => typeof s === 'string')],
 };

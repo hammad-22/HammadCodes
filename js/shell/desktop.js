@@ -4,6 +4,7 @@ import { Scope } from '../core/scope.js';
 import { settings } from '../core/settings.js';
 import { FileView } from './fileview.js';
 import { TRASH, ROOT } from '../core/vfs.js';
+import { seedIds } from '../core/vfs-seed.js';
 import { launch } from '../core/registry.js';
 
 const css = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
@@ -21,7 +22,7 @@ export function createDesktop(os, root) {
   const nodes = () => {
     const [computer, bin] = specials();
     // Portfolio shortcuts keep their seeded order; anything newer goes after.
-    const seeded = ['lnk-about', 'lnk-resume', 'lnk-projects', 'lnk-contact', 'lnk-browser', 'lnk-pinball', 'lnk-media', 'lnk-paint'];
+    const seeded = seedIds();
     const rank = (n) => { const i = seeded.indexOf(n.id); return i < 0 ? 99 : i; };
     let list = vfs.children('desktop');
     if (order === 'manual') list = list.sort((a, b) => rank(a) - rank(b) || a.created - b.created);

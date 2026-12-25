@@ -106,6 +106,8 @@ export class PinballView {
     this.field = layer(kk, (g) => { paintField(g); paintWalls(g); });
     this.rails = layer(kk, paintRails);
   }
+  /** Lets go of the big pictures when the window closes. */
+  free() { this.field = this.rails = null; this.c.width = 1; }
   burst(x, y, color, n = 14) { if (this.calm) return; for (let i = 0; i < n && this.sparks.length < 160; i++) { const a = Math.random() * TAU, v = 40 + Math.random() * 170; this.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0.5 + Math.random() * 0.35, color }); } }
   #light(x, y, r, color, on, shape) {
     const g = this.g;

@@ -9,7 +9,7 @@ import { person } from '../content.js';
 
 const PINNED = ['resume', 'projects', 'contact'];
 const BESIDE = ['about', 'display', 'browser', 'help', 'search', 'run']; // already in the right column
-const FREQUENT = ['pinball', 'media', 'paint', 'solitaire', 'mines'];
+const FREQUENT = ['orbit', 'pinball', 'media', 'paint', 'solitaire', 'mines'];
 
 export function createStartMenu(os) {
   let el = null;

@@ -3,7 +3,7 @@ import { Emitter } from './core/util.js';
 import { storage } from './core/storage.js';
 import { settings } from './core/settings.js';
 import { Vfs, isValidTree } from './core/vfs.js';
-import { seedTree, refreshSeeds } from './core/vfs-seed.js';
+import { seedTree, refreshSeeds, seedIds } from './core/vfs-seed.js';
 import { WindowManager } from './core/wm.js';
 import { installIconDefs } from './core/icons.js';
 import { createDialogs } from './core/dialogs.js';
@@ -32,7 +32,7 @@ os.announce = (text) => { $('announcer').textContent = ''; setTimeout(() => { $(
 // ---- Disk ----
 const damaged = storage.has('disk') && !isValidTree(storage.read('disk', null));
 let warnedFull = false;
-os.vfs = new Vfs(damaged || !storage.has('disk') ? seedTree() : refreshSeeds(storage.read('disk', null)), (tree) => {
+os.vfs = new Vfs(damaged || !storage.has('disk') ? seedTree() : refreshSeeds(storage.read('disk', null), storage.read('seeds', [], Array.isArray)), (tree) => {
   const ok = storage.write('disk', tree);
   if (ok) warnedFull = false;
   else if (!warnedFull) {
@@ -41,6 +41,7 @@ os.vfs = new Vfs(damaged || !storage.has('disk') ? seedTree() : refreshSeeds(sto
   }
   return ok;
 });
+storage.write('seeds', seedIds());
 storage.watch('disk', () => { // another tab changed the disk
   const tree = storage.read('disk', null, isValidTree);
   os.vfs.load(tree ? refreshSeeds(tree) : seedTree());

@@ -10,3 +10,4 @@ import './media.js';
 import './mines.js';
 import './solitaire.js';
 import './pinball.js';
+import './orbit-pinball.js';

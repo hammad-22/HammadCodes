@@ -1,6 +1,6 @@
 import { test, expect, desk, launch } from './helpers.mjs';
 
-const APPS = ['about', 'resume', 'projects', 'contact', 'explorer', 'run', 'search', 'help', 'taskmgr', 'display', 'notepad', 'cmd', 'calculator', 'browser', 'paint', 'media', 'mines', 'solitaire', 'pinball'];
+const APPS = ['about', 'resume', 'projects', 'contact', 'explorer', 'run', 'search', 'help', 'taskmgr', 'display', 'notepad', 'cmd', 'calculator', 'browser', 'paint', 'media', 'mines', 'solitaire', 'pinball', 'orbit'];
 const touch = { hasTouch: true, isMobile: true };
 for (const [w, h, opts] of [[375, 667, touch], [667, 375, touch], [768, 1024, touch], [1024, 768, {}], [1440, 900, {}], [2560, 1440, {}]]) {
   test.describe(`${w} x ${h}`, () => {

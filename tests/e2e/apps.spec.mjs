@@ -59,7 +59,7 @@ test('every menu item in every app works or is disabled', { annotation: [{ type:
     const { os } = XP, bad = [], pause = (ms) => new Promise((r) => setTimeout(r, ms)); let count = 0; const errs = []; addEventListener('error', (e) => errs.push(e.message)); addEventListener('unhandledrejection', (e) => errs.push(String(e.reason)));
     const clear = async () => { os.wm.windows.slice().reverse().forEach((w) => w.destroy()); document.querySelectorAll('.menu').forEach((m) => m.remove()); document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); };
     os.shell.shutDown = os.shell.restart = os.shell.logOff = async () => {};
-    for (const id of ['about', 'resume', 'projects', 'contact', 'explorer', 'taskmgr', 'notepad', 'cmd', 'calculator', 'browser', 'paint', 'media', 'mines', 'solitaire', 'pinball']) {
+    for (const id of ['about', 'resume', 'projects', 'contact', 'explorer', 'taskmgr', 'notepad', 'cmd', 'calculator', 'browser', 'paint', 'media', 'mines', 'solitaire', 'pinball', 'orbit']) {
       await clear(); let w = os.launch(id, {}, { force: true }); const tops = w.el.querySelectorAll('.menubar-item').length;
       for (let t = 0; t < tops; t++) {
         for (let i = 0; i < 60; i++) {

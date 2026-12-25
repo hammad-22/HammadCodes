@@ -87,7 +87,7 @@ function paintSpace(g) {
 function render(k, paint) { const c = h('canvas', { width: Math.max(1, Math.round(VW * k)), height: Math.max(1, Math.round(VH * k)) }), g = c.getContext('2d'); g.scale(k, k); g.lineCap = g.lineJoin = 'round'; paint(g, c); return c; }
 
 function paintTable(g, out, k) {
-  let q = g.createLinearGradient(0, 0, VW, VH); q.addColorStop(0, '#11142b'); q.addColorStop(0.5, '#05060f'); q.addColorStop(1, '#151936'); g.fillStyle = q; g.fillRect(0, 0, VW, VH);
+  let q; g.fillStyle = '#05060f'; g.fillRect(0, 0, VW, VH);
   // Lay the flat art down through the camera, a row at a time
   const fk = Math.min(2.600, k * 1.150), flat = h('canvas', { width: Math.round(W * fk), height: Math.round(H * fk) }), f = flat.getContext('2d'); f.scale(fk, fk);
   f.beginPath(); f.moveTo(20, H); f.lineTo(20, 210); f.arc(210, 210, 190, Math.PI, TAU); f.lineTo(400, H); f.closePath(); f.clip(); paintSpace(f);
@@ -190,7 +190,7 @@ export class OrbitView {
     this.shake = Math.max(0, this.shake - dt * 4); const sx = this.calm ? 0 : Math.sin(T * 70) * this.shake * 2.500;
     g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(this.field, 0, 0); g.setTransform(k, 0, 0, k, sx * k, 0); g.lineCap = g.lineJoin = 'round';
     // Lamps
-    game.lanes.forEach((v, i) => this.#lamp(147 + i * 34, 152, 7, '#ffd34a', dead * v));
+    game.lanes.forEach((v, i) => this.#lamp(147 + i * 34, 152, 7, '#ffd34a', dead * (game.skill === i && game.state === 'playing' ? blink : v)));
     for (let i = 0; i < FUEL; i++) this.#lamp(38, 484 - i * 36, 6, i ? '#3fe0ff' : '#ff6a4a', dead * (i < game.fuel ? (m && game.fuel === 1 ? blink : 1) : aim === 'fuel' ? blink * 0.6 : 0));
     game.signals.forEach((v, i) => { this.#lamp(350, 459 + i * 36, 6, '#4dff9a', dead * (aim === 'signals' ? blink : v ? 1 : 0)); if (!m && game.state === 'playing' && i === game.pick) this.#arrow(334, 459 + i * 36, 7, '#ffe08a', dead); });
     game.shields.forEach((v, i) => this.#lamp(i ? 360 : 32, 636, 7, '#7dff72', dead * v));

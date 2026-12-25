@@ -12,7 +12,7 @@ export const TRACKS = [
 
 const DESKTOP_LINKS = [
   ['about', 'About Me'], ['resume', 'Resume'], ['projects', 'My Projects'], ['contact', 'Contact Me'], ['browser', 'Web Browser'],
-  ['pinball', 'Darkroom Pinball'], ['media', 'Media Player'], ['paint', 'Paint'],
+  ['orbit', 'Deep Orbit Pinball'], ['pinball', 'Darkroom Pinball'], ['media', 'Media Player'], ['paint', 'Paint'],
 ];
 
 export const README = `Welcome to Windows.
@@ -22,7 +22,7 @@ This desktop is Hammad Shahid's portfolio. Everything on it works:
   - Resume opens a printable resume.
   - My Projects has Emulsion, RentBack and Foreman.
   - Contact Me has LinkedIn, GitHub, X and email.
-  - Darkroom Pinball is under Start > All Programs > Games.
+  - Deep Orbit Pinball and Darkroom Pinball are under Start > All Programs > Games.
 
 Files you make stay in this browser. To start over, right-click the
 desktop, choose Properties, then Settings, then Reset Windows.
@@ -66,9 +66,16 @@ export function seedTree(now = Date.now()) {
   return { version: 1, nodes };
 }
 
+/** The desktop shortcuts Windows comes with. */
+export const seedIds = () => DESKTOP_LINKS.map(([app]) => `lnk-${app}`);
+
 /** Gives a returning visitor today's text in built-in files they never changed. */
-export function refreshSeeds(tree) {
+export function refreshSeeds(tree, seen = null) {
   const fresh = seedTree().nodes;
+  if (seen) { // a program added since their last visit gets its shortcut once; one they deleted stays deleted
+    const names = new Set(Object.values(tree.nodes).filter((n) => n.parent === IDS.desktop).map((n) => n.name.toLowerCase()));
+    for (const id of seedIds()) if (!seen.includes(id) && !tree.nodes[id] && tree.nodes[IDS.desktop] && !names.has(fresh[id].name.toLowerCase())) tree.nodes[id] = fresh[id];
+  }
   for (const n of Object.values(tree.nodes)) {
     const now = fresh[n.id];
     if (now && n.type === 'file' && n.modified === n.created) n.content = now.content;
