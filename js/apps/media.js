@@ -3,7 +3,7 @@ import { h, svg, formatTime, pickFiles, reducedMotion, clamp } from '../core/uti
 import { icon } from '../core/icons.js';
 import { channel } from '../core/sound.js';
 import { settings } from '../core/settings.js';
-import { track } from '../core/tracks.js';
+import { track, playTrack } from '../core/tracks.js';
 import { TRACKS } from '../core/vfs-seed.js';
 
 const AUDIO = ['track', 'mp3', 'wav', 'ogg', 'm4a', 'flac'];
@@ -45,18 +45,7 @@ register({
       state = 'playing';
       if (item.kind === 'track') {
         const tr = track(item.id);
-        let i = tr.events.findIndex((e) => e.t >= from - 0.02);
-        if (i < 0) i = tr.events.length;
-        const feed = () => {
-          const t = r.ch.ctx.currentTime - r.t0 + r.from;
-          for (; i < tr.events.length && tr.events[i].t < t + 1.500; i++) { // far enough ahead for throttled background tabs
-            const e = tr.events[i], dt = Math.max(0, e.t - t);
-            if (e.fn === 'bell') ch.bell(e.f, dt, e.d, e.v, e.pan); else ch[e.fn]({ ...e, t: dt });
-          }
-          if (t >= tr.duration) ended();
-        };
-        scope.interval(feed, 250);
-        feed();
+        playTrack(ch, scope, tr, from, () => ended());
       } else {
         const a = r.audio = new Audio(item.url);
         const src = ch.ctx.createMediaElementSource(a);

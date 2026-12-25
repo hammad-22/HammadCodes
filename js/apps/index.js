@@ -24,6 +24,7 @@ import './mail.js';
 import './paint.js';
 import './media.js';
 import './recorder.js';
+import './moviemaker.js';
 import './mines.js';
 import './reversi.js';
 import './checkers.js';

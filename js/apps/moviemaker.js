@@ -1,0 +1,151 @@
+// Windows Movie Maker: pictures, titles, effects, transitions and music on a
+// storyboard, saved as a project here or as a real video on the visitor's computer.
+import { register, launch } from '../core/registry.js';
+import { h, formatTime, download, pickFiles, readAsDataURL, loadImage } from '../core/util.js';
+import { icon } from '../core/icons.js';
+import { pictureSrc } from '../core/pictures.js';
+import { TRASH } from '../core/vfs.js';
+import { track, playTrack } from '../core/tracks.js';
+import { TRACKS } from '../core/vfs-seed.js';
+import { channel } from '../core/sound.js';
+import { blank, parseMovie, timing, paintMovie, EFFECTS, TRANSITIONS, MAX_CLIPS } from '../core/movie.js';
+
+const NAME = 'Windows Movie Maker', FILTERS = [{ label: 'Movie Maker Projects (*.mswmm)', exts: ['mswmm'] }];
+const W = 960, H = 540, copy = (p) => JSON.parse(JSON.stringify(p)), nameOf = (list, id) => list.find(([k]) => k === id)[1];
+/** A picture small enough to keep in this browser. */
+async function shrink(file) {
+  const img = await loadImage(await readAsDataURL(file)), k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.82);
+}
+
+register({
+  id: 'moviemaker', name: NAME, icon: 'moviemaker', category: 'Accessories', width: 780, height: 580, minWidth: 310, minHeight: 420, exts: ['mswmm'], keywords: 'video film slideshow pictures titles effects transitions music',
+  open(win, args, os) {
+    const { vfs, dialogs } = os, s = win.scope, images = new Map(), undo = [], redo = [];
+    let p = blank(), saved = JSON.stringify(p), fileId = null, name = 'Untitled', shelf = 'pictures', picked = null, sel = -1, pos = 0, run = null, dragging = null, saving = false;
+    const canvas = h('canvas', { width: 640, height: 360, role: 'img', 'aria-label': 'Movie preview' }), x = canvas.getContext('2d'), seek = h('input', { type: 'range', min: 0, max: 0, step: 0.05, value: 0, 'aria-label': 'Position' }), time = h('span', { class: 'mm-time' }), playBtn = h('button', { type: 'button', class: 'btn small', onclick: () => (run ? stop() : playMovie()) });
+    const pane = h('nav', { class: 'task-pane', 'aria-label': 'Movie Tasks' }), list = h('div', { class: 'mm-list', role: 'listbox', tabIndex: 0, 'data-autofocus': '' }), addBtn = h('button', { type: 'button', class: 'btn small', onclick: () => use() }), shelfName = h('b');
+    const board = h('div', { class: 'mm-board', role: 'listbox', 'aria-label': 'Storyboard', 'aria-orientation': 'horizontal', tabIndex: 0 }), secs = h('input', { class: 'field', type: 'number', min: 2, max: 30, step: 1, id: `mm-s-${win.id}` }), music = h('select', { class: 'field', id: `mm-m-${win.id}` }, h('option', { value: '' }, 'No music'), TRACKS.map((t) => h('option', { value: t.id }, t.title))), status = h('div', { class: 'statusbar', role: 'status' }, h('span'), h('span'));
+    const dirty = () => JSON.stringify(p) !== saved, total = () => timing(p).duration, say = (t) => { status.firstChild.textContent = t; };
+    const title = () => { const t = `${dirty() ? '*' : ''}${name.replace(/\.mswmm$/i, '')} - ${NAME}`; if (win.title !== t) win.setTitle(t); };
+    const pictures = () => vfs.search('*', { from: 'pictures' }).filter((n) => n.type === 'file' && pictureSrc(n.content));
+    win.unsaved = dirty;
+
+    // ---- Preview ----
+    function fetchImages() { for (const c of p.clips) if (c.kind === 'picture' && !images.has(c.file)) { const n = vfs.get(c.file), src = n && pictureSrc(n.content); images.set(c.file, null); if (src) loadImage(src).then((i) => { images.set(c.file, i); if (!win.closed) paint(); }, () => {}); } }
+    function paint() {
+      const d = total(); pos = Math.min(pos, d); seek.max = d; seek.value = pos; seek.disabled = playBtn.disabled = !p.clips.length || saving; time.textContent = `${formatTime(pos)} / ${formatTime(d)}`; seek.setAttribute('aria-valuetext', formatTime(pos)); playBtn.textContent = run ? 'Pause' : 'Play';
+      if (p.clips.length) paintMovie(x, canvas.width, canvas.height, p, images, pos); else { x.fillStyle = '#000'; x.fillRect(0, 0, canvas.width, canvas.height); }
+    }
+    function sound(scope, from, out) { const tr = p.music && track(p.music), ch = tr && from < tr.duration && channel(scope, 1, 'music'); if (!ch) return null; if (out) { ch.node.disconnect(); ch.node.connect(out(ch.ctx)); } ch.ctx.resume?.(); playTrack(ch, scope, tr, from); return ch; }
+    function stop() { if (!run) return; const r = run; run = null; r.dispose(); paint(); }
+    function playMovie() {
+      if (!p.clips.length || run || saving) return; if (pos >= total() - 0.05) pos = 0;
+      const d = run = s.child('movie'), from = pos, t0 = performance.now(), ch = sound(d, from); os.saver?.hold?.(d); let ending = false;
+      const frame = () => { if (run !== d) return; pos = from + (performance.now() - t0) / 1000; const left = total() - pos; if (left < 1.5 && !ending) { ending = true; ch?.fade(0, 0.5); } if (left <= 0) { pos = total(); stop(); return; } paint(); };
+      d.loop(frame); paint();
+    }
+
+    // ---- Changes ----
+    function change(fn) { stop(); undo.push(copy(p)); if (undo.length > 50) undo.shift(); redo.length = 0; fn(); sel = Math.min(sel, p.clips.length - 1); draw(); }
+    function step(from, to) { if (!from.length) return; stop(); to.push(copy(p)); p = from.pop(); sel = Math.min(sel, p.clips.length - 1); draw(); }
+    const full = () => { if (p.clips.length < MAX_CLIPS) return false; dialogs.alert({ title: NAME, owner: win, icon: 'info', text: `A movie can hold ${MAX_CLIPS} clips.` }); return true; };
+    const picture = (file) => ({ kind: 'picture', file, text: '', secs: 5, effect: 'none', next: 'cut' });
+    const insert = (clip, at = p.clips.length) => { if (full()) return; change(() => { p.clips.splice(at, 0, clip); sel = at; }); goTo(at); };
+    const goTo = (i) => { const part = timing(p).parts[i]; if (part && !run) { pos = Math.min(part.end, part.start + (i && p.clips[i - 1].next !== 'cut' ? 1 : 0) + 0.7); paint(); } };
+    const remove = () => { if (sel >= 0) change(() => { p.clips.splice(sel, 1); }); };
+    const shift = (d) => { const to = sel + d; if (sel < 0 || to < 0 || to >= p.clips.length) return; change(() => { p.clips.splice(to, 0, ...p.clips.splice(sel, 1)); sel = to; }); };
+    async function words(kind) {
+      const old = kind === 'edit' && p.clips[sel], v = await dialogs.prompt({ title: 'Titles and captions', owner: win, text: kind === 'edit' ? 'Text for this clip:' : 'Text for the title:', value: old ? old.text : '' });
+      if (v === null || v === undefined || win.closed) return; const t = v.trim().slice(0, 120);
+      if (old) { const i = p.clips.indexOf(old); if (i >= 0) { change(() => { p.clips[i].text = t; }); goTo(i); } } else if (t) insert({ kind: 'title', text: t, secs: 4, effect: 'none', next: 'fade' }, kind === 'end' ? p.clips.length : 0);
+    }
+    function apply(kind, id, i) { if (i < 0 || !p.clips[i]) { say('Select a clip on the storyboard first.'); return; } if (kind === 'transitions' && i >= p.clips.length - 1) { say('A transition goes between two clips. Select an earlier clip.'); return; } change(() => { p.clips[i][kind === 'effects' ? 'effect' : 'next'] = id; sel = i; }); if (kind === 'effects') goTo(i); else { pos = Math.max(0, timing(p).parts[i].end - 1.4); paint(); playMovie(); } }
+    function auto() { const all = pictures(); if (!all.length) { say('There are no pictures to use.'); return; } const moves = ['in', 'left', 'out', 'right'], joins = ['fade', 'circle', 'wipe', 'dissolve']; change(() => { p = { version: 1, music: p.music || TRACKS[0].id, clips: [{ kind: 'title', text: 'My Pictures', secs: 4, effect: 'none', next: 'fade' }, ...all.slice(0, MAX_CLIPS - 1).map((n, i) => ({ ...picture(n.id), effect: moves[i % 4], next: joins[i % 4] }))] }; sel = 0; }); pos = 0; paint(); say('AutoMovie made a movie from your pictures.'); }
+    async function bringIn() {
+      const got = await pickFiles('image/*', true); let n = 0;
+      for (const f of got.slice(0, 20)) { if (win.closed) return; try { const node = vfs.create('pictures', { name: `${f.name.replace(/\.\w+$/, '').replace(/[\\/:*?"<>|]/g, ' ').slice(0, 80) || 'Picture'}.jpg`, content: await shrink(f) }, { unique: true }); picked = node.id; n++; } catch (err) { dialogs.error(`"${f.name}" could not be imported.\n\n${err.message}`, NAME, win); break; } }
+      if (n) { shelf = 'pictures'; draw(); say(`${n} picture${n === 1 ? '' : 's'} added to My Pictures.`); }
+    }
+
+    // ---- Shelf and storyboard ----
+    const shelfItems = () => (shelf === 'pictures' ? pictures().map((n) => [n.id, n.name.replace(/\.\w+$/, ''), pictureSrc(n.content)]) : shelf === 'effects' ? EFFECTS : TRANSITIONS);
+    function use(id = picked) { if (!id) { say('Select something from the list first.'); return; } if (shelf === 'pictures') insert(picture(id)); else apply(shelf, id, sel); }
+    const thumb = (c) => { if (c.kind === 'title') return h('span', { class: 'mm-thumb title' }, c.text); const n = vfs.get(c.file), src = n && pictureSrc(n.content); return h('span', { class: 'mm-thumb' }, src ? h('img', { src, alt: '', draggable: false }) : icon('image', 32)); };
+    const label = (c) => (c.kind === 'title' ? c.text || 'Title' : (vfs.get(c.file)?.name || 'Missing picture').replace(/\.\w+$/, ''));
+    function sample(kind, id) { // the first picture at hand shows what an effect or transition does
+      const c = h('canvas', { width: 96, height: 54, 'aria-hidden': 'true' }), g = c.getContext('2d'), two = pictures().slice(0, 2), demo = (n) => ({ ...picture(n.id), secs: 2 });
+      if (two.length) Promise.all(two.map((n) => loadImage(pictureSrc(n.content)))).then((got) => { if (win.closed) return; const map = new Map(two.map((n, i) => [n.id, got[i]])), clips = [demo(two[0]), demo(two[1] || two[0])]; if (kind === 'effects') clips[0].effect = id; else clips[0].next = id; paintMovie(g, 96, 54, { version: 1, music: '', clips }, map, kind === 'effects' ? 0.9 : id === 'cut' ? 2.1 : 1.5); }, () => {}); return c;
+    }
+    let shown = '';
+    function drawShelf() {
+      const items = shelfItems(), key = JSON.stringify([shelf, items.map((i) => i[0])]); if (!items.some(([id]) => id === picked)) picked = items[0]?.[0] || null;
+      shelfName.textContent = { pictures: 'Collection: My Pictures', effects: 'Video Effects', transitions: 'Video Transitions' }[shelf]; list.setAttribute('aria-label', shelfName.textContent); addBtn.textContent = shelf === 'pictures' ? 'Add to storyboard' : 'Use on this clip'; addBtn.disabled = !picked || saving;
+      if (key !== shown) { shown = key; list.replaceChildren(...(items.length ? items.map(([id, t, src]) => h('div', { class: 'mm-item', role: 'option', id: `mm${win.id}-${id}`, dataset: { id }, draggable: true }, src ? h('img', { src, alt: '', draggable: false }) : sample(shelf, id), h('span', null, t))) : [h('p', { class: 'empty-note' }, 'There are no pictures here. Import some to begin.')])); }
+      for (const el of list.querySelectorAll('.mm-item')) el.setAttribute('aria-selected', String(el.dataset.id === picked)); if (picked) list.setAttribute('aria-activedescendant', `mm${win.id}-${picked}`); else list.removeAttribute('aria-activedescendant');
+    }
+    function drawBoard() {
+      board.replaceChildren(...(p.clips.length ? p.clips.map((c, i) => h('div', { class: 'mm-clip', role: 'option', id: `mb${win.id}-${i}`, 'aria-selected': String(i === sel), draggable: true, dataset: { i }, 'aria-label': `Clip ${i + 1}: ${label(c)}, ${c.secs} seconds, ${nameOf(EFFECTS, c.effect)}${i < p.clips.length - 1 ? `, then ${nameOf(TRANSITIONS, c.next)}` : ''}` },
+        thumb(c), h('span', { class: `mm-star${c.effect === 'none' ? '' : ' on'}`, title: nameOf(EFFECTS, c.effect) }, icon('star', 16)), h('small', null, label(c)), i < p.clips.length - 1 ? h('button', { type: 'button', tabIndex: -1, class: `mm-join${c.next === 'cut' ? '' : ' on'}`, title: nameOf(TRANSITIONS, c.next), 'aria-label': `Transition after clip ${i + 1}: ${nameOf(TRANSITIONS, c.next)}`, onclick: (e) => { e.stopPropagation(); sel = i; shelf = 'transitions'; picked = c.next; draw(); } }) : '')) : [h('p', { class: 'mm-hint' }, 'Add pictures to the storyboard to start making your movie.')]));
+      const c = p.clips[sel]; secs.disabled = !c || saving; secs.value = c ? c.secs : ''; music.value = p.music; music.disabled = saving;
+      if (c) { const el = board.children[sel]; board.setAttribute('aria-activedescendant', el.id); const r = el.getBoundingClientRect(), b = board.getBoundingClientRect(); if (r.left < b.left) board.scrollLeft -= b.left - r.left + 8; else if (r.right > b.right) board.scrollLeft += r.right - b.right + 24; } else board.removeAttribute('aria-activedescendant');
+      status.lastChild.textContent = `${p.clips.length} clip${p.clips.length === 1 ? '' : 's'}, ${formatTime(total())}`;
+    }
+    function drawPane() {
+      const link = (t, ic, fn, off = false) => h('button', { type: 'button', class: 'pane-link', disabled: off || saving, onclick: fn }, icon(ic, 16), h('span', null, t)), box = (t, ...kids) => h('details', { class: 'pane-box', open: true }, h('summary', null, t), h('div', null, kids)), show = (v) => () => { shelf = v; draw(); };
+      pane.replaceChildren(box('1. Capture Video', link('Import pictures', 'image', bringIn)), box('2. Edit Movie', link('Show collections', 'pictures', show('pictures')), link('View video effects', 'star', show('effects')), link('View video transitions', 'slideshow', show('transitions')), link('Make titles or credits', 'text', () => os.menu(titleItems(), { anchor: pane, side: 'below' }, { label: 'Titles' })), link('Make an AutoMovie', 'moviemaker', auto)), box('3. Finish Movie', link('Save to my computer', 'save', exportMovie, !p.clips.length)));
+    }
+    function draw() { fetchImages(); drawShelf(); drawBoard(); drawPane(); paint(); title(); }
+    const titleItems = () => [{ label: 'Title at the &beginning...', action: () => words('start') }, { label: 'Text on the &selected clip...', disabled: sel < 0, action: () => words('edit') }, { label: 'Credits at the &end...', action: () => words('end') }];
+    list.addEventListener('click', (e) => { const id = e.target.closest('.mm-item')?.dataset.id; if (id) { picked = id; drawShelf(); } }); list.addEventListener('dblclick', (e) => { const id = e.target.closest('.mm-item')?.dataset.id; if (id) use(id); });
+    list.addEventListener('keydown', (e) => { const ids = shelfItems().map(([id]) => id), i = ids.indexOf(picked), d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); picked = ids[Math.max(0, Math.min(ids.length - 1, i + d))] || null; drawShelf(); list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }); } else if (e.key === 'Enter') { e.preventDefault(); use(); } });
+    const choose = (i) => { sel = i; drawBoard(); goTo(i); };
+    board.addEventListener('click', (e) => { const el = e.target.closest('.mm-clip'); if (el) choose(+el.dataset.i); }); board.addEventListener('dblclick', (e) => { if (e.target.closest('.mm-clip')) words('edit'); });
+    board.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); e.stopPropagation(); if (e.altKey) shift(d); else if (p.clips.length) choose(Math.max(0, Math.min(p.clips.length - 1, sel + d))); } else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); remove(); } else if (e.key === 'Enter' && sel >= 0) { e.preventDefault(); words('edit'); } });
+    board.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); const el = e.target.closest('.mm-clip'); if (el) choose(+el.dataset.i); os.menu(clipItems(), { x: e.clientX, y: e.clientY }, { label: 'Clip' }); });
+    list.addEventListener('dragstart', (e) => { const id = e.target.closest?.('.mm-item')?.dataset.id; if (!id || saving) { e.preventDefault(); return; } dragging = { from: shelf, id }; e.dataTransfer.setData('text/plain', id); });
+    board.addEventListener('dragstart', (e) => { const el = e.target.closest?.('.mm-clip'); if (!el || saving) { e.preventDefault(); return; } dragging = { from: 'board', i: +el.dataset.i }; e.dataTransfer.setData('text/plain', el.dataset.i); });
+    const spot = (e) => { const all = [...board.querySelectorAll('.mm-clip')], i = all.findIndex((el) => { const r = el.getBoundingClientRect(); return e.clientX < r.left + r.width / 2; }); return i < 0 ? all.length : i; };
+    board.addEventListener('dragover', (e) => { if (dragging) { e.preventDefault(); e.stopPropagation(); board.classList.add('over'); } }); board.addEventListener('dragleave', () => board.classList.remove('over')); s.on(window, 'dragend', () => { dragging = null; board.classList.remove('over'); });
+    board.addEventListener('drop', (e) => { const d = dragging; dragging = null; board.classList.remove('over'); if (!d) return; e.preventDefault(); e.stopPropagation(); if (d.from === 'pictures') insert(picture(d.id), spot(e)); else if (d.from === 'board') { let to = spot(e); if (to > d.i) to--; if (to !== d.i) change(() => { p.clips.splice(to, 0, ...p.clips.splice(d.i, 1)); sel = to; }); } else { const el = e.target.closest('.mm-clip'); apply(d.from, d.id, el ? +el.dataset.i : sel); } });
+    secs.addEventListener('change', () => { const n = Math.round(Number(secs.value)); if (sel >= 0 && n >= 2 && n <= 30) change(() => { p.clips[sel].secs = n; }); else drawBoard(); }); music.addEventListener('change', () => change(() => { p.music = music.value; })); seek.addEventListener('input', () => { stop(); pos = Number(seek.value); paint(); });
+
+    // ---- Files ----
+    async function exportMovie() {
+      if (!p.clips.length || saving) return; const types = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'], type = globalThis.MediaRecorder && canvas.captureStream && types.find((t) => MediaRecorder.isTypeSupported(t));
+      if (!type) { dialogs.error('This browser cannot make video files. The project can still be saved here and played.', NAME, win); return; }
+      stop(); saving = true; draw(); const film = copy(p), pics = new Map(); say('Getting the pictures ready.');
+      await Promise.all(film.clips.map(async (c) => { const src = c.kind === 'picture' && vfs.get(c.file) && pictureSrc(vfs.get(c.file).content); if (src) await loadImage(src).then((i) => pics.set(c.file, i), () => {}); })); if (win.closed) return;
+      const length = total(), d = s.child('save movie'), big = document.createElement('canvas'), g = big.getContext('2d'); big.width = W; big.height = H; paintMovie(g, W, H, film, pics, 0);
+      let dest = null; const stream = big.captureStream(30), ch = sound(d, 0, (ctx) => (dest = ctx.createMediaStreamDestination())); if (dest) stream.addTrack(dest.stream.getAudioTracks()[0]);
+      const tape = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 5_000_000 }), parts = [], bar = h('progress', { max: 100, value: 0, 'aria-label': 'Saving the movie' }), left = h('span'); let wanted = false, quiet = false;
+      const over = h('div', { class: 'mm-saving', role: 'group', 'aria-label': 'Save Movie' }, h('b', null, 'Saving your movie'), bar, left, h('p', null, 'This takes as long as the movie does. Keep this tab in front.'), h('button', { type: 'button', class: 'btn', onclick: () => finish(false) }, 'Cancel')); win.body.append(over); over.querySelector('button').focus();
+      const finish = (keep) => { if (!saving) return; wanted = keep; if (tape.state !== 'inactive') tape.stop(); else done(); }, done = () => { d.dispose(); stream.getTracks().forEach((t) => t.stop()); over.remove(); saving = false; if (win.closed) return; draw(); if (wanted && parts.length) { download(`${name.replace(/\.mswmm$/i, '')}.${type.startsWith('video/mp4') ? 'mp4' : 'webm'}`, new Blob(parts, { type: type.split(';')[0] })); say('The movie is in your downloads.'); os.notify({ title: 'Movie saved', icon: 'moviemaker', text: 'Look in the downloads of your own computer.' }); } else say('Saving was canceled.'); };
+      d.add(() => { if (win.closed && tape.state !== 'inactive') { wanted = false; tape.stop(); } }); tape.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); }; tape.onstop = done; os.saver?.hold?.(d); tape.start(1000); const t0 = performance.now();
+      d.interval(() => { const t = (performance.now() - t0) / 1000; if (t >= length) { finish(true); return; } if (length - t < 1.5 && !quiet) { quiet = true; ch?.fade(0, 0.5); } paintMovie(g, W, H, film, pics, t); bar.value = (t / length) * 100; left.textContent = `${formatTime(length - t)} left`; }, 33);
+    }
+    function load(n) { const got = parseMovie(n.content); if (!got) { dialogs.error(`"${n.name}" is not a movie project, or it is damaged.`, NAME, win); return; } stop(); p = got; saved = JSON.stringify(p); fileId = n.id; name = n.name; undo.length = redo.length = 0; sel = p.clips.length ? 0 : -1; pos = 0; draw(); }
+    const settle = async () => { stop(); if (!dirty()) return true; win.focus(); const a = await dialogs.saveChanges({ name: name.replace(/\.mswmm$/i, ''), title: NAME, owner: win }); return a === 'cancel' ? false : a === 'save' ? save() : true; };
+    async function save(as = false) {
+      const old = !as && fileId && vfs.get(fileId), text = JSON.stringify(p);
+      try { if (old && !vfs.isInside(old.id, TRASH)) vfs.update(old.id, text); else { const r = await dialogs.file({ mode: 'save', owner: win, name: name === 'Untitled' ? 'My Movie' : name, filters: FILTERS, defaultExt: 'mswmm' }); if (!r || win.closed) return false; const n = vfs.write(r.parent, r.name, text); fileId = n.id; name = n.name; } saved = text; title(); say('Project saved.'); return true; } catch (err) { await dialogs.error(err.message, NAME, win); return false; }
+    }
+    const fresh = async () => { if (!saving && (await settle())) { p = blank(); saved = JSON.stringify(p); fileId = null; name = 'Untitled'; undo.length = redo.length = 0; sel = -1; pos = 0; draw(); } };
+    const open = async () => { if (saving || !(await settle())) return; const r = await dialogs.file({ mode: 'open', owner: win, filters: FILTERS }); if (r && !win.closed) load(r.node); };
+    win.beforeClose = settle;
+    const clipItems = () => [{ label: '&Edit text...', disabled: sel < 0, action: () => words('edit') }, { label: 'Move &left', shortcut: 'Alt+Left', disabled: sel < 1, action: () => shift(-1) }, { label: 'Move &right', shortcut: 'Alt+Right', disabled: sel < 0 || sel >= p.clips.length - 1, action: () => shift(1) }, { sep: true }, { label: '&Delete', shortcut: 'Del', disabled: sel < 0, action: remove }];
+    win.setMenu(() => [
+      { label: '&File', items: [{ label: '&New Project', shortcut: 'Ctrl+Alt+N', disabled: saving, action: fresh }, { label: '&Open Project...', shortcut: 'Ctrl+O', disabled: saving, action: open }, { label: '&Save Project', shortcut: 'Ctrl+S', action: () => save() }, { label: 'Save Project &As...', action: () => save(true) }, { sep: true }, { label: 'Save &Movie File...', shortcut: 'Ctrl+P', disabled: !p.clips.length || saving, action: exportMovie }, { label: '&Import pictures...', disabled: saving, action: bringIn }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
+      { label: '&Edit', items: [{ label: '&Undo', shortcut: 'Ctrl+Z', disabled: !undo.length || saving, action: () => step(undo, redo) }, { label: '&Redo', shortcut: 'Ctrl+Y', disabled: !redo.length || saving, action: () => step(redo, undo) }] },
+      { label: '&Clip', items: clipItems() },
+      { label: '&Tools', items: [{ label: '&Titles and Credits', disabled: saving, items: titleItems }, { label: 'Video &Effects', radio: shelf === 'effects', action: () => { shelf = 'effects'; draw(); } }, { label: 'Video T&ransitions', radio: shelf === 'transitions', action: () => { shelf = 'transitions'; draw(); } }, { label: '&Collections', radio: shelf === 'pictures', action: () => { shelf = 'pictures'; draw(); } }, { sep: true }, { label: '&AutoMovie', disabled: saving, action: auto }] },
+      { label: '&Play', items: [{ label: run ? '&Pause' : '&Play', disabled: !p.clips.length || saving, action: () => (run ? stop() : playMovie()) }, { label: '&Rewind', disabled: !p.clips.length || saving, action: () => { stop(); pos = 0; paint(); } }] },
+      { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }] },
+    ]);
+    const free = (fn) => () => { if (!saving) fn(); };
+    win.keys({ 'Mod+S': () => save(), 'Mod+O': open, 'Mod+Alt+N': fresh, 'Mod+Z': free(() => step(undo, redo)), 'Mod+Y': free(() => step(redo, undo)), 'Mod+P': exportMovie });
+    win.on('minimize', stop); s.on(vfs, 'change', () => { images.clear(); draw(); });
+    win.body.append(h('div', { class: 'mm' }, h('div', { class: 'mm-top' }, pane, h('div', { class: 'mm-shelf' }, h('div', { class: 'mm-bar' }, shelfName, addBtn), list), h('div', { class: 'mm-preview' }, canvas, seek, h('div', { class: 'mm-bar' }, playBtn, time))), h('div', { class: 'mm-bar mm-tools' }, h('b', null, 'Storyboard'), h('label', { for: secs.id }, 'Clip length:'), secs, h('span', null, 'seconds'), h('label', { for: music.id }, 'Music:'), music), board), status);
+    if (args.file && vfs.get(args.file)) load(vfs.get(args.file)); else draw(); say('Ready');
+  },
+});

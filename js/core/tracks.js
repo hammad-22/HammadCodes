@@ -51,3 +51,19 @@ export function track(id) {
   if (!cache.has(id)) cache.set(id, { ...meta, ...build(SCORES[id]) });
   return cache.get(id);
 }
+/** Plays a track through a channel until its scope ends, from any point. */
+export function playTrack(ch, scope, tr, from = 0, ended = () => {}) {
+  const t0 = ch.ctx.currentTime;
+  let i = tr.events.findIndex((e) => e.t >= from - 0.02);
+  if (i < 0) i = tr.events.length;
+  const feed = () => {
+    const t = ch.ctx.currentTime - t0 + from;
+    for (; i < tr.events.length && tr.events[i].t < t + 1.500; i++) { // far enough ahead for throttled background tabs
+      const e = tr.events[i], dt = Math.max(0, e.t - t);
+      if (e.fn === 'bell') ch.bell(e.f, dt, e.d, e.v, e.pan); else ch[e.fn]({ ...e, t: dt });
+    }
+    if (t >= tr.duration) ended();
+  };
+  scope.interval(feed, 250);
+  feed();
+}

@@ -9,7 +9,7 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - Only claim tests that were run. Refresh the preview file only when the full suite passes.
 
 ## Next
-1. Movie Maker for the sample pictures and music, a High Contrast scheme, notification area options
+1. A High Contrast scheme, notification area options, a second pass over less visited windows
 2. More differences from XP's look and behavior
 3. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
@@ -35,3 +35,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-25 08:32 Scheduled Tasks that open programs daily, weekly or at log on; the Create Shortcut wizard; New Rich Text Document; four Help topics. 116 unit and 219 browser tests passed in Chromium.
 - 2026-12-25 08:36 Accessibility Options: Large and Extra Large Fonts (also in Display Properties), turn off animations, ToggleKeys, SoundSentry. 116 unit and 222 browser tests passed in Chromium, one of them checking 44 programs for cut-off text at the largest size.
 - 2026-12-25 08:40 Checkers against the computer: forced and multiple jumps, kings, undo, three levels. 121 unit and 224 browser tests passed in Chromium.
+- 2026-12-25 09:20 Windows Movie Maker: storyboard with drag and drop, ten effects, eight transitions, titles, captions, music, AutoMovie, projects, and saving a real video file. One test saves a movie and reads back its size, length and sound. 123 unit and 229 browser tests passed in Chromium.
