@@ -32,6 +32,7 @@ export const NOTES = {
   'Show the clock': 'Shows the time at the end of the taskbar. Point to it to see the date.',
   'Hide inactive icons': 'Keeps icons you rarely need out of the notification area. Click the arrow to see them.',
   Customize: 'Lets you choose which icons always show in the notification area and which stay hidden.',
+  'Device Manager': 'Lists the devices your browser can see, such as the screen, the mouse and the graphics card.',
   'Clear List': 'Empties the list of programs you used last. The programs themselves stay.',
   Scheme: 'Changes the look of all pointers at once.',
   Pointers: 'Shows the pointers of the scheme you picked.',

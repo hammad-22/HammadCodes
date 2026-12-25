@@ -36,3 +36,20 @@ test('Files and Settings Transfer: a file saved here brings everything to a fres
   await expect(other.locator('html')).toHaveAttribute('data-theme', 'graphite'); expect(await other.evaluate(() => XP.os.vfs.children('documents').some((n) => n.name === 'Trip plan.txt'))).toBe(true);
   expect(await other.evaluate(async () => (await import('/js/core/restore.js')).points()[0].name)).toBe('Before the transfer'); await ctx.close();
 });
+
+test('Event Viewer: messages, failures and restore points are written down and kept', async ({ page }) => {
+  await desk(page); await page.evaluate(() => { XP.os.dialogs.error('The disk is made of cheese.', 'Test'); dispatchEvent(new Event('offline')); }); await page.keyboard.press('Enter');
+  await launch(page, 'eventvwr'); const w = page.locator('[data-app="eventvwr"]'), rows = w.getByRole('listbox', { name: 'Events' }).getByRole('option'), dlg = page.locator('.window.modal');
+  await expect(rows.filter({ hasText: 'Winlogon' })).toHaveCount(1); await expect(rows.filter({ hasText: 'EventLog' })).toHaveCount(1); await expect(rows.first()).toContainText('Warning');
+  await w.getByRole('option', { name: 'Application', exact: true }).click(); await expect(rows).toHaveCount(1); await rows.first().dblclick(); await expect(dlg.getByLabel('Description')).toHaveValue(/made of cheese/); await dlg.getByRole('button', { name: 'OK' }).click();
+  await page.waitForTimeout(500); await page.reload(); await page.waitForFunction(() => window.XP?.os.shell.state === 'desktop'); await launch(page, 'eventvwr'); await w.getByRole('option', { name: 'Application', exact: true }).click(); await expect(rows).toHaveCount(1);
+  await w.getByRole('menuitem', { name: 'Action' }).click(); await page.getByRole('menuitem', { name: 'Clear all Events' }).click(); await dlg.getByRole('button', { name: 'Yes' }).click(); await expect(w).toContainText('no items to show');
+});
+
+test('Device Manager: opens from System Properties, expands, shows a device', async ({ page }) => {
+  await desk(page); await launch(page, 'system'); await page.getByRole('tab', { name: 'Hardware' }).click(); await page.getByRole('button', { name: 'Device Manager' }).click();
+  const w = page.locator('[data-app="devmgr"]'), tree = w.getByRole('tree'); await expect(tree.getByRole('treeitem', { name: 'Monitors' })).toBeVisible();
+  await tree.getByRole('treeitem', { name: 'Monitors' }).dblclick(); await expect(tree.getByRole('treeitem', { name: /by .* monitor/ })).toBeVisible();
+  await tree.focus(); await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter'); await expect(page.getByRole('alertdialog')).toContainText('Color depth'); await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft'); await expect(tree.getByRole('treeitem', { name: /by .* monitor/ })).toHaveCount(0);
+});

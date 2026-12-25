@@ -35,6 +35,7 @@ export function createDialogs(os) {
   function message({ title = 'Windows', icon: ic = 'info', text, content, buttons = [{ label: 'OK', value: true }], cancel, owner, sound }) {
     const cue = sound ?? { error: 'error', warning: 'warning', question: 'question', info: 'notify', recycle: 'warning' }[ic];
     if (cue) play(cue);
+    if (ic === 'error' || ic === 'warning') os.bus.emit('message', { type: ic, title, text });
     return modal({
       title, owner, cancel: cancel ?? buttons.at(-1).value, className: 'message',
       build(win, done) {

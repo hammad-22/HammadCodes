@@ -9,7 +9,7 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - Only claim tests that were run. Refresh the preview file only when the full suite passes.
 
 ## Next
-1. Event Viewer, Magnifier, Backgammon or Spades, Device Manager; Narrator-style reading if it can be done well
+1. Backgammon, Magnifier (if a live zoomed view can be done well), a pass over the Command Prompt and Explorer against XP
 2. More differences from XP's look and behavior
 3. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
@@ -39,3 +39,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-25 09:25 High Contrast Black, from Accessibility Options or Display Properties. A test measures text contrast in 40 programs and all reach 4.5 to 1. 123 unit and 230 browser tests passed in Chromium.
 - 2026-12-25 10:21 Twelve more Classic color schemes (contrast measured), tray icons that hide behind an arrow with a Customize box, Security Center, and What's This help: a ? button, F1 or right click explains every control in the settings windows. 123 unit tests passed. Of 236 browser tests in Chromium, 235 passed; the last one counted pointer files and passed after it was told about the new pointer.
 - 2026-12-25 10:28 Registry Editor over the real settings (changes apply at once, wrong values refused, .reg export), Files and Settings Transfer Wizard (one file moves everything to another browser, tested between two), and XP's wizard pages with the blue side panel and title strip. 127 unit and 241 browser tests passed in Chromium.
+- 2026-12-25 10:38 Spades with a partner (Hearts and Spades now share one card table), Event Viewer over a real log of starts, messages, errors and restore points, and Device Manager over what the browser reports. The computer's Spades bids were tuned by playing hundreds of games. 131 unit and 247 browser tests passed in Chromium.

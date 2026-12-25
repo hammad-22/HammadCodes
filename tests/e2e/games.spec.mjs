@@ -66,3 +66,13 @@ test('Deep Orbit: launch, fly a mission, keep its own scores', async ({ page }) 
   await dbg(page, (d) => { d.game.saving = false; d.game.saveUntil = 0; d.game.score = 777; d.game.bonus = 0; d.game.ball = 3; d.game.balls = []; d.game.pending = []; }); await page.locator('.window.active input').fill('Ada', { timeout: 9000 }); await page.keyboard.press('Enter'); await expect(page.locator('.pb-board')).toContainText('Ada');
   expect(await page.evaluate(() => [XP.os.settings.get('orbitScores').length, XP.os.settings.get('pinballScores').length])).toEqual([1, 0]);
 });
+test('Spades: bid, follow suit, finish a hand, see both sides\' scores', async ({ page }) => {
+  await desk(page); await launch(page, 'spades'); const box = page.locator('.bid-box'), table = page.locator('.spades'); await expect(box).toBeVisible();
+  await table.focus(); await page.keyboard.press('Enter'); await expect(box.getByRole('button', { name: '3', exact: true })).toBeFocused(); await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter'); await expect(box).toBeHidden(); await expect(page.locator('.seat-0')).toContainText('bid 4, took 0');
+  await expect.poll(() => dbg(page, (d) => [d.game.phase, d.game.bids.every((b) => b !== null), d.game.turn])).toEqual(['play', true, 0]); await expect(page.locator('.seat-2')).toContainText('bid');
+  const spade = await dbg(page, (d) => d.game.hands[0].findIndex((c) => c.s === 0)); if (spade >= 0) { await page.keyboard.press('End'); expect(await dbg(page, (d) => d.game.legal().every((c) => c.s))).toBe(true); }
+  await dbg(page, (d) => { const g = d.game; while (g.played < 49 || g.turn !== 0 || g.phase !== 'play') { if (g.phase === 'trick') { if (g.played >= 48) break; g.collect(); } else g.play(g.choosePlay()); } d.step(); });
+  await expect.poll(async () => { if (await dbg(page, (d) => d.game.phase === 'play' && d.game.turn === 0)) await page.keyboard.press('Enter'); return page.locator('.score-sheet').count(); }, { timeout: 20000 }).toBe(1);
+  await expect(page.locator('.score-sheet th')).toHaveText(['You and Lease', 'Lens and Level']); expect(await dbg(page, (d) => d.game.tricks.reduce((a, b) => a + b))).toBe(13); await page.keyboard.press('Enter'); await expect.poll(() => dbg(page, (d) => [d.game.round, d.game.hands[0].length, d.game.dealer])).toEqual([1, 13, 0]);
+  await expect(box).toBeVisible({ timeout: 6000 }); await expect(page.locator('.spades .card.up')).toHaveCount(13);
+});
