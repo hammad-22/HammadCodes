@@ -6,7 +6,7 @@ import { h, download, pickFiles, svg } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { isText } from '../core/pictures.js';
 import { TRASH, extOf } from '../core/vfs.js';
-import { FONTS, PLAIN, fromRtf, fromText, isRtf, paragraph, run, tidy, toRtf, toText, indents } from '../core/rtf.js';
+import { FONTS, PLAIN, fromRtf, fromText, isRtf, paragraph, run, tidy, toRtf, toText, indents, tabStops, nextStop } from '../core/rtf.js';
 
 const FILTERS = [{ label: 'Rich Text Format (*.rtf)', exts: ['rtf'] }, { label: 'Text Documents (*.txt)', exts: ['txt'] }, { label: 'All Files', exts: null }];
 // Points against the seven sizes a browser's own editing commands know.
@@ -22,13 +22,43 @@ export function toNodes(doc) {
   const out = []; let ul = null;
   for (const p of doc) {
     const el = h(p.bullet ? 'li' : 'p', { style: { textAlign: p.align === 'left' ? '' : p.align, ...(p.bullet ? {} : indentStyle(p)) } });
+    if (p.tabs.length && !p.bullet) el.dataset.tabs = p.tabs.join(' ');
     for (const r of p.runs) el.append(h('span', { style: { fontFamily: r.font === PLAIN.font ? '' : `"${r.font.replace(/["\\]/g, '')}"`, fontSize: r.size === PLAIN.size ? '' : SIZES.find((s) => s[0] === r.size)?.[1] || `${r.size}pt`, fontWeight: r.b ? 'bold' : '', fontStyle: r.i ? 'italic' : '', textDecoration: [r.u && 'underline', r.s && 'line-through'].filter(Boolean).join(' '), color: r.color === PLAIN.color ? '' : r.color } }, r.text));
     if (!p.runs.length) el.append(h('br'));
     if (p.bullet) { if (!ul) out.push(ul = h('ul')); ul.append(el); } else { ul = null; out.push(el); }
   }
   return out;
 }
-const indentOf = (el, page) => { if (!el || el === page || !page.contains(el)) return {}; const n = (k) => Math.round((parseFloat(el.style[k]) || 0) / PX * 100) / 100; return indents({ left: n('marginLeft'), right: n('marginRight'), first: n('textIndent') }); };
+const stopsOf = (el) => tabStops((el?.dataset.tabs || '').split(' ').filter(Boolean).map(Number));
+/** The tabs in a paragraph, each in an element with no other tab of its own. */
+function tabsIn(p) {
+  const walk = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), out = [], texts = []; let n;
+  while ((n = walk.nextNode())) if (n.data.includes('\t')) texts.push(n);
+  for (n of texts) {
+    for (let i = n.data.indexOf('\t'), seen = false; i >= 0; i = n.data.indexOf('\t'), seen = true) {
+      const more = n.data.indexOf('\t', i + 1) >= 0, own = n.parentElement;
+      if (!seen && !more && own !== p && own.tagName === 'SPAN' && !out.some((t) => t.own === own)) { out.push({ own, n, i }); break; }
+      const tab = i ? n.splitText(i) : n; n = tab.splitText(1); const span = h('span'); tab.before(span); span.append(tab); out.push({ own: span, n: tab, i: 0 });
+    }
+  }
+  return out;
+}
+/**
+ * CSS only knows even tab stops. A tab as wide as the place of the next stop ends
+ * exactly there, so measure where each one starts and set that on its own element.
+ */
+function layTabs(blocks) {
+  for (const p of blocks) {
+    if (!p.textContent.includes('\t')) continue;
+    const stops = stopsOf(p), left = (parseFloat(p.style.marginLeft) || 0) / PX, box = p.getBoundingClientRect(), scale = box.width / p.offsetWidth || 1;
+    for (const { own, n, i } of tabsIn(p)) {
+      const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 1);
+      const x = ((r.getClientRects()[0]?.left ?? box.left) - box.left) / scale / PX + left;
+      own.style.tabSize = `${Math.max(1, Math.round((nextStop(stops, x) - left) * PX * 100) / 100)}px`;
+    }
+  }
+}
+const indentOf = (el, page) => { if (!el || el === page || !page.contains(el)) return {}; const n = (k) => Math.round((parseFloat(el.style[k]) || 0) / PX * 100) / 100; return { ...indents({ left: n('marginLeft'), right: n('marginRight'), first: n('textIndent') }), tabs: stopsOf(el) }; };
 /** Reads the page back, whatever shape the browser's editing left it in. */
 export function fromPage(page) {
   const doc = []; let cur = null;
@@ -60,7 +90,7 @@ register({
     const dirty = () => toRtf(doc()) !== saved; // formatting counts, even in a text file
     win.unsaved = dirty;
     const title = () => { const t = `${name} - WordPad`; if (win.title !== t) win.setTitle(t); };
-    const show = (d) => { page.replaceChildren(...toNodes(d)); page.scrollTop = 0; range = null; };
+    const show = (d) => { page.replaceChildren(...toNodes(d)); page.scrollTop = 0; range = null; layTabs(page.children); };
     const settled = () => { saved = toRtf(doc()); title(); sync(); };
     function load(n) {
       if (!isText(n.content)) { dialogs.error(`"${n.name}" is not a document WordPad can read.`, 'WordPad', win); return; }
@@ -68,7 +98,7 @@ register({
       show(rich ? fromRtf(n.content) : fromText(n.content)); settled();
     }
     async function settle() { if (!dirty()) return true; win.focus(); const a = await dialogs.saveChanges({ name, title: 'WordPad', owner: win }); return a === 'cancel' ? false : a === 'save' ? save() : true; }
-    const formatted = () => doc().some((p) => p.align !== 'left' || p.bullet || p.left || p.right || p.first || p.runs.some((r) => Object.keys(PLAIN).some((k) => r[k] !== PLAIN[k])));
+    const formatted = () => doc().some((p) => p.align !== 'left' || p.bullet || p.left || p.right || p.first || p.tabs.length || p.runs.some((r) => Object.keys(PLAIN).some((k) => r[k] !== PLAIN[k])));
     /** Saving as text drops formatting, so say so first, as WordPad does. */
     const okPlain = async () => !formatted() || dialogs.confirm({ title: 'WordPad', owner: win, icon: 'warning', text: 'You are about to save the document in a Text-Only format, which will remove all formatting. Are you sure you want to do this?', buttons: [{ label: '&Yes', value: true }, { label: '&No', value: false }] });
     async function save() {
@@ -88,7 +118,7 @@ register({
     const fresh = async () => { if (await settle()) { fileId = null; name = 'Document'; plain = false; show([paragraph()]); settled(); page.focus(); } };
     const open = async () => { if (!(await settle())) return; const r = await dialogs.file({ mode: 'open', owner: win, filters: [{ label: 'Documents', exts: ['rtf', 'txt', 'doc'] }, { label: 'All Files', exts: null }] }); if (r && !win.closed) load(r.node); };
     const upload = async () => { if (!(await settle())) return; const [f] = await pickFiles('.rtf,.txt,text/plain,text/rtf'); if (!f || win.closed) return; if (f.size > 1_000_000) { dialogs.error('That file is larger than 1 MB, which is too big for WordPad.', 'WordPad', win); return; } const t = await f.text(); if (win.closed) return; fileId = null; name = f.name; plain = !isRtf(t); show(plain ? fromText(t) : fromRtf(t)); settled(); };
-    const sheet = () => h('article', { class: 'wp-print' }, toNodes(doc())), print = () => os.print(sheet(), name);
+    const sheet = () => { const a = h('article', { class: 'wp-print wp-measure' }, toNodes(doc())); win.body.append(a); layTabs(a.children); a.remove(); a.classList.remove('wp-measure'); return a; }, print = () => os.print(sheet(), name);
     const preview = () => printPreview(os, win, { title: name, node: sheet(), print });
 
     // The browser's own editing commands keep typing, undo and formatting in one history.
@@ -127,19 +157,41 @@ register({
     /** The text of the page as one string, and where each part of it sits. */
     function words() { const walk = document.createTreeWalker(page, NodeFilter.SHOW_TEXT), spots = []; let all = '', n; while ((n = walk.nextNode())) { spots.push([all.length, n]); all += n.data; } return { all, spots, spot: (i, end) => { const k = spots.findLast((x) => (end ? x[0] < i : x[0] <= i)); return [k[1], i - k[0]]; } }; }
     function mark(a, b) { const r = document.createRange(); r.setStart(...a); r.setEnd(...b); range = r; page.focus(); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); return r; }
+    /** The paragraphs the selection touches. Bulleted ones keep their own indents. */
+    const chosenBlocks = () => {
+      if ([...page.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) document.execCommand('formatBlock', false, 'p');
+      const r = range || getSelection().getRangeAt(0); return [...page.children].filter((el) => r.intersectsNode(el) && el.tagName !== 'UL');
+    };
+    const setStops = (blocks, list) => { const t = tabStops(list).join(' '); for (const b of blocks) if (t) b.dataset.tabs = t; else delete b.dataset.tabs; layTabs(blocks); sync(); };
+    const tabsBox = async () => {
+      back();
+      const blocks = chosenBlocks(); if (!blocks.length) { dialogs.alert({ title: 'WordPad', owner: win, text: 'Tab stops cannot be set in a bulleted list. Click in another paragraph first.' }); return; }
+      const got = await dialogs.modal({ title: 'Tabs', owner: win, width: 280, build(w, done) {
+        let stops = stopsOf(blocks[0]);
+        const at = h('input', { class: 'field', id: `wp-tab-${w.id}`, autocomplete: 'off', inputmode: 'decimal', 'data-autofocus': '' }), list = h('select', { class: 'field', size: 6, 'aria-label': 'Tab stops' }), bad = h('p', { class: 'field-error', role: 'alert' });
+        const value = () => (/^\s*\d*\.?\d+\s*("|in|inch|inches)?\s*$/i.test(at.value) ? tabStops([parseFloat(at.value)])[0] : undefined);
+        const draw = () => { list.replaceChildren(...stops.map((t) => h('option', { value: t }, `${t}"`))); bSet.disabled = !at.value.trim(); bClear.disabled = !stops.includes(value()); bAll.disabled = !stops.length; };
+        const put = () => { const v = value(); if (v === undefined) { bad.textContent = 'Type a number of inches between 0 and 20.'; at.select(); at.focus(); return false; } stops = tabStops([...stops, v]); at.value = ''; bad.textContent = ''; draw(); at.focus(); return true; };
+        const bSet = dialogs.button('&Set', put), bClear = dialogs.button('Cl&ear', () => { const v = value(); stops = stops.filter((t) => t !== v); at.value = ''; draw(); at.focus(); }), bAll = dialogs.button('Clear &All', () => { stops = []; draw(); at.focus(); });
+        at.addEventListener('input', () => { bad.textContent = ''; draw(); }); list.addEventListener('change', () => { at.value = `${list.value}"`; bad.textContent = ''; draw(); });
+        w.body.append(h('form', { class: 'wp-tabs', onsubmit: (e) => { e.preventDefault(); if (!at.value.trim() || put()) done(stops); } }, h('div', null, h('label', { for: at.id }, 'Tab stop position (inches):'), at, list, bad), h('div', { class: 'wp-tabs-side' }, h('button', { type: 'submit', class: 'btn' }, 'OK'), dialogs.button('Cancel', () => done(null)), bSet, bClear, bAll))); draw();
+      } });
+      if (got && !win.closed) { setStops(blocks, got); page.focus(); }
+    };
     const paragraphs = async () => {
       back();
-      if ([...page.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) document.execCommand('formatBlock', false, 'p');
-      const r = range || getSelection().getRangeAt(0), blocks = [...page.children].filter((el) => r.intersectsNode(el) && el.tagName !== 'UL');
+      const blocks = chosenBlocks();
       const now = blocks[0] ? indentOf(blocks[0], page) : { left: 0, right: 0, first: 0 }, align = state('justifyCenter') ? 'justifyCenter' : state('justifyRight') ? 'justifyRight' : 'justifyLeft';
       const got = await dialogs.modal({ title: 'Paragraph', owner: win, width: 290, build(w, done) {
         const f = {}, line = (k, label, min, max) => { f[k] = h('input', { class: 'field', id: `wp-${k}-${w.id}`, type: 'number', step: 0.1, min, max, value: now[k], disabled: !blocks.length }); return [h('label', { for: f[k].id }, label), f[k]]; };
         const a = h('select', { class: 'field', id: `wp-a-${w.id}` }, [['justifyLeft', 'Left'], ['justifyRight', 'Right'], ['justifyCenter', 'Center']].map(([v, t]) => h('option', { value: v, selected: v === align }, t)));
         const fields = [line('left', 'Left:', 0, 4), line('right', 'Right:', 0, 2), line('first', 'First line:', -4, 2)]; f.left.dataset.autofocus = '';
-        w.body.append(h('form', { onsubmit: (e) => { e.preventDefault(); done({ align: a.value, ...indents({ left: f.left.valueAsNumber, right: f.right.valueAsNumber, first: f.first.valueAsNumber }) }); } }, h('div', { class: 'wp-para' }, h('fieldset', null, h('legend', null, 'Indentation (inches)'), h('div', { class: 'nv-grid' }, fields)), h('div', { class: 'nv-grid' }, h('label', { for: a.id }, 'Alignment:'), a)), h('div', { class: 'button-row' }, h('button', { type: 'submit', class: 'btn' }, 'OK'), dialogs.button('Cancel', () => done(null)))));
+        w.body.append(h('form', { onsubmit: (e) => { e.preventDefault(); done({ align: a.value, ...indents({ left: f.left.valueAsNumber, right: f.right.valueAsNumber, first: f.first.valueAsNumber }) }); } }, h('div', { class: 'wp-para' }, h('fieldset', null, h('legend', null, 'Indentation (inches)'), h('div', { class: 'nv-grid' }, fields)), h('div', { class: 'nv-grid' }, h('label', { for: a.id }, 'Alignment:'), a)), h('div', { class: 'button-row' }, h('button', { type: 'submit', class: 'btn' }, 'OK'), h('button', { type: 'button', class: 'btn', onclick: () => done('tabs') }, 'Tabs...'), dialogs.button('Cancel', () => done(null)))));
       } });
       if (!got || win.closed) return;
+      if (got === 'tabs') { tabsBox(); return; }
       for (const b of blocks) Object.assign(b.style, indentStyle(got));
+      layTabs(blocks);
       exec(got.align);
     };
     function findNext() {
@@ -161,11 +213,32 @@ register({
     const tools = h('div', { class: 'toolbar wp-tools', role: 'toolbar', 'aria-label': 'Standard' }, tool('file', 'New', fresh), tool('folder-open', 'Open', open, 'Ctrl+O'), tool('save', 'Save', save, 'Ctrl+S'), gap(), tool('print', 'Print', print, 'Ctrl+P'), tool('viewer', 'Print Preview', preview), tool('search', 'Find', find, 'Ctrl+F'), gap(), tool('cut', 'Cut', () => exec('cut'), 'Ctrl+X'), tool('copy', 'Copy', () => exec('copy'), 'Ctrl+C'), tool('paste', 'Paste', paste, 'Ctrl+V'), gap(), tool('datetime', 'Date and Time', dateTime));
     const format = h('div', { class: 'toolbar wp-tools', role: 'toolbar', 'aria-label': 'Formatting' }, font, size, gap(), T.bold, T.italic, T.underline, color, gap(), T.justifyLeft, T.justifyCenter, T.justifyRight, T.insertUnorderedList);
     const inch = 96, ruler = h('div', { class: 'wp-ruler', 'aria-hidden': 'true' }, svg(`<svg width="${inch * 20}" height="22"><rect x="14" y="4" width="${inch * 20}" height="14" fill="#fff" stroke="#aca899"/>${Array.from({ length: 160 }, (_, i) => (i % 8 ? `<path d="M${14 + i * 12} ${i % 4 ? 10 : 8}v${i % 4 ? 3 : 6}" stroke="#555"/>` : i ? `<text x="${14 + i * 12}" y="15" font-size="10" text-anchor="middle" fill="#222">${i / 8}</text>` : '')).join('')}</svg>`));
+    // The ruler is a mouse shortcut for Paragraph and Tabs: click for a tab stop, drag it along or off, and drag the indents.
+    const marks = h('div', { class: 'wp-marks' }); ruler.append(marks);
+    const here = () => { const n = range?.startContainer, el = n && (n.nodeType === 3 ? n.parentElement : n)?.closest('p, div'); return el && el !== page && page.contains(el) ? el : null; };
+    const wide = () => (page.clientWidth - 28) / inch;
+    function drawMarks(p = indentOf(here(), page)) {
+      const { left = 0, right = 0, first = 0, tabs = [] } = p, at = (x) => `${14 + x * inch}px`;
+      marks.replaceChildren(...[['first', left + first], ['left', left], ['right', wide() - right], ...tabs.map((t) => ['tab', t])].map(([k, x]) => h('i', { class: `wp-mark ${k}`, 'data-kind': k, 'data-at': x, style: { left: at(x) } })));
+    }
+    s.on(ruler, 'pointerdown', (e) => {
+      if (e.button) return; e.preventDefault(); back();
+      const blocks = chosenBlocks(); if (!blocks.length) return;
+      const box = ruler.getBoundingClientRect(), was = indentOf(blocks[0], page), scale = box.width / ruler.offsetWidth || 1, kind = e.target.dataset?.kind || 'tab', old = e.target.dataset?.kind === 'tab' ? +e.target.dataset.at : null;
+      const others = was.tabs.filter((t) => t !== old), spot = (ev) => Math.round(((ev.clientX - box.left) / scale - 14) / inch * 16) / 16;
+      const next = (ev) => { const x = spot(ev);
+        if (kind === 'tab') return { ...was, tabs: ev.clientY > box.bottom + 24 || ev.clientY < box.top - 24 ? others : tabStops([...others, x]) };
+        return { ...was, ...indents(kind === 'left' ? { ...was, left: x, first: was.first } : kind === 'first' ? { ...was, first: x - was.left } : { ...was, right: wide() - x }) }; };
+      let now = kind === 'tab' ? next(e) : was; drawMarks(now); ruler.setPointerCapture(e.pointerId);
+      const move = (ev) => { now = next(ev); drawMarks(now); };
+      const up = (ev) => { ruler.removeEventListener('pointermove', move); if (ev.type === 'pointercancel') { drawMarks(); return; } for (const b of blocks) Object.assign(b.style, indentStyle(now)); setStops(blocks, now.tabs); };
+      ruler.addEventListener('pointermove', move); for (const t of ['pointerup', 'pointercancel']) ruler.addEventListener(t, up, { once: true });
+    });
     const status = h('div', { class: 'statusbar' }, h('span', null, 'For Help, press F1'));
     function sync() {
       for (const [k, b] of Object.entries(T)) b.setAttribute('aria-pressed', String(state(k)));
       const sel = getSelection(), at = sel.rangeCount && page.contains(sel.anchorNode) ? (sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement : sel.anchorNode) : page, st = getComputedStyle(at);
-      const f = family(st.fontFamily); font.value = FONTS.includes(f) ? f : PLAIN.font; size.value = String(near(parseFloat(st.fontSize))[0]); const c = hex(st.color); pen.value = c; color.style.setProperty('--pen', c);
+      drawMarks(); const f = family(st.fontFamily); font.value = FONTS.includes(f) ? f : PLAIN.font; size.value = String(near(parseFloat(st.fontSize))[0]); const c = hex(st.color); pen.value = c; color.style.setProperty('--pen', c);
     }
     // Coming back from a menu or a dialog, the caret returns to where it was, not to the top.
     let kept = null, pressed = false;
@@ -175,7 +248,9 @@ register({
     // Pasted text comes in without another page's markup.
     s.on(page, 'paste', (e) => { e.preventDefault(); insert(e.clipboardData.getData('text/plain')); });
     s.on(page, 'drop', (e) => { e.preventDefault(); const t = e.dataTransfer?.getData('text/plain'); if (t) insert(t); });
-    s.on(page, 'keydown', (e) => { if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); insert('\t'); } });
+    s.on(page, 'keydown', (e) => { if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); exec('insertHTML', '<span>\t</span>'); } });
+    s.on(page, 'input', () => { const at = range && [...page.children].filter((el) => range.intersectsNode(el)); if (at) layTabs(at); });
+    const ro = new ResizeObserver(() => { layTabs(page.children); drawMarks(); }); ro.observe(page); s.add(() => ro.disconnect());
     const bars = () => { ruler.hidden = !showRuler; status.hidden = !showStatus; };
     win.setMenu(() => {
       const sel = !getSelection().isCollapsed && page.contains(getSelection().anchorNode);
@@ -184,7 +259,7 @@ register({
         { label: '&Edit', items: [{ label: '&Undo', shortcut: 'Ctrl+Z', action: () => exec('undo') }, { label: '&Redo', shortcut: 'Ctrl+Y', action: () => exec('redo') }, { sep: true }, { label: 'Cu&t', icon: 'cut', shortcut: 'Ctrl+X', disabled: !sel, action: () => exec('cut') }, { label: '&Copy', icon: 'copy', shortcut: 'Ctrl+C', disabled: !sel, action: () => exec('copy') }, { label: '&Paste', icon: 'paste', shortcut: 'Ctrl+V', action: paste }, { label: 'Cle&ar', shortcut: 'Del', disabled: !sel, action: () => exec('delete') }, { label: 'Select A&ll', shortcut: 'Ctrl+A', action: () => exec('selectAll') }, { sep: true }, { label: '&Find...', shortcut: 'Ctrl+F', action: find }, { label: 'Find &Next', shortcut: 'F3', disabled: !last, action: () => findNext() }, { label: '&Replace...', shortcut: 'Ctrl+H', action: replace }] },
         { label: '&View', items: [{ label: '&Ruler', checked: showRuler, action: () => { showRuler = !showRuler; bars(); } }, { label: '&Status Bar', checked: showStatus, action: () => { showStatus = !showStatus; bars(); } }] },
         { label: '&Insert', items: [{ label: '&Date and Time...', action: dateTime }] },
-        { label: 'F&ormat', items: [...[['&Bold', 'bold'], ['&Italic', 'italic'], ['&Underline', 'underline'], ['Stri&keout', 'strikeThrough']].map(([label, k]) => ({ label, checked: state(k), action: () => exec(k) })), { sep: true }, { label: 'Bullet St&yle', checked: state('insertUnorderedList'), action: () => exec('insertUnorderedList') }, { sep: true }, ...[['Align &Left', 'justifyLeft'], ['&Center', 'justifyCenter'], ['Align &Right', 'justifyRight']].map(([label, k]) => ({ label, radio: state(k), action: () => exec(k) })), { sep: true }, { label: '&Paragraph...', action: paragraphs }] },
+        { label: 'F&ormat', items: [...[['&Bold', 'bold'], ['&Italic', 'italic'], ['&Underline', 'underline'], ['Stri&keout', 'strikeThrough']].map(([label, k]) => ({ label, checked: state(k), action: () => exec(k) })), { sep: true }, { label: 'Bullet St&yle', checked: state('insertUnorderedList'), action: () => exec('insertUnorderedList') }, { sep: true }, ...[['Align &Left', 'justifyLeft'], ['&Center', 'justifyCenter'], ['Align &Right', 'justifyRight']].map(([label, k]) => ({ label, radio: state(k), action: () => exec(k) })), { sep: true }, { label: '&Paragraph...', action: paragraphs }, { label: '&Tabs...', action: tabsBox }] },
         { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }] },
       ];
     });

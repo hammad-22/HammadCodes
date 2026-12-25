@@ -9,8 +9,8 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - Only claim tests that were run. Refresh the preview file only when the full suite passes.
 
 ## Next
-1. WordPad Tabs, more keyboard paths. HyperTerminal or Phone Dialer only if they can do something real
-2. More differences from XP's look and behavior. Ideas: a file copy progress window for large copies, Ctrl+Alt+Del style paths, Keyboard and Phone settings only if they can do something real
+1. More keyboard paths. HyperTerminal or Phone Dialer only if they can do something real
+2. More differences from XP's look and behavior. Ideas: Ctrl+Alt+Del style paths, Keyboard and Phone settings only if they can do something real
 3. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
 ## Done
@@ -56,3 +56,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-25 16:35 Themes tab in Display Properties: Windows XP, Windows Classic and two of this site's own, Save As and Delete. A Startup folder that opens programs and documents at log on. Send To in the picture viewer. Tabs wrap to a second row on phones. 175 unit tests passed. 312 of 315 browser tests passed on the full run in Chromium; the other three (tabs too wide on a phone, a loose name in a test, and the Display Properties picture) passed after fixes.
 - 2026-12-25 16:57 Checked the site against the original brief. Every feature is there. Four gaps in the testing list were closed: text contrast is now measured in all 76 programs and four color styles (pale text fixed in Control Panel, Help, Media Player, the Tour, Hearts, Spades, Add or Remove Programs and Printers), the keyboard focus is checked on every control, controls have more room on phones, and the leak test covers the zip programs. A new program that is not in these tests now fails one. Both pinball tables were also played at random for 1,476 games, about 40 hours of play, with no escaped or stuck ball. 175 unit and all 324 browser tests passed in Chromium. Still open from the brief: Firefox and Safari, a real phone, sound by ear, and Hammad's approval.
 - 2026-12-25 17:24 Screen savers: 3D FlowerBox, 3D Text (your words or the time) and Beziers. Media Player: songs can be moved and removed, playlists are saved as .m3u files and open by double-click, Play all music, and a new Ambience visualization. 177 unit tests passed. 326 of 327 browser tests passed on the full run in Chromium; the last, two browser tabs sharing files, opened a program in the second tab before its programs had arrived. The sharing itself worked in 90 of 90 tries, and the test passed 60 times in a row after it was corrected.
+- 2026-12-25 18:22 Copying, moving or deleting 12 or more items shows XP's progress window with a working Cancel, and Undo takes back only what was done. WordPad has tab stops (Format > Tabs, or click, drag and drag off the ruler) and indents that drag on the ruler; both are saved in the .rtf file and kept in Print Preview. All 330 browser tests (Chromium) and 178 unit tests passed.

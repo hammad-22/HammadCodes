@@ -50,3 +50,20 @@ test('Recycle Bin properties: no question, or no bin at all', async ({ page }) =
   await icon(page, 'Paint').click(); await page.keyboard.press('Delete'); await expect(icon(page, 'Paint')).toHaveCount(0); expect(await names(page, 'trash')).toContain('Paint');
   await page.evaluate(() => XP.os.settings.set('binBypass', true)); await icon(page, 'Media Player').click(); await page.keyboard.press('Delete'); await expect(active(page)).toContainText('permanently delete "Media Player"'); await active(page).getByRole('button', { name: 'Yes' }).click(); await expect(icon(page, 'Media Player')).toHaveCount(0); expect(await names(page, 'trash')).not.toContain('Media Player');
 });
+
+const many = (page, n) => page.evaluate((k) => { for (let i = 0; i < k; i++) XP.os.vfs.create('documents', { name: `note ${i}.txt`, content: 'x' }); return XP.os.vfs.children('documents').filter((f) => f.name.startsWith('note ')).map((f) => f.id); }, n);
+test('many files at once show how far the work is, and Cancel stops it', async ({ page }) => {
+  await desk(page); const ids = await many(page, 40), to = await make(page, 'desktop', 'Target');
+  const start = (op) => page.evaluate(([i, t, o]) => { window.work = XP.os.files.transfer(i, t, o).then((r) => r.length); }, [ids, to, op]);
+  await start('copy'); const w = page.getByRole('dialog', { name: 'Copying...' }); await expect(w).toContainText('To "Target"'); await expect(w.getByRole('progressbar')).toBeVisible();
+  expect(await page.evaluate(() => window.work)).toBe(40); await expect(w).toHaveCount(0); expect((await names(page, to)).length).toBe(40);
+  await page.evaluate(() => XP.os.files.undo()); expect(await names(page, to)).toEqual([]);
+  await start('move'); await page.getByRole('dialog', { name: 'Moving...' }).getByRole('button', { name: 'Cancel' }).press('Enter');
+  const n = await page.evaluate(() => window.work); expect(n).toBeLessThan(40); expect((await names(page, to)).length).toBe(n); expect((await names(page, 'documents')).filter((x) => x.startsWith('note ')).length).toBe(40 - n);
+  await page.evaluate(() => XP.os.files.undo()); expect(await names(page, to)).toEqual([]); // only what was moved goes back
+});
+test('deleting many files shows Deleting... and leaves the keyboard in the folder', async ({ page }) => {
+  await desk(page); await many(page, 30); await launch(page, 'explorer', { folder: 'documents' }); await active(page).locator('.fv-item').first().click(); await page.keyboard.press('Control+a'); await page.keyboard.press('Delete');
+  await page.getByRole('button', { name: 'Yes' }).click(); await expect(page.getByRole('dialog', { name: 'Deleting...' })).toBeVisible(); await expect(page.getByRole('dialog', { name: 'Deleting...' })).toHaveCount(0);
+  expect((await names(page, 'documents')).filter((x) => x.startsWith('note '))).toEqual([]); await expect(active(page).locator('.fileview').first()).toBeFocused();
+});

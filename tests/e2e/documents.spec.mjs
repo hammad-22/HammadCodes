@@ -31,3 +31,38 @@ test('Character Map: search, select, copy, keyboard', async ({ page, context }) 
   await context.grantPermissions(['clipboard-read', 'clipboard-write']); await desk(page); await launch(page, 'charmap'); const w = page.locator('section.window.active'); await page.locator('.cm-grid').focus(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowRight'); await expect(w).toContainText('U+0036: Digit Six'); await page.keyboard.press('Enter');
   await page.getByLabel('Search for a character').fill('heart'); await expect(page.locator('.cm-grid span')).toHaveCount(1); await page.locator('.cm-grid span').dblclick(); await expect(page.getByLabel('Characters to copy')).toHaveValue('6\u2665'); await page.getByRole('button', { name: 'Copy' }).click(); await expect(w).toContainText('Copied'); expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('6\u2665');
 });
+
+const tabX = (page) => page.evaluate(() => {
+  const root = document.querySelector('.window.active .wp-page'), from = root.getBoundingClientRect().left + 14, walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), out = []; let n;
+  while ((n = walk.nextNode())) for (let i = n.data.indexOf('\t'); i >= 0; i = n.data.indexOf('\t', i + 1)) { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 1); out.push(Math.round((r.getBoundingClientRect().right - from) / 96 * 100) / 100); }
+  return out;
+});
+test('WordPad: tab stops from the Tabs window and the ruler line text up, and are saved', async ({ page }) => {
+  await desk(page); const w = await launch(page, 'wordpad'), p = w.locator('.wp-page');
+  await p.click(); await page.keyboard.type('Tea'); await page.keyboard.press('Tab'); await page.keyboard.type('two');
+  expect(await tabX(page)).toEqual([0.5]);
+  await menu(page, 'Format', 'Tabs...'); const d = page.getByRole('dialog', { name: 'Tabs' });
+  await d.getByLabel('Tab stop position').fill('soup'); await d.getByRole('button', { name: 'Set' }).click(); await expect(d.getByRole('alert')).toContainText('number of inches');
+  await d.getByLabel('Tab stop position').fill('1.5"'); await d.getByRole('button', { name: 'Set' }).click(); await d.getByLabel('Tab stop position').fill('3'); await d.getByRole('button', { name: 'OK' }).click();
+  expect(await tabX(page)).toEqual([1.5]);
+  // The next line keeps the stops, and so does a second tab on it.
+  await expect(p).toBeFocused(); await page.keyboard.press('End'); await page.keyboard.press('Enter'); await page.keyboard.type('Biscuits'); await page.keyboard.press('Tab'); await page.keyboard.type('one'); await page.keyboard.press('Tab'); await page.keyboard.type('more');
+  expect(await tabX(page)).toEqual([1.5, 1.5, 3]);
+  expect(await page.evaluate(() => XP.os.wm.active.debug.doc().map((q) => [q.runs.map((r) => r.text).join(''), q.tabs]))).toEqual([['Tea\ttwo', [1.5, 3]], ['Biscuits\tone\tmore', [1.5, 3]]]);
+  // On the ruler: drag 1.5 to 2, drag 3 off, click for one at 4.
+  const r = await w.locator('.wp-ruler').boundingBox(), at = (x) => r.x + 14 + x * 96, y = r.y + 13;
+  await expect(w.locator('.wp-mark.tab')).toHaveCount(2);
+  await page.mouse.move(at(1.5) + 2, y); await page.mouse.down(); await page.mouse.move(at(2), y, { steps: 4 }); await page.mouse.up();
+  await page.mouse.move(at(3) + 2, y); await page.mouse.down(); await page.mouse.move(at(3), y + 90, { steps: 4 }); await page.mouse.up();
+  await page.mouse.click(at(4), y);
+  expect(await tabX(page)).toEqual([1.5, 2, 4]);
+  await page.mouse.move(at(0), r.y + 18); await page.mouse.down(); await page.mouse.move(at(0.5), r.y + 18, { steps: 4 }); await page.mouse.up();
+  expect(await page.evaluate(() => { const q = XP.os.wm.active.debug.doc()[1]; return [q.left, q.tabs]; })).toEqual([0.5, [2, 4]]); expect(await tabX(page)).toEqual([1.5, 2, 4]);
+  // Saved and opened again it is the same.
+  const again = await page.evaluate(async () => { const { toRtf } = await import('/js/core/rtf.js'); const n = XP.os.vfs.create('documents', { name: 'Stops.rtf', content: toRtf(XP.os.wm.active.debug.doc()) }); return n.id; });
+  await launch(page, 'wordpad', { file: again }); expect(await tabX(page)).toEqual([1.5, 2, 4]);
+  // Undo still works after tabs were typed.
+  await page.locator('.window.active .wp-page').click(); await page.keyboard.press('Control+End'); await page.keyboard.press('Tab'); await page.keyboard.type('zz'); expect((await tabX(page)).length).toBe(4);
+  for (let i = 0; i < 4 && (await tabX(page)).length > 3; i++) await page.keyboard.press('Control+z');
+  expect(await tabX(page)).toEqual([1.5, 2, 4]); await expect(page.locator('.window.active .wp-page')).toContainText('more'); await expect(page.locator('.window.active .wp-page')).not.toContainText('zz');
+});

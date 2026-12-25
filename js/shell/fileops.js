@@ -8,6 +8,9 @@ import { formatBytes, formatDate, h } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { openZip, packNodes, zipContent, zipName } from '../core/zip-files.js';
 import { folderTree } from '../apps/explorer-parts.js';
+import { icon } from '../core/icons.js';
+
+const MANY = 12; // from this many items on, the work shows how far it is
 
 export function createFileOps(os) {
   const { vfs, dialogs } = os;
@@ -27,6 +30,27 @@ export function createFileOps(os) {
   vfs.on('change', ({ ids }) => { if (!ids) steps.length = 0; }); // the whole disk was replaced
   const label = (nodes) => (nodes.length === 1 ? `"${nodes[0].name}"` : `these ${nodes.length} items`);
   const live = (ids) => ids.map((id) => vfs.get(id)).filter(Boolean);
+  /**
+   * Does one item after another until each() answers false. Many items get a window that
+   * says how far it is and can stop it, and the page stays usable meanwhile.
+   */
+  async function steadily(verb, nodes, { owner, to }, each) {
+    if (nodes.length < MANY) { for (const n of nodes) if ((await each(n)) === false) break; return; }
+    let stopped = false, win;
+    const name = h('p', { class: 'copying-name' }), count = h('p', { role: 'status' }), bar = h('progress', { max: nodes.length, value: 0, 'aria-label': `${verb} files` });
+    dialogs.modal({ title: `${verb}...`, owner, width: 350, className: 'copying', modeless: true, build(w, done) {
+      win = w;
+      w.body.append(h('div', { class: 'copying-art', 'aria-hidden': 'true' }, icon('folder-open', 32), h('span', { class: 'copying-page' }, icon('file', 16)), icon(to === TRASH ? 'recycle' : to ? 'folder-open' : 'delete', 32)),
+        name, h('p', { class: 'copying-name' }, to ? `To "${to === TRASH ? 'Recycle Bin' : vfs.get(to).name}"` : 'These items will be gone for good'), h('div', { class: 'copying-row' }, bar, dialogs.button('Cancel', () => done(null), { 'data-autofocus': '' })), count);
+    } }).then(() => { stopped = true; });
+    const rest = Math.ceil(nodes.length / 60);
+    for (const [i, n] of nodes.entries()) {
+      name.textContent = n.name; bar.value = i; count.textContent = `${i} of ${nodes.length} items`;
+      if (i % rest === 0) await new Promise((r) => { setTimeout(r, 16); });
+      if (stopped || (await each(n)) === false) break;
+    }
+    if (!win.closed) win.destroy();
+  }
 
   const ops = {
     get clipboard() { return clipboard; },
@@ -119,7 +143,7 @@ export function createFileOps(os) {
         }
         const r = act(id, to); if (op === 'move' && !from.has(r.id)) from.set(r.id, { parent: n.parent, name: n.name }); if (to === parent) out.push(r.id); return true;
       };
-      for (const n of live(ids)) if (!(await attempt(verb, () => one(n.id, parent)))) break;
+      await steadily(bin ? 'Deleting' : op === 'move' ? 'Moving' : 'Copying', live(ids), { owner, to: parent }, async (n) => !!(await attempt(verb, () => one(n.id, parent))));
       if (merged) steps.length = 0; // what was replaced is gone, so there is no way back
       else if (out.length && bin) did('Delete', () => { for (const id of out) if (vfs.get(id)?.parent === TRASH) vfs.restore(id); });
       else if (out.length && op === 'move') { const moved = out.filter((id) => from.get(id)?.parent !== parent); if (moved.length) did('Move', () => { for (const id of moved) { const f = from.get(id); if (vfs.has(id) && vfs.has(f.parent)) { vfs.move(id, f.parent); if (vfs.get(id).name !== f.name && !vfs.childNamed(f.parent, f.name)) vfs.rename(id, f.name); } } }); }
@@ -177,16 +201,17 @@ export function createFileOps(os) {
       if (forever || inBin || settings.get('binBypass')) {
         if (nodes.some((n) => n.system)) { await dialogs.error(`Cannot delete ${label(nodes)}. It is a system item.`, 'Error Deleting File'); return false; }
         if (!(await dialogs.confirm({ title: 'Confirm File Delete', icon: 'warning', text: nodes.length === 1 && nodes[0].type === 'folder' ? `Are you sure you want to remove the folder ${label(nodes)} and delete all its contents?` : `Are you sure you want to permanently delete ${label(nodes)}?` }))) return false;
-        for (const n of live(ids)) if ((await attempt('Error Deleting File', () => { vfs.remove(n.id); return true; })) === null) return false;
-        play('recycle');
-        return true;
+        let gone = 0;
+        await steadily('Deleting', live(ids), {}, async (n) => { if (!vfs.has(n.id)) return true; const ok = await attempt('Error Deleting File', () => { vfs.remove(n.id); return true; }); if (ok) gone++; return !!ok; });
+        if (gone) play('recycle');
+        return gone > 0;
       }
       if (settings.get('confirmDelete') && !nodes.some((n) => n.system)) {
         const one = nodes.length === 1 ? nodes[0] : null, link = one?.app && one.link;
         if (!(await dialogs.confirm({ title: one ? `Confirm ${one.type === 'folder' ? 'Folder' : link ? 'Shortcut' : 'File'} Delete` : 'Confirm Multiple File Delete', icon: 'recycle', text: link ? `Are you sure you want to send the shortcut "${one.name}" to the Recycle Bin?\n\nThis only deletes the shortcut. The program stays on the Start menu.` : one?.type === 'folder' ? `Are you sure you want to remove the folder "${one.name}" and move all its contents to the Recycle Bin?` : `Are you sure you want to send ${label(nodes)} to the Recycle Bin?` }))) return false;
       }
       const gone = [];
-      for (const n of nodes) { if ((await attempt('Error Deleting File', () => vfs.trash(n.id))) === null) break; gone.push(n.id); }
+      await steadily('Deleting', nodes, { to: TRASH }, async (n) => { if (!vfs.has(n.id)) return true; if ((await attempt('Error Deleting File', () => vfs.trash(n.id))) === null) return false; gone.push(n.id); return true; });
       if (gone.length) { play('recycle'); did('Delete', () => { for (const id of gone) if (vfs.get(id)?.parent === TRASH) vfs.restore(id); }); }
       return gone.length > 0;
     },
