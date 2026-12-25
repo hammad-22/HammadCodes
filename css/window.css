@@ -138,3 +138,4 @@
 .prop-icons { display: grid; grid-template-columns: repeat(auto-fill, 44px); gap: 4px; } .prop-icons button { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid transparent; background: none; border-radius: 3px; } .prop-icons button:hover { border-color: #9db8ea; } .prop-icons [aria-checked="true"] { background: var(--select); }
 .statusbar .zone { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; }
 .window.sentry .titlebar, #taskbar.sentry { background: #ffd94a !important; } .window.sentry .title-text { color: #000 !important; text-shadow: none; }
+.title-help .glyph { width: auto; height: auto; font: 700 14px/1 var(--font-ui); }

@@ -7,6 +7,8 @@ import { play } from '../core/sound.js';
 import { pinned, programMenu } from './pins.js';
 import { launch, getApp } from '../core/registry.js';
 
+/** The icons beside the clock, for the Customize box. */
+export const TRAY = [{ id: 'security', name: 'Security Center', icon: 'shield' }, { id: 'network', name: 'Network connection', icon: 'network' }, { id: 'volume', name: 'Volume', icon: 'volume' }];
 export function createTaskbar(os, bar) {
   const { wm } = os;
   const start = h('button', { type: 'button', id: 'start-button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' }, icon('logo', 20), h('span', null, 'start'));
@@ -220,7 +222,18 @@ export function createTaskbar(os, bar) {
     draw();
     el.append(h('div', { class: 'cal-head' }, nav(-1, 'Previous month', '‹'), head, nav(1, 'Next month', '›')), table, h('button', { type: 'button', class: 'btn', onclick: () => { y = new Date().getFullYear(); m = new Date().getMonth(); draw(); } }, 'Today'));
   }
-  tray.append(net, vol, clock);
+  const safe = h('button', { type: 'button', class: 'tray-btn', id: 'tray-security', title: 'Security Center', 'aria-label': 'Security Center', onclick: () => launch('security') }, icon('shield', 16));
+  // Icons that have nothing to say hide behind the arrow until someone asks for them.
+  const more = h('button', { type: 'button', class: 'tray-more', id: 'tray-more', onclick: () => { spread = !spread; layTray(); clearTimeout(closing); if (spread) closing = setTimeout(() => { if (tray.matches(':hover, :focus-within')) return; spread = false; layTray(); }, 8000); } });
+  let spread = false, closing = 0;
+  function layTray() {
+    const rules = settings.get('trayRules'), on = settings.get('trayHide'); let hidden = 0;
+    for (const { id } of TRAY) { const el = { network: net, volume: vol, security: safe }[id], away = on && (rules[id] ? rules[id] === 'hide' : id === 'security'); hidden += away; el.hidden = away && !spread; }
+    more.hidden = !hidden; more.classList.toggle('open', spread); more.setAttribute('aria-expanded', String(spread)); more.title = spread ? 'Hide' : 'Show hidden icons'; more.setAttribute('aria-label', more.title);
+  }
+  for (const k of ['trayHide', 'trayRules']) settings.on(k, () => { spread = false; layTray(); });
+  layTray();
+  tray.append(more, safe, net, vol, clock);
 
   return { start, tray, strip, render, closePopup, calendar, focusStrip: () => (strip.querySelector('button') || start).focus() };
 }

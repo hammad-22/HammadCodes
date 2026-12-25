@@ -10,6 +10,7 @@ import { play, decode, SOUND_EVENTS } from '../core/sound.js';
 import { userSounds, MAX_BYTES } from '../core/user-sounds.js';
 import { PICTURES, pictureOf, ownPicture, squarePicture } from '../core/avatars.js';
 import { FONT_SIZES } from '../shell/access.js';
+import { TRAY } from '../shell/taskbar.js';
 import { SCHEMES, pointerPicture } from '../shell/pointer.js';
 import { person } from '../content.js';
 
@@ -44,10 +45,11 @@ const CATEGORIES = [
   { id: 'access', name: 'Accessibility Options', icon: 'access', tasks: [['Make the text on the screen larger', 'access', { tab: 'display' }], ['See a flash when Windows plays a sound', 'access', { tab: 'sound' }], ['Type with the mouse', 'osk']], applets: ['access'] },
   { id: 'date', name: 'Date, Time, Language, and Regional Options', icon: 'datetime', tasks: [['Look at the date and time', 'datetime'], ['Change the time zone of the clock', 'datetime', { tab: 'zone' }]], applets: ['datetime'] },
   { id: 'hardware', name: 'Printers and Other Hardware', icon: 'print', tasks: [['View installed printers', 'printers'], ['Add a printer', 'addprinter'], ['Change how the pointer looks', 'mouse']], applets: ['printers', 'mouse'] },
+  { id: 'security', name: 'Security Center', icon: 'shield', tasks: [['Check how your visit is protected', 'security']], applets: ['security'] },
   { id: 'network', name: 'Network and Internet Connections', icon: 'network', tasks: [['See the status of your connection', 'netstatus'], ['Add a network place', 'addplace'], ['Look at your network places', 'explorer', { folder: 'network' }]], applets: ['netstatus'] },
   { id: 'system', name: 'Performance and Maintenance', icon: 'system', tasks: [['See basic information about your computer', 'system'], ['See what is running', 'taskmgr'], ['Free up space on your hard disk', 'cleanup'], ['Rearrange items on your hard disk', 'defrag'], ['Put your computer back to an earlier time', 'restore'], ['Open a program at a set time', 'tasks'], ['Reset Windows', 'display', { tab: 'settings' }]], applets: ['tasks', 'system', 'taskmgr'] },
 ];
-const APPLETS = ['access', 'programs', 'datetime', 'display', 'folderopts', 'fonts', 'mouse', 'netstatus', 'printers', 'tasks', 'sounds', 'system', 'taskbar', 'users'];
+const APPLETS = ['access', 'programs', 'datetime', 'display', 'folderopts', 'fonts', 'mouse', 'netstatus', 'printers', 'tasks', 'security', 'sounds', 'system', 'taskbar', 'users'];
 register({
   id: 'control', name: 'Control Panel', icon: 'control', category: 'System', width: 680, height: 500, minWidth: 300, minHeight: 280, single: true, keywords: 'settings options preferences',
   open(win) {
@@ -80,7 +82,7 @@ register({
 
 // ---- Sounds and Audio Devices ----
 register({
-  id: 'sounds', name: 'Sounds and Audio Devices', icon: 'sounds', category: null, width: 430, height: 540, minWidth: 320, minHeight: 440, resizable: false, single: true, keywords: 'volume mute sound scheme wav',
+  id: 'sounds', name: 'Sounds and Audio Devices', icon: 'sounds', category: null, width: 430, height: 540, minWidth: 320, minHeight: 440, resizable: false, sheet: true, single: true, keywords: 'volume mute sound scheme wav',
   open(win, args, os) {
     let sel = SOUND_EVENTS[0].id;
     function volumeTab() {
@@ -134,7 +136,7 @@ register({
 
 // ---- Mouse ----
 register({
-  id: 'mouse', name: 'Mouse', icon: 'mouse', category: null, width: 400, height: 460, minWidth: 300, minHeight: 400, resizable: false, single: true, keywords: 'pointer cursor trails', open(win) {
+  id: 'mouse', name: 'Mouse', icon: 'mouse', category: null, width: 400, height: 460, minWidth: 300, minHeight: 400, resizable: false, sheet: true, single: true, keywords: 'pointer cursor trails', open(win) {
     win.setTitle('Mouse Properties');
     sheet(win, ['pointerScheme', 'pointerTrails'], ({ draft, set, check }) => [
       { id: 'pointers', label: 'Pointers', build: () => {
@@ -142,7 +144,7 @@ register({
         const list = h('div', { class: 'pick-list tall', role: 'list', 'aria-label': 'Pointers' });
         let turn = 0;
         const draw = async () => {
-          const mine = ++turn, rows = [['arrow', 'Normal Select'], ['busy', 'Working In Background'], ['wait', 'Busy'], ['cross', 'Precision Select'], ['text', 'Text Select'], ['no', 'Unavailable'], ['ns', 'Vertical Resize'], ['ew', 'Horizontal Resize'], ['nwse', 'Diagonal Resize 1'], ['nesw', 'Diagonal Resize 2'], ['move', 'Move'], ['hand', 'Link Select']];
+          const mine = ++turn, rows = [['arrow', 'Normal Select'], ['help', 'Help Select'], ['busy', 'Working In Background'], ['wait', 'Busy'], ['cross', 'Precision Select'], ['text', 'Text Select'], ['no', 'Unavailable'], ['ns', 'Vertical Resize'], ['ew', 'Horizontal Resize'], ['nwse', 'Diagonal Resize 1'], ['nesw', 'Diagonal Resize 2'], ['move', 'Move'], ['hand', 'Link Select']];
           const made = await Promise.all(rows.map(async ([id, label]) => h('div', { class: 'pick pointer-row', role: 'listitem' }, h('span', null, label), h('img', { src: (await pointerPicture(id, draft.pointerScheme).catch(() => null)) || 'data:,', alt: '' }))));
           if (mine === turn) list.replaceChildren(...made);
         };
@@ -181,7 +183,7 @@ register({
 // ---- Date and Time ----
 const zones = () => { try { return Intl.supportedValuesOf('timeZone'); } catch { return ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'Europe/London', 'Asia/Karachi', 'Asia/Tokyo', 'UTC']; } };
 register({
-  id: 'datetime', name: 'Date and Time', icon: 'datetime', category: null, width: 440, height: 420, minWidth: 320, minHeight: 380, resizable: false, single: true, keywords: 'clock calendar time zone',
+  id: 'datetime', name: 'Date and Time', icon: 'datetime', category: null, width: 440, height: 450, minWidth: 320, minHeight: 380, resizable: false, sheet: true, single: true, keywords: 'clock calendar time zone',
   open(win, args, os) {
     win.setTitle('Date and Time Properties');
     const home = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -213,7 +215,7 @@ register({
 
 // ---- Accessibility Options ----
 register({
-  id: 'access', name: 'Accessibility Options', icon: 'access', category: null, width: 420, height: 420, minWidth: 300, minHeight: 340, resizable: false, single: true, keywords: 'larger text motion animation caps lock flash easier see hear',
+  id: 'access', name: 'Accessibility Options', icon: 'access', category: null, width: 420, height: 420, minWidth: 300, minHeight: 340, resizable: false, sheet: true, single: true, keywords: 'larger text motion animation caps lock flash easier see hear',
   open(win, args) {
     const t = sheet(win, ['toggleKeys', 'soundSentry', 'fontSize', 'calm', 'pointerScheme', 'theme'], (s) => {
       const choose = (k, label, options) => { const el = h('select', { class: 'field', id: `${k}-${win.id}` }, options.map(([v, text]) => h('option', { value: v, selected: v === s.draft[k] }, text))); el.addEventListener('change', () => s.set(k, el.value)); return [h('label', { for: el.id }, label), el]; };
@@ -231,7 +233,7 @@ register({
 
 // ---- Folder Options ----
 register({
-  id: 'folderopts', name: 'Folder Options', icon: 'folder-open', category: null, width: 410, height: 430, minWidth: 300, minHeight: 340, resizable: false, single: true, keywords: 'hidden files single click tasks view',
+  id: 'folderopts', name: 'Folder Options', icon: 'folder-open', category: null, width: 410, height: 430, minWidth: 300, minHeight: 340, resizable: false, sheet: true, single: true, keywords: 'hidden files single click tasks view',
   open(win) {
     const choice = (s, k, options) => options.map(([v, t]) => { const r = h('input', { type: 'radio', name: `${k}-${win.id}`, checked: s.draft[k] === v }); r.addEventListener('change', () => s.set(k, v)); return h('label', { class: 'check-row' }, r, ` ${t}`); });
     sheet(win, ['explorerPane', 'singleClick', 'showHidden'], (s) => [
@@ -243,12 +245,16 @@ register({
 
 // ---- Taskbar and Start Menu ----
 register({
-  id: 'taskbar', name: 'Taskbar and Start Menu', icon: 'taskbar', category: null, width: 410, height: 430, minWidth: 300, minHeight: 340, resizable: false, single: true, keywords: 'clock quick launch group buttons',
-  open(win) {
+  id: 'taskbar', name: 'Taskbar and Start Menu', icon: 'taskbar', category: null, width: 410, height: 430, minWidth: 300, minHeight: 340, resizable: false, sheet: true, single: true, keywords: 'clock quick launch group buttons tray icons',
+  open(win, args, os) {
     win.setTitle('Taskbar and Start Menu Properties');
+    async function customize(draft, set) {
+      const rules = { ...draft.trayRules }, rows = TRAY.map((t) => { const sel = h('select', { class: 'field', 'aria-label': t.name }, [['', 'Hide when inactive'], ['hide', 'Always hide'], ['show', 'Always show']].map(([v, l]) => h('option', { value: v, selected: v === (rules[t.id] || '') }, l))); sel.addEventListener('change', () => { if (sel.value) rules[t.id] = sel.value; else delete rules[t.id]; }); return h('div', { class: 'saver-row' }, icon(t.icon, 16), h('span', null, t.name), sel); });
+      if (await os.dialogs.confirm({ title: 'Customize Notifications', owner: win, icon: 'taskbar', text: 'Choose which icons stay beside the clock.', content: h('div', { class: 'tray-rules' }, rows), buttons: [{ label: 'OK', value: true }, { label: 'Cancel', value: false }] })) set('trayRules', rules);
+    }
     const clear = btn('Clear List', () => { settings.set('recentApps', []); clear.disabled = true; }, { disabled: !settings.get('recentApps').length });
-    sheet(win, ['lockTaskbar', 'groupTaskbar', 'quickLaunch', 'autoHide', 'showClock'], ({ check }) => [
-      { id: 'taskbar', label: 'Taskbar', build: () => h('div', { class: 'display-tab' }, group('Taskbar appearance', check('lockTaskbar', 'Lock the taskbar'), check('autoHide', 'Auto-hide the taskbar'), check('groupTaskbar', 'Group similar taskbar buttons'), check('quickLaunch', 'Show Quick Launch')), group('Notification area', check('showClock', 'Show the clock'))) },
+    sheet(win, ['lockTaskbar', 'groupTaskbar', 'quickLaunch', 'autoHide', 'showClock', 'trayHide', 'trayRules'], ({ check, draft, set }) => [
+      { id: 'taskbar', label: 'Taskbar', build: () => h('div', { class: 'display-tab' }, group('Taskbar appearance', check('lockTaskbar', 'Lock the taskbar'), check('autoHide', 'Auto-hide the taskbar'), check('groupTaskbar', 'Group similar taskbar buttons'), check('quickLaunch', 'Show Quick Launch')), group('Notification area', check('showClock', 'Show the clock'), check('trayHide', 'Hide inactive icons'), btn('Customize...', () => customize(draft, set)))) },
       { id: 'start', label: 'Start Menu', build: () => h('div', { class: 'display-tab' }, group('Programs', h('p', null, 'The Start menu keeps shortcuts to the programs you used last. Clearing the list does not delete the programs.'), clear)) },
     ]);
   },
@@ -261,7 +267,7 @@ function browserName() {
   const m = u.match(/(Firefox|Edg|OPR|Chrome)\/([\d]+)/) || (/Safari/.test(u) && u.match(/(Version)\/([\d.]+)/)); return m ? `${{ Edg: 'Edge', OPR: 'Opera', Version: 'Safari' }[m[1]] || m[1]} ${m[2]}` : 'Unknown browser';
 }
 register({
-  id: 'system', name: 'System', icon: 'system', category: null, width: 430, height: 460, minWidth: 300, minHeight: 360, resizable: false, single: true, keywords: 'my computer properties about version memory',
+  id: 'system', name: 'System', icon: 'system', category: null, width: 430, height: 460, minWidth: 300, minHeight: 360, resizable: false, sheet: true, single: true, keywords: 'my computer properties about version memory',
   open(win, args, os) {
     win.setTitle('System Properties');
     const rows = (list) => h('dl', { class: 'perf-nums' }, list.filter(([, v]) => v).map(([k, v]) => [h('dt', null, k), h('dd', null, v)]));

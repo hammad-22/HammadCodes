@@ -1,0 +1,117 @@
+// "What's This?" help for property sheets: the ? button in the title bar, F1 on
+// a control, or a right click on one. Each shows a short yellow note.
+import { h, clamp, isEditable } from './util.js';
+import { openMenu } from './menu.js';
+
+const CONTROLS = 'input, select, textarea, button, [role="listbox"], [role="list"], [role="tab"], canvas, .display-monitor';
+/** Notes by label, without the colon or trailing dots. */
+export const NOTES = {
+  OK: 'Closes this window and saves any changes you made.',
+  Cancel: 'Closes this window without saving the changes you made since you last clicked Apply.',
+  Apply: 'Saves your changes and keeps this window open.',
+  Close: 'Closes this window.',
+  Background: 'Lists the pictures you can use as a background. Click one to see it on the small monitor.',
+  Browse: 'Looks for another file on your computer. The file stays in this browser.',
+  Position: 'Says how the picture fills the desktop. Center keeps its size, Tile repeats it, and the others make it fit your screen.',
+  Color: 'Picks the color that shows where the picture does not cover the desktop.',
+  'Screen saver': 'Lists the screen savers. One starts when nobody has used the mouse or keyboard for a while.',
+  Settings: 'Shows the options of the screen saver you picked.',
+  Preview: 'Shows the screen saver on the whole screen now. Move the mouse or press a key to stop it.',
+  Wait: 'Says how many minutes must pass without any input before the screen saver starts.',
+  'Windows and buttons': 'Switches between the Windows XP look and the square look of earlier versions.',
+  'Color scheme': 'Changes the colors of windows, menus and the taskbar.',
+  'Font size': 'Changes the size of the text in Windows.',
+  'Arrange icons automatically': 'Lines the desktop icons up in columns and closes gaps between them.',
+  'Align icons to a grid': 'Keeps desktop icons evenly spaced when you move them.',
+  'Group similar buttons when the taskbar is full': 'Puts the windows of one program under a single taskbar button when space runs out.',
+  'Reset Windows': 'Puts settings and files back to how they were on your first visit. Windows asks before it does this.',
+  'Lock the taskbar': 'Keeps the taskbar as it is, so that it cannot be moved or resized by accident.',
+  'Auto-hide the taskbar': 'Hides the taskbar until you point to the edge of the screen where it lives.',
+  'Group similar taskbar buttons': 'Puts the windows of one program under a single taskbar button when space runs out.',
+  'Show Quick Launch': 'Shows small icons beside the Start button that open a program with one click.',
+  'Show the clock': 'Shows the time at the end of the taskbar. Point to it to see the date.',
+  'Hide inactive icons': 'Keeps icons you rarely need out of the notification area. Click the arrow to see them.',
+  Customize: 'Lets you choose which icons always show in the notification area and which stay hidden.',
+  'Clear List': 'Empties the list of programs you used last. The programs themselves stay.',
+  Scheme: 'Changes the look of all pointers at once.',
+  Pointers: 'Shows the pointers of the scheme you picked.',
+  'Display pointer trails': 'Leaves a short trail behind the pointer, so that it is easier to follow.',
+  'Device volume': 'Makes every sound in Windows louder or softer.',
+  Mute: 'Turns off every sound in Windows.',
+  'Sound scheme': 'Changes the sounds of all events at once.',
+  'Program events': 'Lists what can make a sound. An event with a speaker beside it has one.',
+  'Sound for the selected event': 'Picks which sound plays for the selected event, or none.',
+  'Play the selected sound': 'Plays the sound of the selected event.',
+  'Previous month': 'Shows the month before this one.',
+  'Next month': 'Shows the month after this one.',
+  Today: 'Goes back to the current month.',
+  'Show the taskbar clock in this time zone': 'Changes the zone of the clock in the taskbar. The clock of your computer does not change.',
+  'Show common tasks in folders': 'Shows a list of things to do beside the files in a folder.',
+  'Use Windows classic folders': 'Shows only the files in a folder, without the list of tasks.',
+  'Single-click to open an item (point to select)': 'Opens files and folders with one click, like links on a web page.',
+  'Double-click to open an item (single-click to select)': 'Opens files and folders with two clicks. One click only selects them.',
+  'Do not show hidden files and folders': 'Leaves hidden files out of every folder.',
+  'Show hidden files and folders': 'Shows hidden files as faded icons.',
+  'Use ToggleKeys': 'Plays a high tone when Caps Lock turns on and a low one when it turns off.',
+  'Open the keyboard': 'Opens a keyboard on the screen that you can type on with the mouse.',
+  'Use SoundSentry': 'Flashes the title bar whenever Windows plays a sound.',
+  'Use High Contrast': 'Shows Windows in black and white with a few strong colors, which are easier to read.',
+  'Turn off animations': 'Stops windows and menus from moving, sliding or fading.',
+};
+const clean = (s = '') => s.replace(/\s+/g, ' ').trim().replace(/(\.\.\.|:)$/, '');
+export function nameOf(el) { return clean(el.getAttribute('aria-label') || el.labels?.[0]?.textContent || el.textContent); }
+export function noteFor(el) {
+  if (el?.getAttribute('role') === 'tab') return `Shows the ${nameOf(el)} page of this window.`;
+  const name = el && nameOf(el);
+  return Object.hasOwn(NOTES, name || '') ? NOTES[name] : 'No Help topic is associated with this item.';
+}
+
+let note = null, asking = null;
+function hide() { note?.el.remove(); note?.off.abort(); note = null; }
+function show(text, x, y) {
+  hide();
+  const el = h('div', { class: 'tooltip whats-this', role: 'status' }), off = new AbortController(), signal = off.signal;
+  document.body.append(el); el.textContent = text;
+  el.style.left = `${clamp(x, 2, Math.max(2, innerWidth - el.offsetWidth - 2))}px`; el.style.top = `${clamp(y, 2, innerHeight - el.offsetHeight - 2)}px`;
+  note = { el, off };
+  for (const t of ['pointerdown', 'wheel', 'resize', 'blur']) addEventListener(t, hide, { capture: true, signal });
+  addEventListener('keydown', (e) => { if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return; if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); } hide(); }, { capture: true, signal });
+}
+const controlAt = (win, target) => { const el = target.closest?.(CONTROLS) || target.closest?.('label')?.control; return el && win.body.contains(el) ? el : null; };
+
+/** Shows the note of the control that has the keyboard. */
+export function noteForFocus(win) {
+  const at = document.activeElement, el = at && win.body.contains(at) ? controlAt(win, at) : null, r = (el || win.titlebar).getBoundingClientRect();
+  show(noteFor(el), r.left + 8, r.bottom + 4);
+}
+
+/** Pointer becomes an arrow with a question mark; the next click explains instead of acting. */
+function ask(win) {
+  asking?.abort();
+  const off = asking = new AbortController(), signal = off.signal, stop = () => { off.abort(); if (asking === off) asking = null; document.body.classList.remove('asking'); };
+  document.body.classList.add('asking');
+  win.on('close', stop);
+  const eat = (e) => { e.preventDefault(); e.stopPropagation(); };
+  addEventListener('pointerdown', (e) => {
+    eat(e);
+    const inside = win.el.contains(e.target), helpButton = e.target.closest?.('.title-help');
+    if (inside && !helpButton) show(noteFor(controlAt(win, e.target)), e.clientX + 2, e.clientY + 12);
+    // The press that asked must not also reach the control as a click.
+    for (const t of ['mousedown', 'mouseup', 'click']) addEventListener(t, eat, { capture: true, signal });
+    document.body.classList.remove('asking'); addEventListener('pointerup', () => setTimeout(stop, 60), { capture: true, once: true, signal }); setTimeout(stop, 1500);
+  }, { capture: true, once: true, signal });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') { eat(e); stop(); } else if (e.key === 'F1') stop(); }, { capture: true, signal });
+}
+
+/** Adds the ? button and the menu to a property sheet. */
+export function whatsThis(win) {
+  const b = h('button', { type: 'button', class: 'title-btn title-help', 'aria-label': 'What’s This?', title: 'Help', onclick: (e) => { e.stopPropagation(); if (e.detail === 0) noteForFocus(win); else ask(win); } }, h('span', { class: 'glyph', 'aria-hidden': 'true' }, '?'));
+  win.titlebar.querySelector('.title-close').before(b);
+  win.sheet = true;
+  win.scope.add(hide);
+  win.scope.on(win.body, 'contextmenu', (e) => {
+    const el = controlAt(win, e.target); if (!el || isEditable(el)) return;
+    e.preventDefault(); e.stopPropagation(); const r = el.getBoundingClientRect(), x = e.clientX || r.left + 8, y = e.clientY || r.bottom;
+    openMenu([{ label: '&What’s This?', action: () => show(noteFor(el), x, y) }], { x, y }, { label: 'Help' });
+  });
+}

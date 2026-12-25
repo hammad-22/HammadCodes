@@ -9,7 +9,7 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - Only claim tests that were run. Refresh the preview file only when the full suite passes.
 
 ## Next
-1. Notification area options, more Classic color schemes, a second pass over less visited windows
+1. A second pass over less visited windows, more XP programs and games
 2. More differences from XP's look and behavior
 3. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
@@ -37,3 +37,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-25 08:40 Checkers against the computer: forced and multiple jumps, kings, undo, three levels. 121 unit and 224 browser tests passed in Chromium.
 - 2026-12-25 09:20 Windows Movie Maker: storyboard with drag and drop, ten effects, eight transitions, titles, captions, music, AutoMovie, projects, and saving a real video file. One test saves a movie and reads back its size, length and sound. 123 unit and 229 browser tests passed in Chromium.
 - 2026-12-25 09:25 High Contrast Black, from Accessibility Options or Display Properties. A test measures text contrast in 40 programs and all reach 4.5 to 1. 123 unit and 230 browser tests passed in Chromium.
+- 2026-12-25 10:35 Twelve more Classic color schemes (contrast measured), tray icons that hide behind an arrow with a Customize box, Security Center, and What's This help: a ? button, F1 or right click explains every control in the settings windows. 123 unit tests passed. Of 236 browser tests in Chromium, 235 passed; the last one counted pointer files and passed after it was told about the new pointer.

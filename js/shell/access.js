@@ -2,8 +2,10 @@
 import { settings } from '../core/settings.js';
 import { play, heard } from '../core/sound.js';
 
+/** The color schemes of the Windows Classic style. */
+export const CLASSIC = [['classic', 'Windows Standard'], ['contrast', 'High Contrast Black'], ['classic-brick', 'Brick'], ['classic-desert', 'Desert'], ['classic-eggplant', 'Eggplant'], ['classic-lilac', 'Lilac'], ['classic-maple', 'Maple'], ['classic-marine', 'Marine'], ['classic-plum', 'Plum'], ['classic-rainyday', 'Rainy Day'], ['classic-rose', 'Rose'], ['classic-spruce', 'Spruce'], ['classic-storm', 'Storm'], ['classic-wheat', 'Wheat']];
 /** High Contrast is the Classic style with its own colors on top. */
-export function paintTheme(el, theme) { el.dataset.theme = theme === 'contrast' ? 'classic' : theme; if (theme === 'contrast') el.dataset.contrast = 'black'; else delete el.dataset.contrast; }
+export function paintTheme(el, theme) { const old = theme === 'contrast' || theme.startsWith('classic'); el.dataset.theme = old ? 'classic' : theme; if (theme.startsWith('classic-')) el.dataset.scheme = theme.slice(8); else delete el.dataset.scheme; if (theme === 'contrast') el.dataset.contrast = 'black'; else delete el.dataset.contrast; }
 export const FONT_SIZES = [['normal', 'Normal'], ['large', 'Large Fonts'], ['xlarge', 'Extra Large Fonts']];
 const LOCKS = ['CapsLock', 'NumLock', 'ScrollLock'];
 

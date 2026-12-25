@@ -4,6 +4,7 @@ import { h, isEditable, isMac } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { menuOpen } from '../core/menu.js';
 import { launch } from '../core/registry.js';
+import { noteForFocus } from '../core/whatsthis.js';
 
 const C = isMac() ? 'Control+Option' : 'Ctrl+Alt';
 const A = isMac() ? 'Option' : 'Alt';
@@ -16,6 +17,7 @@ export const SHORTCUTS = [
     ['Show the desktop', `${C}+D`, 'Win+D'],
   ]],
   ['System', [
+    ['Help, or what a control in a settings window does', 'F1', 'F1'],
     ['Open the Start menu', `${C}+S`, 'Ctrl+Esc or Win'],
     ['Move between desktop, taskbar and window', 'F6', ''],
     ['Task Manager', `${C}+T`, 'Ctrl+Alt+Del'],
@@ -35,6 +37,9 @@ export const SHORTCUTS = [
     ['Up one folder', 'Backspace', 'Backspace'],
   ]],
 ];
+
+/** The Help topic F1 opens in each program. */
+const HELP_FOR = { explorer: 'files', search: 'files', paint: 'pictures', viewer: 'pictures', mail: 'mail', compose: 'mail', addresses: 'mail', contact: 'mail', printers: 'print', addprinter: 'print', netstatus: 'network', addplace: 'network', tasks: 'tasks', addtask: 'tasks', media: 'sound', recorder: 'sound', volume: 'sound', osk: 'access', restore: 'undo', taskmgr: 'stuck', browser: 'sites' };
 
 export function installShortcuts(os) {
   const { wm } = os;
@@ -79,6 +84,7 @@ export function installShortcuts(os) {
     if (menuOpen() || os.startMenu.isOpen) return;
     if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && letter && w?.menubar) { if (w.menubar.openByKey(letter)) stop(); return; }
     if (e.key === 'F10' && !e.shiftKey && w?.menubar) { stop(); w.menubar.focusFirst(); return; }
+    if (e.key === 'F1' && !e.ctrlKey && !e.metaKey && !e.altKey) { stop(); if (w?.sheet) noteForFocus(w); else launch('help', HELP_FOR[w?.appId] ? { topic: HELP_FOR[w.appId] } : {}); return; }
     if (e.key === 'F6') {
       stop();
       const zone = document.getElementById('taskbar').contains(document.activeElement) ? 'bar' : document.getElementById('desktop').contains(document.activeElement) ? 'desk' : 'win';

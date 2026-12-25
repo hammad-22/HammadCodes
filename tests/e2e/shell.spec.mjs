@@ -188,7 +188,7 @@ test('XP pointers load and are used', async ({ page }) => {
   await desk(page); await launch(page, 'notepad'); const cur = (s) => page.locator(s).first().evaluate((e) => getComputedStyle(e).cursor);
   expect(await cur('#desktop')).toContain('cursors/arrow'); expect(await cur('.window.active .edge-e')).toContain('cursors/ew'); expect(await cur('.window.active .edge-nw')).toContain('cursors/nwse'); expect(await cur('.notepad-area')).toContain('cursors/text'); expect(await cur('#start-button')).toContain('cursors/arrow');
   const all = await page.evaluate(async () => { const s = [...document.styleSheets].find((x) => x.href?.includes('cursors')); const urls = [...new Set([...s.cssRules].flatMap((r) => r.cssText.match(/[\w@]+\.png/g) || []))].filter((u) => u !== 'x.png'); return Promise.all(urls.map(async (u) => [u, (await fetch(`assets/cursors/${u}`)).status])); });
-  expect(all.length).toBe(24); for (const [u, s] of all) expect(s, u).toBe(200);
+  expect(all.length).toBe(26); for (const [u, s] of all) expect(s, u).toBe(200);
 });
 test('selection is dotted: the drag box and the focused icon label', async ({ page }) => {
   await desk(page); await page.locator('#icons .fv-item').first().click(); const n = page.locator('#icons .fv-item[aria-selected=true] .fv-name'); expect(await n.evaluate((e) => { const c = getComputedStyle(e); return `${c.outlineStyle} ${c.outlineWidth}`; })).toBe('dotted 1px');

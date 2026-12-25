@@ -3,7 +3,7 @@ import { settings } from '../core/settings.js';
 import { reducedMotion } from '../core/util.js';
 
 export const SCHEMES = [['xp', 'Windows Default'], ['large', 'Windows Default (large)'], ['black', 'Windows Black']];
-const NAMES = ['arrow', 'wait', 'hand', 'text', 'ns', 'ew', 'nwse', 'nesw', 'move', 'cross', 'no', 'busy'];
+const NAMES = ['arrow', 'wait', 'hand', 'text', 'ns', 'ew', 'nwse', 'nesw', 'move', 'cross', 'no', 'busy', 'help'];
 const TRAIL = 7;
 
 /** The stylesheet's own pointer: picture address, hot spot and fallback. */

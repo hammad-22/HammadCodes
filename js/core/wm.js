@@ -178,8 +178,8 @@ export class Win extends Emitter {
     const ctl = (name, label, fn, enabled = true) => h('button', { type: 'button', class: `title-btn title-${name}`, 'aria-label': label, title: label, disabled: !enabled, onclick: (e) => { e.stopPropagation(); fn(); } }, h('span', { class: `glyph glyph-${name}`, 'aria-hidden': 'true' }));
     this.maxBtn = ctl('max', 'Maximize', () => this.toggleMaximize(), this.maximizable);
     const controls = h('div', { class: 'title-controls' },
-      this.minimizable ? ctl('min', 'Minimize', () => this.minimize()) : null,
-      this.minimizable ? this.maxBtn : null,
+      this.minimizable && !o.sheet ? ctl('min', 'Minimize', () => this.minimize()) : null,
+      this.minimizable && !o.sheet ? this.maxBtn : null,
       ctl('close', 'Close', () => this.close()));
     this.titlebar = h('header', { class: 'titlebar' }, this.modal ? null : this.iconBtn, this.titleEl, controls);
     this.body = h('div', { class: 'window-body' });

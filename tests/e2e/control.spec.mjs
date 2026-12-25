@@ -9,7 +9,7 @@ test('Control Panel: categories, tasks, classic view, back', async ({ page }) =>
   await desk(page); await page.click('#start-button'); await page.locator('.sm-right .sm-item', { hasText: 'Control Panel' }).click(); const w = active(page);
   await w.getByRole('button', { name: 'Appearance and Themes' }).click(); await expect(w.locator('.title-text')).toHaveText('Appearance and Themes'); await w.getByRole('button', { name: 'Choose a screen saver' }).click();
   await expect(active(page).getByRole('tab', { name: 'Screen Saver' })).toHaveAttribute('aria-selected', 'true'); await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Switch to Classic View' }).click(); await expect(page.locator('.cp-applet')).toHaveCount(14); expect(await get(page, 'controlView')).toBe('classic');
+  await page.getByRole('button', { name: 'Switch to Classic View' }).click(); await expect(page.locator('.cp-applet')).toHaveCount(15); expect(await get(page, 'controlView')).toBe('classic');
 });
 test('every Control Panel task opens a window', async ({ page }) => {
   await desk(page); await launch(page, 'control');
@@ -61,7 +61,7 @@ test('High Contrast: every program reads as white on black, and turning it off b
   test.setTimeout(90000); await desk(page); await page.evaluate(() => XP.launch('access', { tab: 'display' })); await page.getByLabel('Use High Contrast').check(); await page.getByRole('button', { name: 'OK' }).click(); await expect(page.locator('html')).toHaveAttribute('data-contrast', 'black');
   const bad = await page.evaluate(async () => {
     const out = [], lum = (c) => { const v = c.match(/[\d.]+/g).slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
-    for (const id of ['about', 'resume', 'projects', 'contact', 'explorer', 'run', 'search', 'help', 'taskmgr', 'display', 'notepad', 'wordpad', 'calculator', 'browser', 'media', 'volume', 'recorder', 'osk', 'mail', 'compose', 'addresses', 'tour', 'restore', 'programs', 'fonts', 'printers', 'addprinter', 'netstatus', 'tasks', 'addtask', 'access', 'control', 'sounds', 'mouse', 'users', 'datetime', 'taskbar', 'system', 'msinfo', 'moviemaker']) {
+    for (const id of ['security', 'about', 'resume', 'projects', 'contact', 'explorer', 'run', 'search', 'help', 'taskmgr', 'display', 'notepad', 'wordpad', 'calculator', 'browser', 'media', 'volume', 'recorder', 'osk', 'mail', 'compose', 'addresses', 'tour', 'restore', 'programs', 'fonts', 'printers', 'addprinter', 'netstatus', 'tasks', 'addtask', 'access', 'control', 'sounds', 'mouse', 'users', 'datetime', 'taskbar', 'system', 'msinfo', 'moviemaker']) {
       const w = XP.launch(id, {}, { force: true }); await new Promise((r) => setTimeout(r, 50)); const seen = new Set();
       const walk = document.createTreeWalker(w.el, NodeFilter.SHOW_TEXT);
       while (walk.nextNode()) {
@@ -74,4 +74,71 @@ test('High Contrast: every program reads as white on black, and turning it off b
     return out;
   });
   expect(bad).toEqual([]); await page.evaluate(() => XP.launch('access', { tab: 'display' })); await page.getByLabel('Use High Contrast').uncheck(); await page.getByRole('button', { name: 'OK' }).click(); await expect(page.locator('html')).not.toHaveAttribute('data-contrast'); await expect(page.locator('html')).toHaveAttribute('data-theme', 'harbor');
+});
+
+test('Classic color schemes: applied, kept, and readable', async ({ page }) => {
+  await desk(page); await launch(page, 'display', { tab: 'look' });
+  const w = page.locator('[data-app="display"]'), root = page.locator('html');
+  await w.getByLabel('Windows and buttons').selectOption('classic');
+  const scheme = w.getByLabel('Color scheme'); await expect(scheme.locator('option')).toHaveCount(14);
+  await scheme.selectOption({ label: 'Rainy Day' }); await w.getByRole('button', { name: 'Apply' }).click();
+  await expect(root).toHaveAttribute('data-theme', 'classic'); await expect(root).toHaveAttribute('data-scheme', 'rainyday');
+  await page.reload(); await expect(root).toHaveAttribute('data-scheme', 'rainyday');
+  const low = await page.evaluate(() => {
+    const lum = (hex) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+    const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); };
+    const bad = [], css = getComputedStyle(document.documentElement), v = (n) => css.getPropertyValue(n).trim();
+    for (const t of ['classic', 'brick', 'desert', 'eggplant', 'lilac', 'maple', 'marine', 'plum', 'rainyday', 'rose', 'spruce', 'storm', 'wheat']) {
+      XP.os.settings.set('theme', t === 'classic' ? t : `classic-${t}`);
+      if (ratio(v('--c-title1'), '#ffffff') < 4.5) bad.push(`${t} title ${v('--c-title1')}`);
+      if (ratio(v('--c-face'), '#000000') < 4.5) bad.push(`${t} face`);
+      if (ratio(v('--c-face'), v('--c-link')) < 4.5) bad.push(`${t} link`);
+    }
+    return bad;
+  });
+  expect(low).toEqual([]);
+  await page.evaluate(() => XP.os.settings.set('theme', 'harbor')); await expect(root).not.toHaveAttribute('data-scheme');
+});
+
+test('Notification area: hidden icons, the arrow and Customize', async ({ page }) => {
+  await desk(page); const safe = page.locator('#tray-security'), more = page.locator('#tray-more');
+  await expect(safe).toBeHidden(); await more.click(); await expect(safe).toBeVisible(); await expect(more).toHaveAttribute('aria-expanded', 'true');
+  await safe.click(); await expect(page.locator('[data-app="security"]')).toContainText('LOCAL'); await more.click(); await expect(safe).toBeHidden();
+  await launch(page, 'taskbar'); const w = page.locator('[data-app="taskbar"]'), box = page.getByRole('alertdialog', { name: 'Customize Notifications' });
+  await w.getByRole('button', { name: 'Customize...' }).click(); await box.getByLabel('Volume').selectOption('hide'); await box.getByLabel('Security Center').selectOption('show'); await box.getByRole('button', { name: 'OK' }).click();
+  await expect(page.locator('#tray-volume')).toBeVisible(); await w.getByRole('button', { name: 'Apply' }).click();
+  await expect(page.locator('#tray-volume')).toBeHidden(); await expect(safe).toBeVisible();
+  await w.getByLabel('Hide inactive icons').uncheck(); await w.getByRole('button', { name: 'OK', exact: true }).click(); await expect(more).toBeHidden(); await expect(page.locator('#tray-volume')).toBeVisible();
+});
+
+test('Security Center: asks the browser to keep files, and says when it will not', async ({ page }) => {
+  await page.addInitScript(() => { window.answer = false; let kept = false; navigator.storage.persisted = async () => kept; navigator.storage.persist = async () => (kept = window.answer); });
+  await desk(page); await launch(page, 'security'); const w = page.locator('[data-app="security"]');
+  await w.getByRole('button', { name: 'Protect my files' }).click(); await expect(page.getByRole('alertdialog')).toContainText('chose not to'); await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
+  await page.evaluate(() => { window.answer = true; }); await w.getByRole('button', { name: 'Protect my files' }).click(); await expect(w).toContainText('promised to keep'); await expect(w.getByRole('button', { name: 'Protect my files' })).toHaveCount(0);
+});
+
+test('What’s This: every control in every property sheet has a note', async ({ page }) => {
+  await desk(page);
+  const missing = await page.evaluate(async () => {
+    const { noteFor, nameOf } = await import('/js/core/whatsthis.js'), out = [];
+    for (const id of ['display', 'taskbar', 'mouse', 'sounds', 'datetime', 'folderopts', 'system', 'access']) {
+      XP.launch(id); await new Promise((r) => setTimeout(r, 80)); const w = document.querySelector(`[data-app="${id}"]`);
+      for (const t of w.querySelectorAll('[role=tab]')) { t.click(); await new Promise((r) => setTimeout(r, 40)); for (const el of w.querySelectorAll('.window-body :is(input, select, textarea, button, [role=listbox])')) if (el.offsetWidth && noteFor(el).startsWith('No Help')) out.push(`${id}: ${nameOf(el)}`); }
+      XP.os.wm.active.destroy();
+    }
+    return out;
+  });
+  expect(missing).toEqual([]);
+});
+
+test('What’s This: the ? button explains without acting, F1 and right click too', async ({ page }) => {
+  await desk(page); await launch(page, 'taskbar'); const w = page.locator('[data-app="taskbar"]'), note = page.locator('.whats-this'), box = w.getByLabel('Auto-hide the taskbar');
+  await expect(w.getByRole('button', { name: 'Minimize' })).toHaveCount(0);
+  await w.locator('.title-help').click(); await expect(page.locator('body')).toHaveClass(/asking/); await box.click({ force: true }); await expect(note).toContainText('Hides the taskbar until'); await expect(box).not.toBeChecked(); await expect(page.locator('body')).not.toHaveClass(/asking/);
+  await page.waitForTimeout(120); await box.click(); await expect(note).toHaveCount(0); await expect(box).toBeChecked();
+  await box.focus(); await page.keyboard.press('F1'); await expect(note).toContainText('Hides the taskbar until'); await page.keyboard.press('Escape'); await expect(note).toHaveCount(0); await expect(w).toBeVisible();
+  await w.getByRole('button', { name: 'OK', exact: true }).click({ button: 'right' }); await page.getByRole('menuitem', { name: 'What’s This?' }).click(); await expect(note).toContainText('saves any changes');
+  await w.locator('.title-help').click(); await w.locator('.title-close').click(); await expect(w).toBeVisible(); await page.waitForTimeout(120); await w.locator('.title-close').click(); await expect(w).toHaveCount(0); await expect(note).toHaveCount(0);
+  await launch(page, 'paint'); await page.keyboard.press('F1'); await expect(page.locator('[data-app="help"]')).toContainText('Pictures and Paint');
 });

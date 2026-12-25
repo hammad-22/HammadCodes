@@ -1,5 +1,6 @@
 // App registry. Apps describe themselves here; the shell and window manager
 // only ever talk to this description, never to a particular app.
+import { whatsThis } from './whatsthis.js';
 import { settings } from './settings.js';
 import { extOf } from './vfs.js';
 
@@ -11,6 +12,7 @@ const recent = new Map(); // guards against accidental double launches
  * @param def {
  *   id, name, icon, category ('Portfolio' | 'Accessories' | 'Games' | 'System' | null),
  *   width, height, minWidth, minHeight, resizable, maximizable, single,
+ *   sheet (a property sheet: a ? button in place of Minimize and Maximize),
  *   exts: ['txt'], keywords: '', open(win, args, os)
  * }
  */
@@ -47,7 +49,7 @@ export function launch(id, args = {}, { force = false } = {}) {
   const wider = { normal: 1, large: 1.12, xlarge: 1.25 }[settings.get('fontSize')];
   const win = host.wm.create({
     appId: id, title: app.name, icon: app.icon, width: Math.round(app.width * wider), height: Math.round(app.height * wider), minWidth: app.minWidth, minHeight: app.minHeight,
-    resizable: app.resizable, maximizable: app.maximizable ?? app.resizable, group: app.name,
+    resizable: app.resizable, maximizable: app.maximizable ?? app.resizable, group: app.name, sheet: app.sheet,
   });
   recent.set(key, { at: now, win });
   if (recent.size > 40) recent.delete(recent.keys().next().value);
@@ -59,6 +61,7 @@ export function launch(id, args = {}, { force = false } = {}) {
     host.os.dialogs.alert({ title: app.name, icon: 'error', text: `${app.name} could not start.` });
     return null;
   }
+  if (app.sheet) whatsThis(win);
   if (win.auto) { // the content now exists, so the window can take its size, and must still fit above the taskbar
     win.refit();
     const room = Math.max(0, host.wm.area().h - win.rect.h);
