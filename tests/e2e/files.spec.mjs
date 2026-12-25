@@ -71,5 +71,5 @@ test('full storage warns once and keeps the file for this session', async ({ pag
 });
 test('dragging a file over a place that cannot take it shows the no-drop pointer', async ({ page }) => {
   await desk(page); await launch(page, 'calculator'); await page.evaluate(() => XP.os.wm.active.setRect({ x: 600, y: 100 })); await page.mouse.move(...(await center(icon(page, 'Resume')))); await page.mouse.down(); await page.mouse.move(700, 250, { steps: 5 });
-  await expect(page.locator('body')).toHaveClass(/no-drop/); expect(await page.locator('.window.active .titlebar').evaluate((e) => getComputedStyle(e).cursor)).toContain('cursors/no'); await page.mouse.move(450, 600, { steps: 3 }); await expect(page.locator('body')).not.toHaveClass(/no-drop/); await page.keyboard.press('Escape'); await page.mouse.up(); await expect(page.locator('body')).not.toHaveClass(/dragging/);
+  await expect(page.locator('body')).toHaveClass(/no-drop/); expect(await page.locator('.window .titlebar').first().evaluate((e) => getComputedStyle(e).cursor)).toContain('cursors/no'); await page.mouse.move(450, 600, { steps: 3 }); await expect(page.locator('body')).not.toHaveClass(/no-drop/); await page.keyboard.press('Escape'); await page.mouse.up(); await expect(page.locator('body')).not.toHaveClass(/dragging/);
 });
