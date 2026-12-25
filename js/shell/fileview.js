@@ -46,12 +46,13 @@ export class FileView extends Emitter {
     s.on(this.el, 'pointerdown', (e) => this.#down(e));
     s.on(this.el, 'dblclick', (e) => { const n = this.#nodeAt(e.target); if (n && !this.editing && !modKey(e) && !settings.get('singleClick')) this.openSelection(n); });
     s.on(this.el, 'keydown', (e) => this.#key(e));
-    s.on(this.el, 'contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); if (this.#suppressMenu) { this.#suppressMenu = false; return; } this.menuAt(this.#nodeAt(e.target), e.clientX, e.clientY); });
+    s.on(this.el, 'contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); if (this.#holdMenu) return; if (this.#suppressMenu) { this.#suppressMenu = false; return; } this.menuAt(this.#nodeAt(e.target), e.clientX, e.clientY); });
     s.on(this.el, 'focus', () => { if (!this.#cursor && this.#items.size) this.#setCursor([...this.#items.keys()][0]); });
     s.on(this.os.vfs, 'change', () => this.render());
     s.on(this.os.bus, 'clipboard', () => this.#paint());
   }
   #suppressMenu = false;
+  #holdMenu = false; // a right button is down, or has only just come up
 
   // ---- Rendering ----
   setMode(mode) { this.el.classList.replace(`mode-${this.mode}`, `mode-${mode}`); this.mode = mode; this.render(true); }
@@ -104,7 +105,7 @@ export class FileView extends Emitter {
       this.mode === 'tiles' ? h('span', { class: 'fv-text' }, name, h('span', { class: 'fv-sub' }, kindOf(n)), n.type === 'file' && !n.link ? h('span', { class: 'fv-sub' }, formatBytes(this.os.vfs.size(n.id))) : null) : name);
     if (this.mode === 'details') el.append(...this.#columns().map(([id, , , num]) => h('span', { class: `fv-cell${num ? ' num' : ''}` }, this.#cell(n, id))));
     if (n.hidden) el.classList.add('hidden-file');
-    if (n.type === 'folder') el.dataset.drop = n.id;
+    if (n.type === 'folder' || isZip(n)) el.dataset.drop = n.id;
     return el;
   }
   #paint() {
@@ -151,7 +152,12 @@ export class FileView extends Emitter {
     if (e.pointerType === 'touch') { this.#touch(e); return; }
     const node = this.#nodeAt(e.target);
     const macMenu = isMac() && e.ctrlKey && !e.metaKey;
-    if (e.button !== 0 || macMenu) { if (node && !this.selection.has(node.id)) this.select([node.id]); else if (!node) this.clear(); return; }
+    if (e.button !== 0 || macMenu) {
+      if (node && !this.selection.has(node.id)) this.select([node.id]); else if (!node) this.clear();
+      // The menu waits for the button to come up, so that the right button can drag too.
+      if (node && e.button === 2) { this.#holdMenu = true; this.#maybeDrag(e, { right: true, onClick: () => this.menuAt(node, e.clientX, e.clientY) }); }
+      return;
+    }
     // A click on the scrollbar is not a click on the background.
     if (!node && (e.offsetX > this.el.clientWidth || e.offsetY > this.el.clientHeight) && e.target === this.el) return;
     if (!node) { this.#marquee(e); return; }
@@ -175,7 +181,7 @@ export class FileView extends Emitter {
     });
   }
 
-  #maybeDrag(e, { onClick } = {}) {
+  #maybeDrag(e, { onClick, right = false } = {}) {
     const s = this.scope.child('file-drag');
     let ghost = null, target = null;
     const start = { x: e.clientX, y: e.clientY };
@@ -194,6 +200,7 @@ export class FileView extends Emitter {
       document.body.classList.add('dragging');
     };
     const setTarget = (el) => { if (el === target) return; target?.classList.remove('drop-target'); target = el; target?.classList.add('drop-target'); };
+    if (right) s.add(() => setTimeout(() => { this.#holdMenu = false; }, 60));
     s.add(() => { ghost?.remove(); setTarget(null); document.body.classList.remove('dragging', 'no-drop'); });
     s.on(window, 'pointermove', (ev) => {
       if (ev.pointerId !== e.pointerId) return;
@@ -210,6 +217,13 @@ export class FileView extends Emitter {
       s.dispose();
       if (!moved) { onClick?.(ev); return; }
       const dest = to?.dataset.drop;
+      if (right) {
+        const into = dest || (this.el.contains(document.elementFromPoint(ev.clientX, ev.clientY)) ? this.folder() : null), real = list.filter((id) => this.os.vfs.has(id) && this.os.vfs.get(id).parent), { files, vfs } = this.os;
+        if (!into || !real.length || !vfs.has(into)) return;
+        const bin = into === TRASH, zip = vfs.get(into).type === 'file', put = (op) => files.transfer(real, into, op);
+        openMenu([{ label: '&Copy Here', bold: modKey(ev), disabled: bin, action: () => put('copy') }, { label: '&Move Here', bold: !modKey(ev), disabled: zip || into === this.folder() || real.some((id) => vfs.get(id).system), action: () => put('move') }, { label: 'Create &Shortcuts Here', disabled: bin || zip, action: () => files.shortcutsIn(real, into) }, { sep: true }, { label: 'Cancel', action: () => {} }], { x: ev.clientX, y: ev.clientY }, { label: 'Drop menu', opener: this.el });
+        return;
+      }
       if (!dest || dest === this.folder()) { if (!dest || to === this.el) this.onDrop?.(list, ev.clientX - start.x, ev.clientY - start.y); return; }
       const real = list.filter((id) => this.os.vfs.has(id) && this.os.vfs.get(id).parent);
       if (real.length) this.os.files.transfer(real, dest, modKey(ev) ? 'copy' : 'move');
@@ -384,6 +398,7 @@ export class FileView extends Emitter {
     else if (k === 'Enter' && e.altKey && this.selection.size === 1) files.properties(this.selected()[0]);
     else if (k === ' ' && !this.#typed) { if (this.#cursor) { if (mod) this.#click(this.#cursor, e); else this.select([this.#cursor]); } }
     else if (k === 'F2') { if (this.selection.size === 1) this.rename(this.selected()[0]); }
+    else if (modKey(e) && k.toLowerCase() === 'z' && !e.shiftKey && !e.altKey) files.undo();
     else if (k === 'Delete' || (k === 'Backspace' && e.metaKey)) files.remove(this.selected(), { forever: e.shiftKey });
     else if (k === 'F5') { this.render(true); this.emit('refresh'); }
     else if (k === 'Escape') this.clear();

@@ -10,7 +10,7 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 
 ## Next
 1. WordPad Tabs, more keyboard paths. HyperTerminal or Phone Dialer only if they can do something real
-2. More differences from XP's look and behavior. Ideas: dropping files onto a .zip in Explorer, Send To in the picture viewer, Keyboard and Phone settings only if they can do something real
+2. More differences from XP's look and behavior. Ideas: a file copy progress window for large copies, Send To in the picture viewer, dialogs that keep out of the taskbar, Keyboard and Phone settings only if they can do something real
 3. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
 ## Done
@@ -50,3 +50,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-25 13:27 Character Map: Group by Unicode subrange and an Advanced view that can be put away. 158 unit and all 288 browser tests passed in Chromium, the Narrator and WordPad ones included.
 - 2026-12-25 14:21 Compressed (zipped) Folders with real .zip files: a Send To menu, New > Compressed Folder, a window that looks inside with packed size and ratio, add, paste, delete and copy out, the Extraction Wizard, opening a .zip from the visitor's computer and downloading one. Tests swap files with Python's zip program both ways, and feed it damaged files. 164 unit and all 292 browser tests passed in Chromium.
 - 2026-12-25 14:31 Regional and Language Options (23 regions, 12 or 24-hour clock, first day of the week, used by the clock, calendar, folders and programs) and Power Options (schemes, the page's screen goes black or stands by when idle, a battery meter and tray icon where the browser reports a battery). 167 unit tests passed. 296 of 297 browser tests passed on the full run in Chromium; the last, for Backgammon, depended on the random opening roll in about one run of six, and passed 24 times in a row after the test was fixed.
+- 2026-12-25 15:20 Files behave as in XP: Undo (Ctrl+Z) for delete, move, copy and rename; questions before a file is replaced or deleted; dragging with the right button; Recycle Bin Properties. Files and folders can be dragged in from the visitor's computer onto the desktop, a folder or a .zip, with big photos made smaller. 167 unit and all 304 browser tests passed in Chromium. Dropping real folders from a computer was not tested, only files.

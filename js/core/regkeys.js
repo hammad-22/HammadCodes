@@ -7,6 +7,7 @@ const PLACES = {
   [`${USER}\\Control Panel\\Appearance`]: ['theme', 'fontSize'],
   [`${USER}\\Control Panel\\Desktop`]: ['wallpaper', 'wallpaperFit', 'desktopColor', 'screensaver', 'screensaverWait', 'marqueeText'],
   [`${USER}\\Control Panel\\International`]: ['timeZone', 'region', 'clock', 'weekStart'],
+  [`${CV}\\Explorer\\BitBucket`]: ['confirmDelete', 'binBypass'],
   [`${USER}\\Control Panel\\PowerCfg`]: ['powerScheme', 'powerMonitor', 'powerStandby', 'powerTray'],
   [`${USER}\\Control Panel\\Mouse`]: ['pointerScheme', 'pointerTrails'],
   [`${USER}\\Control Panel\\Sound`]: ['volume', 'muted', 'mixer', 'silentSounds'],

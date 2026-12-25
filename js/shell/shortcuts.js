@@ -1,5 +1,6 @@
 // System-wide keys. Browsers and operating systems keep some classic shortcuts
 // for themselves, so each one has a Windows alternative listed in Help.
+import { installFileDrop } from './dropfiles.js';
 import { h, isEditable, isMac } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { menuOpen } from '../core/menu.js';
@@ -100,6 +101,7 @@ export function installShortcuts(os) {
 
   // Our own menus replace the browser's, except where text can be edited or a link copied.
   document.addEventListener('contextmenu', (e) => { if (!isEditable(e.target) && !e.target.closest?.('a[href], .selectable')) e.preventDefault(); });
+  installFileDrop(os); // before the rule below, which refuses everything else
   // Dropping a file on the page must never navigate away from it.
-  for (const t of ['dragover', 'drop']) addEventListener(t, (e) => { if (!e.target.closest?.('[data-filedrop]')) { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'none'; } });
+  for (const t of ['dragover', 'drop']) addEventListener(t, (e) => { if (!e.defaultPrevented && !e.target.closest?.('[data-filedrop]')) { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'none'; } });
 }

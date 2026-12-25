@@ -1,6 +1,6 @@
-// Regional and Language Options, and Power Options.
+// Regional and Language Options, Power Options, and the Recycle Bin's properties.
 import { register } from '../core/registry.js';
-import { h } from '../core/util.js';
+import { formatBytes, h } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { REGIONS, writer } from '../core/region.js';
 import { POWER_SCHEMES, WAITS, batteryText, schemeFor, waitName } from '../core/power.js';
@@ -40,5 +40,15 @@ register({
       ];
     });
     if (args.tab) t.show(args.tab); win.on('args', (a) => a.tab && t.show(a.tab));
+  },
+});
+
+register({
+  id: 'binprops', name: 'Recycle Bin Properties', icon: 'recycle', category: null, width: 390, height: 360, minWidth: 300, minHeight: 320, resizable: false, sheet: true, single: true,
+  open(win, args, os) {
+    sheet(win, ['binBypass', 'confirmDelete'], (s) => {
+      const n = os.vfs.children('trash').length, size = os.vfs.size('trash');
+      return [{ id: 'global', label: 'Global', build: () => h('div', { class: 'display-tab' }, group('Recycle Bin', h('p', null, n ? `Holds ${n} item${n === 1 ? '' : 's'}, ${formatBytes(size)}.` : 'The Recycle Bin is empty.'), s.check('binBypass', 'Do not move files to the Recycle Bin. Remove files immediately when deleted')), group('Confirmation', s.check('confirmDelete', 'Display delete confirmation dialog')), h('p', null, 'Files that are removed immediately cannot be brought back, so Windows always asks first.')) }];
+    });
   },
 });

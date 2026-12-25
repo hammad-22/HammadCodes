@@ -31,7 +31,7 @@ test('desktop: context menu makes files, and the keyboard walks and opens icons'
   await icon(page, 'My Computer').click(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await expect(page.locator('.window.active .title-text')).toContainText('Resume');
 });
 test('Delete sends to the Recycle Bin, which restores and empties', async ({ page }) => {
-  await desk(page); await icon(page, 'Paint').click(); await page.keyboard.press('Delete'); await expect(icon(page, 'Paint')).toHaveCount(0);
+  await desk(page); await icon(page, 'Paint').click(); await page.keyboard.press('Delete'); await expect(page.locator('section.window.active')).toContainText('send the shortcut "Paint" to the Recycle Bin'); await page.keyboard.press('Enter'); await expect(icon(page, 'Paint')).toHaveCount(0);
   await icon(page, 'Recycle Bin').dblclick(); await row(page, 'Paint').click(); await page.getByRole('button', { name: 'Restore this item' }).click(); await expect(icon(page, 'Paint')).toHaveCount(1);
   await page.getByRole('button', { name: 'Empty the Recycle Bin' }).click(); await page.getByRole('button', { name: 'Yes', exact: true }).click(); expect(await names(page, 'trash')).toEqual([]); await expect(page.getByRole('button', { name: 'Empty the Recycle Bin' })).toBeDisabled();
 });

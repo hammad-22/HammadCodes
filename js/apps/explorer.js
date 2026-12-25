@@ -69,7 +69,7 @@ register({
       onOpen: (n) => files.open(n, { navigate: (id) => go(id) }),
       background: () => [
         { label: '&View', items: viewItems }, { label: 'Arrange &Icons By', items: sortItems }, { label: 'R&efresh', shortcut: 'F5', action: refresh }, { sep: true },
-        { label: '&Paste', icon: 'paste', shortcut: 'Ctrl+V', disabled: !files.canPaste(at), action: paste },
+        { label: '&Paste', icon: 'paste', shortcut: 'Ctrl+V', disabled: !files.canPaste(at), action: paste }, { label: files.undoLabel, shortcut: 'Ctrl+Z', disabled: !files.canUndo(), action: () => files.undo() },
         inBin() ? { label: 'Empty Recycle &Bin', disabled: !vfs.children(TRASH).length, action: () => files.emptyBin() } : { label: 'Ne&w', items: () => files.newMenu(at, made) }, { sep: true },
         { label: 'P&roperties', action: () => files.properties(at) },
       ],
@@ -220,6 +220,7 @@ register({
           { label: '&Delete', shortcut: 'Del', disabled: !any || locked(), action: () => files.remove(ids) }, { label: 'Rena&me', shortcut: 'F2', disabled: !one || locked() || inBin(), action: () => view.rename(ids[0]) },
           { label: 'P&roperties', action: () => (at === COMPUTER && !page.selected?.id ? launch('system') : files.properties(at === COMPUTER ? page.selected.id : one ? ids[0] : at)), disabled: !!page.selected?.empty }, { sep: true }, { label: '&Close', action: () => win.close() }] },
         { label: '&Edit', items: [
+          { label: files.undoLabel, shortcut: 'Ctrl+Z', disabled: !files.canUndo(), action: () => files.undo() }, { sep: true },
           { label: 'Cu&t', icon: 'cut', shortcut: 'Ctrl+X', disabled: !any || locked() || inBin(), action: () => files.cut(ids) }, { label: '&Copy', icon: 'copy', shortcut: 'Ctrl+C', disabled: !any || inBin(), action: () => files.copy(ids) },
           { label: '&Paste', icon: 'paste', shortcut: 'Ctrl+V', disabled: !files.canPaste(at), action: paste }, { sep: true },
           { label: 'Copy to &Folder...', disabled: !any || inBin(), action: () => files.sendTo(ids, 'copy', win) }, { label: 'Mo&ve to Folder...', disabled: !any || locked() || inBin(), action: () => files.sendTo(ids, 'move', win) }, { sep: true },

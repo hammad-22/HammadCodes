@@ -57,6 +57,8 @@ export const NOTES = {
   'Open the keyboard': 'Opens a keyboard on the screen that you can type on with the mouse.',
   'Use SoundSentry': 'Flashes the title bar whenever Windows plays a sound.',
   'Use High Contrast': 'Shows Windows in black and white with a few strong colors, which are easier to read.',
+  'Do not move files to the Recycle Bin. Remove files immediately when deleted': 'Deletes files for good. They cannot be restored.',
+  'Display delete confirmation dialog': 'Asks you before a file goes to the Recycle Bin.',
   Region: 'Picks the country or region whose way of writing numbers, dates and times Windows follows.',
   Clock: 'Says whether the time counts to 12 twice a day or to 24 once.',
   'First day of week': 'Sets the day that calendars begin with.',

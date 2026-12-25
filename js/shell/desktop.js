@@ -108,6 +108,7 @@ export function createDesktop(os, root) {
     { label: 'R&efresh', shortcut: 'F5', action: () => { view.render(true); layout(); } },
     { sep: true },
     { label: '&Paste', icon: 'paste', shortcut: 'Ctrl+V', disabled: !files.canPaste('desktop'), action: () => files.paste('desktop').then((ids) => ids.length && view.select(ids)) },
+    { label: files.undoLabel, shortcut: 'Ctrl+Z', disabled: !files.canUndo(), action: () => files.undo() },
     { label: 'Ne&w', items: () => files.newMenu('desktop', (n) => { if (n) { view.el.focus(); view.rename(n.id); } }) },
     { sep: true },
     { label: 'P&roperties', icon: 'display', action: () => launch('display') },

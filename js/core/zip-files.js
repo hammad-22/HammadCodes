@@ -42,7 +42,12 @@ export async function packNodes(vfs, ids, at = '') {
   return { entries: out, left };
 }
 
-const cleanName = (raw) => { try { return checkName(raw); } catch { return checkName(`${raw.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/[. ]+$/, '').slice(0, 190)}_`); } };
+/** A name this disk accepts, as close to the given one as it can be. */
+export function cleanName(raw) {
+  const plain = raw.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/[. ]+$/, '').slice(0, 190);
+  for (const n of [raw, plain]) { try { return checkName(n); } catch { /* try the next */ } }
+  return checkName(`${plain}_`); // empty, or a reserved name such as CON
+}
 /** Finds or makes the folder at a path such as C:\Hammad\Desktop\Pictures. */
 export function makePath(vfs, path) {
   const m = /^c:(?:\\|$)(.*)$/i.exec(path.trim().replace(/\//g, '\\')); if (!m) throw new VfsError('NOPATH', 'Type a full path that begins with C:\\');

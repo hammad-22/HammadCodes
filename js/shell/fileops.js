@@ -4,9 +4,12 @@ import { launch, appForFile, getApp } from '../core/registry.js';
 import { TRASH, ROOT, extOf } from '../core/vfs.js';
 import { play } from '../core/sound.js';
 import { showProperties } from './properties.js';
-import { h } from '../core/util.js';
-import { packNodes, zipContent, zipName } from '../core/zip-files.js';
+import { formatBytes, formatDate, h } from '../core/util.js';
+import { settings } from '../core/settings.js';
+import { openZip, packNodes, zipContent, zipName } from '../core/zip-files.js';
 import { folderTree } from '../apps/explorer-parts.js';
+
+const isZip = (n) => n?.type === 'file' && !n.app && extOf(n.name) === 'zip';
 
 export function createFileOps(os) {
   const { vfs, dialogs } = os;
@@ -20,6 +23,10 @@ export function createFileOps(os) {
       return null;
     }
   };
+  // What Undo can take back, newest last. Each step says what it did and how to reverse it.
+  const steps = [];
+  const did = (verb, back) => { steps.push({ verb, back }); if (steps.length > 20) steps.shift(); };
+  vfs.on('change', ({ ids }) => { if (!ids) steps.length = 0; }); // the whole disk was replaced
   const label = (nodes) => (nodes.length === 1 ? `"${nodes[0].name}"` : `these ${nodes.length} items`);
   const live = (ids) => ids.map((id) => vfs.get(id)).filter(Boolean);
 
@@ -70,10 +77,11 @@ export function createFileOps(os) {
       { label: '&Desktop (create shortcut)', icon: 'desktop', disabled: ids.length !== 1, action: () => ops.shortcutTo(ids[0]) },
       { label: '&My Documents', icon: 'documents', disabled: live(ids).every((n) => n.parent === 'documents' || vfs.isInside('documents', n.id)), action: () => ops.transfer(ids, 'documents', 'copy') },
     ],
-    shortcutTo: (id) => attempt('Create Shortcut', () => {
+    shortcutsIn: async (ids, parent) => { for (const id of ids) if (!(await ops.shortcutTo(id, parent))) break; },
+    shortcutTo: (id, parent = 'desktop') => attempt('Create Shortcut', () => {
       const n = vfs.get(id);
       const app = n.type === 'folder' ? { id: 'explorer', args: { folder: id } } : n.app || { id: appForFile(n.name)?.id || 'notepad', args: { file: id } };
-      return vfs.create('desktop', { name: `Shortcut to ${n.name}`.slice(0, 200), app, link: true }, { unique: true });
+      return vfs.create(parent, { name: `Shortcut to ${n.name}`.slice(0, 200), app, link: true }, { unique: true });
     }),
 
     cut(ids) { clipboard = { op: 'cut', ids: [...ids] }; os.bus.emit('clipboard'); },
@@ -87,12 +95,37 @@ export function createFileOps(os) {
       os.bus.emit('clipboard');
       return made;
     },
-    async transfer(ids, parent, op) {
-      const out = [];
-      for (const n of live(ids)) {
-        const r = await attempt(op === 'move' ? 'Move' : 'Copy', () => (op === 'move' ? vfs.move(n.id, parent) : vfs.copy(n.id, parent)));
-        if (r) out.push(r.id); else break;
-      }
+    /** Moves or copies, asking before anything with the same name is replaced. */
+    async transfer(ids, parent, op, { owner } = {}) {
+      if (isZip(vfs.get(parent))) return ops.addToZip(ids, parent);
+      const out = [], from = new Map(), bin = parent === TRASH, answer = { all: false }; let merged = false;
+      const verb = op === 'move' ? 'Move' : 'Copy', act = (id, to) => (op === 'move' ? vfs.move(id, to) : vfs.copy(id, to));
+      /** True to go on, false to leave this one, null to stop. */
+      const ask = async (n, old) => {
+        if (answer.all) return true;
+        const folder = n.type === 'folder', many = ids.length > 1 || folder;
+        const a = await dialogs.confirm({ title: `Confirm ${folder ? 'Folder' : 'File'} Replace`, icon: 'question', owner, cancel: 'cancel',
+          text: folder ? `This folder already contains a folder named "${old.name}".\n\nIf the files in the existing folder have the same name as files in the folder you are ${op === 'move' ? 'moving' : 'copying'}, they will be replaced. Do you still want to ${op === 'move' ? 'move' : 'copy'} the folder?` : `This folder already contains a file named "${old.name}".\n\nWould you like to replace the existing file\n    ${formatBytes(vfs.size(old.id))}, modified ${formatDate(old.modified)}\n\nwith this one?\n    ${formatBytes(vfs.size(n.id))}, modified ${formatDate(n.modified)}`,
+          buttons: [{ label: '&Yes', value: 'yes' }, ...(many ? [{ label: 'Yes to &All', value: 'all' }] : []), { label: '&No', value: 'no' }, ...(many ? [{ label: 'Cancel', value: 'cancel' }] : [])] });
+        if (a === 'all') answer.all = true;
+        return a === 'cancel' ? null : a !== 'no';
+      };
+      const one = async (id, to) => {
+        const n = vfs.get(id); if (!n) return true;
+        const old = !bin && n.parent !== to && !vfs.isInside(to, id) ? vfs.childNamed(to, n.name) : null;
+        if (old && old.type === n.type && old.id !== id) {
+          const go = await ask(n, old); if (go === null) return false; if (!go) return true;
+          merged = true;
+          if (n.type === 'folder') { for (const k of vfs.children(id)) if (!(await one(k.id, old.id))) return false; if (op === 'move' && !vfs.children(id).length) vfs.remove(id); out.push(old.id); return true; }
+          vfs.remove(old.id);
+        }
+        const r = act(id, to); if (op === 'move' && !from.has(r.id)) from.set(r.id, { parent: n.parent, name: n.name }); if (to === parent) out.push(r.id); return true;
+      };
+      for (const n of live(ids)) if (!(await attempt(verb, () => one(n.id, parent)))) break;
+      if (merged) steps.length = 0; // what was replaced is gone, so there is no way back
+      else if (out.length && bin) did('Delete', () => { for (const id of out) if (vfs.get(id)?.parent === TRASH) vfs.restore(id); });
+      else if (out.length && op === 'move') { const moved = out.filter((id) => from.get(id)?.parent !== parent); if (moved.length) did('Move', () => { for (const id of moved) { const f = from.get(id); if (vfs.has(id) && vfs.has(f.parent)) { vfs.move(id, f.parent); if (vfs.get(id).name !== f.name && !vfs.childNamed(f.parent, f.name)) vfs.rename(id, f.name); } } }); }
+      else if (out.length) did('Copy', () => { for (const id of out) if (vfs.has(id)) vfs.remove(id); });
       if (parent === TRASH && out.length) play('recycle');
       return out;
     },
@@ -124,22 +157,40 @@ export function createFileOps(os) {
       });
     },
 
+    get undoLabel() { return steps.length ? `Undo ${steps.at(-1).verb}` : 'Undo'; },
+    canUndo: () => steps.length > 0,
+    async undo() { const s = steps.pop(); if (s) await attempt(`Undo ${s.verb}`, s.back); },
+    async addToZip(ids, id) {
+      try {
+        const zip = vfs.get(id), nodes = live(ids).filter((n) => n.id !== id && !vfs.isInside(id, n.id)), { entries } = await packNodes(vfs, nodes.map((n) => n.id));
+        if (!entries.length) { await dialogs.error('Shortcuts cannot be put in a Compressed (zipped) Folder.', 'Compressed (zipped) Folders'); return []; }
+        const had = openZip(zip), names = new Set(entries.map((e) => e.path.toLowerCase())), clash = had.filter((e) => !e.dir && names.has(e.path.toLowerCase()));
+        if (clash.length && !(await dialogs.confirm({ title: 'Confirm File Replace', icon: 'question', text: `"${zip.name}" already contains ${clash.length === 1 ? `a file named "${clash[0].path.split('/').pop()}"` : `${clash.length} of these files`}.\n\nWould you like to replace ${clash.length === 1 ? 'it' : 'them'}?` }))) return [];
+        const old = zip.content; vfs.update(id, zipContent([...had.filter((e) => !names.has(e.path.toLowerCase())), ...entries]));
+        did('Copy', () => { if (vfs.has(id)) vfs.update(id, old); }); os.announce(`Added to ${zip.name}.`); return [id];
+      } catch (err) { if (!['ZipError', 'VfsError'].includes(err.name)) throw err; await dialogs.error(err.message, 'Compressed (zipped) Folders'); return []; }
+    },
+
     /** Delete key: to the Recycle Bin, or for good with Shift or from inside the bin. */
     async remove(ids, { forever = false } = {}) {
       const nodes = live(ids);
       if (!nodes.length) return false;
       const inBin = nodes.every((n) => vfs.isInside(n.id, TRASH));
-      if (forever || inBin) {
+      if (forever || inBin || settings.get('binBypass')) {
         if (nodes.some((n) => n.system)) { await dialogs.error(`Cannot delete ${label(nodes)}. It is a system item.`, 'Error Deleting File'); return false; }
-        if (!(await dialogs.confirm({ title: 'Confirm File Delete', icon: 'warning', text: `Are you sure you want to permanently delete ${label(nodes)}?` }))) return false;
+        if (!(await dialogs.confirm({ title: 'Confirm File Delete', icon: 'warning', text: nodes.length === 1 && nodes[0].type === 'folder' ? `Are you sure you want to remove the folder ${label(nodes)} and delete all its contents?` : `Are you sure you want to permanently delete ${label(nodes)}?` }))) return false;
         for (const n of live(ids)) if ((await attempt('Error Deleting File', () => { vfs.remove(n.id); return true; })) === null) return false;
         play('recycle');
         return true;
       }
-      let count = 0;
-      for (const n of nodes) { if ((await attempt('Error Deleting File', () => vfs.trash(n.id))) === null) break; count++; }
-      if (count) play('recycle');
-      return count > 0;
+      if (settings.get('confirmDelete') && !nodes.some((n) => n.system)) {
+        const one = nodes.length === 1 ? nodes[0] : null, link = one?.app && one.link;
+        if (!(await dialogs.confirm({ title: one ? `Confirm ${one.type === 'folder' ? 'Folder' : link ? 'Shortcut' : 'File'} Delete` : 'Confirm Multiple File Delete', icon: 'recycle', text: link ? `Are you sure you want to send the shortcut "${one.name}" to the Recycle Bin?\n\nThis only deletes the shortcut. The program stays on the Start menu.` : one?.type === 'folder' ? `Are you sure you want to remove the folder "${one.name}" and move all its contents to the Recycle Bin?` : `Are you sure you want to send ${label(nodes)} to the Recycle Bin?` }))) return false;
+      }
+      const gone = [];
+      for (const n of nodes) { if ((await attempt('Error Deleting File', () => vfs.trash(n.id))) === null) break; gone.push(n.id); }
+      if (gone.length) { play('recycle'); did('Delete', () => { for (const id of gone) if (vfs.get(id)?.parent === TRASH) vfs.restore(id); }); }
+      return gone.length > 0;
     },
     async restore(ids) { for (const n of live(ids)) if (n.parent === TRASH) await attempt('Restore', () => vfs.restore(n.id)); },
     async emptyBin() {
@@ -149,9 +200,9 @@ export function createFileOps(os) {
     },
 
     /** Returns null on success or an error message for the inline editor. */
-    rename(id, name) { try { vfs.rename(id, name); return null; } catch (err) { if (err.name !== 'VfsError') throw err; return err.message; } },
+    rename(id, name) { try { const was = vfs.get(id)?.name; vfs.rename(id, name); did('Rename', () => { if (vfs.has(id)) vfs.rename(id, was); }); return null; } catch (err) { if (err.name !== 'VfsError') throw err; return err.message; } },
 
-    properties: (id, tab) => showProperties(os, id, tab),
+    properties: (id, tab) => (id === TRASH ? launch('binprops') : showProperties(os, id, tab)),
 
     newMenu: (parent, after) => [
       { label: '&Folder', icon: 'folder', action: async () => after(await ops.newFolder(parent)) },

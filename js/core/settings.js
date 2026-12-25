@@ -32,6 +32,8 @@ const SCHEMA = {
   powerScheme: ['home', (v) => v === 'custom' || POWER_SCHEMES.some((s) => s.id === v)],
   powerMonitor: [20, oneOf(...WAITS)],
   powerStandby: [0, oneOf(...WAITS)],
+  confirmDelete: [true, bool],
+  binBypass: [false, bool],
   powerTray: [false, bool],
   timeZone: ['', (v) => { if (v === '') return true; try { return typeof v === 'string' && !!new Intl.DateTimeFormat('en', { timeZone: v }); } catch { return false; } }],
   quickLaunch: [true, bool],
