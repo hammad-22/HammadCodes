@@ -28,6 +28,7 @@ export function createShell(os) {
     screen.hidden = onDesktop;
     desk.inert = !onDesktop;
     desk.hidden = !['desktop', 'saving'].includes(next);
+    os.bus.emit('state', next);
   }
 
   const brand = (size) => h('div', { class: 'brand', role: 'img', 'aria-label': 'Microsoft Windows XP' }, h('div', { class: 'brand-words' }, h('small', null, 'Microsoft', h('sup', null, '®')), h('strong', null, 'Windows', h('em', null, 'xp'))), icon('logo', size));

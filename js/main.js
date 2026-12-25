@@ -3,6 +3,7 @@ import { Emitter } from './core/util.js';
 import { storage } from './core/storage.js';
 import { settings } from './core/settings.js';
 import { Vfs, isValidTree } from './core/vfs.js';
+import { startTasks } from './apps/tasks.js';
 import { seedTree, refreshSeeds, seedIds } from './core/vfs-seed.js';
 import { WindowManager } from './core/wm.js';
 import { installIconDefs } from './core/icons.js';
@@ -71,6 +72,7 @@ os.startMenu = createStartMenu(os);
 os.desktop = createDesktop(os, $('icons'));
 installShortcuts(os);
 installPrinting(os);
+startTasks(os);
 installPointer();
 installTooltips();
 

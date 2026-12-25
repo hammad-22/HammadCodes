@@ -12,17 +12,22 @@ import { SAVERS, runSaver } from '../shell/screensaver.js';
 
 const ALIASES = { 'notepad.exe': 'notepad', 'cmd.exe': 'cmd', command: 'cmd', prompt: 'cmd', calc: 'calculator', 'calc.exe': 'calculator', winmine: 'mines', minesweeper: 'mines', sol: 'solitaire', 'write.exe': 'wordpad', write: 'wordpad', 'wordpad.exe': 'wordpad', 'charmap.exe': 'charmap', 'appwiz.cpl': 'programs', 'rstrui.exe': 'restore', rstrui: 'restore', sndvol32: 'volume', 'sndvol32.exe': 'volume', defrag: 'defrag', 'dfrg.msc': 'defrag', cleanmgr: 'cleanup', 'cleanmgr.exe': 'cleanup', msinfo32: 'msinfo', 'msinfo32.exe': 'msinfo', 'winver.exe': 'winver', 'sndrec32.exe': 'recorder', sndrec32: 'recorder', 'mshearts.exe': 'hearts', mshearts: 'hearts', 'osk.exe': 'osk', 'freecell.exe': 'freecell', 'spider.exe': 'spider', mspaint: 'paint', taskmgr: 'taskmgr', 'desk.cpl': 'display', 'control.exe': 'control', 'mmsys.cpl': 'sounds', 'main.cpl': 'mouse', 'nusrmgr.cpl': 'users', 'timedate.cpl': 'datetime', 'sysdm.cpl': 'system', explorer: 'explorer', iexplore: 'browser', wmplayer: 'media', cv: 'resume' };
 
-/** Works out what a typed command means: an app, a path, a site, or nothing. */
-export function runCommand(os, raw) {
+/** Works out what a typed command means: { app }, { url }, { node }, or null. */
+export function findTarget(os, raw) {
   const text = raw.trim().replace(/^"(.*)"$/, '$1');
-  if (!text) return false;
+  if (!text) return null;
   const key = text.toLowerCase();
   const app = getApp(ALIASES[key]) || getApp(key) || allApps().find((a) => a.name.toLowerCase() === key || a.name.toLowerCase().replace(/\s/g, '') === key.replace(/\s|\.exe$/g, ''));
-  if (app) { launch(app.id); return true; }
-  if (/^(https?:\/\/|www\.)\S+$/i.test(text) || /^[a-z0-9-]+(\.[a-z0-9-]+)*\.(com|net|org|nyc|build|codes|dev|io)(\/\S*)?$/i.test(text)) { launch('browser', { url: text }); return true; }
+  if (app) return { app };
+  if (/^(https?:\/\/|www\.)\S+$/i.test(text) || /^[a-z0-9-]+(\.[a-z0-9-]+)*\.(com|net|org|nyc|build|codes|dev|io)(\/\S*)?$/i.test(text)) return { url: text };
   const node = os.vfs.resolve(text, ROOT) || os.vfs.resolve(text, 'documents') || os.vfs.resolve(text, 'desktop');
-  if (node) { os.files.open(node); return true; }
-  return false;
+  return node ? { node } : null;
+}
+export function runCommand(os, raw) {
+  const t = findTarget(os, raw);
+  if (!t) return false;
+  if (t.app) launch(t.app.id); else if (t.url) launch('browser', { url: t.url }); else os.files.open(t.node);
+  return true;
 }
 
 register({

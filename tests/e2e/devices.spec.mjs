@@ -31,3 +31,20 @@ test('network places a visitor deletes stay deleted', async ({ page }) => {
   await desk(page); await page.evaluate(() => { for (const n of XP.os.vfs.children('network')) XP.os.vfs.remove(n.id); });
   await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-state', 'desktop'); expect(await page.evaluate(() => XP.os.vfs.children('network').length)).toBe(0);
 });
+
+test('Scheduled Tasks: a program opens at its time, and at log on', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-25T08:58:00') }); await desk(page); await launch(page, 'tasks'); await page.getByRole('option', { name: 'Add Scheduled Task' }).click(); await next(page); await page.getByLabel('Program', { exact: true }).selectOption('calculator'); await next(page); await next(page); await next(page); await expect(page.locator('.window.active')).toContainText('Calculator'); await finish(page);
+  await expect(page.locator('.window.active')).toContainText(/every day/); await page.clock.runFor(100_000); await expect(page.locator('[data-app="calculator"]')).toHaveCount(0); await page.clock.runFor(40_000); await expect(page.locator('[data-app="calculator"]')).toHaveCount(1); await page.clock.runFor(60_000); await expect(page.locator('[data-app="calculator"]')).toHaveCount(1);
+  await page.evaluate(() => { const s = XP.os.settings; s.set('tasks', s.get('tasks').map((t) => ({ ...t, when: 'logon' }))); }); await page.reload(); await page.clock.runFor(3000); await expect(page.locator('[data-app="calculator"]')).toHaveCount(1);
+});
+
+test('New Shortcut: program, folder, web address, and something that is not there', async ({ page }) => {
+  await desk(page); const make = async (where, name) => { await page.evaluate(() => XP.launch('addshortcut', { parent: 'desktop' }, { force: true })); await page.getByLabel('Type the location').fill(where); await next(page); if (name) { await page.getByLabel('Type a name').fill(name); await finish(page); await expect(page.locator('[data-app="addshortcut"]')).toHaveCount(0); } };
+  await make('calc', 'Sums'); await make('C:\\Hammad\\My Pictures', 'Photos'); await make('www.example.com', 'Example'); await make('nothing here'); await expect(page.getByText('Windows cannot find "nothing here"')).toBeVisible();
+  await page.locator('#icons .fv-item', { hasText: 'Sums' }).dblclick(); await expect(page.locator('.window.active')).toHaveAttribute('data-app', 'calculator'); await page.locator('#icons .fv-item', { hasText: 'Photos' }).dblclick(); await expect(page.locator('.window.active .title-text')).toHaveText('My Pictures');
+  expect(await page.evaluate(() => XP.os.vfs.children('desktop').find((n) => n.name === 'Example.url').content)).toBe('https://www.example.com/');
+});
+
+test('New Rich Text Document opens in WordPad', async ({ page }) => {
+  await desk(page); await page.evaluate(async () => { const n = await XP.os.files.newRich('documents'); XP.os.files.open(n); }); await expect(page.locator('.window.active .title-text')).toContainText('New Rich Text Document');
+});

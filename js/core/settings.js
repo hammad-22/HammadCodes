@@ -2,6 +2,7 @@
 // setting's default without losing the others.
 import { Emitter } from './util.js';
 import { storage } from './storage.js';
+import { isTask } from './schedule.js';
 
 const KEY = 'settings';
 const num = (lo, hi) => (v) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
@@ -59,6 +60,7 @@ const SCHEMA = {
   reversiHints: [true, bool],
   mailItems: [[], (v) => Array.isArray(v) && v.length <= 50 && v.every((m) => record(m) && typeof m.id === 'string' && ['outbox', 'drafts', 'trash'].includes(m.folder) && typeof m.subject === 'string' && m.subject.length <= 150 && typeof m.body === 'string' && m.body.length <= 1500 && Number.isFinite(m.at))],
   printers: [{ text: '', def: 'web' }, (v) => record(v) && typeof v.text === 'string' && v.text.length <= 40 && (v.def === 'web' || (v.def === 'text' && !!v.text))],
+  tasks: [[], (v) => Array.isArray(v) && v.length <= 20 && v.every(isTask)],
   solitaireDraw: [1, oneOf(1, 3)],
   spiderSuits: [1, oneOf(1, 2, 4)],
   cardStats: [{}, (v) => record(v) && Object.values(v).every((s) => record(s) && Number.isSafeInteger(s.played) && Number.isSafeInteger(s.won))],

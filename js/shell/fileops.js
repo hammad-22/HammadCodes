@@ -47,6 +47,7 @@ export function createFileOps(os) {
     edit(node) { launch('notepad', { file: node.id }); },
 
     newFolder: (parent) => attempt('New Folder', () => vfs.mkdir(parent, 'New Folder', { unique: true })),
+    newRich: (parent) => attempt('New Rich Text Document', () => vfs.create(parent, { name: 'New Rich Text Document.rtf', content: '{\\rtf1\\ansi }' }, { unique: true })),
     newText: (parent) => attempt('New Text Document', () => vfs.create(parent, { name: 'New Text Document.txt', content: '' }, { unique: true })),
     shortcutTo: (id) => attempt('Create Shortcut', () => {
       const n = vfs.get(id);
@@ -106,6 +107,8 @@ export function createFileOps(os) {
 
     newMenu: (parent, after) => [
       { label: '&Folder', icon: 'folder', action: async () => after(await ops.newFolder(parent)) },
+      { label: '&Shortcut', icon: 'link', action: () => launch('addshortcut', { parent }) }, { sep: true },
+      { label: '&Rich Text Document', icon: 'doc', action: async () => after(await ops.newRich(parent)) },
       { label: '&Text Document', icon: 'text', action: async () => after(await ops.newText(parent)) },
     ],
     label, attempt, ROOT, TRASH,

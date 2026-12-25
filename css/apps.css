@@ -279,3 +279,6 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .wizard-sum { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 4px 0 12px; } .wizard-sum dd { margin: 0; overflow-wrap: anywhere; }
 .net-lights { display: grid; place-items: center; padding: 4px 0 8px; } .net-lights.busy .icon { filter: brightness(1.500) saturate(1.400); } .net-lights.off .icon { filter: grayscale(1); opacity: .6; }
 .drives:focus-visible { outline: none; }
+.sched.ox-cols { grid-template-columns: 1.300fr 1.500fr 1.200fr 1.200fr; } .sched .ox-row { grid-template-columns: 16px 1.300fr 1.500fr 1.200fr 1.200fr; } .ox-list.sched { flex: 1; } @media (max-width: 640px) { .sched.ox-cols { grid-template-columns: 1fr 1.300fr; } .sched .ox-row { grid-template-columns: 16px 1fr 1.300fr; } .sched.ox-cols span:nth-child(3), .sched .ox-row span:nth-child(n+4) { display: none; } }
+.ox-list:focus > [aria-selected="true"], .ox-folders:focus > [aria-selected="true"] { background: var(--select); color: #fff; } .ox-list > [aria-selected="true"] { background: var(--panel); }
+.wizard .tour-try { margin: 8px 0; }

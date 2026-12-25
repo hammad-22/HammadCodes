@@ -7,7 +7,7 @@ import { h } from './util.js';
  */
 export function wizard(win, steps, finish) {
   const button = (label, fn, extra = {}) => h('button', { type: 'button', class: 'btn', onclick: fn, ...extra }, label);
-  const page = h('form', { class: 'wizard' }), back = button('Back', () => { at--; draw(); }), next = button('Next', () => page.requestSubmit(), { class: 'btn default', 'data-autofocus': '' }), cancel = button('Cancel', () => win.close());
+  const page = h('form', { class: 'wizard' }), back = button('Back', () => { at--; draw(); }), next = button('Next', () => page.requestSubmit(), { class: 'btn default' }), cancel = button('Cancel', () => win.close());
   let at = 0, step = null, busy = false;
   function draw() {
     const made = steps[at](); step = made.body ? made : { body: made };
@@ -20,5 +20,6 @@ export function wizard(win, steps, finish) {
   });
   win.keys({ Escape: () => win.close() });
   win.body.append(page, h('div', { class: 'button-row' }, back, next, cancel)); draw();
+  (page.querySelector('input, select') || next).dataset.autofocus = '';
 }
 export const radio = (name, value, label, checked, pick) => h('label', { class: 'check-row' }, h('input', { type: 'radio', name, value, checked, onchange: () => pick(value) }), h('span', null, label));
