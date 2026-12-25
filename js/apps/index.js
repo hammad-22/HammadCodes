@@ -6,6 +6,8 @@ import './tour.js';
 import './help.js';
 import './maintenance.js';
 import './unused.js';
+import './printers.js';
+import './network.js';
 import './control.js';
 import './notepad.js';
 import './wordpad.js';

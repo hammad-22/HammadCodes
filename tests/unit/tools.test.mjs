@@ -9,3 +9,7 @@ test('a returning visitor gets the sample pictures once, and keeps them deleted'
   const old = seedTree(); for (const id of ['samples', 'pic-meadow', 'pic-golden', 'pic-night']) delete old.nodes[id]; const before = seedIds().filter((id) => id !== 'samples' && !id.startsWith('pic-'));
   const t = refreshSeeds(structuredClone(old), before); assert.equal(t.nodes['pic-meadow'].parent, 'samples'); assert.ok(t.nodes.samples); const again = refreshSeeds(structuredClone(old), seedIds()); assert.ok(!again.nodes.samples && !again.nodes['pic-night']);
 });
+test('a disk from before My Network Places gains the folder and its links once', () => {
+  const old = seedTree(); for (const id of Object.keys(old.nodes)) if (id === 'network' || id.startsWith('net-')) delete old.nodes[id];
+  const t = refreshSeeds(old); assert.equal(t.nodes.network.name, 'My Network Places'); assert.ok(t.nodes['net-github']); delete t.nodes['net-github']; assert.ok(!refreshSeeds(t).nodes['net-github']);
+});

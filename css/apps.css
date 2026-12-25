@@ -273,3 +273,9 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .ox-card { flex: 1; min-height: 0; display: flex; gap: 14px; background: #fff; padding: 16px; } .ox-card h2 { margin: 0; font: 700 17px var(--font-title); } .ox-card p { margin: 3px 0 12px; } .ox-card dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; margin: 0; } .ox-card dt { color: #595f6b; } .ox-card dd { margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 640px) { .ox { flex-direction: column; } .ox-side { width: auto; max-height: 40%; } .ox-people { display: none; } .ox-folders { display: grid; grid-template-columns: 1fr 1fr; } .ox-cols, .ox-row { grid-template-columns: 1fr 1.600fr; } .ox-row { grid-template-columns: 16px 1fr 1.600fr; } .ox-cols span:last-child, .ox-row span:last-child { display: none; } .ox-folder, .ox-row { min-height: 36px; } }
 .ox-card .text-link { border: 0; background: none; padding: 0; color: #0b3a9c; text-decoration: underline; text-align: left; overflow-wrap: anywhere; }
+
+/* ---- Printers, network and their wizards ---- */
+.print-measure { position: absolute; left: -9999px; top: 0; width: 640px; } .printer-icon { position: relative; flex: none; } .printer-icon .icon + .icon { position: absolute; left: 0; bottom: 0; }
+.wizard-sum { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 4px 0 12px; } .wizard-sum dd { margin: 0; overflow-wrap: anywhere; }
+.net-lights { display: grid; place-items: center; padding: 4px 0 8px; } .net-lights.busy .icon { filter: brightness(1.500) saturate(1.400); } .net-lights.off .icon { filter: grayscale(1); opacity: .6; }
+.drives:focus-visible { outline: none; }

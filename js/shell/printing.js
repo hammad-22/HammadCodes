@@ -1,6 +1,7 @@
 // Printing. Whatever is printed is copied into #print-root, which is the only
 // thing the print stylesheet shows. With nothing prepared, the resume prints.
 import { h, loadImage } from '../core/util.js';
+import { settings } from '../core/settings.js';
 import { resumeDocument } from '../apps/resume-view.js';
 
 let prepared = null;
@@ -8,10 +9,22 @@ export function installPrinting(os) {
   const root = document.getElementById('print-root');
   addEventListener('beforeprint', () => { root.replaceChildren(prepared || resumeDocument()); });
   addEventListener('afterprint', () => { root.replaceChildren(); prepared = null; });
-  os.print = (node) => {
+  /** Prints through the browser, or into a text file when that printer is chosen. */
+  os.print = (node, title = '', printer = null) => {
+    const { text, def } = settings.get('printers');
+    if ((printer || def) === 'text' && text && node && !node.querySelector('img')) { toFile(node, title); return; }
     prepared = node || null;
     try { window.print(); } catch { os.dialogs.error('This browser cannot print from here. Use the browser menu instead.', 'Print'); }
   };
+  function toFile(node, title) {
+    const page = h('div', { class: 'print-measure', 'aria-hidden': 'true' }, node); document.body.append(page); // line breaks only exist once it is laid out
+    const text = page.innerText.trim(); page.remove();
+    const name = `${(title || node.querySelector('h1, h2')?.textContent || 'Document').replace(/[\\/:*?"<>|]/g, ' ').replace(/\.\w{1,4}$/, '').trim().slice(0, 60) || 'Document'} (printed).txt`;
+    try {
+      const file = os.vfs.create('documents', { name, type: 'file', content: `${text}\n` }, { unique: true });
+      os.notify({ title: 'Printing complete', icon: 'print', text: `"${file.name}" is in My Documents. Click here to open it.`, action: () => os.files.open(file) });
+    } catch (err) { os.dialogs.error(err.message, 'Print'); }
+  }
   os.printPicture = async (title, src) => { try { await loadImage(src); os.print(h('article', { class: 'print-picture' }, h('img', { src, alt: title }))); } catch (err) { os.dialogs.error(err.message, 'Print'); } };
-  os.printText = (title, text) => os.print(h('article', { class: 'print-text' }, h('h1', null, title), h('pre', null, text)));
+  os.printText = (title, text) => os.print(h('article', { class: 'print-text' }, h('h1', null, title), h('pre', null, text)), title);
 }

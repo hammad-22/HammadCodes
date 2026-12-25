@@ -41,10 +41,11 @@ const CATEGORIES = [
   { id: 'programs', name: 'Add or Remove Programs', icon: 'addremove', tasks: [['Remove a program, or add one back', 'programs']], applets: ['programs'] },
   { id: 'users', name: 'User Accounts', icon: 'users', tasks: [['Change your picture', 'users']], applets: ['users'] },
   { id: 'date', name: 'Date, Time, Language, and Regional Options', icon: 'datetime', tasks: [['Look at the date and time', 'datetime'], ['Change the time zone of the clock', 'datetime', { tab: 'zone' }]], applets: ['datetime'] },
-  { id: 'hardware', name: 'Printers and Other Hardware', icon: 'mouse', tasks: [['Change how the pointer looks', 'mouse']], applets: ['mouse'] },
+  { id: 'hardware', name: 'Printers and Other Hardware', icon: 'print', tasks: [['View installed printers', 'printers'], ['Add a printer', 'addprinter'], ['Change how the pointer looks', 'mouse']], applets: ['printers', 'mouse'] },
+  { id: 'network', name: 'Network and Internet Connections', icon: 'network', tasks: [['See the status of your connection', 'netstatus'], ['Add a network place', 'addplace'], ['Look at your network places', 'explorer', { folder: 'network' }]], applets: ['netstatus'] },
   { id: 'system', name: 'Performance and Maintenance', icon: 'system', tasks: [['See basic information about your computer', 'system'], ['See what is running', 'taskmgr'], ['Free up space on your hard disk', 'cleanup'], ['Rearrange items on your hard disk', 'defrag'], ['Put your computer back to an earlier time', 'restore'], ['Reset Windows', 'display', { tab: 'settings' }]], applets: ['system', 'taskmgr'] },
 ];
-const APPLETS = ['programs', 'datetime', 'display', 'folderopts', 'fonts', 'mouse', 'sounds', 'system', 'taskbar', 'users'];
+const APPLETS = ['programs', 'datetime', 'display', 'folderopts', 'fonts', 'mouse', 'netstatus', 'printers', 'sounds', 'system', 'taskbar', 'users'];
 register({
   id: 'control', name: 'Control Panel', icon: 'control', category: 'System', width: 680, height: 500, minWidth: 300, minHeight: 280, single: true, keywords: 'settings options preferences',
   open(win) {

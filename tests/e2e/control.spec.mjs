@@ -9,7 +9,7 @@ test('Control Panel: categories, tasks, classic view, back', async ({ page }) =>
   await desk(page); await page.click('#start-button'); await page.locator('.sm-right .sm-item', { hasText: 'Control Panel' }).click(); const w = active(page);
   await w.getByRole('button', { name: 'Appearance and Themes' }).click(); await expect(w.locator('.title-text')).toHaveText('Appearance and Themes'); await w.getByRole('button', { name: 'Choose a screen saver' }).click();
   await expect(active(page).getByRole('tab', { name: 'Screen Saver' })).toHaveAttribute('aria-selected', 'true'); await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Switch to Classic View' }).click(); await expect(page.locator('.cp-applet')).toHaveCount(10); expect(await get(page, 'controlView')).toBe('classic');
+  await page.getByRole('button', { name: 'Switch to Classic View' }).click(); await expect(page.locator('.cp-applet')).toHaveCount(12); expect(await get(page, 'controlView')).toBe('classic');
 });
 test('every Control Panel task opens a window', async ({ page }) => {
   await desk(page); await launch(page, 'control');

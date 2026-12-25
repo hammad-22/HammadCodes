@@ -19,4 +19,4 @@ export function checkpoint(disk, now = Date.now()) {
   return savePoint('System Checkpoint', disk, now);
 }
 /** Puts a point's disk and settings back, but keeps mail as it is now. The page must reload afterwards. */
-export function applyPoint(point) { const { mailItems } = storage.read('settings', {}), { mailItems: old, ...rest } = point.settings; return storage.write('disk', point.disk) && storage.write('settings', mailItems ? { ...rest, mailItems } : rest); }
+export function applyPoint(point) { const { mailItems } = storage.read('settings', {}), rest = { ...point.settings }; delete rest.mailItems; return storage.write('disk', point.disk) && storage.write('settings', mailItems ? { ...rest, mailItems } : rest); }

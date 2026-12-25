@@ -1,8 +1,8 @@
 // The disk a new visitor starts with.
 import { ROOT, TRASH } from './vfs.js';
-import { projects, resumeText, experience } from '../content.js';
+import { projects, links, resumeText, experience } from '../content.js';
 
-export const IDS = { home: 'home', desktop: 'desktop', documents: 'documents', pictures: 'pictures', music: 'music', projects: 'projects', programs: 'programs', system: 'system' };
+export const IDS = { home: 'home', desktop: 'desktop', documents: 'documents', pictures: 'pictures', music: 'music', projects: 'projects', programs: 'programs', system: 'system', network: 'network' };
 
 export const TRACKS = [
   { id: 'golden-hour', title: 'Golden Hour' },
@@ -56,6 +56,8 @@ export function seedTree(now = Date.now()) {
   folder(IDS.music, 'My Music', IDS.home, sys);
   folder(IDS.projects, 'My Projects', IDS.home, sys);
   folder(IDS.system, 'System', ROOT, sys);
+  folder(IDS.network, 'My Network Places', IDS.home, sys);
+  for (const l of links.filter((x) => x.id !== 'email')) file(`net-${l.id}`, `Hammad on ${l.label}.url`, IDS.network, l.url);
 
   for (const [app, name] of DESKTOP_LINKS) file(`lnk-${app}`, name, IDS.desktop, '', { app: { id: app }, link: true });
   file('readme', 'Read Me.txt', IDS.documents, README);
@@ -77,6 +79,7 @@ export const seedIds = () => [...DESKTOP_LINKS.map(([app]) => `lnk-${app}`), 'sa
 /** Gives a returning visitor today's text in built-in files they never changed. */
 export function refreshSeeds(tree, seen = null) {
   const fresh = seedTree().nodes;
+  if (!tree.nodes[IDS.network] && tree.nodes[IDS.home]) for (const n of Object.values(fresh)) if (n.id === IDS.network || n.parent === IDS.network) tree.nodes[n.id] = n; // disks from before this folder existed
   if (seen) { // something added since their last visit appears once; what they deleted stays deleted
     for (const id of seedIds()) {
       const n = fresh[id], taken = Object.values(tree.nodes).some((k) => k.parent === n.parent && k.name.toLowerCase() === n.name.toLowerCase());

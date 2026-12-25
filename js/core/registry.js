@@ -74,7 +74,7 @@ export const appForFile = (name) => { const ext = extOf(name); return allApps().
 
 const KIND_ICONS = { txt: 'text', md: 'text', log: 'text', csv: 'text', json: 'text', js: 'code', html: 'code', css: 'code', doc: 'doc', rtf: 'doc', png: 'image', jpg: 'image', jpeg: 'image', gif: 'image', bmp: 'image', webp: 'image', track: 'audio', mp3: 'audio', wav: 'audio', ogg: 'audio', m4a: 'audio', flac: 'audio', url: 'link', sys: 'sysfile' };
 const KIND_NAMES = { txt: 'Text Document', md: 'Text Document', log: 'Text Document', doc: 'Document', rtf: 'Rich Text Document', png: 'PNG Image', jpg: 'JPEG Image', jpeg: 'JPEG Image', gif: 'GIF Image', bmp: 'Bitmap Image', webp: 'WebP Image', track: 'Audio Track', url: 'Internet Shortcut', sys: 'System File' };
-const FOLDER_ICONS = { root: 'drive', trash: 'recycle', documents: 'documents', pictures: 'pictures', music: 'music', projects: 'projects', desktop: 'desktop' };
+const FOLDER_ICONS = { root: 'drive', trash: 'recycle', documents: 'documents', pictures: 'pictures', music: 'music', projects: 'projects', desktop: 'desktop', network: 'network' };
 
 /** Icons a person may give a folder of their own. */
 export const FOLDER_PICTURES = ['documents', 'pictures', 'music', 'projects', 'star', 'image', 'audio', 'users', 'mail', 'link', 'run', 'control', 'display', 'orbit', 'solitaire', 'help'];

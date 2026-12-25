@@ -150,7 +150,7 @@ register({
         link('Make a new text file', 'text', async () => made(await files.newText(at))),
         link('Paste', 'paste', paste, !files.canPaste(at)),
       ];
-      const places = [['desktop', 'Desktop'], ['documents', 'My Documents'], ['pictures', 'My Pictures'], ['projects', 'My Projects'], [COMPUTER, 'My Computer'], [TRASH, 'Recycle Bin']].filter(([id]) => id !== at);
+      const places = [['desktop', 'Desktop'], ['documents', 'My Documents'], ['pictures', 'My Pictures'], ['projects', 'My Projects'], [COMPUTER, 'My Computer'], ['network', 'My Network Places'], [TRASH, 'Recycle Bin']].filter(([id]) => id !== at);
       const info = one || nodeAt(at);
       const sysBox = box('System Tasks', link('View system information', 'system', () => launch('system')), link('Search programs and files', 'search', () => launch('search')), link('Change a setting', 'control', () => launch('control')));
       const elsewhere = box('Other Places', places.map(([id, label]) => link(label, id === COMPUTER ? 'computer' : iconFor(vfs.get(id)), () => go(id))));
@@ -158,6 +158,7 @@ register({
         !pictures() ? null : box('Picture Tasks', link('View as a slide show', 'slideshow', () => launch('viewer', { file: (one && pictureSrc(one.content) ? one : filmPics()[0]).id, slides: true }), !filmPics().length),
           one && pictureSrc(one.content) ? [link('Print this picture', 'print', () => os.printPicture(one.name, pictureSrc(one.content))), link('Set as desktop background', 'display', () => os.wallpaper.useImage(pictureSrc(one.content)))] : null),
         !vfs.isInside(at, 'music') ? null : box('Music Tasks', link('Play all', 'media', () => launch('media', { file: listing().find((n) => n.name.endsWith('.track'))?.id }), !listing().some((n) => n.name.endsWith('.track')))),
+        at !== 'network' ? null : box('Network Tasks', link('Add a network place', 'link', () => launch('addplace')), link('View network status', 'network', () => launch('netstatus'))),
         box(inBin() ? 'Recycle Bin Tasks' : 'File and Folder Tasks', tasks),
         elsewhere,
         box('Details', h('p', { class: 'pane-info' }, h('b', null, sel.length > 1 ? `${sel.length} items selected` : nameOf(info)), sel.length > 1 ? null : [h('br'), kindOf(info), info.type === 'file' ? [h('br'), formatBytes(vfs.size(info.id)), h('br'), `Modified ${formatDate(info.modified)}`] : null, info.from ? [h('br'), `From ${info.from.path}`] : null]))].filter(Boolean));

@@ -177,10 +177,10 @@ export function createTaskbar(os, bar) {
 
   const net = h('button', { type: 'button', class: 'tray-btn', id: 'tray-network' });
   const paintNet = () => { const on = navigator.onLine !== false; net.replaceChildren(icon(on ? 'network' : 'offline', 16)); net.title = on ? 'Internet: connected' : 'Internet: not connected'; net.setAttribute('aria-label', net.title); };
-  const tellNet = (heard) => { const on = navigator.onLine !== false; os.notify({ title: on ? 'Internet connection' : 'You are offline', icon: on ? 'network' : 'offline', sound: heard ? (on ? 'connect' : 'disconnect') : undefined, text: on ? 'Your computer is online. Project sites will open in the Web Browser.' : 'Windows keeps working. Project sites will open when you are back online.' }); };
-  net.addEventListener('click', () => tellNet(false));
-  addEventListener('online', () => { paintNet(); if (os.shell.state === 'desktop') tellNet(true); });
-  addEventListener('offline', () => { paintNet(); if (os.shell.state === 'desktop') tellNet(true); });
+  const tellNet = () => { const on = navigator.onLine !== false; os.notify({ title: on ? 'Internet connection' : 'You are offline', icon: on ? 'network' : 'offline', sound: on ? 'connect' : 'disconnect', text: on ? 'Your computer is online. Project sites will open in the Web Browser.' : 'Windows keeps working. Project sites will open when you are back online.' }); };
+  net.addEventListener('click', () => launch('netstatus'));
+  addEventListener('online', () => { paintNet(); if (os.shell.state === 'desktop') tellNet(); });
+  addEventListener('offline', () => { paintNet(); if (os.shell.state === 'desktop') tellNet(); });
   paintNet();
 
   const clock = h('button', { type: 'button', class: 'clock', id: 'clock', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' });
