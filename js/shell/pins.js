@@ -1,9 +1,9 @@
 // Programs pinned to the Start menu and Quick Launch, and the menu that manages them.
 import { settings } from '../core/settings.js';
-import { launch, getApp } from '../core/registry.js';
+import { launch, getApp, isInstalled } from '../core/registry.js';
 
 const LIST = { start: ['startPins', 8], quick: ['quickItems', 6] };
-export const pinned = (where) => settings.get(LIST[where][0]).filter((id) => getApp(id));
+export const pinned = (where) => settings.get(LIST[where][0]).filter(isInstalled);
 export function pin(where, id, on) {
   const [key, max] = LIST[where], list = settings.get(key).filter((x) => x !== id && getApp(x));
   if (on) list.push(id);

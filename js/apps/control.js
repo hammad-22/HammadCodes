@@ -36,14 +36,15 @@ const listKeys = (el, all, at, pick) => el.addEventListener('keydown', (e) => { 
 
 // ---- Control Panel ----
 const CATEGORIES = [
-  { id: 'look', name: 'Appearance and Themes', icon: 'display', tasks: [['Change the desktop background', 'display', { tab: 'desktop' }], ['Choose a screen saver', 'display', { tab: 'saver' }], ['Change the color scheme', 'display', { tab: 'look' }]], applets: ['display', 'taskbar'] },
+  { id: 'look', name: 'Appearance and Themes', icon: 'display', tasks: [['Change the desktop background', 'display', { tab: 'desktop' }], ['Choose a screen saver', 'display', { tab: 'saver' }], ['Change the color scheme', 'display', { tab: 'look' }]], applets: ['display', 'fonts', 'taskbar'] },
   { id: 'sound', name: 'Sounds, Speech, and Audio Devices', icon: 'sounds', tasks: [['Adjust the system volume', 'sounds', { tab: 'volume' }], ['Change the sound scheme', 'sounds', { tab: 'sounds' }]], applets: ['sounds'] },
+  { id: 'programs', name: 'Add or Remove Programs', icon: 'addremove', tasks: [['Remove a program, or add one back', 'programs']], applets: ['programs'] },
   { id: 'users', name: 'User Accounts', icon: 'users', tasks: [['Change your picture', 'users']], applets: ['users'] },
   { id: 'date', name: 'Date, Time, Language, and Regional Options', icon: 'datetime', tasks: [['Look at the date and time', 'datetime'], ['Change the time zone of the clock', 'datetime', { tab: 'zone' }]], applets: ['datetime'] },
   { id: 'hardware', name: 'Printers and Other Hardware', icon: 'mouse', tasks: [['Change how the pointer looks', 'mouse']], applets: ['mouse'] },
-  { id: 'system', name: 'Performance and Maintenance', icon: 'system', tasks: [['See basic information about your computer', 'system'], ['See what is running', 'taskmgr'], ['Free up space on your hard disk', 'cleanup'], ['Rearrange items on your hard disk', 'defrag'], ['Reset Windows', 'display', { tab: 'settings' }]], applets: ['system', 'taskmgr'] },
+  { id: 'system', name: 'Performance and Maintenance', icon: 'system', tasks: [['See basic information about your computer', 'system'], ['See what is running', 'taskmgr'], ['Free up space on your hard disk', 'cleanup'], ['Rearrange items on your hard disk', 'defrag'], ['Put your computer back to an earlier time', 'restore'], ['Reset Windows', 'display', { tab: 'settings' }]], applets: ['system', 'taskmgr'] },
 ];
-const APPLETS = ['datetime', 'display', 'mouse', 'sounds', 'system', 'taskbar', 'users'];
+const APPLETS = ['programs', 'datetime', 'display', 'fonts', 'mouse', 'sounds', 'system', 'taskbar', 'users'];
 register({
   id: 'control', name: 'Control Panel', icon: 'control', category: 'System', width: 680, height: 500, minWidth: 300, minHeight: 280, single: true, keywords: 'settings options preferences',
   open(win) {

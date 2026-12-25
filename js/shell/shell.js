@@ -75,6 +75,7 @@ export function createShell(os) {
     if (back) return;
     const visits = settings.get('visits');
     settings.set('visits', visits + 1);
+    if (os.restored) { const point = os.restored; os.restored = null; scope.timeout(() => os.notify({ title: 'Restoration complete', icon: 'success', text: `Your computer is back to: ${point}.` }), 1400); return; }
     if (quiet) return;
     if (visits === 0) launch('about');
     scope.timeout(() => os.notify(visits === 0
@@ -83,9 +84,9 @@ export function createShell(os) {
   }
 
   /** Close everything, giving apps a chance to save. Resolves false if someone cancels. */
-  async function closeAll() {
+  async function closeAll(except) {
     for (const w of [...os.wm.topLevel()].reverse()) {
-      if (w.closed) continue;
+      if (w.closed || w === except) continue;
       if (w.unsaved()) w.focus();
       if (!(await w.close())) return false;
     }
@@ -176,5 +177,5 @@ export function createShell(os) {
     if (q.get('boot') === 'skip') { login({ quiet: true }); return; }
     boot();
   }
-  return { begin, boot, welcome, login, logOff, shutDown, restart, standBy, switchUser, powerDialog, logOffDialog, crash, get state() { return state; } };
+  return { closeAll, begin, boot, welcome, login, logOff, shutDown, restart, standBy, switchUser, powerDialog, logOffDialog, crash, get state() { return state; } };
 }

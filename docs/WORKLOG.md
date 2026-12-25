@@ -9,10 +9,9 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - Only claim tests that were run. Refresh the preview file only when the full suite passes.
 
 ## Next
-1. System Restore, Add or Remove Programs, Fonts
-2. Customize a folder's picture and icon, Address Book
-3. More differences from XP's look and behavior
-4. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
+1. Customize a folder's picture and icon, Address Book
+2. More differences from XP's look and behavior
+3. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
 ## Done
 - 2026-12-25 06:00 First full build. 59 unit and 109 browser tests passed in Chromium.
@@ -27,3 +26,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-25 07:24 Quick Launch programs, pin to Start menu, right-click menus on Start menu programs; 3D Pipes, Starfield, Mystify, Marquee, Blank and slideshow screen savers; Media Player with library, four skins, skin mode and a working ten-band equalizer. 105 unit and 179 browser tests passed in Chromium. Magnifier dropped: a page cannot magnify itself live without copying everything on it.
 - 2026-12-25 07:28 Taskbar can be unlocked and dragged to three rows; Windows XP Tour, now what the first-visit balloon opens; Desktop Cleanup Wizard; Show Desktop Icons. 181 of 183 browser tests passed on the full run in Chromium, and the other two passed after fixes.
 - 2026-12-25 07:33 Paint now has all sixteen XP tools: both selections, text, curve, polygon and magnifier are new, with cut, copy, paste, stretch and crop. "Deep Orbit Pinball" fits on a phone desktop. All 184 browser tests passed in Chromium.
+- 2026-12-25 07:38 System Restore with a checkpoint each day, Add or Remove Programs, Fonts. 107 unit tests passed. 189 of 190 browser tests passed on the full run in Chromium; the last one passed after its fix.

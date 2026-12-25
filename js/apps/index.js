@@ -3,6 +3,7 @@ import './portfolio.js';
 import './system.js';
 import './search.js';
 import './tour.js';
+import './maintenance.js';
 import './unused.js';
 import './control.js';
 import './notepad.js';

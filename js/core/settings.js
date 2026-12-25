@@ -28,6 +28,7 @@ const SCHEMA = {
   mediaSkin: ['xp', oneOf('xp', 'silver', 'darkroom', 'meadow')],
   mediaEq: [{ on: false, bands: Array(10).fill(0) }, (v) => record(v) && bool(v.on) && Array.isArray(v.bands) && v.bands.length === 10 && v.bands.every(num(-12, 12))],
   startPins: [['resume', 'projects', 'contact'], ids],
+  removedApps: [[], ids],
   hiddenApps: [[], ids],
   marqueeText: ['Hammad Shahid', (v) => typeof v === 'string' && !!v.trim() && v.length <= 120],
   autoHide: [false, bool],

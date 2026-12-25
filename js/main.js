@@ -20,6 +20,7 @@ import { createBalloons } from './shell/balloons.js';
 import { createWallpaper } from './shell/wallpaper.js';
 import { createScreensaver } from './shell/screensaver.js';
 import { createShell } from './shell/shell.js';
+import { checkpoint } from './core/restore.js';
 import { installShortcuts } from './shell/shortcuts.js';
 import { installPointer } from './shell/pointer.js';
 import { installTooltips } from './shell/tooltips.js';
@@ -73,6 +74,10 @@ installPrinting(os);
 installPointer();
 installTooltips();
 
+/** Restarts after System Restore. */
+os.reload = (point) => { try { sessionStorage.setItem('xp.restored', point); } catch { /* the message is skipped */ } location.reload(); };
+try { os.restored = sessionStorage.getItem('xp.restored'); sessionStorage.removeItem('xp.restored'); } catch { /* storage is blocked */ }
+setTimeout(() => checkpoint(os.vfs.toJSON()), 9000);
 os.reset = async () => { storage.clear(); await userSounds.clear(); location.reload(); };
 
 if (damaged) setTimeout(() => os.notify({ title: 'Windows repaired its disk', icon: 'warning', text: 'The saved files could not be read, so the original files were put back.' }), 5000);

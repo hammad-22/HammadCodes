@@ -2,7 +2,7 @@
 import { h, focusables } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
-import { launch, getApp, appsIn } from '../core/registry.js';
+import { launch, getApp, appsIn, isInstalled } from '../core/registry.js';
 import { openMenu, closeMenus, menuOpen } from '../core/menu.js';
 import { avatar } from '../core/avatars.js';
 import { play } from '../core/sound.js';
@@ -26,7 +26,7 @@ export function createStartMenu(os) {
   function build() {
     const big = (id, sub, recent) => { const a = getApp(id); return h('button', { type: 'button', class: 'sm-item sm-big', dataset: { app: id }, onclick: run(() => launch(id)), oncontextmenu: (e) => { e.preventDefault(); e.stopPropagation(); openMenu(programMenu(os, id, { recent, open: run(() => launch(id)) }), e.clientX ? { x: e.clientX, y: e.clientY } : { anchor: e.currentTarget }, { label: `${a.name} menu` }); } }, icon(a.icon, 32), h('span', null, sub ? h('b', null, a.name) : a.name, sub ? h('small', null, sub) : null)); };
     const place = (label, ic, fn, bold) => h('button', { type: 'button', class: `sm-item${bold ? ' bold' : ''}`, onclick: run(fn) }, icon(ic, 24), h('span', null, label));
-    const pins = pinned('start'), gone = settings.get('hiddenApps'), recent = [...settings.get('recentApps'), ...FREQUENT].filter((id, i, a) => getApp(id) && !pins.includes(id) && !BESIDE.includes(id) && !gone.includes(id) && a.indexOf(id) === i).slice(0, Math.max(0, 8 - pins.length));
+    const pins = pinned('start'), gone = settings.get('hiddenApps'), recent = [...settings.get('recentApps'), ...FREQUENT].filter((id, i, a) => isInstalled(id) && !pins.includes(id) && !BESIDE.includes(id) && !gone.includes(id) && a.indexOf(id) === i).slice(0, Math.max(0, 8 - pins.length));
     const all = h('button', { type: 'button', class: 'sm-all', 'aria-haspopup': 'menu' }, h('b', null, 'All Programs'), h('span', { class: 'sm-arrow', 'aria-hidden': 'true' }));
     const flyout = () => { if (!menuOpen()) openMenu(programs, { anchor: all, side: 'right' }, { label: 'All Programs', opener: all, focus: 'first', className: 'programs' }); };
     all.addEventListener('click', flyout);
@@ -100,6 +100,6 @@ export function createStartMenu(os) {
     if (refocus) start().focus();
   }
   // Pinning or removing something redraws the open menu.
-  for (const k of ['startPins', 'recentApps', 'hiddenApps']) settings.on(k, () => { if (!el) return; const fresh = build(); el.replaceWith(fresh); el = fresh; focusables(el)[0].focus({ preventScroll: true }); });
+  for (const k of ['startPins', 'recentApps', 'hiddenApps', 'removedApps']) settings.on(k, () => { if (!el) return; const fresh = build(); el.replaceWith(fresh); el = fresh; focusables(el)[0].focus({ preventScroll: true }); });
   return { open, close, toggle: () => (el ? close(true) : open()), get isOpen() { return !!el; } };
 }

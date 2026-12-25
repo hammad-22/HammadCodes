@@ -13,7 +13,7 @@ export function createTaskbar(os, bar) {
   const show = h('button', { type: 'button', class: 'quick', 'aria-label': 'Show Desktop', title: 'Show Desktop', onclick: () => wm.toggleDesktop() }, icon('desktop', 20));
   const quick = h('div', { class: 'quick-bar', role: 'toolbar', 'aria-label': 'Quick Launch' });
   const paintQuick = () => quick.replaceChildren(show, ...pinned('quick').map((id) => { const a = getApp(id); return h('button', { type: 'button', class: 'quick quick-app', 'aria-label': a.name, title: a.name, dataset: { app: id }, onclick: () => launch(id), oncontextmenu: (e) => { e.preventDefault(); e.stopPropagation(); openMenu(programMenu(os, id), { anchor: e.currentTarget, side: 'above' }, { label: `${a.name} menu` }); } }, icon(a.icon, 20)); }));
-  settings.on('quickItems', paintQuick); paintQuick();
+  settings.on('quickItems', paintQuick); settings.on('removedApps', paintQuick); paintQuick();
   const paintBar = () => { show.hidden = quick.hidden = !settings.get('quickLaunch'); document.documentElement.classList.toggle('auto-hide', settings.get('autoHide')); };
   for (const k of ['quickLaunch', 'autoHide']) settings.on(k, () => { paintBar(); os.desktop?.layout(); });
   paintBar();

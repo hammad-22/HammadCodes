@@ -19,13 +19,21 @@ export function register(def) {
   apps.set(def.id, { width: 640, height: 460, minWidth: 260, minHeight: 160, resizable: true, single: false, exts: [], category: null, keywords: '', ...def });
 }
 export const getApp = (id) => apps.get(id);
-export const allApps = () => [...apps.values()];
+/** Every program that exists, removed ones included. */
+export const everyApp = () => [...apps.values()];
+export const isRemovable = (a) => ['Games', 'Accessories'].includes(a.category) && !a.exts.length;
+export const isInstalled = (id) => { const a = apps.get(id); return !!a && !(isRemovable(a) && settings.get('removedApps').includes(id)); };
+export const allApps = () => everyApp().filter((a) => isInstalled(a.id));
 export const appsIn = (category) => allApps().filter((a) => a.category === category).sort((a, b) => a.name.localeCompare(b.name));
 export const connect = (h) => { host = h; };
 
 export function launch(id, args = {}, { force = false } = {}) {
   const app = apps.get(id);
   if (!app) return null;
+  if (!isInstalled(id)) {
+    host.os.dialogs.confirm({ title: app.name, icon: 'question', text: `${app.name} has been removed from this computer.\n\nDo you want to add it back?`, buttons: [{ label: '&Yes', value: true }, { label: '&No', value: false }] }).then((yes) => { if (yes) { settings.set('removedApps', settings.get('removedApps').filter((x) => x !== id)); launch(id, args); } });
+    return null;
+  }
   if (app.single) {
     const open = host.wm.windows.find((w) => w.appId === id && !w.closing);
     if (open) { open.focus(); open.emit('args', args); return open; }
