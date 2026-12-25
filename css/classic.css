@@ -61,3 +61,4 @@
   [data-theme="classic"] ::-webkit-scrollbar-button:single-button:hover { filter: saturate(0) contrast(3); }
 }
 @supports not selector(::-webkit-scrollbar) { [data-theme="classic"] * { scrollbar-color: #a8a499 #eceae6; } }
+[data-theme="classic"] .prog-nav { background: #808080; } [data-theme="classic"] .tour { background: linear-gradient(120deg, #0a246a, #6f8fc4); }

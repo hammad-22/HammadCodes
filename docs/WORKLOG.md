@@ -9,7 +9,7 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - Only claim tests that were run. Refresh the preview file only when the full suite passes.
 
 ## Next
-1. A wizard to add a printer or a network place, Address Book, Outlook-style mail window over Contact
+1. Wizards to add a printer and a network place
 2. More differences from XP's look and behavior
 3. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
@@ -30,3 +30,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-25 07:44 Properties sheets with rename, read-only, hidden and folder icons; disk pie chart; Folder Options; pictures shown on folder thumbnails; Task Manager processes and users; Command Prompt opens with the XP lines; Edit and Tools menus in the browser. 107 unit tests passed. 193 of 194 browser tests passed on the full run in Chromium; the last needed a new count and then passed.
 - 2026-12-25 07:48 Help and Support Center in the XP layout: thirteen topics, search, history, links that open the right window. 195 of 196 browser tests passed on the full run in Chromium; the last had a loose selector and then passed.
 - 2026-12-25 07:51 Turn off and Log off boxes have no title bar or taskbar button, and the whole screen fades to gray behind them. All 197 browser tests passed in Chromium.
+- 2026-12-25 08:21 Outlook Express with folders, drafts and Send into the visitor's own email app; Address Book with a business card download; Reversi with three levels. System Restore keeps mail. 113 unit tests passed. 199 of 205 browser tests passed on the full run in Chromium; the other six had one cause, a message box 6 pixels too wide, and passed after the fix.

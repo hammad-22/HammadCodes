@@ -14,3 +14,7 @@ test('restore points: a disk too big for this browser is refused, and bad data i
   const disk = seedTree(); const n = Object.values(disk.nodes).find((x) => typeof x.content === 'string'); n.content = 'x'.repeat(70000);
   assert.equal(savePoint('Too big', disk), false); assert.deepEqual(points(), []); storage.write('restore', [{ at: 1 }]); assert.deepEqual(points(), []);
 });
+test('restore points: mail written since then is kept', () => {
+  const disk = seedTree(), now = [{ id: 'b', folder: 'drafts', subject: 'New', body: '', at: 2 }]; storage.write('settings', { volume: 0.2, mailItems: [] }); savePoint('Before', disk);
+  storage.write('settings', { volume: 1, mailItems: now }); assert.equal(applyPoint(points()[0]), true); assert.deepEqual(storage.read('settings', null), { volume: 0.2, mailItems: now });
+});
