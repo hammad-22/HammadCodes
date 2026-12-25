@@ -39,6 +39,8 @@ export function createWallpaper(el, os) {
     el.style.backgroundRepeat = repeat;
     el.dataset.wallpaper = settings.get('wallpaper');
   }
+  /** Fetch the picture while the sign-in screen is up, so the desktop opens with it. */
+  const preload = () => { const url = source()?.css.match(/^url\("(assets\/[^"]+)"\)$/)?.[1]; if (url) new Image().src = url; };
   for (const k of ['wallpaper', 'wallpaperFit', 'desktopColor']) settings.on(k, apply);
   storage.watch('wallpaper-image', () => { custom = storage.read('wallpaper-image', null, (v) => typeof v === 'string' && v.startsWith('data:image/')); apply(); });
   addEventListener('resize', apply);
@@ -66,5 +68,5 @@ export function createWallpaper(el, os) {
     if (!kept) os.notify({ title: 'Background not saved', icon: 'warning', text: 'Your picture is showing now, but this browser has no room to keep it for next time.' });
   }
   const forget = () => { custom = null; storage.remove('wallpaper-image'); };
-  return { source, apply, prepare, commitCustom, forget, hasCustom: () => !!custom, customData: () => custom, async useImage(src) { try { commitCustom(await prepare(src)); } catch (err) { os.dialogs.error(err.message, 'Desktop Background'); } } };
+  return { source, apply, preload, prepare, commitCustom, forget, hasCustom: () => !!custom, customData: () => custom, async useImage(src) { try { commitCustom(await prepare(src)); } catch (err) { os.dialogs.error(err.message, 'Desktop Background'); } } };
 }

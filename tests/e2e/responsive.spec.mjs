@@ -52,3 +52,29 @@ test('titles are readable in every color scheme', async ({ page }) => {
     expect(k, t).toBeGreaterThanOrEqual(4.5);
   }
 });
+test.describe('main path on a phone', () => {
+  test.use({ viewport: { width: 390, height: 664 }, ...touch });
+  test('My Projects uses the full width and cuts no text off', async ({ page }) => {
+    await desk(page); await launch(page, 'projects');
+    for (const el of await page.locator('.project h3, .project p, .project-actions > *').all()) { const b = await el.boundingBox(); expect(b.x + b.width).toBeLessThanOrEqual(390); expect(b.x).toBeGreaterThanOrEqual(0); }
+    expect((await page.locator('.project-text').first().boundingBox()).width).toBeGreaterThan(300);
+  });
+  test('All Programs is in sight as soon as the Start menu opens', async ({ page }) => {
+    await desk(page); await page.locator('#start-button').tap(); await expect(page.locator('.start-menu')).toBeVisible(); await expect(page.locator('.sm-all')).toBeInViewport({ ratio: 1 });
+    const hit = await page.locator('.sm-all').evaluate((el) => { const b = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)); }); expect(hit).toBe(true);
+  });
+  test('a notification never sits on top of the Start menu, and the first visit shows About Me uncovered', async ({ page }) => {
+    await page.goto('/'); await page.locator('#screen').tap(); await page.locator('.login-user').tap(); await expect(page.locator('.window.active .title-text')).toHaveText('About Me'); await page.waitForTimeout(2200); await expect(page.locator('.balloon')).toHaveCount(0);
+    await page.evaluate(() => XP.os.notify({ title: 'Note', text: 'Text' })); await expect(page.locator('.balloon')).toBeVisible(); await page.locator('#start-button').tap(); await expect(page.locator('.start-menu')).toBeVisible(); await expect(page.locator('.balloon')).toHaveCount(0);
+  });
+});
+test.describe('pinball on a phone held sideways', () => {
+  test.use({ viewport: { width: 750, height: 342 }, ...touch });
+  for (const id of ['orbit', 'pinball']) test(`${id}: the table uses the height, with the menu and score beside it`, async ({ page }) => {
+    await desk(page); await launch(page, id); await page.locator('.pb-cover .btn').tap(); const box = (s) => page.locator(`.window.active ${s}`).boundingBox();
+    const table = await box('.pb-canvas'), bar = await page.locator('#taskbar').boundingBox(); expect(table.height).toBeGreaterThan(230); expect(table.y + table.height).toBeLessThanOrEqual(bar.y + 1);
+    for (const s of ['.pb-score', '.menubar', '.pb-nudge.left', '.pb-nudge.right']) { const b = await box(s); expect(b.x + b.width <= table.x + 1 || b.x >= table.x + table.width - 1, s).toBe(true); }
+    expect((await box('.menubar')).height).toBeLessThan(46);
+    await page.locator('.window.active .menubar-item').first().tap(); await expect(page.getByRole('menu')).toBeVisible();
+  });
+});

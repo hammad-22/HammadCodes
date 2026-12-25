@@ -72,7 +72,7 @@ register({
       { label: '&View', items: [...projects.map((p) => ({ label: `Go to ${p.name}`, action: () => jump(p) })), { sep: true }, { label: '&Folder with project links', icon: 'projects', action: () => launch('explorer', { folder: 'projects' }) }] },
       { label: '&Help', items: [{ label: '&Contact Hammad', icon: 'contact', action: () => launch('contact') }] },
     ]);
-    win.body.append(h('div', { class: 'explorer-main' },
+    win.body.append(h('div', { class: 'explorer-main projects-main' },
       h('nav', { class: 'task-pane', 'aria-label': 'Projects' }, h('details', { class: 'pane-box', open: true }, h('summary', null, 'Projects'), h('div', null, projects.map((p) => h('button', { type: 'button', class: 'pane-link', onclick: () => jump(p) }, icon(p.icon, 16), h('span', null, p.name))))),
         h('details', { class: 'pane-box', open: true }, h('summary', null, 'See Also'), h('div', null, h('button', { type: 'button', class: 'pane-link', onclick: () => launch('resume') }, icon('resume', 16), h('span', null, 'Resume')), h('button', { type: 'button', class: 'pane-link', onclick: () => launch('contact') }, icon('contact', 16), h('span', null, 'Contact Me'))))),
       h('div', { class: 'project-list scroll', tabIndex: 0, role: 'region', 'aria-label': 'Projects', 'data-autofocus': '' }, cards)));
@@ -80,7 +80,7 @@ register({
 });
 
 register({
-  id: 'contact', name: 'Contact Me', icon: 'contact', category: 'Portfolio', width: 560, height: 470, minWidth: 300, minHeight: 300, single: true, keywords: 'email linkedin github x twitter message',
+  id: 'contact', name: 'Contact Me', icon: 'contact', category: 'Portfolio', width: 560, height: undefined, minWidth: 300, minHeight: 300, single: true, keywords: 'email linkedin github x twitter message',
   open(win, args, os) {
     const subject = h('input', { class: 'field', id: `c-sub-${win.id}`, type: 'text', maxLength: 150, autocomplete: 'off' });
     const message = h('textarea', { class: 'field', id: `c-msg-${win.id}`, rows: 5, maxLength: 1500 });

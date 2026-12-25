@@ -28,7 +28,11 @@
     <footer id="taskbar" aria-label="Taskbar"></footer>
     <div id="overlays"></div>
   </div>
-  <div id="screen" class="screen boot"></div>
+  <!-- Shown while the scripts load; js/shell/shell.js takes it over as it is. -->
+  <div id="screen" class="screen boot">
+    <div class="brand" role="img" aria-label="Microsoft Windows XP"><div class="brand-words"><small>Microsoft<sup>®</sup></small><strong>Windows<em>xp</em></strong></div><svg class="icon icon-lg" viewBox="0 0 48 48" width="96" height="96" aria-hidden="true"><defs><linearGradient id="boot-fr" x1=".15" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ff9a6b"/><stop offset=".5" stop-color="#ee4a1f"/><stop offset="1" stop-color="#c4300d"/></linearGradient><linearGradient id="boot-fg" x1=".15" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#b6e36a"/><stop offset=".5" stop-color="#6cb927"/><stop offset="1" stop-color="#3f8a10"/></linearGradient><linearGradient id="boot-fb" x1=".15" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#8fc0ff"/><stop offset=".5" stop-color="#3b82e6"/><stop offset="1" stop-color="#1c55b8"/></linearGradient><linearGradient id="boot-fy" x1=".15" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset=".5" stop-color="#fdc021"/><stop offset="1" stop-color="#ee9a05"/></linearGradient></defs><g transform="translate(1.600 -3.400) scale(1.130)"><path d="M9.6 10.2c4.4-1.9 8.6-2.200 13 .8l-3.500 12.300c-4.400-3-8.700-2.700-13-.8z" fill="url(#boot-fr)"/><path d="M24.500 12c4.400 2.900 8.600 2.700 13 .8l-3.600 12.300c-4.400 1.900-8.600 2.200-13-.8z" fill="url(#boot-fg)"/><path d="M5.600 24.400c4.300-1.900 8.600-2.200 13 .8l-3.500 12.300c-4.400-3-8.700-2.700-13-.8z" fill="url(#boot-fb)"/><path d="M20.500 26.300c4.400 3 8.700 2.700 13 .8l-3.500 12.200c-4.400 1.900-8.700 2.200-13-.8z" fill="url(#boot-fy)"/></g></svg></div>
+    <div class="boot-bar" role="progressbar" aria-label="Starting Windows"><div class="boot-blocks"><i></i><i></i><i></i></div></div>
+  </div>
   <div id="announcer" class="visually-hidden" role="status" aria-live="polite"></div>
   <div id="print-root" aria-hidden="true"></div>
   <noscript>
@@ -44,6 +48,121 @@
       </ul>
     </div>
   </noscript>
+  <!-- modules: npm run preload -->
+  <link rel="modulepreload" href="js/main.js">
+  <link rel="modulepreload" href="js/core/util.js">
+  <link rel="modulepreload" href="js/core/storage.js">
+  <link rel="modulepreload" href="js/core/settings.js">
+  <link rel="modulepreload" href="js/core/vfs.js">
+  <link rel="modulepreload" href="js/shell/access.js">
+  <link rel="modulepreload" href="js/apps/tasks.js">
+  <link rel="modulepreload" href="js/core/vfs-seed.js">
+  <link rel="modulepreload" href="js/core/wm.js">
+  <link rel="modulepreload" href="js/core/icons.js">
+  <link rel="modulepreload" href="js/core/dialogs.js">
+  <link rel="modulepreload" href="js/core/registry.js">
+  <link rel="modulepreload" href="js/core/menu.js">
+  <link rel="modulepreload" href="js/core/scope.js">
+  <link rel="modulepreload" href="js/core/sound.js">
+  <link rel="modulepreload" href="js/core/user-sounds.js">
+  <link rel="modulepreload" href="js/shell/fileops.js">
+  <link rel="modulepreload" href="js/shell/desktop.js">
+  <link rel="modulepreload" href="js/shell/taskbar.js">
+  <link rel="modulepreload" href="js/shell/startmenu.js">
+  <link rel="modulepreload" href="js/shell/balloons.js">
+  <link rel="modulepreload" href="js/shell/wallpaper.js">
+  <link rel="modulepreload" href="js/shell/screensaver.js">
+  <link rel="modulepreload" href="js/shell/shell.js">
+  <link rel="modulepreload" href="js/core/restore.js">
+  <link rel="modulepreload" href="js/shell/shortcuts.js">
+  <link rel="modulepreload" href="js/shell/pointer.js">
+  <link rel="modulepreload" href="js/core/eventlog.js">
+  <link rel="modulepreload" href="js/shell/tooltips.js">
+  <link rel="modulepreload" href="js/shell/printing.js">
+  <link rel="modulepreload" href="js/apps/index.js">
+  <link rel="modulepreload" href="js/core/schedule.js">
+  <link rel="modulepreload" href="js/core/pictures.js">
+  <link rel="modulepreload" href="js/core/wizard.js">
+  <link rel="modulepreload" href="js/content.js">
+  <link rel="modulepreload" href="js/core/whatsthis.js">
+  <link rel="modulepreload" href="js/shell/properties.js">
+  <link rel="modulepreload" href="js/shell/fileview.js">
+  <link rel="modulepreload" href="js/shell/pins.js">
+  <link rel="modulepreload" href="js/core/avatars.js">
+  <link rel="modulepreload" href="js/shell/savers.js">
+  <link rel="modulepreload" href="js/apps/resume-view.js">
+  <link rel="modulepreload" href="js/apps/explorer.js">
+  <link rel="modulepreload" href="js/apps/portfolio.js">
+  <link rel="modulepreload" href="js/apps/system.js">
+  <link rel="modulepreload" href="js/apps/search.js">
+  <link rel="modulepreload" href="js/apps/tour.js">
+  <link rel="modulepreload" href="js/apps/help.js">
+  <link rel="modulepreload" href="js/apps/maintenance.js">
+  <link rel="modulepreload" href="js/apps/unused.js">
+  <link rel="modulepreload" href="js/apps/printers.js">
+  <link rel="modulepreload" href="js/apps/network.js">
+  <link rel="modulepreload" href="js/apps/security.js">
+  <link rel="modulepreload" href="js/apps/regedit.js">
+  <link rel="modulepreload" href="js/apps/manage.js">
+  <link rel="modulepreload" href="js/apps/transfer.js">
+  <link rel="modulepreload" href="js/apps/shortcut.js">
+  <link rel="modulepreload" href="js/apps/control.js">
+  <link rel="modulepreload" href="js/apps/notepad.js">
+  <link rel="modulepreload" href="js/apps/wordpad.js">
+  <link rel="modulepreload" href="js/apps/charmap.js">
+  <link rel="modulepreload" href="js/apps/viewer.js">
+  <link rel="modulepreload" href="js/apps/tools.js">
+  <link rel="modulepreload" href="js/apps/osk.js">
+  <link rel="modulepreload" href="js/apps/cmd.js">
+  <link rel="modulepreload" href="js/apps/calculator.js">
+  <link rel="modulepreload" href="js/apps/browser.js">
+  <link rel="modulepreload" href="js/apps/mail.js">
+  <link rel="modulepreload" href="js/apps/paint.js">
+  <link rel="modulepreload" href="js/apps/media.js">
+  <link rel="modulepreload" href="js/apps/recorder.js">
+  <link rel="modulepreload" href="js/apps/moviemaker.js">
+  <link rel="modulepreload" href="js/apps/mines.js">
+  <link rel="modulepreload" href="js/apps/reversi.js">
+  <link rel="modulepreload" href="js/apps/checkers.js">
+  <link rel="modulepreload" href="js/apps/solitaire.js">
+  <link rel="modulepreload" href="js/apps/hearts.js">
+  <link rel="modulepreload" href="js/apps/spades.js">
+  <link rel="modulepreload" href="js/apps/backgammon.js">
+  <link rel="modulepreload" href="js/apps/pinball.js">
+  <link rel="modulepreload" href="js/apps/orbit-pinball.js">
+  <link rel="modulepreload" href="js/core/tabs.js">
+  <link rel="modulepreload" href="js/apps/explorer-parts.js">
+  <link rel="modulepreload" href="js/core/regkeys.js">
+  <link rel="modulepreload" href="js/core/transfer.js">
+  <link rel="modulepreload" href="js/core/rtf.js">
+  <link rel="modulepreload" href="js/core/console-lang.js">
+  <link rel="modulepreload" href="js/core/shell-script.js">
+  <link rel="modulepreload" href="js/core/calc-engine.js">
+  <link rel="modulepreload" href="js/core/paint-engine.js">
+  <link rel="modulepreload" href="js/apps/paint-extra.js">
+  <link rel="modulepreload" href="js/core/tracks.js">
+  <link rel="modulepreload" href="js/core/wav.js">
+  <link rel="modulepreload" href="js/core/movie.js">
+  <link rel="modulepreload" href="js/core/mines-engine.js">
+  <link rel="modulepreload" href="js/core/reversi.js">
+  <link rel="modulepreload" href="js/core/checkers.js">
+  <link rel="modulepreload" href="js/core/klondike.js">
+  <link rel="modulepreload" href="js/core/freecell.js">
+  <link rel="modulepreload" href="js/core/spider.js">
+  <link rel="modulepreload" href="js/apps/card-table.js">
+  <link rel="modulepreload" href="js/core/hearts.js">
+  <link rel="modulepreload" href="js/apps/card-art.js">
+  <link rel="modulepreload" href="js/apps/trick-table.js">
+  <link rel="modulepreload" href="js/core/spades.js">
+  <link rel="modulepreload" href="js/core/backgammon.js">
+  <link rel="modulepreload" href="js/core/pinball-game.js">
+  <link rel="modulepreload" href="js/apps/pinball-draw.js">
+  <link rel="modulepreload" href="js/apps/pinball-window.js">
+  <link rel="modulepreload" href="js/core/orbit-game.js">
+  <link rel="modulepreload" href="js/apps/orbit-draw.js">
+  <link rel="modulepreload" href="js/core/pinball-physics.js">
+  <link rel="modulepreload" href="js/core/pinball-base.js">
+  <!-- /modules -->
   <script src="js/recover.js"></script>
   <script type="module" src="js/main.js"></script>
 </body>

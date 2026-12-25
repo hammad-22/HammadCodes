@@ -12,6 +12,7 @@ npm start          # then open http://localhost:8765
 
 ```sh
 npm install && npm run bundle     # makes dist/Windows-XP-preview.html
+npm run preload                   # after adding or removing a file in js/
 ```
 
 `?open=resume` opens an app straight away and `?boot=skip` goes directly to the desktop.

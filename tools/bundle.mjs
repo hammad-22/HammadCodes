@@ -22,6 +22,7 @@ for (const [tag, file, media] of [...html.matchAll(/<link rel="stylesheet" href=
   for (const [whole, path] of [...css.matchAll(/url\((\.\.\/assets\/[^)]+)\)/g)]) css = css.replaceAll(whole, `url(data:image/png;base64,${await read(path.slice(3), 'base64')})`);
   html = html.replace(tag, () => `<style${media ? ` media="${media}"` : ''}>\n${css}</style>`);
 }
+html = html.replace(/  <!-- modules:[\s\S]*?<!-- \/modules -->\n/, ''); // everything is in the one script
 const icon = `data:image/svg+xml;base64,${await read('assets/favicon.svg', 'base64')}`;
 html = html.replace('assets/favicon.svg', () => icon);
 html = html.replace('<script type="module" src="js/main.js"></script>', () => `<script>globalThis.XP_ASSETS=${JSON.stringify(pictures)};</script>\n<script>${js}</script>`);

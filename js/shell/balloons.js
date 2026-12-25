@@ -31,6 +31,7 @@ export function createBalloons(anchor) {
   }
   return {
     show(o) { if (queue.length < 5) queue.push(o); next(); },
+    dismiss() { current?.dismiss(); },
     clear() { queue.length = 0; current?.dismiss(); },
   };
 }

@@ -151,7 +151,8 @@ html.auto-hide:not(.compact) #taskbar { position: absolute; left: 0; right: 0; b
 .sm-item:hover, .sm-item:focus-visible, .sm-all:hover, .sm-all:focus-visible { background: var(--select); color: #fff; outline: none; }
 .sm-item:hover small, .sm-item:focus-visible small { color: #fff; }
 .sm-space { flex: 1; }
-.sm-all { display: flex; align-items: center; justify-content: center; gap: 10px; border: 0; background: none; padding: 7px; border-radius: 2px; min-height: 32px; }
+.sm-all { display: flex; align-items: center; justify-content: center; gap: 10px; border: 0; background: none; padding: 7px; border-radius: 2px; min-height: 32px; position: sticky; bottom: 0; flex: none; }
+.sm-all:not(:hover, :focus-visible) { background: #fff; }
 .sm-arrow { width: 20px; height: 18px; border-radius: 4px; background: linear-gradient(#8ad36e, #2c8a22); position: relative; }
 .sm-arrow::after { content: ""; position: absolute; left: 7px; top: 4px; border: 5px solid transparent; border-left-color: #fff; border-right: 0; }
 .sm-foot { display: flex; justify-content: flex-end; gap: 6px; padding: 5px 8px; margin: 0 -2px; background: var(--sm-foot); }

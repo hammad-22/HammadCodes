@@ -23,7 +23,7 @@ export function createShell(os) {
     state = next;
     document.documentElement.dataset.state = next;
     screen.className = `screen ${next}`;
-    screen.replaceChildren(...content.flat());
+    if (next !== 'boot' || content.length) screen.replaceChildren(...content.flat()); // the first boot keeps what index.html shows
     const onDesktop = next === 'desktop';
     screen.hidden = onDesktop;
     desk.inert = !onDesktop;
@@ -33,15 +33,17 @@ export function createShell(os) {
 
   const brand = (size) => h('div', { class: 'brand', role: 'img', 'aria-label': 'Microsoft Windows XP' }, h('div', { class: 'brand-words' }, h('small', null, 'Microsoft', h('sup', null, '®')), h('strong', null, 'Windows', h('em', null, 'xp'))), icon('logo', size));
 
+  const bootView = [...screen.children];
   function boot() {
     const first = settings.get('visits') === 0;
     const go = () => { if (state === 'boot') { welcome(); play('startup'); } };
-    enter('boot', brand(96),
-      h('div', { class: 'boot-bar', role: 'progressbar', 'aria-label': 'Starting Windows' }, h('div', { class: 'boot-blocks' }, h('i'), h('i'), h('i'))),
-      h('p', { class: 'boot-skip' }, 'Press any key or tap to skip'));
+    const loading = bootView[0].isConnected;
+    const waited = loading ? performance.now() : 0; // time already spent looking at it
+    if (loading) enter('boot'); else enter('boot', ...bootView.map((el) => el.cloneNode(true)));
+    screen.append(h('p', { class: 'boot-skip' }, 'Press any key or tap to skip'));
     scope.on(window, 'keydown', (e) => { if (['Shift', 'Control', 'Alt', 'Meta', 'F5', 'F12'].includes(e.key) || e.ctrlKey || e.metaKey) return; e.preventDefault(); go(); });
     scope.on(screen, 'pointerdown', (e) => { e.preventDefault(); go(); });
-    scope.timeout(go, reducedMotion() ? 700 : first ? 3400 : 1300);
+    scope.timeout(go, Math.max(400, (reducedMotion() ? 700 : first ? 3000 : 1300) - waited));
   }
 
   /** Programs stay open behind the sign-in screen after Switch User and Stand By. */
@@ -49,6 +51,7 @@ export function createShell(os) {
   function welcome() {
     const n = running();
     const user = h('button', { type: 'button', class: 'login-user', onclick: () => login() }, avatar(48), h('span', null, h('strong', null, person.name), h('small', null, n ? `${n} program${n === 1 ? '' : 's'} running` : 'Click to sign in')));
+    os.wallpaper.preload();
     enter('welcome',
       h('div', { class: 'welcome-top' }),
       h('main', { class: 'welcome-mid' }, h('div', { class: 'welcome-left' }, brand(72), h('p', null, 'To begin, click your user name')), h('div', { class: 'welcome-rule', 'aria-hidden': 'true' }), h('div', { class: 'welcome-right' }, user)),
@@ -79,6 +82,8 @@ export function createShell(os) {
     if (os.restored) { const point = os.restored; os.restored = null; scope.timeout(() => os.notify(point === 'Files and Settings Transfer' ? { title: 'Transfer complete', icon: 'transfer', text: 'Your files and settings are on this computer now. System Restore can undo it.' } : { title: 'Restoration complete', icon: 'success', text: `Your computer is back to: ${point}.` }), 1400); return; }
     if (quiet) return;
     if (visits === 0) launch('about');
+    // On a phone About Me fills the screen and says the same, so nothing covers it.
+    if (visits === 0 && os.wm.compact) return;
     scope.timeout(() => os.notify(visits === 0
       ? { title: 'Welcome to Windows XP', icon: 'logo', text: `Open Resume or My Projects to see ${person.name.split(' ')[0]}'s work. Click here to take a tour of Windows XP.`, action: () => launch('tour') }
       : { title: 'Welcome back', icon: 'logo', text: 'Your files, icons and settings are where you left them.' }), 1400);

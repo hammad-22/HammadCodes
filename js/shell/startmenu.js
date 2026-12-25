@@ -79,6 +79,7 @@ export function createStartMenu(os) {
     if (el) return;
     closeMenus({ refocus: false });
     os.taskbar.closePopup();
+    os.balloons.dismiss();
     el = build();
     document.getElementById('overlays').append(el);
     start().setAttribute('aria-expanded', 'true');

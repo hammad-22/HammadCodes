@@ -171,6 +171,19 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .orbit .pb-panel .pb-keys { color: #a9b8f5; } .pb-lamps { display: grid; gap: 4px; } .pb-lamps > div { display: flex; justify-content: space-between; align-items: center; } .pb-dots { display: flex; gap: 4px; } .pb-dots i { width: 11px; height: 11px; border-radius: 50%; background: #1b2150; border: 1px solid #5a66b0; } .pb-dots.gold .on { background: #ffd84a; box-shadow: 0 0 6px #ffc21e; } .pb-dots.cyan .on { background: #4fe3ff; box-shadow: 0 0 6px #1fb8ff; }
 .pb-remap { display: grid; gap: 6px; padding: 14px 14px 4px; width: min(300px, 84vw); } .pb-remap > div { display: flex; justify-content: space-between; align-items: center; } .pb-remap .btn { min-width: 110px; }
 .compact .window-body.pb { flex-direction: column-reverse; } .compact .pb-panel { width: 100%; padding: 4px 6px; gap: 4px; border: 0; } .compact .pb-top { grid-template-columns: 1.200fr 1fr; } .compact .pb-trio { grid-template-columns: 1fr; } .compact .pb-trio > :nth-child(n+2), .compact .pb-scores, .compact .pb-keys, .compact .pb-shot, .compact .pb-lamps, .compact .pb-buttons { display: none; } .compact .pb-message { min-height: 26px; padding: 2px 6px; font-size: 13px; } .compact .pb-stage { padding: 2px; } .compact .pb-cell { padding: 1px 8px; } .compact .pb-cell .pb-score { font-size: 20px; }
+/* A phone on its side: score and menu on the left, so the table gets the full height. */
+@media (max-height: 460px) and (orientation: landscape) {
+  .compact .window-body.pb { flex-direction: row-reverse; }
+  .compact .pb-panel { width: 196px; padding: 48px 6px 4px; }
+  .compact .pb-top { grid-template-columns: 1fr; }
+  .compact .pb-message { min-height: 40px; }
+  .compact .pb-table { position: static; }
+  .compact .pb-nudge { bottom: 12px; } .compact .pb-nudge.left { left: 14px; } .compact .pb-nudge.right { right: 14px; }
+  .compact .pb-cover { padding: 12px 16px; } .compact .pb-cover p { margin: 4px 0 8px; }
+  .compact .window-frame:has(> .pb) { position: relative; }
+  .compact .window-frame:has(> .pb) > .menubar { position: absolute; z-index: 1; left: 0; top: var(--title-h); width: 196px; flex-wrap: nowrap; background: none; border: 0; padding: 0; }
+  .compact .window-frame:has(> .pb) > .menubar .menubar-item { color: #fff; padding: 0 9px; }
+}
 
 /* ---- Control Panel ---- */
 .cp-main { flex: 1; min-width: 0; overflow: auto; padding: 18px 20px; background: #fff; } .cp-main.category { background: #6375d6 linear-gradient(135deg, #7b9cf0, #5a6fd4); color: #fff; }

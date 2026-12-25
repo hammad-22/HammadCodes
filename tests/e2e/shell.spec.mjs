@@ -218,3 +218,14 @@ test('Desktop Cleanup Wizard moves checked shortcuts; the tour runs to the end',
 test('the Turn off box has no title bar or taskbar button and grays everything behind it', async ({ page }) => {
   await desk(page); await launch(page, 'calculator'); await page.evaluate(() => { XP.os.shell.powerDialog(); }); await expect(page.locator('.power-dialog')).toBeVisible(); await expect(page.locator('.power-dialog .titlebar')).toBeHidden(); await expect(page.locator('.task')).toHaveCount(1); await expect.poll(() => page.locator('.window', { hasText: 'Calculator' }).first().evaluate((e) => getComputedStyle(e).filter)).toContain('grayscale(1)'); await page.keyboard.press('Escape'); await expect(page.locator('.power-dialog')).toHaveCount(0); await expect(page.locator('.window.active .title-text')).toHaveText('Calculator');
 });
+test('the boot screen shows before any script has arrived, and the wait counts toward the boot time', async ({ page }) => {
+  let release; const gate = new Promise((r) => { release = r; });
+  await page.route('**/js/main.js', async (r) => { await gate; await r.continue(); });
+  await page.goto('/', { waitUntil: 'commit' });
+  await expect(page.locator('#screen .brand')).toBeVisible(); await expect(page.locator('#screen .boot-bar')).toBeVisible(); await expect(page.locator('.boot-skip')).toHaveCount(0);
+  await page.locator('#screen .brand').evaluate((el) => { el.dataset.same = '1'; }); await page.waitForTimeout(3200); const t = Date.now(); release();
+  await expect(page.locator('html')).toHaveAttribute('data-state', 'welcome', { timeout: 8000 }); expect(Date.now() - t).toBeLessThan(2000);
+});
+test('Contact Me is as tall as what it holds', async ({ page }) => {
+  await desk(page); await launch(page, 'contact'); const gap = await page.locator('.window.active').evaluate((w) => w.querySelector('.contact').getBoundingClientRect().bottom - w.querySelector('.contact fieldset').getBoundingClientRect().bottom); expect(gap).toBeLessThan(30);
+});
