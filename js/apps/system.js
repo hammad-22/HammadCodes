@@ -7,7 +7,6 @@ import { tabs } from '../core/tabs.js';
 import { settings } from '../core/settings.js';
 import { live } from '../core/scope.js';
 import { ROOT, TRASH } from '../core/vfs.js';
-import { SHORTCUTS } from '../shell/shortcuts.js';
 import { WALLPAPERS } from '../shell/wallpaper.js';
 import { SAVERS, runSaver } from '../shell/screensaver.js';
 
@@ -43,24 +42,6 @@ register({
       h('div', { class: 'run-row' }, h('label', { for: input.id }, 'Open:'), input),
       h('div', { class: 'button-row' }, ok, h('button', { type: 'button', class: 'btn', onclick: () => win.close() }, 'Cancel'), h('button', { type: 'button', class: 'btn', onclick: async () => { const r = await os.dialogs.file({ mode: 'open', title: 'Browse', owner: win }); if (r) { input.value = os.vfs.path(r.node.id); ok.disabled = false; } } }, 'Browse...'))));
     win.keys({ Escape: () => { win.close(); } });
-  },
-});
-
-register({
-  id: 'help', name: 'Help and Support', icon: 'help', category: 'System', width: 640, height: 480, minWidth: 300, minHeight: 260, single: true, keywords: 'keyboard shortcuts tips',
-  open(win) {
-    const open = (id, label) => h('button', { type: 'button', class: 'inline-link', onclick: () => launch(id) }, label);
-    const t = tabs([
-      { id: 'start', label: 'Getting started', build: () => h('div', { class: 'help-text' },
-        h('h2', null, 'Welcome to Windows XP'), h('p', null, 'This is Hammad Shahid\'s portfolio, built as a working desktop.'),
-        h('ul', null, h('li', null, open('resume', 'Resume'), ' has work experience, skills and education, and prints cleanly.'), h('li', null, open('projects', 'My Projects'), ' covers Emulsion, RentBack and Foreman.'), h('li', null, open('contact', 'Contact Me'), ' has LinkedIn, GitHub, X and email.')),
-        h('h3', null, 'Using the desktop'), h('ul', null, h('li', null, 'With a mouse, double-click an icon to open it. Right-click almost anything for more.'), h('li', null, 'On a phone or tablet, tap to open and press and hold for the shortcut menu.'), h('li', null, 'Files you create stay in this browser on this device.'), h('li', null, 'You can link straight to an app by adding ', h('code', null, '?open=resume'), ' to the address.')),
-        h('h3', null, 'Start over'), h('p', null, 'To put every file, icon and setting back, use ', h('button', { type: 'button', class: 'inline-link', onclick: () => launch('display', { tab: 'settings' }) }, 'Display Properties, Settings, Reset Windows'), '.')) },
-      { id: 'keys', label: 'Keyboard', build: () => h('div', { class: 'help-text' }, h('p', null, 'Browsers and operating systems keep some classic shortcuts for themselves. Those have a second shortcut that always works. The classic key also works wherever your browser allows it.'),
-        SHORTCUTS.map(([title, rows]) => [h('h3', null, title), h('table', { class: 'keys' }, h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Action'), h('th', { scope: 'col' }, 'Shortcut here'), h('th', { scope: 'col' }, 'Classic'))), h('tbody', null, rows.map(([a, b, c]) => h('tr', null, h('td', null, a), h('td', null, h('kbd', null, b)), h('td', null, c ? h('kbd', null, c) : '')))))])) },
-      { id: 'credits', label: 'About Windows', build: () => h('div', { class: 'help-text' }, h('div', { class: 'about-hero' }, icon('logo', 96), h('div', null, h('h2', null, 'Windows XP'), h('p', null, 'The Hammad Shahid edition'))), h('p', null, 'Written in plain HTML, CSS and JavaScript. The icons, landscapes, sounds, music and games are original to this site. This is a fan tribute to Windows XP. It is not made by, endorsed by or connected to Microsoft. Windows and the Windows logo are trademarks of Microsoft.')) },
-    ], { label: 'Help topics' });
-    win.body.append(t.strip, t.panel, h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn', onclick: () => win.close() }, 'Close')));
   },
 });
 
