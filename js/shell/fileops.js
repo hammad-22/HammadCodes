@@ -1,6 +1,6 @@
 // What can be done to files, shared by the desktop, Explorer and the Recycle Bin.
 import { isText } from '../core/pictures.js';
-import { launch, appForFile, getApp } from '../core/registry.js';
+import { launch, appForFile, getApp, isZip } from '../core/registry.js';
 import { TRASH, ROOT, extOf } from '../core/vfs.js';
 import { play } from '../core/sound.js';
 import { showProperties } from './properties.js';
@@ -8,8 +8,6 @@ import { formatBytes, formatDate, h } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { openZip, packNodes, zipContent, zipName } from '../core/zip-files.js';
 import { folderTree } from '../apps/explorer-parts.js';
-
-const isZip = (n) => n?.type === 'file' && !n.app && extOf(n.name) === 'zip';
 
 export function createFileOps(os) {
   const { vfs, dialogs } = os;

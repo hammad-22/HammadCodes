@@ -4,7 +4,7 @@ import { register, launch, iconFor, kindOf } from '../core/registry.js';
 import { h, download, formatBytes, formatDate, pickFiles } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { wizard } from '../core/wizard.js';
-import { TRASH, splitName, extOf } from '../core/vfs.js';
+import { TRASH, splitName } from '../core/vfs.js';
 import { play } from '../core/sound.js';
 import { listZip, ratio, unpack } from '../core/zip.js';
 import { bytesOf, contentOf, extractTo, makePath, openZip, packNodes, zipContent } from '../core/zip-files.js';
@@ -120,4 +120,3 @@ register({
     ], () => { if (show.checked && vfs.has(folder)) launch('explorer', { folder }); });
   },
 });
-export const isZip = (n) => n?.type === 'file' && !n.app && extOf(n.name) === 'zip';

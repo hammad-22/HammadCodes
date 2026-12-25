@@ -1,5 +1,5 @@
 import { pictureSrc } from '../core/pictures.js';
-import { register, launch, iconFor, isShown } from '../core/registry.js';
+import { register, launch, iconFor, isShown, isZip } from '../core/registry.js';
 import { h, formatBytes, formatDate } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
@@ -8,7 +8,6 @@ import { ROOT, TRASH } from '../core/vfs.js';
 import { kindOf } from '../core/registry.js';
 import { play } from '../core/sound.js';
 import { COLUMNS, attrsOf, groupOf } from '../core/folder-view.js';
-import { isZip } from './zipfolder.js';
 import { COMPUTER, computerNode, computerPage, folderTree, driveDetails } from './explorer-parts.js';
 
 const FILM = ['filmstrip', 'Filmstri&p'];

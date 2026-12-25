@@ -96,5 +96,3 @@ register({
     draw();
   },
 });
-/** The tools chosen in Utility Manager, opened when a visit starts. */
-export function startTools() { for (const id of settings.get('autoTools')) launch(id); }

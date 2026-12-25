@@ -1,7 +1,7 @@
 // If Windows did not start, the browser has probably mixed old and new files
 // after an update. Fetch every file again once, then say what to do.
-addEventListener('load', async () => {
-  if (window.XP) return;
+addEventListener('load', () => { if (!window.XP) window.xpRecover(); });
+window.xpRecover = async () => {
   let tried = true;
   try { tried = sessionStorage.getItem('xp.recover') === '1'; sessionStorage.setItem('xp.recover', '1'); } catch { /* storage blocked: go straight to the message */ }
   if (!tried) {
@@ -14,4 +14,4 @@ addEventListener('load', async () => {
   s.className = 'screen'; s.hidden = false;
   s.textContent = 'Windows could not start. Please refresh this page.';
   s.style.cssText = 'display:grid;place-items:center;color:#fff;background:#0a246a;font:16px Tahoma,sans-serif;padding:20px;text-align:center';
-});
+};

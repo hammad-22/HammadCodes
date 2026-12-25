@@ -6,7 +6,6 @@ import { storage } from './core/storage.js';
 import { settings } from './core/settings.js';
 import { Vfs, isValidTree } from './core/vfs.js';
 import { watchAccess, paintTheme } from './shell/access.js';
-import { startTasks } from './apps/tasks.js';
 import { seedTree, refreshSeeds, seedIds } from './core/vfs-seed.js';
 import { WindowManager } from './core/wm.js';
 import { installIconDefs } from './core/icons.js';
@@ -30,7 +29,6 @@ import { installPointer } from './shell/pointer.js';
 import { watchEvents } from './core/eventlog.js';
 import { installTooltips } from './shell/tooltips.js';
 import { installPrinting } from './shell/printing.js';
-import './apps/index.js';
 
 const $ = (id) => document.getElementById(id);
 installIconDefs();
@@ -78,15 +76,6 @@ os.notify = (o) => { if (os.shell?.state === 'desktop') balloons.show(o); };
 os.wallpaper = createWallpaper($('wallpaper'), os);
 os.shell = createShell(os);
 os.saver = createScreensaver(os);
-os.taskbar = createTaskbar(os, $('taskbar'));
-os.startMenu = createStartMenu(os);
-os.desktop = createDesktop(os, $('icons'));
-installShortcuts(os);
-installPrinting(os);
-startTasks(os);
-installPointer();
-installTooltips();
-
 /** Restarts after System Restore. */
 os.reload = (point) => { try { sessionStorage.setItem('xp.restored', point); } catch { /* the message is skipped */ } location.reload(); };
 try { os.restored = sessionStorage.getItem('xp.restored'); sessionStorage.removeItem('xp.restored'); } catch { /* storage is blocked */ }
@@ -97,5 +86,24 @@ if (damaged) setTimeout(() => os.notify({ title: 'Windows repaired its disk', ic
 
 // A window onto the internals for the test suite and the curious.
 window.XP = { os, live, soundState, launch, version: '1.0.0' };
-try { sessionStorage.removeItem('xp.recover'); } catch { /* storage blocked */ }
+
+/**
+ * The programs, and the desktop that shows them, load behind the boot and
+ * sign-in screens, so those are up sooner on a slow connection. Signing in
+ * waits for this.
+ */
+async function prepare() {
+  const { startTasks } = await import('./apps/index.js');
+  os.taskbar = createTaskbar(os, $('taskbar'));
+  os.startMenu = createStartMenu(os);
+  os.desktop = createDesktop(os, $('icons'));
+  installShortcuts(os);
+  installPrinting(os);
+  startTasks(os);
+  installPointer();
+  installTooltips();
+  try { sessionStorage.removeItem('xp.recover'); } catch { /* storage blocked */ }
+}
+os.ready = prepare();
+os.ready.catch((err) => { console.error(err); window.xpRecover?.(); });
 os.shell.begin();

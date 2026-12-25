@@ -1,5 +1,4 @@
 // Power states: boot -> welcome -> desktop -> (log off | shut down | restart).
-import { startTools } from '../apps/narrator.js';
 import { h, reducedMotion } from '../core/util.js';
 import { Scope } from '../core/scope.js';
 import { icon } from '../core/icons.js';
@@ -69,7 +68,7 @@ export function createShell(os) {
       u.disabled = true;
       u.classList.add('busy');
       u.querySelector('small').textContent = 'Loading your personal settings...';
-      await wait(850);
+      await Promise.all([wait(850), os.ready]);
       if (state !== 'welcome') return;
     }
     enter('desktop');
@@ -81,7 +80,7 @@ export function createShell(os) {
     const visits = settings.get('visits');
     settings.set('visits', visits + 1);
     if (os.restored) { const point = os.restored; os.restored = null; scope.timeout(() => os.notify(point === 'Files and Settings Transfer' ? { title: 'Transfer complete', icon: 'transfer', text: 'Your files and settings are on this computer now. System Restore can undo it.' } : { title: 'Restoration complete', icon: 'success', text: `Your computer is back to: ${point}.` }), 1400); return; }
-    startTools();
+    for (const id of settings.get('autoTools')) launch(id); // chosen in Utility Manager
     if (quiet) return;
     if (visits === 0) launch('about');
     // On a phone About Me fills the screen and says the same, so nothing covers it.
@@ -179,11 +178,14 @@ export function createShell(os) {
   }
 
   /** ?open=resume jumps straight to an app, so a link can point at one thing. */
-  function begin() {
+  async function begin() {
     const q = new URLSearchParams(location.search);
     const id = q.get('open');
-    if (id && getApp(id)) { login({ quiet: true }); launch(id); return; }
-    if (q.get('boot') === 'skip') { login({ quiet: true }); return; }
+    if (id || q.get('boot') === 'skip') {
+      await os.ready;
+      if (id && getApp(id)) { login({ quiet: true }); launch(id); return; }
+      if (!id) { login({ quiet: true }); return; }
+    }
     boot();
   }
   return { closeAll, begin, boot, welcome, login, logOff, shutDown, restart, standBy, switchUser, powerDialog, logOffDialog, crash, get state() { return state; } };

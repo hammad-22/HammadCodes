@@ -86,6 +86,9 @@ const FOLDER_ICONS = { root: 'drive', trash: 'recycle', documents: 'documents', 
 export const FOLDER_PICTURES = ['documents', 'pictures', 'music', 'projects', 'star', 'image', 'audio', 'users', 'mail', 'link', 'run', 'control', 'display', 'orbit', 'solitaire', 'help'];
 export const isShown = (n) => !n.hidden || settings.get('showHidden');
 
+/** A .zip, which opens like a folder. */
+export const isZip = (n) => n?.type === 'file' && !n.app && extOf(n.name) === 'zip';
+
 export function iconFor(node) {
   if (node.icon && node.type === 'folder' && FOLDER_PICTURES.includes(node.icon)) return node.icon;
   if (node.type === 'folder') return FOLDER_ICONS[node.id] || 'folder';

@@ -1,12 +1,11 @@
 // The icon view used by both the desktop and Explorer: selection, marquee,
 // keyboard, rename, drag and drop, touch and context menus.
-import { isZip } from '../apps/zipfolder.js';
 import { COLUMNS, attrsOf } from '../core/folder-view.js';
 import { isText, pictureSrc } from '../core/pictures.js';
 import { h, Emitter, modKey, isMac } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
-import { iconFor, kindOf, isShown } from '../core/registry.js';
+import { iconFor, kindOf, isShown, isZip } from '../core/registry.js';
 import { openMenu } from '../core/menu.js';
 import { TRASH, splitName } from '../core/vfs.js';
 import { formatBytes, formatDate } from '../core/util.js';
