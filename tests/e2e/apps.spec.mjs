@@ -52,7 +52,7 @@ test('Web Browser: home, unsafe addresses, search text, history', async ({ page 
 });
 test.describe(() => { test.use({}); test('Web Browser: a site that never loads offers a way out', { annotation: [{ type: 'visits-web' }, { type: 'expects-console' }] }, async ({ page }) => { await page.route('https://**', (r) => r.abort()); await desk(page); await launch(page, 'browser', { url: 'https://rentback.nyc' }); await expect(page.locator('.web-note a')).toHaveAttribute('href', /rentback\.nyc/); }); });
 
-test('every menu item in every app works or is disabled', async ({ page }) => {
+test('every menu item in every app works or is disabled', { annotation: [{ type: 'visits-web' }, { type: 'expects-console' }] }, async ({ page }) => {
   test.setTimeout(150_000);
   await page.addInitScript(() => { window.print = () => {}; window.open = () => null; HTMLInputElement.prototype.click = function () {}; HTMLAnchorElement.prototype.click = function () {}; }); await desk(page);
   const report = await page.evaluate(async () => {

@@ -8,6 +8,7 @@ import { play } from '../core/sound.js';
 import { person } from '../content.js';
 
 const PINNED = ['resume', 'projects', 'contact'];
+const BESIDE = ['about', 'display', 'browser', 'help', 'search', 'run']; // already in the right column
 const FREQUENT = ['pinball', 'media', 'paint', 'solitaire', 'mines'];
 
 export function createStartMenu(os) {
@@ -23,7 +24,7 @@ export function createStartMenu(os) {
   function build() {
     const big = (id, sub) => { const a = getApp(id); return h('button', { type: 'button', class: 'sm-item sm-big', onclick: run(() => launch(id)) }, icon(a.icon, 32), h('span', null, sub ? h('b', null, a.name) : a.name, sub ? h('small', null, sub) : null)); };
     const place = (label, ic, fn, bold) => h('button', { type: 'button', class: `sm-item${bold ? ' bold' : ''}`, onclick: run(fn) }, icon(ic, 24), h('span', null, label));
-    const recent = [...settings.get('recentApps').filter((id) => !PINNED.includes(id) && getApp(id)), ...FREQUENT].filter((id, i, a) => a.indexOf(id) === i).slice(0, 5);
+    const recent = [...settings.get('recentApps').filter((id) => !PINNED.includes(id) && !BESIDE.includes(id) && getApp(id)), ...FREQUENT].filter((id, i, a) => a.indexOf(id) === i).slice(0, 5);
     const all = h('button', { type: 'button', class: 'sm-all', 'aria-haspopup': 'menu' }, h('b', null, 'All Programs'), h('span', { class: 'sm-arrow', 'aria-hidden': 'true' }));
     const flyout = () => { if (!menuOpen()) openMenu(programs, { anchor: all, side: 'right' }, { label: 'All Programs', opener: all, focus: 'first', className: 'programs' }); };
     all.addEventListener('click', flyout);
