@@ -1,5 +1,5 @@
 // Run, Search, Help, Task Manager and Display Properties.
-import { register, launch, allApps, getApp, iconFor } from '../core/registry.js';
+import { register, launch, allApps, getApp } from '../core/registry.js';
 import { h, formatBytes, pickFiles, readAsDataURL } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { tabs } from '../core/tabs.js';
@@ -10,7 +10,7 @@ import { SHORTCUTS } from '../shell/shortcuts.js';
 import { WALLPAPERS } from '../shell/wallpaper.js';
 import { SAVERS, runSaver } from '../shell/screensaver.js';
 
-const ALIASES = { 'notepad.exe': 'notepad', 'cmd.exe': 'cmd', command: 'cmd', prompt: 'cmd', calc: 'calculator', 'calc.exe': 'calculator', winmine: 'mines', minesweeper: 'mines', sol: 'solitaire', 'write.exe': 'wordpad', write: 'wordpad', 'wordpad.exe': 'wordpad', 'charmap.exe': 'charmap', sndvol32: 'volume', 'sndvol32.exe': 'volume', defrag: 'defrag', 'dfrg.msc': 'defrag', cleanmgr: 'cleanup', 'cleanmgr.exe': 'cleanup', msinfo32: 'msinfo', 'msinfo32.exe': 'msinfo', 'winver.exe': 'winver', 'sndrec32.exe': 'recorder', sndrec32: 'recorder', 'mshearts.exe': 'hearts', mshearts: 'hearts', 'freecell.exe': 'freecell', 'spider.exe': 'spider', mspaint: 'paint', taskmgr: 'taskmgr', 'desk.cpl': 'display', 'control.exe': 'control', 'mmsys.cpl': 'sounds', 'main.cpl': 'mouse', 'nusrmgr.cpl': 'users', 'timedate.cpl': 'datetime', 'sysdm.cpl': 'system', explorer: 'explorer', iexplore: 'browser', wmplayer: 'media', cv: 'resume' };
+const ALIASES = { 'notepad.exe': 'notepad', 'cmd.exe': 'cmd', command: 'cmd', prompt: 'cmd', calc: 'calculator', 'calc.exe': 'calculator', winmine: 'mines', minesweeper: 'mines', sol: 'solitaire', 'write.exe': 'wordpad', write: 'wordpad', 'wordpad.exe': 'wordpad', 'charmap.exe': 'charmap', sndvol32: 'volume', 'sndvol32.exe': 'volume', defrag: 'defrag', 'dfrg.msc': 'defrag', cleanmgr: 'cleanup', 'cleanmgr.exe': 'cleanup', msinfo32: 'msinfo', 'msinfo32.exe': 'msinfo', 'winver.exe': 'winver', 'sndrec32.exe': 'recorder', sndrec32: 'recorder', 'mshearts.exe': 'hearts', mshearts: 'hearts', 'osk.exe': 'osk', 'freecell.exe': 'freecell', 'spider.exe': 'spider', mspaint: 'paint', taskmgr: 'taskmgr', 'desk.cpl': 'display', 'control.exe': 'control', 'mmsys.cpl': 'sounds', 'main.cpl': 'mouse', 'nusrmgr.cpl': 'users', 'timedate.cpl': 'datetime', 'sysdm.cpl': 'system', explorer: 'explorer', iexplore: 'browser', wmplayer: 'media', cv: 'resume' };
 
 /** Works out what a typed command means: an app, a path, a site, or nothing. */
 export function runCommand(os, raw) {
@@ -42,37 +42,6 @@ register({
       h('div', { class: 'run-row' }, h('label', { for: input.id }, 'Open:'), input),
       h('div', { class: 'button-row' }, ok, h('button', { type: 'button', class: 'btn', onclick: () => win.close() }, 'Cancel'), h('button', { type: 'button', class: 'btn', onclick: async () => { const r = await os.dialogs.file({ mode: 'open', title: 'Browse', owner: win }); if (r) { input.value = os.vfs.path(r.node.id); ok.disabled = false; } } }, 'Browse...'))));
     win.keys({ Escape: () => { win.close(); } });
-  },
-});
-
-register({
-  id: 'search', name: 'Search', icon: 'search', category: 'System', width: 600, height: 430, minWidth: 300, minHeight: 260, single: true, keywords: 'find files programs',
-  open(win, args, os) {
-    const { vfs, files } = os;
-    const input = h('input', { class: 'field', type: 'search', id: `s-${win.id}`, autocomplete: 'off', 'data-autofocus': '', value: args.query || '' });
-    const inside = h('input', { type: 'checkbox' });
-    const results = h('div', { class: 'search-results scroll', role: 'list', 'aria-label': 'Results' });
-    const status = h('div', { class: 'statusbar', role: 'status' }, h('span', null, 'Type to search'));
-    const row = (ic, name, sub, fn) => h('div', { role: 'listitem' }, h('button', { type: 'button', class: 'result', onclick: fn }, icon(ic, 24), h('span', null, h('b', null, name), h('small', null, sub))));
-    function run() {
-      const q = input.value.trim();
-      if (!q) { results.replaceChildren(h('p', { class: 'empty-note' }, 'Search programs, files and folders. You can use * and ?, as in *.txt.')); status.firstChild.textContent = 'Type to search'; return; }
-      const low = q.toLowerCase();
-      const apps = allApps().filter((a) => (a.category || a.keywords) && `${a.name} ${a.keywords}`.toLowerCase().includes(low));
-      const found = vfs.search(q, { inContent: inside.checked }).concat(vfs.search(q, { from: TRASH, inContent: inside.checked }));
-      results.replaceChildren(...apps.map((a) => row(a.icon, a.name, 'Program', () => launch(a.id))), ...found.map((n) => row(iconFor(n), n.name, `In ${vfs.path(n.parent || ROOT)}`, () => (vfs.isInside(n.id, TRASH) ? launch('explorer', { folder: TRASH }) : files.open(n)))));
-      const n = apps.length + found.length;
-      if (!n) results.replaceChildren(h('p', { class: 'empty-note' }, `Nothing matches "${q}".`));
-      status.firstChild.textContent = n === 1 ? '1 item found' : `${n} items found`;
-    }
-    let off = null;
-    const soon = () => { off?.(); off = win.scope.timeout(run, 120); };
-    input.addEventListener('input', soon);
-    inside.addEventListener('change', run);
-    win.scope.on(vfs, 'change', soon);
-    win.on('args', (a) => { if (a.query) { input.value = a.query; run(); } });
-    win.body.append(h('form', { class: 'search-form', onsubmit: (e) => { e.preventDefault(); run(); } }, h('label', { for: input.id }, 'Search for:'), input, h('label', null, inside, ' Look inside files')), results, status);
-    run();
   },
 });
 

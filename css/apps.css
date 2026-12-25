@@ -209,3 +209,14 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .compact .info-main .pick-list { width: 118px; }
 .winver-head { display: flex; align-items: center; justify-content: center; padding: 16px 10px; background: linear-gradient(100deg, #fff 30%, #c9ddfa); border-bottom: 4px solid #f08a2c; color: #000; } .winver-head .brand strong { font-size: 34px; } .winver-head .brand em { font-size: 18px; }
 .winver p { margin: 0; } .winver hr { width: 100%; border: 0; border-top: 1px solid var(--panel-line); margin: 2px 0; }
+
+/* ---- On-Screen Keyboard ---- */
+.osk { padding: 8px; display: grid; gap: 4px; touch-action: manipulation; user-select: none; -webkit-user-select: none; } .osk > div { display: flex; gap: 3px; } .osk button { flex: 1 1 0; min-width: 0; height: 30px; padding: 0 2px; border: 1px solid #7b7766; border-radius: 3px; background: linear-gradient(#fff, #e6e2d2); font-size: 12px; overflow: hidden; } .osk button:active, .osk button[aria-pressed="true"] { background: var(--select); color: #fff; } .osk button:hover:not([aria-pressed="true"]):not(:active) { background: #fff3cf; }
+.compact .osk { padding: 4px; } .compact .osk button { height: 42px; font-size: 15px; } .compact .osk button.word { font-size: 11px; }
+[data-theme="classic"] .osk button { border: 0; border-radius: 0; background: #d4d0c8; box-shadow: var(--up); }
+
+/* ---- Search Companion ---- */
+.companion { flex: 1; min-height: 0; display: flex; } .companion .task-pane { width: 226px; } .companion .search-side { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.ask { background: #fff; border: 1px solid #7a93cf; border-radius: 8px; padding: 10px; display: grid; gap: 7px; position: relative; } .ask h2 { font: 700 var(--text)/1.300 var(--font-ui); color: #0b3a9c; } .ask .pane-link { color: #0b3a9c; } .ask .button-row { padding: 2px 0 0; } .ask::after { content: ""; position: absolute; left: 34px; bottom: -8px; width: 14px; height: 14px; background: #fff; border: solid #7a93cf; border-width: 0 1px 1px 0; transform: rotate(45deg); } .ask.quiet::after { display: none; }
+.friend { flex: none; align-self: flex-start; border: 0; background: none; padding: 0; margin: 2px 0 0 10px; } .friend svg { width: 86px; height: 76px; overflow: visible; } .friend .lid { transform-origin: 50% 40px; animation: blink 5s infinite; } .friend.busy .body { animation: look .5s infinite alternate ease-in-out; transform-origin: 50% 100%; } @keyframes blink { 0%, 94%, 100% { transform: scaleY(0); } 97% { transform: scaleY(1); } } @keyframes look { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
+@media (max-width: 640px) { .companion { flex-direction: column; } .companion .task-pane { width: 100%; max-height: 58%; padding: 8px; } .compact .companion .friend { display: none; } .companion .ask::after { display: none; } }

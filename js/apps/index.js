@@ -1,12 +1,14 @@
 import './explorer.js';
 import './portfolio.js';
 import './system.js';
+import './search.js';
 import './control.js';
 import './notepad.js';
 import './wordpad.js';
 import './charmap.js';
 import './viewer.js';
 import './tools.js';
+import './osk.js';
 import './cmd.js';
 import './calculator.js';
 import './browser.js';

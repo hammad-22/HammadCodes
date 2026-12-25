@@ -9,9 +9,10 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - Only claim tests that were run. Refresh the preview file only when the full suite passes.
 
 ## Next
-1. On-Screen Keyboard, Magnifier, Address Book style contacts, Scheduled look at anything a visitor would try first
-2. More differences from XP's look and behavior: Search Companion, Explorer's Customize folder, log-off pictures, welcome tour
+1. Quick Launch with several programs, more screen savers, Magnifier
+2. More differences from XP's look and behavior: Media Player look, taskbar lock and grips, desktop cleanup, welcome tour
 3. Tile labels: "Deep Orbit Pinball" is cut short on a phone-width desktop
+4. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
 ## Done
 - 2026-12-25 06:00 First full build. 59 unit and 109 browser tests passed in Chromium.
@@ -22,3 +23,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-25 06:43 Windows XP's own colors, Tahoma 11 sizing, buttons, check boxes, lists, sliders and scroll bars. My Computer page with drives, Folders tree, yellow info tips, Recycle Bin in the corner. 82 unit and 142 browser tests passed in Chromium.
 - 2026-12-25 06:56 FreeCell (numbered games) and Spider Solitaire on a card table shared with Solitaire, with statistics. WordPad with real .rtf files, Character Map, Windows Picture and Fax Viewer with a slide show, Sample Pictures folder. Pictures now open in the viewer. 94 unit and 153 browser tests passed in Chromium after re-running the two that failed.
 - 2026-12-25 07:08 Windows Classic style. Picture folders open as a filmstrip with Picture Tasks, Go button, Windows Explorer name. Volume Control with separate lines and balance, Disk Defragmenter, Disk Cleanup, System Information, About Windows, Sound Recorder (saves .wav), Hearts with three computer players. 105 unit and 172 browser tests passed in Chromium.
+- 2026-12-25 07:15 Search Companion with an original camera helper, On-Screen Keyboard, Stand By and Switch User with programs left running. 105 unit and 176 browser tests passed in Chromium.

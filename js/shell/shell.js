@@ -43,8 +43,11 @@ export function createShell(os) {
     scope.timeout(go, reducedMotion() ? 700 : first ? 3400 : 1300);
   }
 
+  /** Programs stay open behind the sign-in screen after Switch User and Stand By. */
+  const running = () => os.wm.topLevel().filter((w) => !w.closed).length;
   function welcome() {
-    const user = h('button', { type: 'button', class: 'login-user', onclick: () => login() }, avatar(48), h('span', null, h('strong', null, person.name), h('small', null, 'Click to sign in')));
+    const n = running();
+    const user = h('button', { type: 'button', class: 'login-user', onclick: () => login() }, avatar(48), h('span', null, h('strong', null, person.name), h('small', null, n ? `${n} program${n === 1 ? '' : 's'} running` : 'Click to sign in')));
     enter('welcome',
       h('div', { class: 'welcome-top' }),
       h('main', { class: 'welcome-mid' }, h('div', { class: 'welcome-left' }, brand(72), h('p', null, 'To begin, click your user name')), h('div', { class: 'welcome-rule', 'aria-hidden': 'true' }), h('div', { class: 'welcome-right' }, user)),
@@ -54,6 +57,7 @@ export function createShell(os) {
 
   async function login({ quiet = false } = {}) {
     if (state !== 'welcome' && !quiet) return;
+    const back = !quiet && running() > 0;
     if (!quiet) {
       play('logon');
       const u = screen.querySelector('.login-user');
@@ -66,8 +70,9 @@ export function createShell(os) {
     enter('desktop');
     os.desktop.layout();
     os.taskbar.render();
-    os.desktop.focus();
+    if (back) (os.wm.windows.find((w) => w === last && !w.closed && !w.minimized) || os.wm.topLevel().filter((w) => !w.minimized).at(-1) || os.desktop).focus(); else os.desktop.focus();
     os.saver.poke();
+    if (back) return;
     const visits = settings.get('visits');
     settings.set('visits', visits + 1);
     if (quiet) return;
@@ -97,6 +102,15 @@ export function createShell(os) {
     await wait(ms);
     return state === 'saving';
   }
+  let last = null;
+  function switchUser() { if (state !== 'desktop') return; clean(); last = os.wm.active; dispatchEvent(new Event('blur')); play('logoff'); welcome(); }
+  function standBy() {
+    if (state !== 'desktop') return;
+    clean(); last = os.wm.active; dispatchEvent(new Event('blur')); // games pause, as they do when the browser is left
+    enter('standby', h('p', { class: 'visually-hidden', role: 'status' }, 'Windows is standing by. Press any key to wake it.'));
+    const wake = (e) => { e.preventDefault(); welcome(); };
+    scope.timeout(() => { scope.on(window, 'keydown', (e) => { if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) wake(e); }); scope.on(screen, 'pointerdown', wake); }, 300);
+  }
   async function logOff() { if (state === 'desktop' && (await leave('Saving your settings...', 'logoff', 900))) welcome(); }
   async function shutDown() {
     if (state === 'desktop') { if (!(await leave('Windows is shutting down...', 'shutdown', 1700))) return; }
@@ -113,15 +127,15 @@ export function createShell(os) {
       title, owner: null, width: 340, className: 'power-dialog',
       build(win, done) {
         win.body.append(h('div', { class: 'power-head' }, h('span', null, title), icon('logo', 32)),
-          h('div', { class: 'power-options' }, options.map(([label, ic, value], i) => h('button', { type: 'button', class: 'power-option', 'data-autofocus': i === 0 ? '' : null, onclick: () => done(value) }, icon(ic, 48), h('span', null, label)))),
+          h('div', { class: 'power-options' }, options.map(([label, ic, value], i) => h('button', { type: 'button', class: 'power-option', 'data-autofocus': label === title.replace(/ computer| Windows/, '').replace('Turn off', 'Turn Off') ? '' : null, onclick: () => done(value) }, icon(ic, 48), h('span', null, label)))),
           h('div', { class: 'power-foot' }, h('button', { type: 'button', class: 'btn', onclick: () => done(null) }, 'Cancel')));
       },
     });
   }
   let asking = false;
   const once = (fn) => async () => { if (asking || state !== 'desktop') return; asking = true; desk.classList.add('dimmed'); try { await fn(); } finally { asking = false; desk.classList.remove('dimmed'); } };
-  const powerDialog = once(async () => { const v = await choice('Turn off computer', [['Turn Off', 'shutdown', 'off'], ['Restart', 'restart', 'restart']]); desk.classList.remove('dimmed'); if (v === 'off') await shutDown(); else if (v === 'restart') await restart(); });
-  const logOffDialog = once(async () => { const v = await choice('Log Off Windows', [['Log Off', 'logoff', 'go'], ['Switch Off', 'shutdown', 'off']]); desk.classList.remove('dimmed'); if (v === 'go') await logOff(); else if (v === 'off') await shutDown(); });
+  const powerDialog = once(async () => { const v = await choice('Turn off computer', [['Stand By', 'standby', 'standby'], ['Turn Off', 'shutdown', 'off'], ['Restart', 'restart', 'restart']]); desk.classList.remove('dimmed'); if (v === 'standby') standBy(); else if (v === 'off') await shutDown(); else if (v === 'restart') await restart(); });
+  const logOffDialog = once(async () => { const v = await choice('Log Off Windows', [['Switch User', 'users', 'switch'], ['Log Off', 'logoff', 'go']]); desk.classList.remove('dimmed'); if (v === 'go') await logOff(); else if (v === 'switch') switchUser(); });
 
   /** Easter egg. Always recovers: by key, by tap, or on its own after a few seconds. */
   function crash() {
@@ -162,5 +176,5 @@ export function createShell(os) {
     if (q.get('boot') === 'skip') { login({ quiet: true }); return; }
     boot();
   }
-  return { begin, boot, welcome, login, logOff, shutDown, restart, powerDialog, logOffDialog, crash, get state() { return state; } };
+  return { begin, boot, welcome, login, logOff, shutDown, restart, standBy, switchUser, powerDialog, logOffDialog, crash, get state() { return state; } };
 }

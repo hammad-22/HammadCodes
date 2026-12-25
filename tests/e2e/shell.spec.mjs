@@ -26,7 +26,7 @@ test('log off, sign in, restart and turn off', async ({ page }) => {
   await desk(page);
   await launch(page, 'notepad');
   await page.click('#start-button'); await page.getByRole('button', { name: 'Log Off' }).or(page.getByRole('menuitem', { name: 'Log Off' })).first().click();
-  await page.locator('.power-option').first().click();
+  await page.locator('.power-option', { hasText: 'Log Off' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-state', 'welcome');
   expect((await windows(page)).length).toBe(0);
   await page.locator('.login-user').click();

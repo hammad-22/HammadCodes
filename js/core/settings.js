@@ -15,6 +15,7 @@ const SCHEMA = {
   mixer: [{}, (v) => record(v) && Object.values(v).every((l) => record(l) && num(0, 1)(l.v) && num(-1, 1)(l.b) && bool(l.m))],
   silentSounds: [[], (v) => Array.isArray(v) && v.length < 40 && v.every((s) => typeof s === 'string')],
   userPicture: ['person', (v) => typeof v === 'string' && v.length < 20],
+  searchFriend: [true, bool],
   pointerScheme: ['xp', oneOf('xp', 'large', 'black')],
   pointerTrails: [false, bool],
   timeZone: ['', (v) => { if (v === '') return true; try { return typeof v === 'string' && !!new Intl.DateTimeFormat('en', { timeZone: v }); } catch { return false; } }],

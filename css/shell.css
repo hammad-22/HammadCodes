@@ -216,3 +216,5 @@ html.auto-hide:not(.compact) #taskbar { position: absolute; left: 0; right: 0; b
 #crash h1 { font: 700 26px/1.200 var(--font-title); color: #fff; }
 #crash pre { margin: 0; white-space: pre-wrap; color: #ffb69e; font: inherit; font-size: 14px; }
 .crash-hint { color: #fff; }
+
+.screen.standby { background: #000; cursor: none; }
