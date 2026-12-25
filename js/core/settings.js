@@ -42,6 +42,7 @@ const SCHEMA = {
   taskbarRows: [1, oneOf(1, 2, 3)],
   desktopIcons: [true, bool],
   quickItems: [['browser', 'media'], ids],
+  miniPlayer: [true, bool],
   mediaSkin: ['xp', oneOf('xp', 'silver', 'darkroom', 'meadow')],
   mediaEq: [{ on: false, bands: Array(10).fill(0) }, (v) => record(v) && bool(v.on) && Array.isArray(v.bands) && v.bands.length === 10 && v.bands.every(num(-12, 12))],
   startPins: [['resume', 'projects', 'contact'], ids],

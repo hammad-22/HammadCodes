@@ -10,7 +10,7 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 
 ## Next
 1. More keyboard paths. HyperTerminal or Phone Dialer only if they can do something real
-2. Media Player skin mode, as XP's player had. More differences from XP's look and behavior. Ideas: Ctrl+Alt+Del style paths, Keyboard and Phone settings only if they can do something real
+2. More differences from XP's look and behavior. Ideas: Ctrl+Alt+Del style paths, Keyboard and Phone settings only if they can do something real
 3. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
 ## Done
@@ -58,3 +58,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-25 17:24 Screen savers: 3D FlowerBox, 3D Text (your words or the time) and Beziers. Media Player: songs can be moved and removed, playlists are saved as .m3u files and open by double-click, Play all music, and a new Ambience visualization. 177 unit tests passed. 326 of 327 browser tests passed on the full run in Chromium; the last, two browser tabs sharing files, opened a program in the second tab before its programs had arrived. The sharing itself worked in 90 of 90 tries, and the test passed 60 times in a row after it was corrected.
 - 2026-12-25 18:22 Copying, moving or deleting 12 or more items shows XP's progress window with a working Cancel, and Undo takes back only what was done. WordPad has tab stops (Format > Tabs, or click, drag and drag off the ruler) and indents that drag on the ruler; both are saved in the .rtf file and kept in Print Preview. All 330 browser tests (Chromium) and 178 unit tests passed.
 - 2026-12-25 19:20 Photo Printing Wizard: pick pictures, paper and one of seven layouts (full page to a 35 picture contact sheet) with a live preview, and the same pages go to the browser's print window. It opens from Print in picture folders, the viewer and the right-click menu. All 333 browser tests (Chromium) and 181 unit tests passed; a PDF made by the browser had the number of pages the wizard said. Not tried on a real printer.
+- 2026-12-25 20:20 Media Player's skin mode has no window frame: four shaped players that move by their body, with menus on F10, the menu button and the right button. While minimized it leaves a mini player on the taskbar (View menu turns it off). All 334 browser tests (Chromium) and 181 unit tests passed.

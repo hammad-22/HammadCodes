@@ -246,5 +246,7 @@ export function createTaskbar(os, bar) {
   layTray();
   tray.append(more, safe, bat, net, vol, clock);
 
-  return { start, tray, strip, render, closePopup, calendar, focusStrip: () => (strip.querySelector('button') || start).focus() };
+  /** Puts a small toolbar of a program's own beside the notification area, or takes it away. */
+  const band = (el, on) => { if (on) tray.before(el); else el.remove(); render(); };
+  return { start, tray, strip, band, render, closePopup, calendar, focusStrip: () => (strip.querySelector('button') || start).focus() };
 }

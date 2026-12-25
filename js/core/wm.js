@@ -144,6 +144,7 @@ export class Win extends Emitter {
   #lastFocus = null;
   #keys = null;
   #menubar = null;
+  #shaped = null;
 
   constructor(wm, id, o) {
     super();
@@ -227,7 +228,17 @@ export class Win extends Emitter {
     this.#menubar = bar;
     return bar;
   }
-  get menubar() { return this.#menubar; }
+  get menubar() { return this.#shaped ? null : this.#menubar; }
+  /** Drops the frame of a window that draws its own outline and is moved by `handle`. shape(null) brings the frame back. */
+  shape(handle) {
+    if (this.#shaped) { Object.assign(this, this.#shaped.was); this.#shaped.scope.dispose(); this.#shaped = null; }
+    this.el.classList.toggle('shaped', !!handle);
+    if (!handle) return;
+    const scope = this.scope.child('shape');
+    this.#shaped = { scope, was: { maximizable: this.maximizable, resizable: this.resizable } };
+    this.maximizable = this.resizable = false;
+    scope.on(handle, 'pointerdown', (e) => { if (e.button === 0 && !e.target.closest('button, input, select, a')) this.#drag(e, null); });
+  }
   setTitle(t) { this.title = t; this.titleEl.textContent = t; this.wm.emit('change'); }
   setIcon(name) { this.iconName = name; this.iconBtn.replaceChildren(icon(name, 16)); this.wm.emit('change'); }
 
@@ -272,7 +283,7 @@ export class Win extends Emitter {
     if (this.maximized || this.el.classList.contains('filled') || this.blocked) return;
     e.preventDefault();
     const start = { ...this.rect, h: this.el.offsetHeight }, sx = e.clientX, sy = e.clientY;
-    const target = e.currentTarget === this.el ? e.target : this.titlebar;
+    const target = edge ? e.target : e.currentTarget;
     const s = this.scope.child('drag');
     try { target.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
     document.body.classList.add('dragging');

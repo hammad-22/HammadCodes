@@ -112,7 +112,7 @@ register({
       playBtn.setAttribute('aria-label', state === 'playing' ? 'Pause' : 'Play'); playBtn.title = state === 'playing' ? 'Pause' : 'Play';
       win.setTitle(it && state !== 'stopped' ? `${it.title} - Media Player` : 'Media Player');
       stage.classList.toggle('show-art', view === 'none' || state === 'stopped');
-      tick();
+      tick(); band();
     }
     bar.addEventListener('input', () => { dragging = true; time.textContent = `${formatTime(bar.value / 1000 * length())} / ${formatTime(length())}`; });
     bar.addEventListener('change', () => { dragging = false; seek(bar.value / 1000 * length()); });
@@ -221,23 +221,39 @@ register({
     }
     const paintSkins = () => chooser.replaceChildren(h('p', null, 'Pick a look for Media Player.'), h('div', { class: 'mp-skins', role: 'radiogroup', 'aria-label': 'Skins' }, SKINS.map(([id, t]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(settings.get('mediaSkin') === id), dataset: { skin: id }, onclick: () => { settings.set('mediaSkin', id); chooser.querySelector(`[data-skin="${id}"]`)?.focus(); } }, h('span', { class: 'mp-swatch', 'aria-hidden': 'true' }), t))), h('p', null, h('button', { type: 'button', class: 'mp-link', onclick: () => setSmall(true) }, 'Switch to skin mode')));
     function show(id) { page = id; main.hidden = id !== 'now'; library.hidden = id !== 'library'; chooser.hidden = id !== 'skins'; if (id === 'library') paintLibrary(); if (id === 'skins') paintSkins(); for (const b of nav.children) { const on = b.dataset.page === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; } }
-    function setSmall(on) { if (on === small) return; if (on) { show('now'); if (win.maximized) win.restore(); wasBig = win.rect; } small = on; root.classList.toggle('small', on); win.min.h = on ? 150 : 330; win.setRect(on ? { ...wasBig, w: 340, h: 172 } : wasBig); playBtn.focus(); }
-    const backBig = h('button', { type: 'button', class: 'mp-link mp-full', onclick: () => setSmall(false) }, 'Full mode');
+    function setSmall(on) {
+      if (on === small) return;
+      if (on) { show('now'); eqPane.hidden = true; if (win.maximized) win.restore(); wasBig = win.rect; }
+      small = on; root.classList.toggle('small', on); win.shape(on ? root : null);
+      const { x, y } = win.rect; win.min.h = on ? 150 : 330; win.setRect(on ? { x, y, w: 340, h: 226 } : { ...wasBig, x, y }); playBtn.focus();
+    }
+    // Skin mode has no frame, so the player carries its own buttons. Its menus are behind the first one and the right button.
+    const knob = (label, sign, fn, extra = {}) => h('button', { type: 'button', class: 'mp-knob', 'aria-label': label, title: label, onclick: fn, ...extra }, svg(`<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="${sign}" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`));
+    const skinMenu = (at) => os.menu(menus(), at, { label: 'Media Player' });
+    const top = h('div', { class: 'mp-top-bar' }, knob('Menu', 'M2 3h8M2 6h8M2 9h8', (e) => skinMenu({ anchor: e.currentTarget, side: 'below' }), { 'aria-haspopup': 'menu' }), h('span', { class: 'mp-grip', 'aria-hidden': 'true' }), knob('Full mode', 'M2 5V2h8v8H7M2 6h4v4H2z', () => setSmall(false)), knob('Minimize', 'M2 9h8', () => win.minimize()), knob('Close', 'M2.500 2.500l7 7M9.500 2.500l-7 7', () => win.close()));
+    s.on(win.el, 'contextmenu', (e) => { if (small && !e.target.closest('input')) { e.preventDefault(); e.stopPropagation(); skinMenu({ x: e.clientX, y: e.clientY }); } });
+    s.on(window, 'resize', () => { if (small && os.wm.compact) setSmall(false); }); // a phone has no room for windows that are not full
+    // While the player is minimized, its controls wait on the taskbar.
+    const mini = (n, label, fn) => h('button', { type: 'button', class: 'mini-btn', 'aria-label': label, title: label, onclick: fn }, glyph(n)), miniPlay = mini('play', 'Play', () => toggle());
+    const miniBand = h('div', { class: 'mini-player', role: 'group', 'aria-label': 'Media Player' }, mini('prev', 'Previous', () => step(-1)), miniPlay, mini('stop', 'Stop', () => stop()), mini('next', 'Next', () => step(1)), h('button', { type: 'button', class: 'mini-btn', 'aria-label': 'Restore Media Player', title: 'Restore Media Player', onclick: () => win.restore() }, icon('media', 16)));
+    function band() { const on = win.minimized && settings.get('miniPlayer'), busy = state === 'playing'; miniPlay.replaceChildren(glyph(busy ? 'pause' : 'play')); miniPlay.title = busy ? 'Pause' : 'Play'; miniPlay.setAttribute('aria-label', miniPlay.title); miniBand.title = list[at]?.title || ''; if (on !== miniBand.isConnected) os.taskbar.band(miniBand, on); }
+    win.on('minimize', () => band()); win.on('restore', () => band()); s.on(settings, 'miniPlayer', () => band()); s.add(() => os.taskbar.band(miniBand, false));
     const paintSkin = () => { root.dataset.skin = settings.get('mediaSkin'); if (page === 'skins') paintSkins(); };
     s.on(settings, 'mediaSkin', paintSkin); s.on(vfs, 'change', () => page === 'library' && paintLibrary());
 
-    win.setMenu(() => [
+    const menus = () => [
       { label: '&File', items: [{ label: '&Open...', shortcut: 'Ctrl+O', action: openFile }, { label: 'Open from this &computer...', action: openLocal }, { label: '&Save Playlist As...', action: saveList }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
-      { label: '&View', items: [{ label: '&Full Mode', radio: !small, action: () => setSmall(false) }, { label: '&Skin Mode', radio: small, disabled: win.maximized || os.wm.compact, action: () => setSmall(true) }, { sep: true }, ...VIEWS.map(([v, t]) => ({ label: `&${t}`, radio: view === v, action: () => { setView(v); show('now'); } })), { sep: true }, { label: '&Graphic Equalizer', checked: !eqPane.hidden, disabled: small, action: () => { eqPane.hidden = !eqPane.hidden; show('now'); } }] },
+      { label: '&View', items: [{ label: '&Full Mode', radio: !small, action: () => setSmall(false) }, { label: '&Skin Mode', radio: small, disabled: win.maximized || os.wm.compact, action: () => setSmall(true) }, { sep: true }, ...VIEWS.map(([v, t]) => ({ label: `&${t}`, radio: view === v, action: () => { setView(v); show('now'); } })), { sep: true }, { label: '&Graphic Equalizer', checked: !eqPane.hidden, disabled: small, action: () => { eqPane.hidden = !eqPane.hidden; show('now'); } }, { sep: true }, { label: '&Mini player on the taskbar when minimized', checked: settings.get('miniPlayer'), action: () => settings.set('miniPlayer', !settings.get('miniPlayer')) }] },
       { label: '&Play', items: [{ label: state === 'playing' ? '&Pause' : '&Play', shortcut: 'Space', action: toggle }, { label: '&Stop', disabled: state === 'stopped', action: stop }, { sep: true }, { label: 'Pre&vious', action: () => step(-1) }, { label: '&Next', action: () => step(1) }, { sep: true }, { label: 'S&huffle', checked: shuffle, action: () => { shuffle = !shuffle; } }, { label: '&Repeat', checked: repeat, action: () => { repeat = !repeat; } }] },
       { label: '&Help', items: [{ label: '&About the music', icon: 'media', action: () => dialogs.alert({ title: 'Media Player', owner: win, icon: 'media', text: 'Golden Hour, Contact Sheet and Night Exposure are original pieces that Media Player performs live with your browser\'s own synthesizer.\n\nYou can also open your own audio files. They stay on your computer.' }) }, { label: '&All shortcuts', action: () => launch('help') }] },
-    ]);
-    win.keys({ 'Mod+O': openFile, Space: (e) => (e.target.matches('button,input') ? false : toggle()), ArrowRight: (e) => (e.target.matches('input') ? false : seek(now() + 5)), ArrowLeft: (e) => (e.target.matches('input') ? false : seek(now() - 5)) });
+    ];
+    win.setMenu(menus);
+    win.keys({ F10: () => (small ? skinMenu({ anchor: top.firstChild, side: 'below' }) : false), 'Mod+O': openFile, Space: (e) => (e.target.matches('button,input') ? false : toggle()), ArrowRight: (e) => (e.target.matches('input') ? false : seek(now() + 5)), ArrowLeft: (e) => (e.target.matches('input') ? false : seek(now() - 5)) });
     win.on('restore', draw);
     win.on('args', (a) => { if (a.file) openNode(a.file); });
     const main = h('div', { class: 'mp-main' }, h('div', { class: 'mp-screen' }, h('div', { class: 'mp-now', 'aria-live': 'polite' }, title, sub), stage, eqPane), songs);
-    const root = h('div', { class: 'mp' }, h('div', { class: 'mp-top' }, nav, main, library, chooser),
-      h('div', { class: 'mp-deck' }, bar, h('div', { class: 'mp-row' }, btn('prev', 'Previous', () => step(-1)), playBtn, btn('stop', 'Stop', stop), btn('next', 'Next', () => step(1)), time, backBig, h('span', { class: 'spacer' }), mute, vol)));
+    const root = h('div', { class: 'mp' }, top, h('div', { class: 'mp-top' }, nav, main, library, chooser),
+      h('div', { class: 'mp-deck' }, bar, h('div', { class: 'mp-row' }, btn('prev', 'Previous', () => step(-1)), playBtn, btn('stop', 'Stop', stop), btn('next', 'Next', () => step(1)), time, h('span', { class: 'spacer' }), mute, vol)));
     win.body.append(root); show('now'); paintSkin(); paintEq();
     playBtn.setAttribute('data-autofocus', '');
     syncVol(); paintList(); ui();
