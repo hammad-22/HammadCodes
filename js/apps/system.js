@@ -1,4 +1,5 @@
 // Run, Search, Help, Task Manager and Display Properties.
+import { person } from '../content.js';
 import { register, launch, allApps, getApp } from '../core/registry.js';
 import { h, formatBytes, pickFiles, readAsDataURL } from '../core/util.js';
 import { icon } from '../core/icons.js';
@@ -68,8 +69,9 @@ register({
   open(win, args, os) {
     const { wm } = os;
     const s = win.scope;
-    let sel = null;
+    let sel = null, proc = null;
     let fast = 1000;
+    win.setTitle('Windows Task Manager');
     const history = [];
     const list = h('div', { class: 'task-list', role: 'listbox', 'aria-label': 'Running programs', tabIndex: 0, 'data-autofocus': '' });
     const end = h('button', { type: 'button', class: 'btn', onclick: () => endTask() }, 'End Task');
@@ -81,8 +83,24 @@ register({
       if (!all.some((w) => w.id === sel)) sel = null;
       list.replaceChildren(h('div', { class: 'task-row head', role: 'presentation' }, h('span', null, 'Task'), h('span', null, 'Status')), ...all.map((w) => h('div', { class: 'task-row', role: 'option', 'aria-selected': String(w.id === sel), dataset: { id: w.id }, onclick: () => { sel = w.id; draw(); }, ondblclick: () => w.focus() }, h('span', { class: 'task-name' }, icon(w.iconName, 16), h('span', null, w.title)), h('span', null, w.closing || w.blocked ? 'Waiting for you' : 'Running'))));
       end.disabled = go.disabled = sel === null;
-      status.firstChild.textContent = `Programs: ${all.length}`;
+      status.firstChild.textContent = `Processes: ${wm.windows.length + 1}`;
+      drawProcs();
     }
+    // ---- Processes: one for the desktop and one for every window, with the size of what each has on screen ----
+    const user = person.name.split(' ')[0], EXE = { explorer: 'explorer.exe', taskmgr: 'taskmgr.exe', calculator: 'calc.exe', mines: 'winmine.exe', solitaire: 'sol.exe', hearts: 'mshearts.exe', paint: 'mspaint.exe', media: 'wmplayer.exe', recorder: 'sndrec32.exe', volume: 'sndvol32.exe', browser: 'browser.exe', '': 'dialog.exe' };
+    const procs = h('div', { class: 'task-list procs', role: 'listbox', 'aria-label': 'Processes', tabIndex: 0 }), kill = h('button', { type: 'button', class: 'btn', onclick: () => endProcess() }, 'End Process');
+    const running = () => [{ id: 'shell', name: 'explorer.exe', size: ['icons', 'taskbar', 'wallpaper'].reduce((a, q) => a + document.getElementById(q).getElementsByTagName('*').length, 0) }, ...wm.windows.map((w) => ({ id: w.id, name: EXE[w.appId ?? ''] || `${w.appId}.exe`, size: w.el.getElementsByTagName('*').length, w }))];
+    function drawProcs() {
+      const all = running(); if (!all.some((q) => q.id === proc)) proc = null;
+      procs.replaceChildren(h('div', { class: 'task-row head', role: 'presentation' }, h('span', null, 'Image Name'), h('span', null, 'User Name'), h('span', { title: 'How many pieces of the page it is using' }, 'Elements')), ...all.map((q) => h('div', { class: 'task-row', role: 'option', 'aria-selected': String(q.id === proc), onclick: () => { proc = q.id; drawProcs(); } }, h('span', null, q.name), h('span', null, user), h('span', null, q.size.toLocaleString())))); kill.disabled = proc === null;
+    }
+    async function endProcess() {
+      const q = running().find((x) => x.id === proc); if (!q) return;
+      if (!(await os.dialogs.confirm({ title: 'Task Manager Warning', owner: win, icon: 'warning', text: 'WARNING: Terminating a process can cause undesired results including loss of data and system instability.\n\nAre you sure you want to terminate the process?', buttons: [{ label: '&Yes', value: true }, { label: '&No', value: false }] }))) return;
+      if (q.w) { q.w.destroy(); return; } // the desktop and taskbar go away, and Windows starts them again
+      os.startMenu.close(false); const root = document.documentElement; root.classList.add('shell-ended'); setTimeout(() => root.classList.remove('shell-ended'), 2600);
+    }
+    procs.addEventListener('keydown', (e) => { const all = running(), d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); proc = all[Math.max(0, Math.min(all.length - 1, all.findIndex((q) => q.id === proc) + d))].id; drawProcs(); } else if (e.key === 'Delete') endProcess(); });
     async function endTask() {
       const w = wm.windows.find((x) => x.id === sel);
       if (!w) return;
@@ -97,7 +115,9 @@ register({
     const nums = h('dl', { class: 'perf-nums' });
     const t = tabs([
       { id: 'apps', label: 'Applications', build: () => h('div', { class: 'task-tab' }, list, h('div', { class: 'button-row' }, end, go, h('button', { type: 'button', class: 'btn', onclick: () => launch('run') }, 'New Task...'))) },
+      { id: 'procs', label: 'Processes', build: () => h('div', { class: 'task-tab' }, procs, h('div', { class: 'button-row' }, kill)) },
       { id: 'perf', label: 'Performance', build: () => [h('fieldset', null, h('legend', null, 'Frame rate history'), canvas), h('fieldset', null, h('legend', null, 'Right now'), nums)] },
+      { id: 'users', label: 'Users', build: () => h('div', { class: 'task-tab' }, h('div', { class: 'task-list' }, h('div', { class: 'task-row head' }, h('span', null, 'User'), h('span', null, 'Status')), h('div', { class: 'task-row' }, h('span', { class: 'task-name' }, icon('users', 16), h('span', null, person.name)), h('span', null, 'Active'))), h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn', onclick: () => os.shell.switchUser() }, 'Switch User'), h('button', { type: 'button', class: 'btn', onclick: () => os.shell.logOff() }, 'Log Off'))) },
     ], { label: 'Task Manager', onShow: () => { graph(); } });
     let frames = 0, since = performance.now(), fps = 0;
     s.loop(() => { frames++; });
@@ -109,7 +129,7 @@ register({
       frames = 0;
       since = now;
       history.push(fps);
-      if (history.length > 60) history.shift();
+      if (history.length > 60) history.shift(); if (procs.isConnected) drawProcs();
       status.lastChild.textContent = `Frame rate: ${fps}`;
       graph();
     }

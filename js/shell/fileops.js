@@ -1,10 +1,9 @@
 // What can be done to files, shared by the desktop, Explorer and the Recycle Bin.
 import { isText } from '../core/pictures.js';
-import { h, formatBytes, formatDate } from '../core/util.js';
-import { icon } from '../core/icons.js';
-import { launch, appForFile, iconFor, kindOf, getApp } from '../core/registry.js';
+import { launch, appForFile, getApp } from '../core/registry.js';
 import { TRASH, ROOT, extOf } from '../core/vfs.js';
 import { play } from '../core/sound.js';
+import { showProperties } from './properties.js';
 
 export function createFileOps(os) {
   const { vfs, dialogs } = os;
@@ -103,29 +102,7 @@ export function createFileOps(os) {
     /** Returns null on success or an error message for the inline editor. */
     rename(id, name) { try { vfs.rename(id, name); return null; } catch (err) { if (err.name !== 'VfsError') throw err; return err.message; } },
 
-    properties(id) {
-      const n = vfs.get(id);
-      if (!n) return;
-      const row = (k, v) => h('div', { class: 'prop-row' }, h('dt', null, k), h('dd', null, v));
-      const count = (nid) => vfs.children(nid).reduce((a, k) => (k.type === 'folder' ? [a[0] + count(k.id)[0], a[1] + 1 + count(k.id)[1]] : [a[0] + 1, a[1]]), [0, 0]);
-      dialogs.modal({
-        title: `${n.name} Properties`, width: 340, owner: null,
-        build(win, done) {
-          const c = n.type === 'folder' ? count(id) : null;
-          win.body.append(h('div', { class: 'prop-sheet' },
-            h('div', { class: 'prop-head' }, icon(iconFor(n), 32), h('strong', null, n.name)),
-            h('dl', null,
-              row('Type:', kindOf(n)),
-              row('Location:', n.parent ? vfs.path(n.parent) : 'My Computer'),
-              row('Size:', formatBytes(vfs.size(id))),
-              c ? row('Contains:', `${c[0]} file${c[0] === 1 ? '' : 's'}, ${c[1]} folder${c[1] === 1 ? '' : 's'}`) : null,
-              n.app ? row('Opens:', getApp(n.app.id)?.name || 'Unknown') : null,
-              n.from ? row('Original location:', n.from.path) : null,
-              row('Created:', formatDate(n.created)), row('Modified:', formatDate(n.modified)))),
-          h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn', 'data-autofocus': '', onclick: () => done(null) }, 'OK')));
-        },
-      });
-    },
+    properties: (id) => showProperties(os, id),
 
     newMenu: (parent, after) => [
       { label: '&Folder', icon: 'folder', action: async () => after(await ops.newFolder(parent)) },

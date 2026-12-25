@@ -208,6 +208,7 @@ export class Vfs extends Emitter {
     const n = this.#need(id);
     if (n.type === 'folder') throw new VfsError('ISDIR', `"${n.name}" is a folder.`);
     this.#guard(n, 'change');
+    if (n.readOnly) throw new VfsError('READONLY', `"${n.name}" is read-only. Save it under another name, or clear Read-only in its Properties.`);
     n.content = String(content);
     n.modified = Date.now();
     delete n.app;
@@ -225,6 +226,14 @@ export class Vfs extends Emitter {
     if (clash && clash.id !== id) throw new VfsError('EXISTS', `Cannot rename ${n.name}: an item with the name "${name}" already exists. Type a different name.`);
     n.name = name;
     n.modified = Date.now();
+    this.#commit([id, n.parent]);
+    return this.get(id);
+  }
+  /** Read-only and hidden marks, and a folder's own icon. */
+  setAttrs(id, { readOnly, hidden, icon }) {
+    const n = this.#need(id);
+    this.#guard(n, 'change');
+    for (const [k, v] of Object.entries({ readOnly, hidden, icon })) { if (v === undefined) continue; if (v) n[k] = v; else delete n[k]; }
     this.#commit([id, n.parent]);
     return this.get(id);
   }

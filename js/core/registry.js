@@ -76,7 +76,12 @@ const KIND_ICONS = { txt: 'text', md: 'text', log: 'text', csv: 'text', json: 't
 const KIND_NAMES = { txt: 'Text Document', md: 'Text Document', log: 'Text Document', doc: 'Document', rtf: 'Rich Text Document', png: 'PNG Image', jpg: 'JPEG Image', jpeg: 'JPEG Image', gif: 'GIF Image', bmp: 'Bitmap Image', webp: 'WebP Image', track: 'Audio Track', url: 'Internet Shortcut', sys: 'System File' };
 const FOLDER_ICONS = { root: 'drive', trash: 'recycle', documents: 'documents', pictures: 'pictures', music: 'music', projects: 'projects', desktop: 'desktop' };
 
+/** Icons a person may give a folder of their own. */
+export const FOLDER_PICTURES = ['documents', 'pictures', 'music', 'projects', 'star', 'image', 'audio', 'users', 'mail', 'link', 'run', 'control', 'display', 'orbit', 'solitaire', 'help'];
+export const isShown = (n) => !n.hidden || settings.get('showHidden');
+
 export function iconFor(node) {
+  if (node.icon && node.type === 'folder' && FOLDER_PICTURES.includes(node.icon)) return node.icon;
   if (node.type === 'folder') return FOLDER_ICONS[node.id] || 'folder';
   if (node.app) return apps.get(node.app.id)?.icon || 'file';
   return KIND_ICONS[extOf(node.name)] || 'file';

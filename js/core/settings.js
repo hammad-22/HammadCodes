@@ -46,6 +46,8 @@ const SCHEMA = {
   groupTaskbar: [true, bool],
   explorerView: ['tiles', oneOf('thumbnails', 'tiles', 'icons', 'list', 'details')],
   picturesView: ['', oneOf('', 'filmstrip', 'thumbnails', 'tiles', 'icons', 'list', 'details')],
+  showHidden: [false, bool],
+  singleClick: [false, bool],
   explorerPane: [true, bool],
   explorerFolders: [false, bool],
   notepadWrap: [true, bool],

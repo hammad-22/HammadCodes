@@ -87,3 +87,7 @@ test('a window that sizes itself always opens above the taskbar', async ({ page 
   await page.setViewportSize({ width: 1024, height: 768 }); await desk(page);
   for (let i = 0; i < 9; i++) { await launch(page, 'calculator'); const r = await page.evaluate(() => { const w = XP.os.wm.active; return w.rect.y + w.el.offsetHeight - XP.os.wm.area().h; }); expect(r, `window ${i}`).toBeLessThanOrEqual(0); }
 });
+test('Task Manager: processes can be ended, and the desktop comes back', async ({ page }) => {
+  await desk(page); await launch(page, 'calculator'); const w = await launch(page, 'taskmgr'); await w.getByRole('tab', { name: 'Processes' }).click(); const end = async (n) => { await page.locator('.procs .task-row', { hasText: n }).click(); await page.getByRole('button', { name: 'End Process' }).click(); await page.getByRole('button', { name: 'Yes', exact: true }).click(); }; await end('calc.exe'); await expect(page.locator('.procs .task-row', { hasText: 'calc.exe' })).toHaveCount(0);
+  await end('explorer.exe'); await expect(page.locator('#taskbar')).toBeHidden(); await expect(page.locator('#taskbar')).toBeVisible(); await w.getByRole('tab', { name: 'Users' }).click(); await expect(w).toContainText('Active');
+});

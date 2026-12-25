@@ -3,7 +3,8 @@
 import { isText, pictureSrc } from '../core/pictures.js';
 import { h, Emitter, modKey, isMac } from '../core/util.js';
 import { icon } from '../core/icons.js';
-import { iconFor, kindOf } from '../core/registry.js';
+import { settings } from '../core/settings.js';
+import { iconFor, kindOf, isShown } from '../core/registry.js';
 import { openMenu } from '../core/menu.js';
 import { TRASH, splitName } from '../core/vfs.js';
 import { formatBytes, formatDate } from '../core/util.js';
@@ -41,7 +42,7 @@ export class FileView extends Emitter {
     this.el = h('div', { class: `fileview mode-${this.mode}`, role: 'listbox', 'aria-multiselectable': 'true', 'aria-label': this.label, tabIndex: 0 });
     const s = this.scope;
     s.on(this.el, 'pointerdown', (e) => this.#down(e));
-    s.on(this.el, 'dblclick', (e) => { const n = this.#nodeAt(e.target); if (n && !this.editing && !modKey(e)) this.openSelection(n); });
+    s.on(this.el, 'dblclick', (e) => { const n = this.#nodeAt(e.target); if (n && !this.editing && !modKey(e) && !settings.get('singleClick')) this.openSelection(n); });
     s.on(this.el, 'keydown', (e) => this.#key(e));
     s.on(this.el, 'contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); if (this.#suppressMenu) { this.#suppressMenu = false; return; } this.menuAt(this.#nodeAt(e.target), e.clientX, e.clientY); });
     s.on(this.el, 'focus', () => { if (!this.#cursor && this.#items.size) this.#setCursor([...this.#items.keys()][0]); });
@@ -60,7 +61,7 @@ export class FileView extends Emitter {
     const next = new Map();
     const wanted = [];
     for (const n of list) {
-      const sig = `${this.mode}|${n.name}|${n.modified}|${iconFor(n)}|${n.binFull ?? ''}`;
+      const sig = `${this.mode}|${n.name}|${n.modified}|${iconFor(n)}|${n.hidden ?? ''}|${this.mode === 'thumbnails' && n.type === 'folder' ? this.#inside(n).map((k) => k.id + k.modified) : ''}|${n.binFull ?? ''}`;
       let el = force ? null : this.#items.get(n.id);
       if (!el || el._sig !== sig) { el = this.#item(n); el._sig = sig; }
       next.set(n.id, el);
@@ -81,15 +82,18 @@ export class FileView extends Emitter {
     const cols = [['name', 'Name'], ['size', 'Size'], ['kind', 'Type'], ['modified', 'Date Modified']];
     return h('div', { class: 'detail-head', role: 'presentation' }, cols.map(([k, t]) => h('button', { type: 'button', class: 'detail-col', tabIndex: -1, onclick: () => this.emit('sort', k) }, t, this.sortKey === k ? h('span', { class: `sort ${this.sortDir < 0 ? 'desc' : 'asc'}`, 'aria-hidden': 'true' }) : null)));
   }
+  /** Up to four pictures inside a folder, which its thumbnail shows. */
+  #inside(n) { return n.computer || n.binFull !== undefined ? [] : this.os.vfs.children(n.id).filter((k) => k.type === 'file' && isShown(k) && pictureSrc(k.content)).slice(0, 4); }
   #item(n) {
     const size = ICON_SIZE[this.mode];
     const special = n.computer ? 'computer' : n.binFull !== undefined ? (n.binFull ? 'recycle-full' : 'recycle') : iconFor(n);
     const isImage = ['thumbnails', 'filmstrip'].includes(this.mode) && n.type === 'file' && !!pictureSrc(n.content);
-    const pic = h('span', { class: 'fv-icon' }, isImage ? h('img', { src: pictureSrc(n.content), alt: '', class: 'fv-thumb', draggable: false }) : icon(special, size), n.link ? h('span', { class: 'fv-shortcut' }, icon('shortcut', size > 20 ? 12 : 8)) : null);
+    const pic = h('span', { class: 'fv-icon' }, isImage ? h('img', { src: pictureSrc(n.content), alt: '', class: 'fv-thumb', draggable: false }) : icon(special, size), this.mode === 'thumbnails' && n.type === 'folder' ? h('span', { class: 'fv-peek' }, this.#inside(n).map((k) => h('img', { src: pictureSrc(k.content), alt: '', draggable: false }))) : null, n.link ? h('span', { class: 'fv-shortcut' }, icon('shortcut', size > 20 ? 12 : 8)) : null);
     const name = h('span', { class: 'fv-name' }, n.name);
     const el = h('div', { class: 'fv-item', role: 'option', id: `${this.el.id || (this.el.id = `fv${Math.random().toString(36).slice(2, 8)}`)}-${n.id}`, 'aria-selected': 'false', dataset: { id: n.id }, title: infoTip(this.os.vfs, n) }, pic,
       this.mode === 'tiles' ? h('span', { class: 'fv-text' }, name, h('span', { class: 'fv-sub' }, kindOf(n)), n.type === 'file' && !n.link ? h('span', { class: 'fv-sub' }, formatBytes(this.os.vfs.size(n.id))) : null) : name);
     if (this.mode === 'details') el.append(h('span', { class: 'fv-cell num' }, n.type === 'file' ? formatBytes(this.os.vfs.size(n.id)) : ''), h('span', { class: 'fv-cell' }, kindOf(n)), h('span', { class: 'fv-cell' }, formatDate(n.modified)));
+    if (n.hidden) el.classList.add('hidden-file');
     if (n.type === 'folder') el.dataset.drop = n.id;
     return el;
   }
@@ -146,6 +150,7 @@ export class FileView extends Emitter {
     if (!was || modKey(e) || e.shiftKey) this.#click(node.id, e);
     this.#maybeDrag(e, {
       onClick: () => {
+        if (settings.get('singleClick') && !modKey(e) && !e.shiftKey) { this.select([node.id]); this.openSelection(node); return; }
         if (was && !modKey(e) && !e.shiftKey) this.select([node.id]);
         // A second slow click on the name starts a rename, like the original.
         if (alone && !modKey(e) && !e.shiftKey && e.target.closest('.fv-name') && document.activeElement === this.el) {

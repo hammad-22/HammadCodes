@@ -1,0 +1,53 @@
+// The Properties sheet of a file, folder, shortcut or disk.
+import { h, formatBytes, formatDate } from '../core/util.js';
+import { icon } from '../core/icons.js';
+import { tabs } from '../core/tabs.js';
+import { launch, iconFor, kindOf, getApp, appForFile, FOLDER_PICTURES } from '../core/registry.js';
+import { TRASH, ROOT } from '../core/vfs.js';
+
+const ROOM = 5 * 1024 * 1024; // what browsers usually let one site keep
+
+export function showProperties(os, id) {
+  const { vfs, dialogs } = os, n = vfs.get(id);
+  if (!n) return;
+  const count = (nid) => vfs.children(nid).reduce((a, k) => { if (k.type !== 'folder') return [a[0] + 1, a[1]]; const c = count(k.id); return [a[0] + c[0], a[1] + 1 + c[1]]; }, [0, 0]);
+  const row = (k, v) => h('div', { class: 'prop-row' }, h('dt', null, k), h('dd', null, v));
+  const fixed = n.system || id === ROOT || id === TRASH || vfs.isInside(id, TRASH), folder = n.type === 'folder', opens = n.app ? getApp(n.app.id) : folder ? null : appForFile(n.name);
+  dialogs.modal({
+    title: `${id === ROOT ? 'Local Disk (C:)' : n.name} Properties`, width: 372, height: 0, owner: null,
+    build(win, done) {
+      const draft = { name: n.name, readOnly: !!n.readOnly, hidden: !!n.hidden, icon: n.icon || '' };
+      const dirty = () => { const now = vfs.get(id); return !!now && (draft.name.trim() !== now.name || draft.readOnly !== !!now.readOnly || draft.hidden !== !!now.hidden || draft.icon !== (now.icon || '')); };
+      const apply = h('button', { type: 'button', class: 'btn', disabled: true, onclick: () => commit() }, 'Apply'), changed = () => { apply.disabled = !dirty(); };
+      async function commit() {
+        if (!dirty()) return true;
+        try { if (draft.name.trim() !== vfs.get(id).name) vfs.rename(id, draft.name); vfs.setAttrs(id, draft); changed(); return true; } catch (err) { if (err.name !== 'VfsError') throw err; await dialogs.error(err.message, 'Properties', win); return false; }
+      }
+      const pic = h('span', { class: 'prop-icon' }), paintPic = () => pic.replaceChildren(icon(draft.icon && folder ? draft.icon : iconFor({ ...n, icon: draft.icon }), 32)); paintPic();
+      const name = h('input', { class: 'field', value: n.name, 'aria-label': 'Name', autocomplete: 'off', spellcheck: false }); name.addEventListener('input', () => { draft.name = name.value; changed(); });
+      const flag = (k, label) => { const c = h('input', { type: 'checkbox', checked: draft[k] }); c.addEventListener('change', () => { draft[k] = c.checked; changed(); }); return h('label', { class: 'check-row' }, c, ` ${label}`); };
+      const general = () => {
+        const c = folder ? count(id) : null;
+        return h('div', { class: 'prop-sheet' }, h('div', { class: 'prop-head' }, pic, fixed ? h('strong', null, n.name) : name),
+          h('dl', null, row('Type:', id === ROOT ? 'Local Disk' : kindOf(n)), n.app || (opens && !folder) ? row('Opens with:', opens?.name || 'Unknown') : null, row('Location:', n.parent ? vfs.path(n.parent) : 'My Computer'), row('Size:', formatBytes(vfs.size(id))), c ? row('Contains:', `${c[0]} file${c[0] === 1 ? '' : 's'}, ${c[1]} folder${c[1] === 1 ? '' : 's'}`) : null,
+            n.from ? row('Original location:', n.from.path) : null, row('Created:', formatDate(n.created)), row('Modified:', formatDate(n.modified))),
+          fixed ? null : h('div', { class: 'prop-row prop-attrs' }, h('span', null, 'Attributes:'), h('span', null, flag('readOnly', 'Read-only'), flag('hidden', 'Hidden'))));
+      };
+      const disk = () => {
+        const used = vfs.size(ROOT) + vfs.size(TRASH), part = Math.min(1, used / ROOM), a = Math.max(0.02, part) * Math.PI * 2, X = 90 + 80 * Math.sin(a), Y = 42 - 32 * Math.cos(a);
+        const pie = h('div', { class: 'prop-pie', 'aria-hidden': 'true' }); pie.innerHTML = `<svg viewBox="0 0 180 92"><path d="M10 42v14a80 32 0 0 0 160 0V42z" fill="#a03aa8"/><ellipse cx="90" cy="42" rx="80" ry="32" fill="#e65cf0"/><path d="M90 42V10A80 32 0 ${a > Math.PI ? 1 : 0} 1 ${X.toFixed(1)} ${Y.toFixed(1)}z" fill="#2f55e0"/><ellipse cx="90" cy="42" rx="80" ry="32" fill="none" stroke="#333"/></svg>`;
+        const key = (c, k, v) => h('div', { class: 'prop-row' }, h('dt', null, h('i', { class: 'prop-key', style: { background: c } }), k), h('dd', null, v));
+        return h('div', { class: 'prop-sheet' }, h('div', { class: 'prop-head' }, pic, h('strong', null, 'Local Disk (C:)')), h('dl', null, row('Type:', 'Local Disk'), row('File system:', 'Saved in this browser')), h('dl', { class: 'prop-disk' }, key('#2f55e0', 'Used space:', formatBytes(used)), key('#e65cf0', 'Free space:', `about ${formatBytes(Math.max(0, ROOM - used))}`), row('Capacity:', `about ${formatBytes(ROOM)}`)), pie, h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn', onclick: () => { done(null); launch('cleanup'); } }, 'Disk Cleanup')));
+      };
+      const custom = () => {
+        const pick = (v) => { draft.icon = v; for (const b of grid.children) b.setAttribute('aria-checked', String(b.dataset.icon === v)); paintPic(); changed(); };
+        const grid = h('div', { class: 'prop-icons', role: 'radiogroup', 'aria-label': 'Folder icon' }, ['', ...FOLDER_PICTURES].map((v) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(draft.icon === v), 'aria-label': v || 'Usual icon', title: v || 'Usual icon', dataset: { icon: v }, onclick: () => pick(v) }, icon(v || iconFor({ ...n, icon: '' }), 32))));
+        return h('div', { class: 'prop-sheet' }, h('fieldset', null, h('legend', null, 'Folder icons'), h('p', null, 'Choose the picture this folder shows. The first one puts the usual icon back.'), grid));
+      };
+      const defs = [{ id: 'general', label: 'General', build: id === ROOT ? disk : general }]; if (folder && !fixed) defs.push({ id: 'custom', label: 'Customize', build: custom });
+      const t = tabs(defs, { label: win.title }), ok = h('button', { type: 'button', class: 'btn', 'data-autofocus': '', onclick: async () => { if (await commit()) done(null); } }, 'OK');
+      name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } });
+      win.body.append(t.strip, t.panel, h('div', { class: 'button-row' }, ok, h('button', { type: 'button', class: 'btn', onclick: () => done(null) }, 'Cancel'), fixed ? null : apply));
+    },
+  });
+}

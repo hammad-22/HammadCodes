@@ -1,6 +1,6 @@
 // Web Browser. Many sites refuse to be framed, and a page cannot reliably tell
 // when that happens, so every site also offers a plain "open in a new tab".
-import { register } from '../core/registry.js';
+import { register, launch } from '../core/registry.js';
 import { h } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { projects, links, person } from '../content.js';
@@ -29,7 +29,7 @@ register({
     const bBack = tool('Back', 'back', () => move(back, ahead), 'Back'), bFwd = tool('Forward', 'forward', () => move(ahead, back));
     const addr = h('input', { class: 'field', type: 'text', inputmode: 'url', 'aria-label': 'Address', 'data-autofocus': '', autocomplete: 'off', autocapitalize: 'off', spellcheck: false });
     const view = h('div', { class: 'web-view' });
-    const status = h('div', { class: 'statusbar', role: 'status' }, h('span', null, 'Done'));
+    const status = h('div', { class: 'statusbar', role: 'status' }, h('span', null, 'Done'), h('span', { class: 'zone' }, icon('browser', 16), ' Internet'));
     const ext = h('a', { class: 'btn small', target: '_blank', rel: 'noopener' }, 'Open in new tab');
     const note = h('div', { class: 'web-note' }, icon('info', 16), h('span'), ext);
     const project = (url) => projects.find((p) => url.replace(/\/$/, '') === p.url) || links.find((l) => url.replace(/\/$/, '') === l.url);
@@ -81,8 +81,10 @@ register({
     const favorites = () => [...projects.map((p) => ({ label: p.name, icon: p.icon, action: () => go(p.url) })), { sep: true }, ...links.filter((l) => l.id !== 'email').map((l) => ({ label: l.label, icon: l.icon, action: () => go(l.url) }))];
     win.setMenu(() => [
       { label: '&File', items: [{ label: 'Open in new browser &tab', disabled: at === HOME, action: () => window.open(at, '_blank', 'noopener') }, { sep: true }, { label: '&Close', action: () => win.close() }] },
+      { label: '&Edit', items: [{ label: '&Copy address', icon: 'copy', disabled: at === HOME, action: () => navigator.clipboard?.writeText(at).then(() => { status.firstChild.textContent = 'Address copied'; }, () => {}) }, { label: '&Select address', shortcut: 'Ctrl+L', action: () => addr.focus() }] },
       { label: '&View', items: [{ label: '&Back', disabled: !back.length, action: () => move(back, ahead) }, { label: '&Forward', disabled: !ahead.length, action: () => move(ahead, back) }, { label: '&Home', action: () => go(HOME) }, { sep: true }, { label: '&Stop', action: stop }, { label: '&Refresh', shortcut: 'F5', action: () => show(at) }] },
       { label: 'F&avorites', items: favorites },
+      { label: '&Tools', items: [{ label: '&Control Panel...', icon: 'control', action: () => launch('control') }] },
       { label: '&Help', items: [{ label: '&Why do some sites open in a new tab?', action: () => os.dialogs.alert({ title: 'Web Browser', owner: win, text: 'Many sites tell browsers not to show them inside another page, as a safety measure. This browser respects that and gives you a link that opens them in a real tab instead.' }) }] },
     ]);
     win.keys({ F5: () => show(at), 'Mod+R': () => show(at), 'Alt+ArrowLeft': () => move(back, ahead), 'Alt+ArrowRight': () => move(ahead, back), 'Mod+L': () => addr.focus() });

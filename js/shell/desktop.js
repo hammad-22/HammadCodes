@@ -5,7 +5,7 @@ import { settings } from '../core/settings.js';
 import { FileView } from './fileview.js';
 import { TRASH, ROOT } from '../core/vfs.js';
 import { seedIds } from '../core/vfs-seed.js';
-import { launch } from '../core/registry.js';
+import { launch, isShown } from '../core/registry.js';
 
 const css = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
 
@@ -24,7 +24,7 @@ export function createDesktop(os, root) {
     // Portfolio shortcuts keep their seeded order; anything newer goes after.
     const seeded = seedIds();
     const rank = (n) => { const i = seeded.indexOf(n.id); return i < 0 ? 99 : i; };
-    let list = vfs.children('desktop');
+    let list = vfs.children('desktop').filter(isShown);
     if (order === 'manual') list = list.sort((a, b) => rank(a) - rank(b) || a.created - b.created);
     else list = list.sort(SORTS[order]);
     return [computer, ...list, bin];
@@ -144,6 +144,7 @@ export function createDesktop(os, root) {
   scope.on(view.el, 'pointerdown', () => { os.wm.activate(null); if (!view.editing) view.el.focus({ preventScroll: true }); });
   scope.on(os.wm, 'idle', () => { if (os.shell.state === 'desktop') view.el.focus({ preventScroll: true }); });
 
+  scope.on(settings, 'showHidden', () => view.render());
   const paintIcons = (on) => { document.documentElement.classList.toggle('no-desktop-icons', !on); if (!on) view?.select([]); };
   settings.on('desktopIcons', paintIcons); paintIcons(settings.get('desktopIcons'));
   return { view, layout, arrange, focus: () => view.el.focus({ preventScroll: true }), dispose: () => { scope.dispose(); view.el.remove(); } };

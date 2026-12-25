@@ -42,7 +42,7 @@ register({
 
     const cmds = {
       help: () => HELP.map(([k, v]) => `${k.padEnd(10)}${v}`),
-      ver: () => ['', 'Windows [Version 1.0]'],
+      ver: () => ['', 'Microsoft Windows XP [Version 5.1.2600]'],
       cls: () => { out.replaceChildren(); return []; },
       exit: () => { win.close(); return []; },
       whoami: () => [`windows-xp\\${person.name.split(' ')[0].toLowerCase()}`, `${person.name}, ${person.title}, ${person.company}`],
@@ -149,8 +149,8 @@ register({
     box.addEventListener('click', (e) => { if (!isEditable(e.target) && getSelection().isCollapsed) input.focus({ preventScroll: true }); });
     win.scope.on(vfs, 'change', () => { if (!vfs.has(cwd)) cwd = ROOT; paint(); });
     win.body.append(box);
-    print('Windows [Version 1.0]');
-    print('Type HELP for a list of commands.');
+    print('Microsoft Windows XP [Version 5.1.2600]');
+    print('(C) Copyright 1985-2001 Microsoft Corp.');
     print();
     paint();
   },

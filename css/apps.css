@@ -57,6 +57,7 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .task-tab { height: 100%; display: flex; flex-direction: column; } .task-tab .button-row { padding: 10px 0 0; }
 .task-list { flex: 1; min-height: 80px; overflow: auto; background: #fff; border: 1px solid var(--field-line); }
 .task-row { display: grid; grid-template-columns: minmax(0, 1fr) 110px; padding: 3px 6px; align-items: center; } .task-row.head { background: linear-gradient(#fff, var(--panel)); border-bottom: 1px solid var(--panel-line); position: sticky; top: 0; }
+.procs .task-row { grid-template-columns: minmax(0, 1fr) 100px 76px; } .procs .task-row > :last-child { text-align: right; }
 .task-row[aria-selected="true"] { background: var(--select); color: #fff; } .task-name { display: flex; gap: 6px; align-items: center; min-width: 0; } .task-name > :last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (pointer: coarse) { .task-row, .result { min-height: 42px; } }
 .perf-nums { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; } .perf-nums dd { text-align: right; font-variant-numeric: tabular-nums; }

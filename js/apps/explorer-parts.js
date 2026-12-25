@@ -2,7 +2,7 @@
 // page and the Folders tree.
 import { h, formatBytes } from '../core/util.js';
 import { icon } from '../core/icons.js';
-import { iconFor } from '../core/registry.js';
+import { iconFor, isShown } from '../core/registry.js';
 import { ROOT, TRASH } from '../core/vfs.js';
 
 /** My Computer is a place in Explorer, not a folder on the disk. */
@@ -45,7 +45,7 @@ export function folderTree(os, { at, go }) {
   const { vfs } = os, open = new Set(['desktop', COMPUTER, ROOT]);
   const el = h('div', { class: 'folder-tree', role: 'tree', 'aria-label': 'Folders', tabIndex: 0 });
   const kids = (id) => (id === 'desktop' ? ['documents', COMPUTER, TRASH, ...folders('desktop')] : id === COMPUTER ? [ROOT] : id === TRASH ? [] : folders(id));
-  const folders = (id) => vfs.children(id).filter((n) => n.type === 'folder' && n.id !== TRASH).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).map((n) => n.id);
+  const folders = (id) => vfs.children(id).filter((n) => n.type === 'folder' && n.id !== TRASH && isShown(n)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).map((n) => n.id);
   const label = (id) => (id === COMPUTER ? 'My Computer' : id === ROOT ? 'Local Disk (C:)' : id === TRASH ? 'Recycle Bin' : vfs.get(id).name);
   let rows = [];
   function render() {

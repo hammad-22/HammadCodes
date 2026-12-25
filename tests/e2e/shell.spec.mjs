@@ -159,7 +159,7 @@ test('keyboard: shortcuts for windows and system', async ({ page }) => {
   await page.keyboard.press('Control+Alt+m'); await expect(page.locator('.window.active .title-text')).toHaveText('Calculator');
   await page.keyboard.press('Control+Alt+q'); expect((await windows(page)).length).toBe(1);
   await page.keyboard.press('Control+Alt+s'); await expect(page.locator('.start-menu')).toBeVisible(); await page.keyboard.press('Escape');
-  await page.keyboard.press('Control+Alt+t'); await expect(page.locator('.window.active .title-text')).toHaveText('Task Manager');
+  await page.keyboard.press('Control+Alt+t'); await expect(page.locator('.window.active .title-text')).toHaveText('Windows Task Manager');
   await page.keyboard.press('Control+Alt+r'); await expect(page.locator('.window.active .title-text')).toHaveText('Run');
 });
 test('opens an app from the address, and ignores unknown ones', async ({ page }) => {

@@ -1,5 +1,5 @@
 import { pictureSrc } from '../core/pictures.js';
-import { register, launch, iconFor } from '../core/registry.js';
+import { register, launch, iconFor, isShown } from '../core/registry.js';
 import { h, formatBytes, formatDate } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
@@ -18,7 +18,7 @@ register({
     const { vfs, files } = os;
     const s = win.scope;
     const nodeAt = (id) => (id === COMPUTER ? computerNode : vfs.get(id)), exists = (id) => id === COMPUTER || vfs.has(id);
-    const listing = () => (vfs.has(at) ? vfs.children(at) : []), pathOf = (id) => (id === COMPUTER ? 'My Computer' : vfs.path(id));
+    const listing = () => (vfs.has(at) ? vfs.children(at).filter(isShown) : []), pathOf = (id) => (id === COMPUTER ? 'My Computer' : vfs.path(id));
     let at = nodeAt(args.folder)?.type === 'folder' ? args.folder : 'documents';
     const back = [], ahead = [];
     let sort = { key: 'name', dir: 1 };
@@ -194,6 +194,7 @@ register({
           { label: '&Invert Selection', disabled: at === COMPUTER, action: () => { const cur = new Set(view.selected()); view.select(view.ids().filter((id) => !cur.has(id))); } }] },
         { label: '&View', items: [{ label: 'Task &Pane', checked: paneShown(), action: togglePane }, { label: '&Folders', checked: treeShown(), disabled: os.wm.compact, action: () => settings.set('explorerFolders', !settings.get('explorerFolders')) }, { sep: true }, ...viewItems(), { sep: true }, { label: 'Arrange &Icons By', items: sortItems }, { label: '&Refresh', shortcut: 'F5', action: refresh }] },
         { label: 'F&avorites', items: ['emulsion', 'rentback', 'foreman'].map((id) => { const n = vfs.get(`url-${id}`); return n ? { label: n.name.replace(/\.url$/, ''), icon: 'link', action: () => files.open(n) } : null; }).concat([{ sep: true }, { label: '&Web Browser', icon: 'browser', action: () => launch('browser') }]) },
+        { label: '&Tools', items: [{ label: '&Search...', icon: 'search', action: () => launch('search') }, { label: 'Disk &Cleanup...', icon: 'cleanup', action: () => launch('cleanup') }, { sep: true }, { label: 'Folder &Options...', action: () => launch('folderopts') }] },
         { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }, { sep: true }, { label: '&About Windows', action: () => launch('winver') }] },
       ];
     });
@@ -201,7 +202,7 @@ register({
       Backspace: (e) => { if (e.target !== view.el && !page.el.contains(e.target)) return false; goUp(); }, 'Alt+ArrowLeft': goBack, 'Alt+ArrowRight': goForward, 'Alt+ArrowUp': goUp, F5: refresh,
       'Alt+D': () => addr.focus(), F4: () => addr.focus(),
     });
-    s.on(settings, 'explorerPane', paintPane); s.on(settings, 'explorerFolders', paintPane);
+    s.on(settings, 'explorerPane', paintPane); s.on(settings, 'showHidden', refresh); s.on(settings, 'explorerFolders', paintPane);
     s.on(window, 'resize', () => { if (pane.hidden === paneShown()) paintPane(); });
     s.on(os.bus, 'clipboard', paintPane);
     s.on(vfs, 'change', () => { if (treeShown()) tree.render(); if (!exists(at)) show(vfs.has('documents') ? 'documents' : ROOT); else paint(); });

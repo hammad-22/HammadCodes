@@ -9,7 +9,7 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - Only claim tests that were run. Refresh the preview file only when the full suite passes.
 
 ## Next
-1. Customize a folder's picture and icon, Address Book
+1. Help and Support Center in the XP layout, with search
 2. More differences from XP's look and behavior
 3. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
@@ -27,3 +27,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-25 07:28 Taskbar can be unlocked and dragged to three rows; Windows XP Tour, now what the first-visit balloon opens; Desktop Cleanup Wizard; Show Desktop Icons. 181 of 183 browser tests passed on the full run in Chromium, and the other two passed after fixes.
 - 2026-12-25 07:33 Paint now has all sixteen XP tools: both selections, text, curve, polygon and magnifier are new, with cut, copy, paste, stretch and crop. "Deep Orbit Pinball" fits on a phone desktop. All 184 browser tests passed in Chromium.
 - 2026-12-25 07:38 System Restore with a checkpoint each day, Add or Remove Programs, Fonts. 107 unit tests passed. 189 of 190 browser tests passed on the full run in Chromium; the last one passed after its fix.
+- 2026-12-25 07:44 Properties sheets with rename, read-only, hidden and folder icons; disk pie chart; Folder Options; pictures shown on folder thumbnails; Task Manager processes and users; Command Prompt opens with the XP lines; Edit and Tools menus in the browser. 107 unit tests passed. 193 of 194 browser tests passed on the full run in Chromium; the last needed a new count and then passed.

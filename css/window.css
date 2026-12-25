@@ -132,3 +132,7 @@
 .explorer-files > .mode-filmstrip { flex: none; height: 142px; overflow-x: auto; overflow-y: hidden; display: flex; gap: 6px; padding: 8px; }
 .mode-filmstrip .fv-item { flex: none; width: 104px; flex-direction: column; align-items: center; gap: 4px; padding: 4px 2px; text-align: center; } .mode-filmstrip .fv-icon { width: 96px; height: 80px; border: 1px solid #d5d0bf; background: #fff; }
 .mode-filmstrip .fv-name { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mode-filmstrip .empty-note { margin: auto; }
+.prop-head .field { flex: 1; min-width: 0; } .prop-attrs { border-top: 1px solid var(--panel-line); margin-top: 8px; padding-top: 10px; } .prop-attrs label { display: inline-flex; margin-right: 14px; }
+.prop-disk { border-top: 1px solid var(--panel-line); margin-top: 6px; padding-top: 6px; } .prop-key { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border: 1px solid #333; vertical-align: -2px; } .prop-pie { width: 180px; margin: 8px auto; }
+.prop-icons { display: grid; grid-template-columns: repeat(auto-fill, 44px); gap: 4px; } .prop-icons button { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid transparent; background: none; border-radius: 3px; } .prop-icons button:hover { border-color: #9db8ea; } .prop-icons [aria-checked="true"] { background: var(--select); }
+.statusbar .zone { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; }
