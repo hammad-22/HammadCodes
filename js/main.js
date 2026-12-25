@@ -37,7 +37,7 @@ os.vfs = new Vfs(damaged || !storage.has('disk') ? seedTree() : refreshSeeds(sto
   if (ok) warnedFull = false;
   else if (!warnedFull) {
     warnedFull = true;
-    setTimeout(() => os.notify({ title: 'Changes are not being saved', icon: 'warning', text: storage.available ? 'This browser has run out of room for HammadOS. Delete some pictures or music, then empty the Recycle Bin.' : 'This browser is blocking storage. Your files will last until you close the tab.' }));
+    setTimeout(() => os.notify({ title: 'Changes are not being saved', icon: 'warning', text: storage.available ? 'This browser has run out of room for Windows. Delete some pictures or music, then empty the Recycle Bin.' : 'This browser is blocking storage. Your files will last until you close the tab.' }));
   }
   return ok;
 });
@@ -69,8 +69,8 @@ installPrinting(os);
 
 os.reset = () => { storage.clear(); location.reload(); };
 
-if (damaged) setTimeout(() => os.notify({ title: 'HammadOS repaired its disk', icon: 'warning', text: 'The saved files could not be read, so the original files were put back.' }), 5000);
+if (damaged) setTimeout(() => os.notify({ title: 'Windows repaired its disk', icon: 'warning', text: 'The saved files could not be read, so the original files were put back.' }), 5000);
 
 // A window onto the internals for the test suite and the curious.
-window.HammadOS = { os, live, soundState, launch, version: '1.0.0' };
+window.XP = { os, live, soundState, launch, version: '1.0.0' };
 os.shell.begin();

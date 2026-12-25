@@ -41,10 +41,10 @@ register({
 
     const cmds = {
       help: () => HELP.map(([k, v]) => `${k.padEnd(10)}${v}`),
-      ver: () => ['', 'HammadOS [Version 1.0]'],
+      ver: () => ['', 'Windows [Version 1.0]'],
       cls: () => { out.replaceChildren(); return []; },
       exit: () => { win.close(); return []; },
-      whoami: () => [`hammados\\${person.name.split(' ')[0].toLowerCase()}`, `${person.name}, ${person.title}, ${person.company}`],
+      whoami: () => [`windows-xp\\${person.name.split(' ')[0].toLowerCase()}`, `${person.name}, ${person.title}, ${person.company}`],
       date: () => [`The current date is: ${new Date().toLocaleDateString('en-US', { weekday: 'short', month: '2-digit', day: '2-digit', year: 'numeric' })}`],
       time: () => [`The current time is: ${new Date().toLocaleTimeString()}`],
       title: (a, rest) => { win.setTitle(rest.trim() || 'Command Prompt'); return []; },
@@ -66,7 +66,7 @@ register({
         else { list = match(p); folder = vfs.get(list[0].parent); }
         if (f.includes('/b')) return list.map((n) => n.name);
         const filesN = list.filter((n) => n.type === 'file'), size = filesN.reduce((t, n) => t + vfs.size(n.id), 0);
-        return [' Volume in drive C is HammadOS', '', ` Directory of ${vfs.path(folder.id)}`, '', ...list.map((n) => `${stamp(n.modified)}  ${n.type === 'folder' ? '  <DIR>         ' : pad(vfs.size(n.id).toLocaleString('en-US'), 16)} ${n.name}`), `${pad(filesN.length, 16)} File(s) ${pad(size.toLocaleString('en-US'), 14)} bytes`, `${pad(list.length - filesN.length, 16)} Dir(s)`];
+        return [' Volume in drive C is Windows', '', ` Directory of ${vfs.path(folder.id)}`, '', ...list.map((n) => `${stamp(n.modified)}  ${n.type === 'folder' ? '  <DIR>         ' : pad(vfs.size(n.id).toLocaleString('en-US'), 16)} ${n.name}`), `${pad(filesN.length, 16)} File(s) ${pad(size.toLocaleString('en-US'), 14)} bytes`, `${pad(list.length - filesN.length, 16)} Dir(s)`];
       },
       md: (a) => { if (!a.length) usage(); for (const p of a) { let parent = cwd; const parts = p.replace(/\//g, '\\').split('\\').filter(Boolean); if (/^([a-z]:)?\\/i.test(p.replace(/\//g, '\\'))) { parent = ROOT; if (/^[a-z]:$/i.test(parts[0])) parts.shift(); } parts.forEach((part, i) => { const n = part === '..' || part === '.' ? vfs.resolve(part, parent) : vfs.childNamed(parent, part); if (n && i === parts.length - 1) throw new Error(`A subdirectory or file ${p} already exists.`); parent = (n || vfs.mkdir(parent, part)).id; }); } return []; },
       rd: async (a) => { const [f, p] = flags(a); if (p.length !== 1) usage(); const n = need(p[0]); if (n.type !== 'folder') throw new Error('The directory name is invalid.'); if (vfs.isInside(cwd, n.id)) throw new Error('The process cannot access the folder because it is in use.'); if (vfs.children(n.id).length && !f.includes('/s')) throw new Error('The directory is not empty.'); vfs.trash(n.id); return []; },
@@ -148,7 +148,7 @@ register({
     box.addEventListener('click', (e) => { if (!isEditable(e.target) && getSelection().isCollapsed) input.focus({ preventScroll: true }); });
     win.scope.on(vfs, 'change', () => { if (!vfs.has(cwd)) cwd = ROOT; paint(); });
     win.body.append(box);
-    print('HammadOS [Version 1.0]');
+    print('Windows [Version 1.0]');
     print('Type HELP for a list of commands.');
     print();
     paint();

@@ -14,12 +14,12 @@ export const test = base.extend({
 export { expect };
 
 export async function desk(page, { url = '/?boot=skip', seen = true } = {}) {
-  if (seen) await page.addInitScript(() => { if (window.top !== window) return; if (!localStorage.getItem('hammados.settings')) localStorage.setItem('hammados.settings', '{"visits":3}'); });
+  if (seen) await page.addInitScript(() => { if (window.top !== window) return; if (!localStorage.getItem('xp.settings')) localStorage.setItem('xp.settings', '{"visits":3}'); });
   await page.goto(url);
   await expect(page.locator('html')).toHaveAttribute('data-state', 'desktop');
 }
-export const launch = async (page, id, args = {}) => { await page.evaluate(([i, a]) => { HammadOS.launch(i, a, { force: true }); }, [id, args]); return page.locator('.window.active'); };
-export const windows = (page) => page.evaluate(() => HammadOS.os.wm.windows.map((w) => ({ title: w.title, min: w.minimized, max: w.maximized, ...w.rect })));
+export const launch = async (page, id, args = {}) => { await page.evaluate(([i, a]) => { XP.launch(i, a, { force: true }); }, [id, args]); return page.locator('section.window.active'); };
+export const windows = (page) => page.evaluate(() => XP.os.wm.windows.map((w) => ({ title: w.title, min: w.minimized, max: w.maximized, ...w.rect })));
 export const win = (page, name) => page.getByRole('dialog', { name, exact: false }).last();
 export const icon = (page, name) => page.locator('#icons .fv-item', { has: page.locator('.fv-name', { hasText: new RegExp(`^${name}$`) }) });
 export const menu = async (page, top, item) => { await page.locator('.window.active .menubar-item', { hasText: new RegExp(`^${top}$`) }).click(); await page.locator('.menu .menu-item', { hasText: item }).first().click(); };

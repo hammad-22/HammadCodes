@@ -1,6 +1,6 @@
 import { test, expect, desk, launch, windows, drag, center, icon } from './helpers.mjs';
 
-const active = (page) => page.evaluate(() => { const w = HammadOS.os.wm.active; return w && { ...w.rect, max: w.maximized, min: w.minimized, title: w.title }; });
+const active = (page) => page.evaluate(() => { const w = XP.os.wm.active; return w && { ...w.rect, max: w.maximized, min: w.minimized, title: w.title }; });
 
 test('drag by the title bar, including far off every edge, keeps the title reachable', async ({ page }) => {
   await desk(page); await launch(page, 'notepad');
@@ -42,7 +42,7 @@ test('system menu: move and size with the arrow keys, Escape cancels', async ({ 
 });
 test('clicking a window raises it, and closing one focuses the next', async ({ page }) => {
   await desk(page); await launch(page, 'notepad'); await launch(page, 'calculator'); await launch(page, 'cmd');
-  await page.evaluate(() => { const [a, b, c] = HammadOS.os.wm.windows; a.setRect({ x: 10, y: 10 }); b.setRect({ x: 640, y: 40 }); c.setRect({ x: 300, y: 330 }); });
+  await page.evaluate(() => { const [a, b, c] = XP.os.wm.windows; a.setRect({ x: 10, y: 10 }); b.setRect({ x: 640, y: 40 }); c.setRect({ x: 300, y: 330 }); });
   await page.locator('.window').first().locator('.titlebar .title-text').click(); expect((await active(page)).title).toContain('Notepad');
   await page.locator('.window.active').getByRole('button', { name: 'Close' }).click(); await expect(page.locator('.window')).toHaveCount(2); await expect(page.locator('.window.active .title-text')).toHaveText('Command Prompt');
 });
@@ -59,18 +59,18 @@ test('a modal blocks its owner, nested modals stack, and Tab stays inside', asyn
 test('fast repeated opening and closing', async ({ page }) => {
   await desk(page);
   await icon(page, 'About Me').dblclick(); await icon(page, 'About Me').dblclick({ force: true }).catch(() => {}); expect((await windows(page)).filter((w) => w.title === 'About Me').length).toBe(1);
-  await page.evaluate(() => { for (let i = 0; i < 30; i++) { const w = HammadOS.launch('notepad', {}, { force: true }); w.minimize(); w.restore(); w.toggleMaximize(); w.close(); w.close(); } });
+  await page.evaluate(() => { for (let i = 0; i < 30; i++) { const w = XP.launch('notepad', {}, { force: true }); w.minimize(); w.restore(); w.toggleMaximize(); w.close(); w.close(); } });
   await expect(page.locator('.window')).toHaveCount(1); await expect(page.locator('.task')).toHaveCount(1);
 });
 test('24 windows: grouping, overflow, cascade and tile stay on screen', async ({ page }) => {
   await desk(page);
-  await page.evaluate(() => { const ids = ['notepad', 'calculator', 'cmd', 'explorer', 'paint', 'media', 'mines', 'browser']; for (let i = 0; i < 24; i++) HammadOS.launch(ids[i % 8], {}, { force: true }); });
+  await page.evaluate(() => { const ids = ['notepad', 'calculator', 'cmd', 'explorer', 'paint', 'media', 'mines', 'browser']; for (let i = 0; i < 24; i++) XP.launch(ids[i % 8], {}, { force: true }); });
   await expect(page.locator('.window')).toHaveCount(24);
   const fits = () => page.evaluate(() => { const s = document.querySelector('.task-strip').getBoundingClientRect(); return [...document.querySelectorAll('.task-strip > *')].every((t) => t.getBoundingClientRect().right <= s.right + 1); });
   expect(await fits()).toBe(true); await expect(page.locator('.task.group').first()).toBeVisible();
   await page.locator('.task.group').first().click(); await expect(page.locator('.menu .menu-item')).toHaveCount(3); await page.keyboard.press('Escape');
-  await page.evaluate(() => HammadOS.os.settings.set('groupTaskbar', false)); expect(await fits()).toBe(true);
-  for (const how of ['cascade', 'h', 'v']) { await page.evaluate((x) => { const wm = HammadOS.os.wm; if (x === 'cascade') wm.cascadeAll(); else wm.tile(x); }, how); for (const w of await windows(page)) { expect(w.y).toBeGreaterThanOrEqual(0); expect(w.y).toBeLessThan(740); expect(w.x).toBeLessThan(1240); } }
+  await page.evaluate(() => XP.os.settings.set('groupTaskbar', false)); expect(await fits()).toBe(true);
+  for (const how of ['cascade', 'h', 'v']) { await page.evaluate((x) => { const wm = XP.os.wm; if (x === 'cascade') wm.cascadeAll(); else wm.tile(x); }, how); for (const w of await windows(page)) { expect(w.y).toBeGreaterThanOrEqual(0); expect(w.y).toBeLessThan(740); expect(w.x).toBeLessThan(1240); } }
   await page.setViewportSize({ width: 700, height: 480 }); for (const w of await windows(page)) { expect(w.y).toBeLessThan(450); expect(w.x).toBeLessThan(680); } expect(await fits()).toBe(true);
 });
 test('Show Desktop hides everything and brings it back in order', async ({ page }) => {

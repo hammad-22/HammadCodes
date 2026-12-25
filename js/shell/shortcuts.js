@@ -1,5 +1,5 @@
 // System-wide keys. Browsers and operating systems keep some classic shortcuts
-// for themselves, so each one has a HammadOS alternative listed in Help.
+// for themselves, so each one has a Windows alternative listed in Help.
 import { h, isEditable, isMac } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { menuOpen } from '../core/menu.js';

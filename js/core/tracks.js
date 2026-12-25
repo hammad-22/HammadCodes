@@ -1,4 +1,4 @@
-// Original HammadOS music, written as data. Each track is a list of timed notes
+// Original Windows music, written as data. Each track is a list of timed notes
 // that the Media Player hands to the sound manager a moment before they sound.
 import { TRACKS } from './vfs-seed.js';
 

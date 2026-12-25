@@ -36,9 +36,9 @@ register({
       const v = input.value;
       if (!v.trim()) return;
       if (runCommand(os, v)) win.close();
-      else os.dialogs.error(`HammadOS cannot find "${v.trim()}". Make sure you typed the name correctly, and then try again.`, v.trim().slice(0, 40), win).then(() => input.select());
+      else os.dialogs.error(`Windows cannot find "${v.trim()}". Make sure you typed the name correctly, and then try again.`, v.trim().slice(0, 40), win).then(() => input.select());
     };
-    win.body.append(h('form', { class: 'run-form', onsubmit: submit }, h('div', { class: 'run-main' }, icon('run', 32), h('p', null, 'Type the name of a program, folder, document or project site, and HammadOS will open it.')),
+    win.body.append(h('form', { class: 'run-form', onsubmit: submit }, h('div', { class: 'run-main' }, icon('run', 32), h('p', null, 'Type the name of a program, folder, document or project site, and Windows will open it.')),
       h('div', { class: 'run-row' }, h('label', { for: input.id }, 'Open:'), input),
       h('div', { class: 'button-row' }, ok, h('button', { type: 'button', class: 'btn', onclick: () => win.close() }, 'Cancel'), h('button', { type: 'button', class: 'btn', onclick: async () => { const r = await os.dialogs.file({ mode: 'open', title: 'Browse', owner: win }); if (r) { input.value = os.vfs.path(r.node.id); ok.disabled = false; } } }, 'Browse...'))));
     win.keys({ Escape: () => { win.close(); } });
@@ -82,13 +82,13 @@ register({
     const open = (id, label) => h('button', { type: 'button', class: 'inline-link', onclick: () => launch(id) }, label);
     const t = tabs([
       { id: 'start', label: 'Getting started', build: () => h('div', { class: 'help-text' },
-        h('h2', null, 'Welcome to HammadOS'), h('p', null, 'This is Hammad Shahid\'s portfolio, built as a working desktop.'),
+        h('h2', null, 'Welcome to Windows XP'), h('p', null, 'This is Hammad Shahid\'s portfolio, built as a working desktop.'),
         h('ul', null, h('li', null, open('resume', 'Resume'), ' has work experience, skills and education, and prints cleanly.'), h('li', null, open('projects', 'My Projects'), ' covers Emulsion, RentBack and Foreman.'), h('li', null, open('contact', 'Contact Me'), ' has LinkedIn, GitHub, X and email.')),
         h('h3', null, 'Using the desktop'), h('ul', null, h('li', null, 'With a mouse, double-click an icon to open it. Right-click almost anything for more.'), h('li', null, 'On a phone or tablet, tap to open and press and hold for the shortcut menu.'), h('li', null, 'Files you create stay in this browser on this device.'), h('li', null, 'You can link straight to an app by adding ', h('code', null, '?open=resume'), ' to the address.')),
-        h('h3', null, 'Start over'), h('p', null, 'To put every file, icon and setting back, use ', h('button', { type: 'button', class: 'inline-link', onclick: () => launch('display', { tab: 'settings' }) }, 'Display Properties, Settings, Reset HammadOS'), '.')) },
-      { id: 'keys', label: 'Keyboard', build: () => h('div', { class: 'help-text' }, h('p', null, 'Browsers and operating systems keep some classic shortcuts for themselves. Those have a HammadOS shortcut that always works. The classic key also works wherever your browser allows it.'),
-        SHORTCUTS.map(([title, rows]) => [h('h3', null, title), h('table', { class: 'keys' }, h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Action'), h('th', { scope: 'col' }, 'HammadOS'), h('th', { scope: 'col' }, 'Classic'))), h('tbody', null, rows.map(([a, b, c]) => h('tr', null, h('td', null, a), h('td', null, h('kbd', null, b)), h('td', null, c ? h('kbd', null, c) : '')))))])) },
-      { id: 'credits', label: 'About HammadOS', build: () => h('div', { class: 'help-text' }, h('div', { class: 'about-hero' }, icon('logo', 96), h('div', null, h('h2', null, 'HammadOS'), h('p', null, 'Portfolio Edition, version 1.0'))), h('p', null, 'Written in plain HTML, CSS and JavaScript. The icons, landscapes, sounds, music and games are original to this site. It is a tribute to early-2000s desktops and is not affiliated with any operating system vendor.')) },
+        h('h3', null, 'Start over'), h('p', null, 'To put every file, icon and setting back, use ', h('button', { type: 'button', class: 'inline-link', onclick: () => launch('display', { tab: 'settings' }) }, 'Display Properties, Settings, Reset Windows'), '.')) },
+      { id: 'keys', label: 'Keyboard', build: () => h('div', { class: 'help-text' }, h('p', null, 'Browsers and operating systems keep some classic shortcuts for themselves. Those have a second shortcut that always works. The classic key also works wherever your browser allows it.'),
+        SHORTCUTS.map(([title, rows]) => [h('h3', null, title), h('table', { class: 'keys' }, h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Action'), h('th', { scope: 'col' }, 'Shortcut here'), h('th', { scope: 'col' }, 'Classic'))), h('tbody', null, rows.map(([a, b, c]) => h('tr', null, h('td', null, a), h('td', null, h('kbd', null, b)), h('td', null, c ? h('kbd', null, c) : '')))))])) },
+      { id: 'credits', label: 'About Windows', build: () => h('div', { class: 'help-text' }, h('div', { class: 'about-hero' }, icon('logo', 96), h('div', null, h('h2', null, 'Windows XP'), h('p', null, 'The Hammad Shahid edition'))), h('p', null, 'Written in plain HTML, CSS and JavaScript. The icons, landscapes, sounds, music and games are original to this site. This is a fan tribute to Windows XP. It is not made by, endorsed by or connected to Microsoft. Windows and the Windows logo are trademarks of Microsoft.')) },
     ], { label: 'Help topics' });
     win.body.append(t.strip, t.panel, h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn', onclick: () => win.close() }, 'Close')));
   },
@@ -200,7 +200,7 @@ register({
       const browse = async () => {
         const [file] = await pickFiles('image/*');
         if (!file || win.closed) return;
-        try { picture = await os.wallpaper.prepare(await readAsDataURL(file)); newPicture = true; set('wallpaper', 'custom'); draw(); } catch { os.dialogs.error(`"${file.name}" is not a picture HammadOS can use. Try a JPEG or PNG file.`, 'Display Properties', win); }
+        try { picture = await os.wallpaper.prepare(await readAsDataURL(file)); newPicture = true; set('wallpaper', 'custom'); draw(); } catch { os.dialogs.error(`"${file.name}" is not a picture Windows can use. Try a JPEG or PNG file.`, 'Display Properties', win); }
       };
       const color = h('input', { type: 'color', id: `dc-${win.id}`, value: draft.desktopColor });
       color.addEventListener('input', () => { set('desktopColor', color.value); paint(); });
@@ -235,9 +235,9 @@ register({
     function settingsTab() {
       const check = (k, label) => { const c = h('input', { type: 'checkbox', checked: settings.get(k) }); c.addEventListener('change', () => settings.set(k, c.checked)); win.scope.on(settings, k, (v) => { c.checked = v; }); return h('label', { class: 'check-row' }, c, ` ${label}`); };
       return h('div', { class: 'display-tab' }, h('fieldset', null, h('legend', null, 'Desktop icons'), check('autoArrange', 'Arrange icons automatically'), check('alignToGrid', 'Align icons to a grid')), h('fieldset', null, h('legend', null, 'Taskbar'), check('groupTaskbar', 'Group similar buttons when the taskbar is full')),
-        h('fieldset', null, h('legend', null, 'Reset'), h('p', null, 'Puts back the original files, icon positions, background, volume and high scores. Files you made will be lost.'), h('button', { type: 'button', class: 'btn', onclick: reset }, 'Reset HammadOS...')));
+        h('fieldset', null, h('legend', null, 'Reset'), h('p', null, 'Puts back the original files, icon positions, background, volume and high scores. Files you made will be lost.'), h('button', { type: 'button', class: 'btn', onclick: reset }, 'Reset Windows...')));
     }
-    const reset = async () => { if (await os.dialogs.confirm({ title: 'Reset HammadOS', owner: win, icon: 'warning', text: 'This deletes every file and setting you have saved in HammadOS on this browser.\n\nDo you want to continue?', buttons: [{ label: '&Reset', value: true }, { label: 'Cancel', value: false }] })) os.reset(); };
+    const reset = async () => { if (await os.dialogs.confirm({ title: 'Reset Windows', owner: win, icon: 'warning', text: 'This deletes every file and setting you have saved here in this browser.\n\nDo you want to continue?', buttons: [{ label: '&Reset', value: true }, { label: 'Cancel', value: false }] })) os.reset(); };
     const t = tabs([{ id: 'desktop', label: 'Desktop', build: desktopTab }, { id: 'saver', label: 'Screen Saver', build: saverTab }, { id: 'look', label: 'Appearance', build: lookTab }, { id: 'settings', label: 'Settings', build: settingsTab }], { label: 'Display Properties', onShow: (id) => { if (id !== 'saver') { stopPreview?.(); stopPreview = null; } else t?.panel.querySelector('.display-tab')?._start?.(); } });
     win.on('args', (a) => a.tab && t.show(a.tab));
     if (args.tab) t.show(args.tab);

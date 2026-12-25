@@ -1,4 +1,4 @@
-// HammadOS icon set. All artwork is original and drawn on a 48 x 48 grid.
+// Icon set. All artwork is original and drawn on a 48 x 48 grid.
 // Each icon is a function of `d` (true when there is room for detail), so the
 // 16px version drops fine lines instead of blurring them.
 import { svg } from './util.js';
@@ -9,6 +9,7 @@ const GRADS = {
   steel: ['#ffffff', '#c9d3e2', '#8593ab'], dark: ['#76839c', '#3a4459', '#1a2030'], paper: ['#ffffff', '#f7faff', '#d8e2f2'],
   folder: ['#fff3b8', '#fbd463', '#e2a22a'], folderback: ['#f8d977', '#dfa630', '#b97b14'], purple: ['#dcc6ff', '#8f64d8', '#54309c'],
   teal: ['#b6f3ea', '#36b3a4', '#147167'], beige: ['#fffdf4', '#ebe5cf', '#bfb594'], pink: ['#ffd9e4', '#ee7da0', '#b33a64'],
+  fr: ['#ff9a6b', '#ee4a1f', '#c4300d'], fg: ['#b6e36a', '#6cb927', '#3f8a10'], fb: ['#8fc0ff', '#3b82e6', '#1c55b8'], fy: ['#ffe680', '#fdc021', '#ee9a05'],
   lamp: ['#ffd0c2', '#ff5136', '#9c0f08'],
 };
 
@@ -49,10 +50,8 @@ const badgeCircle = (g, stroke, mark) => `<circle cx="24" cy="24" r="20" ${F(g)}
 const speaker = `<path d="M6 18h8l11-9.5v31L14 30H6a1.8 1.8 0 0 1-1.8-1.8v-8.4A1.8 1.8 0 0 1 6 18z" ${F('steel')} ${S('#46536d', 2)}/>`;
 
 const ART = {
-  // The HammadOS mark: an H whose crossbar is a hill with the sun coming up over it.
-  logo: () => `<path d="M6 8.5A3.5 3.5 0 0 1 9.5 5h4A3.5 3.5 0 0 1 17 8.5v31a3.5 3.5 0 0 1-3.5 3.5h-4A3.5 3.5 0 0 1 6 39.5z" ${F('blue')} ${S('#0b3a86', 1.4)}/>
-    <path d="M31 8.5A3.5 3.5 0 0 1 34.5 5h4A3.5 3.5 0 0 1 42 8.5v31a3.5 3.5 0 0 1-3.5 3.5h-4a3.5 3.5 0 0 1-3.5-3.5z" ${F('blue')} ${S('#0b3a86', 1.4)}/>
-    <circle cx="24" cy="16.5" r="5.6" fill="url(#g-sun)" stroke="#d97b00" stroke-width="1"/><path d="M17 26.5q7-6.5 14-2V33q-7-3-14 .8z" ${F('green')} ${S('#256a13', 1.4)}/>`,
+  // The Windows XP flag.
+  logo: () => `<g transform="translate(1.600 -3.400) scale(1.130)"><path d="M9.6 10.2c4.4-1.9 8.6-2.200 13 .8l-3.500 12.300c-4.400-3-8.700-2.700-13-.8z" fill="url(#g-fr)"/><path d="M24.500 12c4.400 2.900 8.600 2.700 13 .8l-3.600 12.300c-4.400 1.900-8.600 2.200-13-.8z" fill="url(#g-fg)"/><path d="M5.600 24.400c4.300-1.900 8.600-2.200 13 .8l-3.500 12.300c-4.400-3-8.700-2.700-13-.8z" fill="url(#g-fb)"/><path d="M20.500 26.300c4.400 3 8.700 2.700 13 .8l-3.500 12.200c-4.400 1.900-8.700 2.200-13-.8z" fill="url(#g-fy)"/></g>`,
 
   computer: (d) => monitor(`<path d="M8 32V24q9-8 18-3t14-1v10.4a1.6 1.6 0 0 1-1.6 1.6z" ${F('green')}/><path d="M8 9.6A1.6 1.6 0 0 1 9.6 8h28.8A1.6 1.6 0 0 1 40 9.6V20q-5 4-14 1T8 24z" ${F('sky')}/>${d ? '<circle cx="33" cy="13" r="2.6" fill="url(#g-sun)"/><circle cx="39" cy="34.6" r="1" fill="#4fbf2a"/>' : ''}`),
   display: () => monitor(`<rect x="8" y="8" width="11" height="12" ${F('amber')}/><rect x="19" y="8" width="21" height="12" ${F('sky')}/><rect x="8" y="20" width="18" height="12" ${F('green')}/><rect x="26" y="20" width="14" height="12" ${F('pink')}/>`),

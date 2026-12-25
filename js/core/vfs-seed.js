@@ -15,7 +15,7 @@ const DESKTOP_LINKS = [
   ['pinball', 'Darkroom Pinball'], ['media', 'Media Player'], ['paint', 'Paint'],
 ];
 
-export const README = `Welcome to HammadOS.
+export const README = `Welcome to Windows.
 
 This desktop is Hammad Shahid's portfolio. Everything on it works:
 
@@ -25,7 +25,7 @@ This desktop is Hammad Shahid's portfolio. Everything on it works:
   - Darkroom Pinball is under Start > All Programs > Games.
 
 Files you make stay in this browser. To start over, right-click the
-desktop, choose Properties, then Settings, then Reset HammadOS.
+desktop, choose Properties, then Settings, then Reset Windows.
 
 Keyboard shortcuts are listed in Start > Help and Support.
 `;

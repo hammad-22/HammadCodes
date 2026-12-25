@@ -7,7 +7,7 @@ test('boot, welcome, desktop: first visit opens About Me', async ({ page }) => {
   await page.getByRole('button', { name: /Hammad Shahid/ }).click();
   await expect(page.locator('html')).toHaveAttribute('data-state', 'desktop');
   await expect(page.locator('.window.active .title-text')).toHaveText('About Me');
-  await expect(page.locator('.balloon')).toContainText('Welcome to HammadOS');
+  await expect(page.locator('.balloon')).toContainText('Welcome to Windows XP');
 });
 test('boot can be skipped with a key, and hammering keys and clicks logs in once', async ({ page }) => {
   await page.goto('/');
@@ -18,7 +18,7 @@ test('boot can be skipped with a key, and hammering keys and clicks logs in once
   expect((await windows(page)).length).toBe(1);
 });
 test('boot is shorter on later visits', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('hammados.settings', '{"visits":4}'));
+  await page.addInitScript(() => localStorage.setItem('xp.settings', '{"visits":4}'));
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-state', 'welcome', { timeout: 2600 });
 });
@@ -31,12 +31,12 @@ test('log off, sign in, restart and turn off', async ({ page }) => {
   expect((await windows(page)).length).toBe(0);
   await page.locator('.login-user').click();
   await expect(page.locator('html')).toHaveAttribute('data-state', 'desktop');
-  await page.evaluate(() => { HammadOS.os.shell.restart(); });
+  await page.evaluate(() => { XP.os.shell.restart(); });
   await expect(page.locator('html')).toHaveAttribute('data-state', 'boot');
   await page.keyboard.press('Enter');
   await page.locator('.login-user').click();
   await expect(page.locator('html')).toHaveAttribute('data-state', 'desktop');
-  await page.evaluate(() => { HammadOS.os.shell.shutDown(); });
+  await page.evaluate(() => { XP.os.shell.shutDown(); });
   await expect(page.locator('html')).toHaveAttribute('data-state', 'halted');
   await page.locator('.power-on').click();
   await expect(page.locator('html')).toHaveAttribute('data-state', 'boot');
@@ -45,7 +45,7 @@ test('unsaved work can stop a shutdown', async ({ page }) => {
   await desk(page);
   await launch(page, 'notepad');
   await page.locator('.notepad-area').fill('draft');
-  await page.evaluate(() => { HammadOS.os.shell.shutDown(); });
+  await page.evaluate(() => { XP.os.shell.shutDown(); });
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-state', 'desktop');
   await expect(page.locator('.notepad-area')).toHaveValue('draft');
@@ -74,7 +74,7 @@ test('every Start menu entry works', async ({ page }) => {
     if (/All Programs/.test(name)) continue;
     await it.click();
     await expect(page.locator('.window.active'), name).toBeVisible();
-    await page.evaluate(() => HammadOS.os.wm.windows.slice().forEach((w) => w.destroy()));
+    await page.evaluate(() => XP.os.wm.windows.slice().forEach((w) => w.destroy()));
   }
 });
 test('Run and Search', async ({ page }) => {
@@ -83,7 +83,7 @@ test('Run and Search', async ({ page }) => {
   await expect(page.locator('.window.active .title-text')).toHaveText('Calculator');
   await launch(page, 'run'); await page.keyboard.type('nonsense<b>'); await page.keyboard.press('Enter');
   await expect(page.getByRole('alertdialog')).toContainText('nonsense<b>'); await page.keyboard.press('Enter');
-  await page.evaluate(() => HammadOS.os.wm.windows.slice().forEach((w) => w.destroy()));
+  await page.evaluate(() => XP.os.wm.windows.slice().forEach((w) => w.destroy()));
   await launch(page, 'search'); await page.keyboard.type('resume');
   await expect(page.locator('.result').first()).toContainText(/Resume/);
   await page.locator('.result').first().click();
@@ -101,23 +101,23 @@ test('volume and mute work and persist', async ({ page }) => {
   await desk(page);
   await page.locator('#tray-volume').click();
   const r = page.locator('.tray-popup input[type=range]'); await r.focus(); await page.keyboard.press('Home');
-  expect(await page.evaluate(() => HammadOS.soundState().level)).toBe(0);
+  expect(await page.evaluate(() => XP.soundState().level)).toBe(0);
   await page.keyboard.press('End');
   await page.locator('.tray-popup input[type=checkbox]').check();
-  expect(await page.evaluate(() => HammadOS.soundState().level)).toBe(0);
+  expect(await page.evaluate(() => XP.soundState().level)).toBe(0);
   await page.reload();
-  expect(await page.evaluate(() => [HammadOS.os.settings.get('muted'), HammadOS.os.settings.get('volume')])).toEqual([true, 1]);
+  expect(await page.evaluate(() => [XP.os.settings.get('muted'), XP.os.settings.get('volume')])).toEqual([true, 1]);
 });
 test('sound waits for a gesture, then unlocks', async ({ page }) => {
   await desk(page);
-  expect(await page.evaluate(() => HammadOS.soundState().unlocked)).toBe(false);
+  expect(await page.evaluate(() => XP.soundState().unlocked)).toBe(false);
   await page.mouse.click(700, 400);
-  await expect.poll(() => page.evaluate(() => HammadOS.soundState().state)).toBe('running');
+  await expect.poll(() => page.evaluate(() => XP.soundState().state)).toBe('running');
 });
 test('core.sys crashes the system and it always recovers', async ({ page }) => {
   await desk(page);
   await launch(page, 'notepad');
-  const crash = () => page.evaluate(() => HammadOS.os.files.open(HammadOS.os.vfs.get('core-sys')));
+  const crash = () => page.evaluate(() => XP.os.files.open(XP.os.vfs.get('core-sys')));
   await crash(); await crash(); await expect(page.locator('#crash')).toHaveCount(1);
   await page.waitForTimeout(450); await page.keyboard.press('a');
   await expect(page.locator('#crash')).toHaveCount(0); await expect(page.locator('.window')).toHaveCount(1);
@@ -125,7 +125,7 @@ test('core.sys crashes the system and it always recovers', async ({ page }) => {
 });
 test('screen saver starts from Display Properties and any key ends it', async ({ page }) => {
   await desk(page);
-  for (const id of ['logo', 'bokeh', 'stars']) { await page.evaluate((i) => HammadOS.os.saver.start(i), id); await expect(page.locator('#screensaver')).toBeVisible(); await page.waitForTimeout(700); await page.keyboard.press('a'); await expect(page.locator('#screensaver')).toHaveCount(0); }
+  for (const id of ['logo', 'bokeh', 'stars']) { await page.evaluate((i) => XP.os.saver.start(i), id); await expect(page.locator('#screensaver')).toBeVisible(); await page.waitForTimeout(700); await page.keyboard.press('a'); await expect(page.locator('#screensaver')).toHaveCount(0); }
 });
 test('theme, wallpaper and reset', async ({ page }) => {
   await desk(page);
@@ -136,7 +136,7 @@ test('theme, wallpaper and reset', async ({ page }) => {
   await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-theme', 'graphite');
   await launch(page, 'display'); await page.locator('.pick', { hasText: 'Safelight' }).click(); await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.locator('#wallpaper')).toHaveAttribute('data-wallpaper', 'golden');
-  await launch(page, 'display', { tab: 'settings' }); await page.getByRole('button', { name: 'Reset HammadOS...' }).click(); await page.getByRole('button', { name: 'Yes', exact: true }).or(page.getByRole('button', { name: 'Reset', exact: true })).click();
+  await launch(page, 'display', { tab: 'settings' }); await page.getByRole('button', { name: 'Reset Windows...' }).click(); await page.getByRole('button', { name: 'Yes', exact: true }).or(page.getByRole('button', { name: 'Reset', exact: true })).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'harbor');
 });
 test('uploading a wallpaper: a picture works and a text file is refused', async ({ page }) => {
@@ -173,10 +173,24 @@ test('single and double click on desktop icons', async ({ page }) => {
   await icon(page, 'Resume').dblclick(); await expect(page.locator('.window.active .title-text')).toContainText('Resume');
 });
 test('the screen saver starts after the wait, and not while music plays', async ({ page }) => {
-  await page.clock.install(); await desk(page); await page.evaluate(() => { HammadOS.os.settings.set('screensaver', 'logo'); HammadOS.os.settings.set('screensaverWait', 1); }); await page.mouse.move(600, 300);
+  await page.clock.install(); await desk(page); await page.evaluate(() => { XP.os.settings.set('screensaver', 'logo'); XP.os.settings.set('screensaverWait', 1); }); await page.mouse.move(600, 300);
   await page.clock.fastForward(30_000); await expect(page.locator('#screensaver')).toHaveCount(0); await page.clock.runFor(45_000); await expect(page.locator('#screensaver')).toHaveCount(1); await page.keyboard.press('a'); await expect(page.locator('#screensaver')).toHaveCount(0);
   await launch(page, 'media'); await page.locator('.mp-play').click(); await page.clock.runFor(70_000); await expect(page.locator('#screensaver')).toHaveCount(0);
 });
 test('the clock is right again after the computer sleeps', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-05-04T10:00:00') }); await desk(page); await expect(page.locator('#clock')).toContainText('10:00'); await page.clock.setSystemTime(new Date('2026-05-04T15:42:00')); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await expect(page.locator('#clock')).toContainText('3:42');
+});
+test('it is called Windows XP everywhere, with no trace of the old name', async ({ page }) => {
+  await page.goto('/'); await expect(page.getByRole('img', { name: 'Microsoft Windows XP' })).toBeVisible(); await expect(page).toHaveTitle('Hammad Shahid | Windows XP'); await page.keyboard.press('Space'); await expect(page.locator('.welcome-left')).toContainText('To begin, click your user name'); await page.locator('.login-user').click(); await expect(page.locator('html')).toHaveAttribute('data-state', 'desktop');
+  for (const id of ['about', 'help', 'display', 'cmd', 'browser', 'media', 'taskmgr', 'projects']) { const w = await launch(page, id); for (const t of await w.locator('.tab').all()) { await t.click(); expect(await w.innerText(), id).not.toMatch(/hammad ?os/i); } expect(await w.innerText(), id).not.toMatch(/hammad ?os/i); }
+});
+test('XP pointers load and are used', async ({ page }) => {
+  await desk(page); await launch(page, 'notepad'); const cur = (s) => page.locator(s).first().evaluate((e) => getComputedStyle(e).cursor);
+  expect(await cur('#desktop')).toContain('cursors/arrow'); expect(await cur('.window.active .edge-e')).toContain('cursors/ew'); expect(await cur('.window.active .edge-nw')).toContain('cursors/nwse'); expect(await cur('.notepad-area')).toContain('cursors/text'); expect(await cur('#start-button')).toContain('cursors/arrow');
+  const all = await page.evaluate(async () => { const s = [...document.styleSheets].find((x) => x.href?.includes('cursors')); const urls = [...new Set([...s.cssRules].flatMap((r) => r.cssText.match(/[\w@]+\.png/g) || []))].filter((u) => u !== 'x.png'); return Promise.all(urls.map(async (u) => [u, (await fetch(`assets/cursors/${u}`)).status])); });
+  expect(all.length).toBe(24); for (const [u, s] of all) expect(s, u).toBe(200);
+});
+test('selection is dotted: the drag box and the focused icon label', async ({ page }) => {
+  await desk(page); await page.locator('#icons .fv-item').first().click(); const n = page.locator('#icons .fv-item[aria-selected=true] .fv-name'); expect(await n.evaluate((e) => { const c = getComputedStyle(e); return `${c.outlineStyle} ${c.outlineWidth}`; })).toBe('dotted 1px');
+  await page.mouse.move(420, 330); await page.mouse.down(); await page.mouse.move(200, 160, { steps: 4 }); const m = page.locator('.marquee'); expect(await m.evaluate((e) => { const c = getComputedStyle(e); return [c.backgroundColor, /repeating-linear-gradient/.test(c.backgroundImage)]; })).toEqual(['rgba(0, 0, 0, 0)', true]); await page.mouse.up();
 });

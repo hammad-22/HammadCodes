@@ -1,6 +1,6 @@
 import { test, expect, desk, launch, menu, center, drag } from './helpers.mjs';
 
-const dbg = (page, fn, arg) => page.evaluate(([f, a]) => new Function('d', 'a', `return (${f})(d, a)`)(HammadOS.os.wm.windows.find((w) => w.debug).debug, a), [fn.toString(), arg]);
+const dbg = (page, fn, arg) => page.evaluate(([f, a]) => new Function('d', 'a', `return (${f})(d, a)`)(XP.os.wm.windows.find((w) => w.debug).debug, a), [fn.toString(), arg]);
 
 test('Minesweeper: open, flag, keyboard, levels', async ({ page }) => {
   await desk(page); await launch(page, 'mines'); await page.locator('.mine').nth(0).click({ button: 'right' }); await expect(page.locator('.led').first()).toHaveText('009'); await page.locator('.mine').nth(0).click(); await expect(page.locator('.mine').nth(0)).not.toHaveClass(/open/); await page.locator('.mine').nth(40).click(); expect(await page.locator('.mine.open').count()).toBeGreaterThan(8); await expect.poll(async () => page.locator('.led').last().innerText()).not.toBe('000');

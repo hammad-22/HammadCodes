@@ -169,13 +169,14 @@ export class FileView extends Emitter {
       document.body.classList.add('dragging');
     };
     const setTarget = (el) => { if (el === target) return; target?.classList.remove('drop-target'); target = el; target?.classList.add('drop-target'); };
-    s.add(() => { ghost?.remove(); setTarget(null); document.body.classList.remove('dragging'); });
+    s.add(() => { ghost?.remove(); setTarget(null); document.body.classList.remove('dragging', 'no-drop'); });
     s.on(window, 'pointermove', (ev) => {
       if (ev.pointerId !== e.pointerId) return;
       if (ev.pointerType === 'mouse' && ev.buttons === 0) { s.dispose(); return; }
       if (!ghost) { if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < SLOP) return; if (!this.selection.size) return; begin(); }
       ghost.style.transform = `translate(${ev.clientX}px, ${ev.clientY}px)`;
-      const under = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-drop]');
+      const over = document.elementFromPoint(ev.clientX, ev.clientY), under = over?.closest('[data-drop]');
+      document.body.classList.toggle('no-drop', !!over && !under && !this.el.contains(over));
       setTarget(under && !ids().includes(under.dataset.drop) ? under : null);
     });
     s.on(window, 'pointerup', (ev) => {

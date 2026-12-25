@@ -32,7 +32,7 @@ export function createDialogs(os) {
   }
   const button = (label, onclick, props = {}) => h('button', { type: 'button', class: 'btn', onclick, 'data-key': accessKey(label), ...props }, accessLabel(label));
 
-  function message({ title = 'HammadOS', icon: ic = 'info', text, buttons = [{ label: 'OK', value: true }], cancel, owner, sound }) {
+  function message({ title = 'Windows', icon: ic = 'info', text, buttons = [{ label: 'OK', value: true }], cancel, owner, sound }) {
     const cue = sound ?? { error: 'error', warning: 'warning', question: 'question', info: 'notify', recycle: 'warning' }[ic];
     if (cue) play(cue);
     return modal({

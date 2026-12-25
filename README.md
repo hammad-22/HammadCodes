@@ -1,6 +1,6 @@
-# HammadOS
+# Windows XP edition
 
-Hammad Shahid's portfolio as an early-2000s desktop. It is the sequel to the Windows 98 edition, which is still in this repository's git history. Plain HTML, CSS and JavaScript modules: no framework, no build step, and nothing loaded from other servers. All artwork, icons, sounds, music and games are original.
+Hammad Shahid's portfolio as an early-2000s desktop. It is the sequel to the Windows 98 edition, which is still in this repository's git history. Plain HTML, CSS and JavaScript modules: no framework, no build step, and nothing loaded from other servers. The Windows XP name and flag are used as a tribute and belong to Microsoft; this is not a Microsoft product. The icons, landscapes, sounds, music and games were made for this site.
 
 ## Run it on your computer
 
@@ -11,7 +11,7 @@ npm start          # then open http://localhost:8765
 `npm start` only needs Python 3. Or build one file that opens with a double-click:
 
 ```sh
-npm install && npm run bundle     # makes dist/HammadOS-preview.html
+npm install && npm run bundle     # makes dist/Windows-XP-preview.html
 ```
 
 `?open=resume` opens an app straight away and `?boot=skip` goes directly to the desktop.
@@ -41,4 +41,4 @@ Snapshot pictures differ between systems. On a new one, create them first with `
 
 To add an app, call `register({ id, name, icon, open(win, args) })` in `js/apps/` and import the file in `js/apps/index.js`. Put timers and listeners on `win.scope` so they stop when the window closes.
 
-Files, settings and high scores are kept in the visitor's browser. Display Properties, Settings, Reset HammadOS clears them.
+Files, settings and high scores are kept in the visitor's browser. Display Properties, Settings, Reset Windows clears them.

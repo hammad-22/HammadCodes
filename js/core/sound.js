@@ -1,4 +1,4 @@
-// The one sound manager. Every sound in HammadOS is synthesized here or played
+// The one sound manager. Every sound in Windows is synthesized here or played
 // through a channel created here, so tray volume and mute always apply.
 import { settings } from './settings.js';
 
@@ -92,7 +92,7 @@ const bell = (o, f, t, d, v, pan = 0) => {
 };
 const pad = (o, freqs, t, d, v) => freqs.forEach((f, i) => tone(o, { f, t, d, a: d * 0.35, v, type: 'triangle', cut: 1400, pan: (i % 2 ? 0.4 : -0.4) }));
 
-// ---- System sounds. D major with an added sixth is the HammadOS colour. ----
+// ---- System sounds. D major with an added sixth is the Windows colour. ----
 const SOUNDS = {
   startup: (o) => { pad(o, [146.8, 220, 277.2, 370], 0, 3.2, 0.07); [587.3, 740, 987.8, 880, 1174.7].forEach((f, i) => bell(o, f, 0.25 + i * 0.24, 1.7, 0.13, (i - 2) * 0.25)); },
   shutdown: (o) => { pad(o, [146.8, 185, 246.9], 0, 2.2, 0.07); [880, 740, 587.3, 440].forEach((f, i) => bell(o, f, i * 0.22, 1.2, 0.12, (1.5 - i) * 0.25)); },

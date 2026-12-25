@@ -133,7 +133,7 @@ register({
       const v = addr.value.trim();
       if (/^(https?:\/\/|www\.)/i.test(v)) { launch('browser', { url: v }); addr.value = vfs.path(at); return; }
       const n = /^recycle bin$/i.test(v) ? vfs.get(TRASH) : vfs.resolve(v, at);
-      if (!n) { os.dialogs.error(`HammadOS cannot find "${v}". Check the spelling and try again.`, 'Address Bar', win); return; }
+      if (!n) { os.dialogs.error(`Windows cannot find "${v}". Check the spelling and try again.`, 'Address Bar', win); return; }
       if (n.type === 'folder') { go(n.id); view.el.focus(); } else { files.open(n); addr.value = vfs.path(at); }
     });
     addr.addEventListener('focus', () => addr.select());

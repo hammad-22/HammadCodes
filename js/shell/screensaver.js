@@ -5,7 +5,7 @@ import { Scope } from '../core/scope.js';
 import { settings } from '../core/settings.js';
 import { icon } from '../core/icons.js';
 
-export const SAVERS = [{ id: 'none', name: '(None)' }, { id: 'logo', name: 'HammadOS Drift' }, { id: 'bokeh', name: 'Bokeh' }, { id: 'stars', name: 'Long Exposure' }];
+export const SAVERS = [{ id: 'none', name: '(None)' }, { id: 'logo', name: 'Windows XP' }, { id: 'bokeh', name: 'Bokeh' }, { id: 'stars', name: 'Long Exposure' }];
 
 let logoImage = null;
 function logo() {
@@ -45,7 +45,7 @@ export function runSaver(id, canvas, scope) {
       const lx = px * (W - s * 1.1), ly = py * (H - s * 1.4), im = logo();
       if (im.complete && im.naturalWidth) x.drawImage(im, lx, ly, s, s);
       x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = `600 ${s * 0.19}px Tahoma, Verdana, sans-serif`;
-      x.fillText('HammadOS', lx + s / 2, ly + s * 1.2);
+      x.fillText('Windows XP', lx + s / 2, ly + s * 1.2);
     } else if (id === 'bokeh') {
       const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0a0d1f'); g.addColorStop(1, '#2a0f18');
       x.globalCompositeOperation = 'source-over'; x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'lighter';

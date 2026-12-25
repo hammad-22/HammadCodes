@@ -4,7 +4,7 @@ for (const id of ['about', 'resume', 'projects', 'contact', 'explorer', 'run', '
   test(`${id}: opened and closed 50 times leaves nothing behind`, async ({ page }) => {
     await desk(page); await page.mouse.click(700, 420);
     const r = await page.evaluate(async (app) => {
-      const { os, live, soundState } = HammadOS, pause = () => new Promise((f) => setTimeout(f, 12)), snap = () => ({ ...live, nodes: document.querySelectorAll('*').length, windows: os.wm.windows.length, channels: soundState().channels });
+      const { os, live, soundState } = XP, pause = () => new Promise((f) => setTimeout(f, 12)), snap = () => ({ ...live, nodes: document.querySelectorAll('*').length, windows: os.wm.windows.length, channels: soundState().channels });
       const once = async () => { const w = os.launch(app, {}, { force: true }); w.el.querySelector('.mp-play, .pb-cover .btn')?.click(); await pause(); w.destroy(); await pause(); };
       for (let i = 0; i < 3; i++) await once(); await new Promise((f) => setTimeout(f, 300)); const before = snap(); for (let i = 0; i < 50; i++) await once(); await new Promise((f) => setTimeout(f, 300)); return { before, after: snap() };
     }, id);

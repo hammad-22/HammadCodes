@@ -1,7 +1,7 @@
 // localStorage that never throws. If storage is blocked, full or corrupt, the
 // session carries on in memory and callers learn about it from the return value.
 
-const PREFIX = 'hammados.';
+const PREFIX = 'xp.';
 const memory = new Map();
 const watchers = new Map();
 let backend = null;

@@ -1,4 +1,4 @@
-// Renders the original HammadOS wallpapers with a small ray marcher.
+// Renders the original wallpapers with a small ray marcher.
 // Only needed to regenerate assets/wallpapers; the site itself never runs this.
 //   node tools/render-wallpaper.mjs <scene> <width> <height> <out.webp> [quality]
 import fs from 'node:fs';

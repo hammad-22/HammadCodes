@@ -68,7 +68,7 @@ register({
     }
     function go(raw) {
       const url = normalizeUrl(raw);
-      if (!url) { os.dialogs.error(`"${String(raw).slice(0, 200)}" is not a web address HammadOS can open. Try something like rentback.nyc.`, 'Web Browser', win).then(() => { addr.focus(); addr.select(); }); return; }
+      if (!url) { os.dialogs.error(`"${String(raw).slice(0, 200)}" is not a web address this browser can open. Try something like rentback.nyc.`, 'Web Browser', win).then(() => { addr.focus(); addr.select(); }); return; }
       if (at && at !== url) { back.push(at); ahead.length = 0; }
       play('click');
       show(url);
@@ -83,7 +83,7 @@ register({
       { label: '&File', items: [{ label: 'Open in new browser &tab', disabled: at === HOME, action: () => window.open(at, '_blank', 'noopener') }, { sep: true }, { label: '&Close', action: () => win.close() }] },
       { label: '&View', items: [{ label: '&Back', disabled: !back.length, action: () => move(back, ahead) }, { label: '&Forward', disabled: !ahead.length, action: () => move(ahead, back) }, { label: '&Home', action: () => go(HOME) }, { sep: true }, { label: '&Stop', action: stop }, { label: '&Refresh', shortcut: 'F5', action: () => show(at) }] },
       { label: 'F&avorites', items: favorites },
-      { label: '&Help', items: [{ label: '&Why do some sites open in a new tab?', action: () => os.dialogs.alert({ title: 'Web Browser', owner: win, text: 'Many sites tell browsers not to show them inside another page, as a safety measure. HammadOS respects that and gives you a link that opens them in a real tab instead.' }) }] },
+      { label: '&Help', items: [{ label: '&Why do some sites open in a new tab?', action: () => os.dialogs.alert({ title: 'Web Browser', owner: win, text: 'Many sites tell browsers not to show them inside another page, as a safety measure. This browser respects that and gives you a link that opens them in a real tab instead.' }) }] },
     ]);
     win.keys({ F5: () => show(at), 'Mod+R': () => show(at), 'Alt+ArrowLeft': () => move(back, ahead), 'Alt+ArrowRight': () => move(ahead, back), 'Mod+L': () => addr.focus() });
     win.on('args', (a) => a.url && go(a.url));

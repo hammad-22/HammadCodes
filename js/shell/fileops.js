@@ -41,8 +41,8 @@ export function createFileOps(os) {
     },
     async openWith(node) {
       const text = !node.content.startsWith('data:');
-      if (!text) { dialogs.alert({ title: node.name, icon: 'info', text: 'HammadOS does not know how to open this kind of file.' }); return; }
-      if (await dialogs.confirm({ title: 'Open With', text: `HammadOS does not recognize "${node.name}".\n\nDo you want to open it in Notepad?` })) launch('notepad', { file: node.id });
+      if (!text) { dialogs.alert({ title: node.name, icon: 'info', text: 'Windows does not know how to open this kind of file.' }); return; }
+      if (await dialogs.confirm({ title: 'Open With', text: `Windows does not recognize "${node.name}".\n\nDo you want to open it in Notepad?` })) launch('notepad', { file: node.id });
     },
     edit(node) { launch('notepad', { file: node.id }); },
 

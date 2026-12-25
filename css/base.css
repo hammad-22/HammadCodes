@@ -4,7 +4,7 @@ body { background: #0c1f4a; color: var(--ink); font: var(--text)/1.4 var(--font-
 [hidden] { display: none !important; }
 h1, h2, h3, p, ul, dl, dd, figure { margin: 0; }
 button, input, select, textarea { font: inherit; color: inherit; }
-button { cursor: default; touch-action: manipulation; }
+button { touch-action: manipulation; }
 a { color: var(--link); }
 img, canvas, svg { display: block; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -14,6 +14,8 @@ img, canvas, svg { display: block; }
 #print-root { display: none; }
 
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+/* XP draws keyboard focus as a dotted box just inside the control. */
+.btn:focus-visible, .tab:focus-visible, .tool-btn:focus-visible, .big-link:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
 .window:focus-visible, .menu:focus-visible, #crash, #screensaver { outline: none; }
 
 /* ---- Controls ---- */

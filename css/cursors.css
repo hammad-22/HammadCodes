@@ -1,0 +1,37 @@
+/* Windows XP pointers, drawn pixel by pixel. The 2x pictures keep the edges sharp on dense screens. */
+:root {
+  --cur-arrow: url(../assets/cursors/arrow.png) 0 0, default;
+  --cur-wait: url(../assets/cursors/wait.png) 6 10, wait;
+  --cur-hand: url(../assets/cursors/hand.png) 5 0, pointer;
+  --cur-text: url(../assets/cursors/text.png) 4 9, text;
+  --cur-ns: url(../assets/cursors/ns.png) 5 11, ns-resize;
+  --cur-ew: url(../assets/cursors/ew.png) 11 5, ew-resize;
+  --cur-nwse: url(../assets/cursors/nwse.png) 8 8, nwse-resize;
+  --cur-nesw: url(../assets/cursors/nesw.png) 8 8, nesw-resize;
+  --cur-move: url(../assets/cursors/move.png) 11 11, move;
+  --cur-cross: url(../assets/cursors/cross.png) 11 11, crosshair;
+  --cur-no: url(../assets/cursors/no.png) 10 10, not-allowed;
+  --cur-busy: url(../assets/cursors/busy.png) 0 0, progress;
+}
+@supports (cursor: image-set(url("x.png") 1x), auto) {
+  :root {
+    --cur-arrow: image-set(url(../assets/cursors/arrow.png) 1x, url(../assets/cursors/arrow@2x.png) 2x) 0 0, default;
+    --cur-wait: image-set(url(../assets/cursors/wait.png) 1x, url(../assets/cursors/wait@2x.png) 2x) 6 10, wait;
+    --cur-hand: image-set(url(../assets/cursors/hand.png) 1x, url(../assets/cursors/hand@2x.png) 2x) 5 0, pointer;
+    --cur-text: image-set(url(../assets/cursors/text.png) 1x, url(../assets/cursors/text@2x.png) 2x) 4 9, text;
+    --cur-ns: image-set(url(../assets/cursors/ns.png) 1x, url(../assets/cursors/ns@2x.png) 2x) 5 11, ns-resize;
+    --cur-ew: image-set(url(../assets/cursors/ew.png) 1x, url(../assets/cursors/ew@2x.png) 2x) 11 5, ew-resize;
+    --cur-nwse: image-set(url(../assets/cursors/nwse.png) 1x, url(../assets/cursors/nwse@2x.png) 2x) 8 8, nwse-resize;
+    --cur-nesw: image-set(url(../assets/cursors/nesw.png) 1x, url(../assets/cursors/nesw@2x.png) 2x) 8 8, nesw-resize;
+    --cur-move: image-set(url(../assets/cursors/move.png) 1x, url(../assets/cursors/move@2x.png) 2x) 11 11, move;
+    --cur-cross: image-set(url(../assets/cursors/cross.png) 1x, url(../assets/cursors/cross@2x.png) 2x) 11 11, crosshair;
+    --cur-no: image-set(url(../assets/cursors/no.png) 1x, url(../assets/cursors/no@2x.png) 2x) 10 10, not-allowed;
+    --cur-busy: image-set(url(../assets/cursors/busy.png) 1x, url(../assets/cursors/busy@2x.png) 2x) 0 0, progress;
+  }
+}
+html, button, summary, select, label, .btn { cursor: var(--cur-arrow); }
+a[href], .inline-link, .pane-link:not(:disabled) { cursor: var(--cur-hand); }
+input[type="text"], input:not([type]), textarea, .selectable { cursor: var(--cur-text); }
+.key-mode, .key-mode * { cursor: var(--cur-move) !important; }
+.screen.boot, .screen.saving, .login-user.busy, .login-user.busy * { cursor: var(--cur-wait); }
+body.no-drop, body.no-drop * { cursor: var(--cur-no) !important; }
