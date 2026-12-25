@@ -10,6 +10,7 @@ import { isTask } from './schedule.js';
 const KEY = 'settings';
 const num = (lo, hi) => (v) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
 const bool = (v) => typeof v === 'boolean';
+const between = (a, b) => (v) => Number.isFinite(v) && v >= a && v <= b;
 const oneOf = (...list) => (v) => list.includes(v);
 const ids = (v) => Array.isArray(v) && v.length <= 60 && v.every((s) => typeof s === 'string' && s.length < 30);
 const record = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -84,6 +85,13 @@ const SCHEMA = {
   tasks: [[], (v) => Array.isArray(v) && v.length <= 20 && v.every(isTask)],
   fontSize: ['normal', oneOf('normal', 'large', 'xlarge')],
   calm: [false, bool],
+  narratorVoice: ['', (v) => typeof v === 'string' && v.length <= 200],
+  narratorRate: [1, between(0.5, 2)],
+  narratorPitch: [1, between(0.5, 1.5)],
+  narratorVolume: [1, between(0, 1)],
+  narratorEvents: [true, bool],
+  narratorKeys: [true, bool],
+  autoTools: [[], (v) => Array.isArray(v) && v.length <= 3 && new Set(v).size === v.length && v.every(oneOf('magnifier', 'narrator', 'osk'))],
   magLevel: [2, oneOf(1, 2, 3, 4, 5, 6, 7, 8, 9)],
   magHeight: [150, (v) => Number.isInteger(v) && v >= 60 && v <= 4000],
   magMouse: [true, bool],

@@ -5,7 +5,7 @@ import { h, download, pickFiles, svg } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { isText } from '../core/pictures.js';
 import { TRASH, extOf } from '../core/vfs.js';
-import { FONTS, PLAIN, fromRtf, fromText, isRtf, paragraph, run, tidy, toRtf, toText } from '../core/rtf.js';
+import { FONTS, PLAIN, fromRtf, fromText, isRtf, paragraph, run, tidy, toRtf, toText, indents } from '../core/rtf.js';
 
 const FILTERS = [{ label: 'Rich Text Format (*.rtf)', exts: ['rtf'] }, { label: 'Text Documents (*.txt)', exts: ['txt'] }, { label: 'All Files', exts: null }];
 // Points against the seven sizes a browser's own editing commands know.
@@ -14,17 +14,20 @@ const near = (px) => SIZES.reduce((a, s) => (Math.abs(s[2] - px) < Math.abs(a[2]
 const hex = (c) => { const m = /(\d+)[, ]+(\d+)[, ]+(\d+)/.exec(c); return m ? `#${m.slice(1, 4).map((v) => (+v).toString(16).padStart(2, '0')).join('')}` : PLAIN.color; };
 const family = (f) => { const first = f.split(',')[0].replace(/["']/g, '').trim(); return first || PLAIN.font; };
 
+const PX = 96;
+const indentStyle = (p) => ({ marginLeft: p.left ? `${p.left * PX}px` : '', marginRight: p.right ? `${p.right * PX}px` : '', textIndent: p.first ? `${p.first * PX}px` : '' });
 /** Draws a document. Text only ever goes in as text. */
 export function toNodes(doc) {
   const out = []; let ul = null;
   for (const p of doc) {
-    const el = h(p.bullet ? 'li' : 'p', { style: p.align === 'left' ? undefined : { textAlign: p.align } });
+    const el = h(p.bullet ? 'li' : 'p', { style: { textAlign: p.align === 'left' ? '' : p.align, ...(p.bullet ? {} : indentStyle(p)) } });
     for (const r of p.runs) el.append(h('span', { style: { fontFamily: r.font === PLAIN.font ? '' : `"${r.font.replace(/["\\]/g, '')}"`, fontSize: r.size === PLAIN.size ? '' : SIZES.find((s) => s[0] === r.size)?.[1] || `${r.size}pt`, fontWeight: r.b ? 'bold' : '', fontStyle: r.i ? 'italic' : '', textDecoration: [r.u && 'underline', r.s && 'line-through'].filter(Boolean).join(' '), color: r.color === PLAIN.color ? '' : r.color } }, r.text));
     if (!p.runs.length) el.append(h('br'));
     if (p.bullet) { if (!ul) out.push(ul = h('ul')); ul.append(el); } else { ul = null; out.push(el); }
   }
   return out;
 }
+const indentOf = (el, page) => { if (!el || el === page || !page.contains(el)) return {}; const n = (k) => Math.round((parseFloat(el.style[k]) || 0) / PX * 100) / 100; return indents({ left: n('marginLeft'), right: n('marginRight'), first: n('textIndent') }); };
 /** Reads the page back, whatever shape the browser's editing left it in. */
 export function fromPage(page) {
   const doc = []; let cur = null;
@@ -39,7 +42,7 @@ export function fromPage(page) {
     for (const k of n.childNodes) lines(k, mine);
     if (block && cur) { doc.push(cur); cur = null; }
   };
-  const start = (el) => { const st = getComputedStyle(el), li = el.closest('li'); return paragraph([], { align: { center: 'center', right: 'right', end: 'right' }[st.textAlign] || 'left', bullet: !!li && page.contains(li) }); };
+  const start = (el) => { const st = getComputedStyle(el), li = el.closest('li'); return paragraph([], { align: { center: 'center', right: 'right', end: 'right' }[st.textAlign] || 'left', bullet: !!li && page.contains(li), ...(li || el === page ? {} : indentOf(el.closest('p, div'), page)) }); };
   for (const k of page.childNodes) lines(k, PLAIN);
   if (cur) doc.push(cur);
   return tidy(doc.length ? doc : [paragraph()]);
@@ -64,7 +67,7 @@ register({
       show(rich ? fromRtf(n.content) : fromText(n.content)); settled();
     }
     async function settle() { if (!dirty()) return true; win.focus(); const a = await dialogs.saveChanges({ name, title: 'WordPad', owner: win }); return a === 'cancel' ? false : a === 'save' ? save() : true; }
-    const formatted = () => doc().some((p) => p.align !== 'left' || p.bullet || p.runs.some((r) => Object.keys(PLAIN).some((k) => r[k] !== PLAIN[k])));
+    const formatted = () => doc().some((p) => p.align !== 'left' || p.bullet || p.left || p.right || p.first || p.runs.some((r) => Object.keys(PLAIN).some((k) => r[k] !== PLAIN[k])));
     /** Saving as text drops formatting, so say so first, as WordPad does. */
     const okPlain = async () => !formatted() || dialogs.confirm({ title: 'WordPad', owner: win, icon: 'warning', text: 'You are about to save the document in a Text-Only format, which will remove all formatting. Are you sure you want to do this?', buttons: [{ label: '&Yes', value: true }, { label: '&No', value: false }] });
     async function save() {
@@ -89,7 +92,7 @@ register({
 
     // The browser's own editing commands keep typing, undo and formatting in one history.
     const back = () => { if (page.contains(document.activeElement) || !range) { page.focus(); return; } page.focus(); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range); };
-    const exec = (cmd, value) => { back(); document.execCommand('styleWithCSS', false, true); document.execCommand(cmd, false, value); sync(); };
+    const exec = (cmd, value) => { back(); document.execCommand('styleWithCSS', false, true); const ok = document.execCommand(cmd, false, value); sync(); return ok; };
     const state = (cmd) => { try { return document.queryCommandState(cmd); } catch { return false; } };
     const insert = (text) => exec('insertText', text);
     const paste = async () => { try { insert(await navigator.clipboard.readText()); } catch { dialogs.alert({ title: 'WordPad', owner: win, text: 'This browser does not let pages read the clipboard from a menu. Press Ctrl+V or Command+V to paste.' }); } };
@@ -102,16 +105,49 @@ register({
       const q = await dialogs.prompt({ title: 'Find', owner: win, text: 'Find what:', value: last, ok: 'Find Next' });
       if (q && !win.closed) { last = q; findNext(); }
     };
-    let last = '';
+    let last = '', swap = '';
+    const chosen = () => (range && !range.collapsed ? range.toString() : '');
+    let swapper = null;
+    // Replace stays open beside the page, which can still be typed in.
+    const replace = () => { if (swapper && !swapper.closed) { swapper.focus(); return; } dialogs.modal({ title: 'Replace', owner: win, width: 360, modeless: true, build(w, done) {
+      swapper = w;
+      const f = h('input', { class: 'field', id: `wf-${w.id}`, value: last, autocomplete: 'off', 'data-autofocus': '' }), r = h('input', { class: 'field', id: `wr-${w.id}`, value: swap, autocomplete: 'off' });
+      const take = () => { last = f.value; swap = r.value; for (const b of [bNext, bOne, bAll]) b.disabled = !last; };
+      const bNext = dialogs.button('&Find Next', () => { take(); if (findNext()) f.focus(); }), bAll = dialogs.button('Replace &All', () => { take(); const n = replaceAll(); done(null); dialogs.alert({ title: 'WordPad', owner: win, text: n ? `WordPad made ${n} replacement${n === 1 ? '' : 's'}.` : `WordPad cannot find "${last}".` }); });
+      const bOne = dialogs.button('&Replace', () => { take(); if (chosen().toLowerCase() === last.toLowerCase()) { insert(swap); } if (findNext()) r.focus(); });
+      f.addEventListener('input', take); r.addEventListener('input', take);
+      w.body.append(h('div', { class: 'nv-grid wp-replace' }, h('label', { for: f.id }, 'Find what:'), f, h('label', { for: r.id }, 'Replace with:'), r), h('div', { class: 'button-row' }, bNext, bOne, bAll, dialogs.button('Close', () => done(null)))); take();
+    } }); };
+    function replaceAll() {
+      let n = 0, from = 0; const q = last.toLowerCase();
+      for (;;) { const { all, spot } = words(), i = all.toLowerCase().indexOf(q, from); if (i < 0 || n > 9999) break; mark(spot(i), spot(i + last.length, true)); if (!(swap ? insert(swap) : exec('delete'))) break; n++; from = i + swap.length; }
+      return n;
+    }
+    /** The text of the page as one string, and where each part of it sits. */
+    function words() { const walk = document.createTreeWalker(page, NodeFilter.SHOW_TEXT), spots = []; let all = '', n; while ((n = walk.nextNode())) { spots.push([all.length, n]); all += n.data; } return { all, spots, spot: (i, end) => { const k = spots.findLast((x) => (end ? x[0] < i : x[0] <= i)); return [k[1], i - k[0]]; } }; }
+    function mark(a, b) { const r = document.createRange(); r.setStart(...a); r.setEnd(...b); range = r; page.focus(); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); return r; }
+    const paragraphs = async () => {
+      back();
+      if ([...page.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) document.execCommand('formatBlock', false, 'p');
+      const r = range || getSelection().getRangeAt(0), blocks = [...page.children].filter((el) => r.intersectsNode(el) && el.tagName !== 'UL');
+      const now = blocks[0] ? indentOf(blocks[0], page) : { left: 0, right: 0, first: 0 }, align = state('justifyCenter') ? 'justifyCenter' : state('justifyRight') ? 'justifyRight' : 'justifyLeft';
+      const got = await dialogs.modal({ title: 'Paragraph', owner: win, width: 290, build(w, done) {
+        const f = {}, line = (k, label, min, max) => { f[k] = h('input', { class: 'field', id: `wp-${k}-${w.id}`, type: 'number', step: 0.1, min, max, value: now[k], disabled: !blocks.length }); return [h('label', { for: f[k].id }, label), f[k]]; };
+        const a = h('select', { class: 'field', id: `wp-a-${w.id}` }, [['justifyLeft', 'Left'], ['justifyRight', 'Right'], ['justifyCenter', 'Center']].map(([v, t]) => h('option', { value: v, selected: v === align }, t)));
+        const fields = [line('left', 'Left:', 0, 4), line('right', 'Right:', 0, 2), line('first', 'First line:', -4, 2)]; f.left.dataset.autofocus = '';
+        w.body.append(h('form', { onsubmit: (e) => { e.preventDefault(); done({ align: a.value, ...indents({ left: f.left.valueAsNumber, right: f.right.valueAsNumber, first: f.first.valueAsNumber }) }); } }, h('div', { class: 'wp-para' }, h('fieldset', null, h('legend', null, 'Indentation (inches)'), h('div', { class: 'nv-grid' }, fields)), h('div', { class: 'nv-grid' }, h('label', { for: a.id }, 'Alignment:'), a)), h('div', { class: 'button-row' }, h('button', { type: 'submit', class: 'btn' }, 'OK'), dialogs.button('Cancel', () => done(null)))));
+      } });
+      if (!got || win.closed) return;
+      for (const b of blocks) Object.assign(b.style, indentStyle(got));
+      exec(got.align);
+    };
     function findNext() {
-      if (!last) { find(); return; }
-      const walk = document.createTreeWalker(page, NodeFilter.SHOW_TEXT), spots = []; let all = '', n;
-      while ((n = walk.nextNode())) { spots.push([all.length, n]); all += n.data; }
-      const spot = (i, end) => { const k = spots.findLast((x) => (end ? x[0] < i : x[0] <= i)); return [k[1], i - k[0]]; };
+      if (!last) { find(); return false; }
+      const { all, spots, spot } = words();
       const from = range ? (spots.find((x) => x[1] === range.endContainer)?.[0] ?? -range.endOffset) + range.endOffset : 0;
       let i = all.toLowerCase().indexOf(last.toLowerCase(), from); if (i < 0) i = all.toLowerCase().indexOf(last.toLowerCase());
-      if (i < 0) { dialogs.alert({ title: 'WordPad', owner: win, text: 'WordPad has finished searching the document.' }); return; }
-      const r = document.createRange(); r.setStart(...spot(i)); r.setEnd(...spot(i + last.length, true)); range = r; page.focus(); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); r.startContainer.parentElement.scrollIntoView({ block: 'nearest' }); sync();
+      if (i < 0) { dialogs.alert({ title: 'WordPad', owner: win, text: 'WordPad has finished searching the document.' }); return false; }
+      const r = mark(spot(i), spot(i + last.length, true)); r.startContainer.parentElement.scrollIntoView({ block: 'nearest' }); sync(); return true;
     }
 
     const tool = (ic, label, fn, key) => { const b = h('button', { type: 'button', class: 'tool-btn', 'aria-label': label, title: key ? `${label} (${key})` : label, onclick: fn }, typeof ic === 'string' ? icon(ic, 16) : ic); b.addEventListener('pointerdown', (e) => e.preventDefault()); return b; };
@@ -130,6 +166,10 @@ register({
       const sel = getSelection(), at = sel.rangeCount && page.contains(sel.anchorNode) ? (sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement : sel.anchorNode) : page, st = getComputedStyle(at);
       const f = family(st.fontFamily); font.value = FONTS.includes(f) ? f : PLAIN.font; size.value = String(near(parseFloat(st.fontSize))[0]); const c = hex(st.color); pen.value = c; color.style.setProperty('--pen', c);
     }
+    // Coming back from a menu or a dialog, the caret returns to where it was, not to the top.
+    let kept = null, pressed = false;
+    s.on(page, 'blur', () => { kept = range; }); s.on(page, 'pointerdown', () => { pressed = true; }); s.on(document, 'pointerup', () => { pressed = false; });
+    s.on(page, 'focus', () => { if (kept && !pressed && page.contains(kept.startContainer)) { const sel = getSelection(); sel.removeAllRanges(); sel.addRange(kept); } kept = null; });
     s.on(document, 'selectionchange', () => { const sel = getSelection(); if (sel.rangeCount && page.contains(sel.anchorNode)) { range = sel.getRangeAt(0).cloneRange(); sync(); } });
     // Pasted text comes in without another page's markup.
     s.on(page, 'paste', (e) => { e.preventDefault(); insert(e.clipboardData.getData('text/plain')); });
@@ -140,14 +180,14 @@ register({
       const sel = !getSelection().isCollapsed && page.contains(getSelection().anchorNode);
       return [
         { label: '&File', items: [{ label: '&New', shortcut: 'Ctrl+Alt+N', action: fresh }, { label: '&Open...', shortcut: 'Ctrl+O', action: open }, { label: '&Save', shortcut: 'Ctrl+S', action: save }, { label: 'Save &As...', shortcut: 'Ctrl+Shift+S', action: saveAs }, { sep: true }, { label: 'Open from this &computer...', action: upload }, { label: '&Download a copy', action: () => download(plain || /\.rtf$/i.test(name) ? name : `${name.replace(/\.\w+$/, '')}.rtf`, new Blob([body()], { type: plain ? 'text/plain' : 'application/rtf' })) }, { sep: true }, { label: '&Print...', icon: 'print', shortcut: 'Ctrl+P', action: print }, { label: 'Print Pre&view', action: preview }, { label: 'Page Set&up...', action: () => pageSetup(os, win) }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
-        { label: '&Edit', items: [{ label: '&Undo', shortcut: 'Ctrl+Z', action: () => exec('undo') }, { label: '&Redo', shortcut: 'Ctrl+Y', action: () => exec('redo') }, { sep: true }, { label: 'Cu&t', icon: 'cut', shortcut: 'Ctrl+X', disabled: !sel, action: () => exec('cut') }, { label: '&Copy', icon: 'copy', shortcut: 'Ctrl+C', disabled: !sel, action: () => exec('copy') }, { label: '&Paste', icon: 'paste', shortcut: 'Ctrl+V', action: paste }, { label: 'Cle&ar', shortcut: 'Del', disabled: !sel, action: () => exec('delete') }, { label: 'Select A&ll', shortcut: 'Ctrl+A', action: () => exec('selectAll') }, { sep: true }, { label: '&Find...', shortcut: 'Ctrl+F', action: find }, { label: 'Find &Next', shortcut: 'F3', disabled: !last, action: findNext }] },
+        { label: '&Edit', items: [{ label: '&Undo', shortcut: 'Ctrl+Z', action: () => exec('undo') }, { label: '&Redo', shortcut: 'Ctrl+Y', action: () => exec('redo') }, { sep: true }, { label: 'Cu&t', icon: 'cut', shortcut: 'Ctrl+X', disabled: !sel, action: () => exec('cut') }, { label: '&Copy', icon: 'copy', shortcut: 'Ctrl+C', disabled: !sel, action: () => exec('copy') }, { label: '&Paste', icon: 'paste', shortcut: 'Ctrl+V', action: paste }, { label: 'Cle&ar', shortcut: 'Del', disabled: !sel, action: () => exec('delete') }, { label: 'Select A&ll', shortcut: 'Ctrl+A', action: () => exec('selectAll') }, { sep: true }, { label: '&Find...', shortcut: 'Ctrl+F', action: find }, { label: 'Find &Next', shortcut: 'F3', disabled: !last, action: () => findNext() }, { label: '&Replace...', shortcut: 'Ctrl+H', action: replace }] },
         { label: '&View', items: [{ label: '&Ruler', checked: showRuler, action: () => { showRuler = !showRuler; bars(); } }, { label: '&Status Bar', checked: showStatus, action: () => { showStatus = !showStatus; bars(); } }] },
         { label: '&Insert', items: [{ label: '&Date and Time...', action: dateTime }] },
-        { label: 'F&ormat', items: [...[['&Bold', 'bold'], ['&Italic', 'italic'], ['&Underline', 'underline'], ['Stri&keout', 'strikeThrough']].map(([label, k]) => ({ label, checked: state(k), action: () => exec(k) })), { sep: true }, { label: 'Bullet St&yle', checked: state('insertUnorderedList'), action: () => exec('insertUnorderedList') }, { sep: true }, ...[['Align &Left', 'justifyLeft'], ['&Center', 'justifyCenter'], ['Align &Right', 'justifyRight']].map(([label, k]) => ({ label, radio: state(k), action: () => exec(k) }))] },
+        { label: 'F&ormat', items: [...[['&Bold', 'bold'], ['&Italic', 'italic'], ['&Underline', 'underline'], ['Stri&keout', 'strikeThrough']].map(([label, k]) => ({ label, checked: state(k), action: () => exec(k) })), { sep: true }, { label: 'Bullet St&yle', checked: state('insertUnorderedList'), action: () => exec('insertUnorderedList') }, { sep: true }, ...[['Align &Left', 'justifyLeft'], ['&Center', 'justifyCenter'], ['Align &Right', 'justifyRight']].map(([label, k]) => ({ label, radio: state(k), action: () => exec(k) })), { sep: true }, { label: '&Paragraph...', action: paragraphs }] },
         { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }] },
       ];
     });
-    win.keys({ 'Mod+S': save, 'Mod+Shift+S': saveAs, 'Mod+O': open, 'Mod+Alt+N': fresh, 'Mod+P': print, 'Mod+F': find, F3: findNext, 'Mod+B': () => exec('bold'), 'Mod+I': () => exec('italic'), 'Mod+U': () => exec('underline') });
+    win.keys({ 'Mod+S': save, 'Mod+Shift+S': saveAs, 'Mod+O': open, 'Mod+Alt+N': fresh, 'Mod+P': print, 'Mod+F': find, 'Mod+H': replace, F3: () => findNext(), 'Mod+B': () => exec('bold'), 'Mod+I': () => exec('italic'), 'Mod+U': () => exec('underline') });
     s.on(vfs, 'change', () => { const n = fileId && vfs.get(fileId); if (n && n.name !== name) { name = n.name; title(); } });
     win.beforeClose = settle;
     win.body.append(tools, format, ruler, page, status);

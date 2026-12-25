@@ -10,15 +10,16 @@ import { iconFor } from './registry.js';
 export function createDialogs(os) {
   const { wm } = os;
 
-  /** Opens a modal and resolves with whatever is passed to done(). */
-  function modal({ title, owner = wm.active, width, height, resizable = false, className = '', cancel = null, build }) {
+  /** Opens a modal and resolves with whatever is passed to done(). A modeless one leaves its owner usable. */
+  function modal({ title, owner = wm.active, width, height, resizable = false, className = '', cancel = null, modeless = false, build }) {
     return new Promise((resolve) => {
       if (owner && (owner.closed || owner.minimized)) owner = null;
-      const blocker = owner && [...owner.children].reverse().find((c) => c.modal && !c.closed);
-      const win = wm.create({ title, owner: blocker || owner, modal: true, resizable, minimizable: false, width: width || 0, height: height || 0 });
+      const blocker = !modeless && owner && [...owner.children].reverse().find((c) => c.modal && !c.closed);
+      const win = wm.create({ title, owner: blocker || owner, modal: !modeless, resizable, minimizable: false, width: width || 0, height: height || 0 });
       let value = cancel;
       const done = (v) => { value = v; win.destroy(); };
       win.on('close', () => resolve(value));
+      if (modeless) win.iconBtn.hidden = true;
       win.el.classList.add('dialog', ...className.split(' ').filter(Boolean));
       build(win, done);
       win.scope.on(win.el, 'keydown', (e) => {

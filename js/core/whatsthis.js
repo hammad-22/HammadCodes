@@ -57,6 +57,7 @@ export const NOTES = {
   'Open the keyboard': 'Opens a keyboard on the screen that you can type on with the mouse.',
   'Use SoundSentry': 'Flashes the title bar whenever Windows plays a sound.',
   'Use High Contrast': 'Shows Windows in black and white with a few strong colors, which are easier to read.',
+  'Open Narrator': 'Reads what you are using aloud, with a voice that is on your own computer.',
   'Open Magnifier': 'Shows the part of the screen you are using, enlarged, in a strip along the top.',
   Address: 'Type the address of the page that opens when you click Home.',
   'Use Current': 'Makes the page that is open in Internet Explorer your home page.',

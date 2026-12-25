@@ -1,4 +1,5 @@
 // Power states: boot -> welcome -> desktop -> (log off | shut down | restart).
+import { startTools } from '../apps/narrator.js';
 import { h, reducedMotion } from '../core/util.js';
 import { Scope } from '../core/scope.js';
 import { icon } from '../core/icons.js';
@@ -80,6 +81,7 @@ export function createShell(os) {
     const visits = settings.get('visits');
     settings.set('visits', visits + 1);
     if (os.restored) { const point = os.restored; os.restored = null; scope.timeout(() => os.notify(point === 'Files and Settings Transfer' ? { title: 'Transfer complete', icon: 'transfer', text: 'Your files and settings are on this computer now. System Restore can undo it.' } : { title: 'Restoration complete', icon: 'success', text: `Your computer is back to: ${point}.` }), 1400); return; }
+    startTools();
     if (quiet) return;
     if (visits === 0) launch('about');
     // On a phone About Me fills the screen and says the same, so nothing covers it.

@@ -9,6 +9,8 @@ const PLACES = {
   [`${USER}\\Control Panel\\International`]: ['timeZone'],
   [`${USER}\\Control Panel\\Mouse`]: ['pointerScheme', 'pointerTrails'],
   [`${USER}\\Control Panel\\Sound`]: ['volume', 'muted', 'mixer', 'silentSounds'],
+  [`${USER}\\Software\\Microsoft\\Narrator`]: ['narratorVoice', 'narratorRate', 'narratorPitch', 'narratorVolume', 'narratorEvents', 'narratorKeys'],
+  [`${USER}\\Software\\Microsoft\\Utility Manager`]: ['autoTools'],
   [`${USER}\\Software\\Microsoft\\Magnify`]: ['magLevel', 'magHeight', 'magMouse', 'magFocus', 'magText', 'magInvert'],
   [`${USER}\\Software\\Microsoft\\Internet Explorer\\Main`]: ['webHome', 'webHistory', 'webFavorites', 'webDays', 'webBar', 'webStatus', 'webNote', 'webGo', 'webClick'],
   [`${USER}\\Software\\Microsoft\\Notepad`]: ['notepadWrap', 'notepadFont'],

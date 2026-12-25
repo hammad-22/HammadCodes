@@ -39,7 +39,7 @@ export const SHORTCUTS = [
 ];
 
 /** The Help topic F1 opens in each program. */
-const HELP_FOR = { explorer: 'files', search: 'files', paint: 'pictures', viewer: 'pictures', mail: 'mail', compose: 'mail', addresses: 'mail', contact: 'mail', printers: 'print', addprinter: 'print', netstatus: 'network', addplace: 'network', tasks: 'tasks', addtask: 'tasks', media: 'sound', recorder: 'sound', volume: 'sound', osk: 'access', magnifier: 'access', restore: 'undo', taskmgr: 'stuck', browser: 'sites', inetopt: 'sites' };
+const HELP_FOR = { explorer: 'files', search: 'files', paint: 'pictures', viewer: 'pictures', mail: 'mail', compose: 'mail', addresses: 'mail', contact: 'mail', printers: 'print', addprinter: 'print', netstatus: 'network', addplace: 'network', tasks: 'tasks', addtask: 'tasks', media: 'sound', recorder: 'sound', volume: 'sound', osk: 'access', magnifier: 'access', narrator: 'access', utilman: 'access', restore: 'undo', taskmgr: 'stuck', browser: 'sites', inetopt: 'sites' };
 
 export function installShortcuts(os) {
   const { wm } = os;
@@ -77,7 +77,7 @@ export function installShortcuts(os) {
     if (e.altKey && e.key === 'F4') { stop(); w ? w.close() : os.shell.powerDialog(); return; }
     if (e.ctrlKey && !e.altKey && e.key === 'Escape') { stop(); os.startMenu.toggle(); return; }
     if (e.ctrlKey && e.altKey && !e.metaKey) {
-      const fn = { q: () => (w ? w.close() : os.shell.powerDialog()), m: () => w && (w.owner ? null : w.minimize()), d: () => wm.toggleDesktop(), s: () => os.startMenu.toggle(), t: () => launch('taskmgr'), r: () => launch('run'), f: () => launch('search') }[letter];
+      const fn = { q: () => (w ? w.close() : os.shell.powerDialog()), m: () => w && (w.owner ? null : w.minimize()), d: () => wm.toggleDesktop(), s: () => os.startMenu.toggle(), t: () => launch('taskmgr'), r: () => launch('run'), u: () => launch('utilman'), f: () => launch('search') }[letter];
       if (fn) { stop(); fn(); return; }
       if (e.code === 'Space') { stop(); w?.systemMenu({ anchor: w.titlebar, side: 'below' }); return; }
     }
