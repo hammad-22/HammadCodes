@@ -83,6 +83,7 @@
 .prop-sheet { padding: 12px; overflow: auto; }
 .prop-head { display: flex; gap: 12px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--panel-line); overflow-wrap: anywhere; }
 .prop-row { display: grid; grid-template-columns: 110px 1fr; padding: 4px 0; } .prop-row dt { color: var(--ink-soft); } .prop-row dd { overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.power-dialog .titlebar { display: none; } .power-dialog > .window-frame { border: 1px solid #0a246a; border-radius: 0; padding: 0; }
 .power-dialog .window-body { background: linear-gradient(#5d8be0, #4875d0); color: #fff; }
 .power-head { display: flex; justify-content: space-between; align-items: center; background: #0c3a9a; padding: 10px 14px; font: 18px var(--font-title); }
 .power-options { display: flex; justify-content: center; gap: 26px; padding: 22px 10px; }

@@ -7,7 +7,7 @@
 #windows > * { pointer-events: auto; }
 #overlays { position: fixed; inset: 0; z-index: var(--z-overlays); pointer-events: none; }
 #overlays > * { pointer-events: auto; }
-#desk.dimmed #wallpaper, #desk.dimmed #icons, #desk.dimmed #taskbar { filter: grayscale(.9) brightness(.8); transition: filter .5s; }
+#desk.dimmed #wallpaper, #desk.dimmed #icons, #desk.dimmed #taskbar, #desk.dimmed .window:not(.power-dialog) { filter: grayscale(1) brightness(.82); transition: filter 1.500s ease-out; }
 body.dragging, body.dragging * { user-select: none !important; -webkit-user-select: none !important; }
 body.dragging iframe { pointer-events: none; }
 

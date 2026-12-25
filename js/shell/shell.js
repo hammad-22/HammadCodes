@@ -127,6 +127,7 @@ export function createShell(os) {
     return os.dialogs.modal({
       title, owner: null, width: 340, className: 'power-dialog',
       build(win, done) {
+        win.toolWindow = true; os.wm.emit('change'); // no taskbar button
         win.body.append(h('div', { class: 'power-head' }, h('span', null, title), icon('logo', 32)),
           h('div', { class: 'power-options' }, options.map(([label, ic, value], i) => h('button', { type: 'button', class: 'power-option', 'data-autofocus': label === title.replace(/ computer| Windows/, '').replace('Turn off', 'Turn Off') ? '' : null, onclick: () => done(value) }, icon(ic, 48), h('span', null, label)))),
           h('div', { class: 'power-foot' }, h('button', { type: 'button', class: 'btn', onclick: () => done(null) }, 'Cancel')));
