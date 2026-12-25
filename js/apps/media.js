@@ -27,7 +27,7 @@ register({
       const item = list[at];
       if (!item) return;
       halt();
-      const scope = s.child('playback'), ch = channel(scope, 0.0001);
+      const scope = s.child('playback'), ch = channel(scope, 0.0001, 'music');
       if (!ch) { scope.dispose(); dialogs.error('This browser cannot play sound.', 'Media Player', win); return; }
       if (ch.ctx.state !== 'running') ch.ctx.resume?.().catch(() => {});
       ch.fade(1, 0.02);

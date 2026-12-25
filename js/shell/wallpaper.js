@@ -65,5 +65,6 @@ export function createWallpaper(el, os) {
     apply();
     if (!kept) os.notify({ title: 'Background not saved', icon: 'warning', text: 'Your picture is showing now, but this browser has no room to keep it for next time.' });
   }
-  return { source, apply, prepare, commitCustom, hasCustom: () => !!custom, customData: () => custom, async useImage(src) { try { commitCustom(await prepare(src)); } catch (err) { os.dialogs.error(err.message, 'Desktop Background'); } } };
+  const forget = () => { custom = null; storage.remove('wallpaper-image'); };
+  return { source, apply, prepare, commitCustom, forget, hasCustom: () => !!custom, customData: () => custom, async useImage(src) { try { commitCustom(await prepare(src)); } catch (err) { os.dialogs.error(err.message, 'Desktop Background'); } } };
 }

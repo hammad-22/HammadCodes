@@ -10,7 +10,7 @@ import { SHORTCUTS } from '../shell/shortcuts.js';
 import { WALLPAPERS } from '../shell/wallpaper.js';
 import { SAVERS, runSaver } from '../shell/screensaver.js';
 
-const ALIASES = { 'notepad.exe': 'notepad', 'cmd.exe': 'cmd', command: 'cmd', prompt: 'cmd', calc: 'calculator', 'calc.exe': 'calculator', winmine: 'mines', minesweeper: 'mines', sol: 'solitaire', 'write.exe': 'wordpad', write: 'wordpad', 'wordpad.exe': 'wordpad', 'charmap.exe': 'charmap', 'freecell.exe': 'freecell', 'spider.exe': 'spider', mspaint: 'paint', taskmgr: 'taskmgr', 'desk.cpl': 'display', 'control.exe': 'control', 'mmsys.cpl': 'sounds', 'main.cpl': 'mouse', 'nusrmgr.cpl': 'users', 'timedate.cpl': 'datetime', 'sysdm.cpl': 'system', explorer: 'explorer', iexplore: 'browser', wmplayer: 'media', cv: 'resume' };
+const ALIASES = { 'notepad.exe': 'notepad', 'cmd.exe': 'cmd', command: 'cmd', prompt: 'cmd', calc: 'calculator', 'calc.exe': 'calculator', winmine: 'mines', minesweeper: 'mines', sol: 'solitaire', 'write.exe': 'wordpad', write: 'wordpad', 'wordpad.exe': 'wordpad', 'charmap.exe': 'charmap', sndvol32: 'volume', 'sndvol32.exe': 'volume', defrag: 'defrag', 'dfrg.msc': 'defrag', cleanmgr: 'cleanup', 'cleanmgr.exe': 'cleanup', msinfo32: 'msinfo', 'msinfo32.exe': 'msinfo', 'winver.exe': 'winver', 'sndrec32.exe': 'recorder', sndrec32: 'recorder', 'mshearts.exe': 'hearts', mshearts: 'hearts', 'freecell.exe': 'freecell', 'spider.exe': 'spider', mspaint: 'paint', taskmgr: 'taskmgr', 'desk.cpl': 'display', 'control.exe': 'control', 'mmsys.cpl': 'sounds', 'main.cpl': 'mouse', 'nusrmgr.cpl': 'users', 'timedate.cpl': 'datetime', 'sysdm.cpl': 'system', explorer: 'explorer', iexplore: 'browser', wmplayer: 'media', cv: 'resume' };
 
 /** Works out what a typed command means: an app, a path, a site, or nothing. */
 export function runCommand(os, raw) {
@@ -226,11 +226,14 @@ register({
     }
     function lookTab() {
       const sample = h('div', { class: 'look-sample', 'aria-hidden': 'true' }, ...['Inactive Window', 'Active Window'].map((t, i) => h('div', { class: `window look-win${i ? ' active' : ''}` }, h('div', { class: 'window-frame' }, h('div', { class: 'titlebar' }, h('span', { class: 'title-text' }, t), h('span', { class: 'title-btn title-close' }, h('span', { class: 'glyph glyph-close' }))), h('div', { class: 'window-body' }, i ? 'Window text' : '')))));
-      const show = () => { sample.dataset.theme = draft.theme; const root = document.documentElement, old = root.dataset.theme; root.dataset.theme = draft.theme; const cs = getComputedStyle(root); const vars = ['--t1', '--t2', '--t3', '--t4', '--t5', '--t-idle1', '--t-idle2', '--t-idle3', '--frame', '--frame-idle', '--panel'].map((v) => [v, cs.getPropertyValue(v)]); root.dataset.theme = old; for (const [k, v] of vars) sample.style.setProperty(k, v); };
+      const show = () => { sample.dataset.theme = draft.theme; const root = document.documentElement, old = root.dataset.theme; root.dataset.theme = draft.theme; const cs = getComputedStyle(root); const vars = ['--t1', '--t2', '--t3', '--t4', '--t5', '--t-idle1', '--t-idle2', '--t-idle3', '--frame', '--frame-idle', '--panel', '--title-bg', '--title-idle-bg', '--radius-window', '--shadow-window', '--up'].map((v) => [v, cs.getPropertyValue(v)]); root.dataset.theme = old; for (const [k, v] of vars) sample.style.setProperty(k, v); };
       const sel = select(`th-${win.id}`, THEMES, 'theme', 'Color scheme:');
+      const style = h('select', { class: 'field', id: `st-${win.id}` }, h('option', { value: 'xp' }, 'Windows XP style'), h('option', { value: 'classic' }, 'Windows Classic style'));
+      const fill = () => { const old = draft.theme === 'classic'; style.value = old ? 'classic' : 'xp'; sel[1].replaceChildren(...(old ? [['classic', 'Windows Standard']] : THEMES).map(([v, t]) => h('option', { value: v }, t))); sel[1].value = draft.theme; show(); };
+      style.addEventListener('change', () => { set('theme', style.value === 'classic' ? 'classic' : 'harbor'); fill(); });
       sel[1].addEventListener('change', show);
-      show();
-      return h('div', { class: 'display-tab' }, sample, h('div', { class: 'saver-row' }, ...sel));
+      fill();
+      return h('div', { class: 'display-tab' }, sample, h('div', { class: 'saver-row' }, h('label', { for: style.id }, 'Windows and buttons:'), style), h('div', { class: 'saver-row' }, ...sel));
     }
     function settingsTab() {
       const check = (k, label) => { const c = h('input', { type: 'checkbox', checked: settings.get(k) }); c.addEventListener('change', () => settings.set(k, c.checked)); win.scope.on(settings, k, (v) => { c.checked = v; }); return h('label', { class: 'check-row' }, c, ` ${label}`); };

@@ -1,0 +1,30 @@
+import { test, expect, desk, launch, menu } from './helpers.mjs';
+
+test('Windows Classic style: choose it, preview, apply, keep after a reload', async ({ page }) => {
+  await desk(page); await launch(page, 'display', { tab: 'look' }); if (!(await page.getByLabel('Windows and buttons:').count())) await page.getByRole('tab', { name: 'Appearance' }).click();
+  await page.getByLabel('Windows and buttons:').selectOption('classic'); await expect(page.getByLabel('Color scheme:')).toHaveValue('classic'); await expect(page.locator('html')).toHaveAttribute('data-theme', 'harbor'); await page.getByRole('button', { name: 'Apply' }).click(); await expect(page.locator('html')).toHaveAttribute('data-theme', 'classic');
+  expect(await page.locator('section.window.active > .window-frame').evaluate((e) => getComputedStyle(e).borderRadius)).toMatch(/^0px/); await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-theme', 'classic');
+  await launch(page, 'display'); await page.getByRole('tab', { name: 'Appearance' }).click(); await page.getByLabel('Windows and buttons:').selectOption('xp'); await page.getByRole('button', { name: 'OK' }).click(); await expect(page.locator('html')).toHaveAttribute('data-theme', 'harbor');
+});
+test('Picture folders open as a filmstrip and remember their own view', async ({ page }) => {
+  await desk(page); await launch(page, 'explorer', { folder: 'samples' }); await expect(page.locator('.film img')).toHaveAttribute('alt', 'Clear Night.webp'); await page.getByRole('button', { name: 'Next Image' }).click(); await expect(page.locator('.film img')).toHaveAttribute('alt', 'Golden Hour.webp'); await expect(page.locator('.fileview .fv-item[aria-selected="true"]')).toHaveCount(1);
+  await page.locator('.task-pane').getByRole('button', { name: 'Set as desktop background' }).click(); await expect.poll(() => page.evaluate(() => XP.os.settings.get('wallpaper'))).toBe('custom');
+  await menu(page, 'View', 'Details'); await expect(page.locator('.film')).toBeHidden(); await page.getByLabel('Address').fill('C:\\Hammad\\My Documents'); await page.getByRole('button', { name: 'Go', exact: true }).click(); await expect(page.locator('.window.active .fileview.mode-tiles')).toHaveCount(1);
+  await page.keyboard.press('Alt+ArrowLeft'); await expect(page.locator('.window.active .fileview.mode-details')).toHaveCount(1); await page.locator('.task-pane').getByRole('button', { name: 'View as a slide show' }).click(); await expect(page.locator('.pv-show')).toBeVisible(); await page.keyboard.press('Escape'); await expect(page.locator('.pv-show')).toHaveCount(0);
+});
+test('Volume Control: lines, balance, mute and the tray agree', async ({ page }) => {
+  await desk(page); await launch(page, 'volume'); await page.getByLabel('Music volume').fill('40'); await page.getByLabel('Games balance').fill('-50'); await page.getByText('Mute all').click(); expect(await page.evaluate(() => [XP.os.settings.get('mixer'), XP.os.settings.get('muted')])).toEqual([{ music: { v: 0.4, b: 0, m: false }, games: { v: 1, b: -0.5, m: false } }, true]); await expect(page.locator('#tray-volume')).toHaveAttribute('aria-label', 'Volume: muted');
+  await menu(page, 'Options', 'Reset'); await expect(page.getByLabel('Music volume')).toHaveValue('100'); await expect(page.locator('#tray-volume')).not.toHaveAttribute('aria-label', 'Volume: muted');
+});
+test('Disk Defragmenter: analyze, report, pause, defragment, stop', async ({ page }) => {
+  await desk(page); await launch(page, 'defrag'); const before = await page.evaluate(() => JSON.stringify(XP.os.vfs.children('documents'))); await page.getByRole('button', { name: 'Analyze' }).click(); await expect(page.locator('.window.active')).toContainText('Analysis is complete', { timeout: 8000 }); await page.getByRole('button', { name: 'Defragment', exact: true }).last().click();
+  await page.getByRole('button', { name: 'Pause' }).click(); await expect(page.locator('.window .statusbar').last()).toContainText('Paused'); await page.getByRole('button', { name: 'Resume' }).click(); await expect(page.locator('.window.active')).toContainText('Defragmentation is complete', { timeout: 15000 }); await page.keyboard.press('Enter'); await expect(page.getByRole('img', { name: /every file is in one piece/ })).toBeVisible(); expect(await page.evaluate(() => JSON.stringify(XP.os.vfs.children('documents')))).toBe(before);
+  await page.getByRole('button', { name: 'View Report' }).click(); await expect(page.locator('.window.active')).toContainText('Largest files'); await page.keyboard.press('Enter'); await page.getByRole('button', { name: 'Analyze' }).click(); await page.getByRole('button', { name: 'Stop' }).click(); await expect(page.locator('.window .statusbar').last()).toContainText('Stopped');
+});
+test('Disk Cleanup empties only what is ticked', async ({ page }) => {
+  await desk(page); await launch(page, 'calculator'); await launch(page, 'cleanup'); await page.getByLabel('Recently used programs').uncheck(); await page.getByRole('button', { name: 'OK' }).click(); await page.getByRole('button', { name: 'Yes' }).click(); await expect.poll(() => page.evaluate(() => XP.os.vfs.children('trash').length)).toBe(0); expect(await page.evaluate(() => XP.os.settings.get('recentApps').includes('calculator'))).toBe(true);
+});
+test('System Information and About Windows open from Run', async ({ page }) => {
+  await desk(page); await launch(page, 'run'); await page.locator('.window.active input').fill('msinfo32'); await page.keyboard.press('Enter'); await expect(page.locator('.window.active')).toContainText('OS Name'); await page.locator('.info-main .pick-list').focus(); await page.keyboard.press('End'); await expect(page.locator('.info-main')).toContainText('Disk Defragmenter');
+  await launch(page, 'run'); await page.locator('.window.active input').fill('winver'); await page.keyboard.press('Enter'); await expect(page.locator('.window.active')).toContainText('Version 5.1'); await page.keyboard.press('Escape'); await expect(page.locator('.winver')).toHaveCount(0);
+});

@@ -1,3 +1,4 @@
+import { pictureSrc } from '../core/pictures.js';
 import { register, launch, iconFor } from '../core/registry.js';
 import { h, formatBytes, formatDate } from '../core/util.js';
 import { icon } from '../core/icons.js';
@@ -8,10 +9,11 @@ import { kindOf } from '../core/registry.js';
 import { play } from '../core/sound.js';
 import { COMPUTER, computerNode, computerPage, folderTree, driveDetails } from './explorer-parts.js';
 
+const FILM = ['filmstrip', 'Filmstri&p'];
 const VIEWS = [['thumbnails', 'T&humbnails'], ['tiles', 'Tile&s'], ['icons', 'Ico&ns'], ['list', '&List'], ['details', '&Details']];
 
 register({
-  id: 'explorer', name: 'File Explorer', icon: 'folder-open', category: 'Accessories', width: 700, height: 480, minWidth: 300, minHeight: 220, keywords: 'files folders my computer',
+  id: 'explorer', name: 'Windows Explorer', icon: 'folder-open', category: 'Accessories', width: 700, height: 480, minWidth: 300, minHeight: 220, keywords: 'files folders my computer',
   open(win, args, os) {
     const { vfs, files } = os;
     const s = win.scope;
@@ -20,7 +22,10 @@ register({
     let at = nodeAt(args.folder)?.type === 'folder' ? args.folder : 'documents';
     const back = [], ahead = [];
     let sort = { key: 'name', dir: 1 };
-    let mode = settings.get('explorerView');
+    // Folders of pictures keep a view of their own: a filmstrip, or thumbnails where there are folders to show.
+    const pictures = () => at !== COMPUTER && vfs.isInside(at, 'pictures');
+    const viewHere = () => (pictures() ? settings.get('picturesView') || (at === 'pictures' ? 'thumbnails' : 'filmstrip') : settings.get('explorerView'));
+    let mode = viewHere();
     const nameOf = (n) => (n.id === ROOT ? 'Local Disk (C:)' : n.name);
 
     const tool = (label, ic, fn, text) => h('button', { type: 'button', class: 'tool-btn', 'aria-label': label, title: label, onclick: fn }, icon(ic, 24), text ? h('span', null, text) : null);
@@ -59,13 +64,13 @@ register({
       ],
     });
     view.el.dataset.drop = at;
-    view.on('select', () => { paintPane(); paintStatus(); });
+    view.on('select', () => { paintPane(); paintStatus(); paintFilm(); });
     view.on('sort', (k) => sortBy(k));
 
     const page = computerPage(os, win, { go: (id) => go(id), changed: () => { paintPane(); paintStatus(); } }), tree = folderTree(os, { at: () => at, go: (id) => go(id) });
-    const viewItems = () => VIEWS.map(([id, label]) => ({ label, radio: mode === id, action: () => setView(id) }));
+    const viewItems = () => (pictures() ? [FILM, ...VIEWS] : VIEWS).map(([id, label]) => ({ label, radio: mode === id, action: () => setView(id) }));
     const sortItems = () => [['name', '&Name'], ['size', '&Size'], ['kind', '&Type'], ['modified', '&Modified']].map(([k, label]) => ({ label, radio: sort.key === k, action: () => sortBy(k, 1) }));
-    function setView(id) { mode = id; settings.set('explorerView', id); view.setMode(id); }
+    function setView(id) { mode = id; settings.set(pictures() ? 'picturesView' : 'explorerView', id); view.setMode(id); paintFilm(); }
     function sortBy(k, dir) { sort = { key: k, dir: dir ?? (sort.key === k ? -sort.dir : 1) }; view.sortKey = k; view.sortDir = sort.dir; view.render(true); }
     view.sortKey = 'name';
     view.sortDir = 1;
@@ -80,7 +85,7 @@ register({
       if (was) (id === COMPUTER ? page : view.el).focus();
       page.clear();
       view.clear();
-      view.render(true);
+      if (mode !== viewHere()) { mode = viewHere(); view.setMode(mode); } else view.render(true);
       view.el.scrollTop = 0;
       paint();
     }
@@ -101,12 +106,26 @@ register({
       paintPane();
       tree.mark();
       paintStatus();
+      paintFilm();
     }
     function paintStatus() {
       if (at === COMPUTER) { status.replaceChildren(h('span', null, page.selected ? '1 object selected' : '4 objects')); return; }
       const all = listing(), sel = selectedNodes();
       const size = (list) => formatBytes(list.filter((n) => n.type === 'file').reduce((t, n) => t + vfs.size(n.id), 0));
       status.replaceChildren(h('span', null, sel.length ? `${sel.length} object${sel.length === 1 ? '' : 's'} selected` : `${all.length} object${all.length === 1 ? '' : 's'}`), h('span', null, size(sel.length ? sel : all)));
+    }
+    // ---- Filmstrip: one large picture over a row of small ones ----
+    const film = h('div', { class: 'film', hidden: true }), filmPics = () => view.ids().map((id) => vfs.get(id)).filter((n) => n?.type === 'file' && pictureSrc(n.content));
+    const filmStep = (d) => { const l = filmPics(); if (l.length) view.select([l[(l.findIndex((n) => n.id === filmNode()?.id) + d + l.length) % l.length].id]); };
+    const filmNode = () => { const one = selectedNodes(), l = filmPics(); return one.length ? l.find((n) => n.id === one[0].id) : l[0]; };
+    function paintFilm() {
+      const on = mode === 'filmstrip' && at !== COMPUTER; film.hidden = !on;
+      if (!on) { film.replaceChildren(); return; }
+      const n = filmNode(), many = filmPics().length > 1, btn = (ic, label, fn, off) => h('button', { type: 'button', class: 'tool-btn', 'aria-label': label, title: label, disabled: off, onclick: fn }, icon(ic, 20));
+      if (film.dataset.id === (n?.id || '-') && film.childElementCount) return;
+      film.dataset.id = n?.id || '-';
+      film.replaceChildren(h('div', { class: 'film-view' }, n ? h('img', { src: pictureSrc(n.content), alt: n.name, draggable: false, ondblclick: () => files.open(n) }) : h('p', null, 'No picture selected.')), h('p', { class: 'film-name' }, n?.name || ''),
+        h('div', { class: 'film-tools' }, btn('back', 'Previous Image', () => filmStep(-1), !many), btn('forward', 'Next Image', () => filmStep(1), !many), btn('viewer', 'Open in the picture viewer', () => files.open(n), !n)));
     }
     function paintPane() {
       const show = paneShown(), folders = treeShown();
@@ -135,10 +154,13 @@ register({
       const info = one || nodeAt(at);
       const sysBox = box('System Tasks', link('View system information', 'system', () => launch('system')), link('Search programs and files', 'search', () => launch('search')), link('Change a setting', 'control', () => launch('control')));
       const elsewhere = box('Other Places', places.map(([id, label]) => link(label, id === COMPUTER ? 'computer' : iconFor(vfs.get(id)), () => go(id))));
-      if (at === COMPUTER) { const [name, ...rest] = driveDetails(os, page.selected); pane.replaceChildren(sysBox, elsewhere, box('Details', h('p', { class: 'pane-info' }, h('b', null, name), rest.filter(Boolean).map((x) => [h('br'), x])))); } else pane.replaceChildren(
+      if (at === COMPUTER) { const [name, ...rest] = driveDetails(os, page.selected); pane.replaceChildren(sysBox, elsewhere, box('Details', h('p', { class: 'pane-info' }, h('b', null, name), rest.filter(Boolean).map((x) => [h('br'), x])))); } else pane.replaceChildren(...[
+        !pictures() ? null : box('Picture Tasks', link('View as a slide show', 'slideshow', () => launch('viewer', { file: (one && pictureSrc(one.content) ? one : filmPics()[0]).id, slides: true }), !filmPics().length),
+          one && pictureSrc(one.content) ? [link('Print this picture', 'print', () => os.printPicture(one.name, pictureSrc(one.content))), link('Set as desktop background', 'display', () => os.wallpaper.useImage(pictureSrc(one.content)))] : null),
+        !vfs.isInside(at, 'music') ? null : box('Music Tasks', link('Play all', 'media', () => launch('media', { file: listing().find((n) => n.name.endsWith('.track'))?.id }), !listing().some((n) => n.name.endsWith('.track')))),
         box(inBin() ? 'Recycle Bin Tasks' : 'File and Folder Tasks', tasks),
         elsewhere,
-        box('Details', h('p', { class: 'pane-info' }, h('b', null, sel.length > 1 ? `${sel.length} items selected` : nameOf(info)), sel.length > 1 ? null : [h('br'), kindOf(info), info.type === 'file' ? [h('br'), formatBytes(vfs.size(info.id)), h('br'), `Modified ${formatDate(info.modified)}`] : null, info.from ? [h('br'), `From ${info.from.path}`] : null])));
+        box('Details', h('p', { class: 'pane-info' }, h('b', null, sel.length > 1 ? `${sel.length} items selected` : nameOf(info)), sel.length > 1 ? null : [h('br'), kindOf(info), info.type === 'file' ? [h('br'), formatBytes(vfs.size(info.id)), h('br'), `Modified ${formatDate(info.modified)}`] : null, info.from ? [h('br'), `From ${info.from.path}`] : null]))].filter(Boolean));
       if (focused) [...pane.querySelectorAll('button')].find((b) => b.textContent === focused)?.focus();
     }
 
@@ -146,12 +168,15 @@ register({
       if (e.key === 'Escape') { addr.value = pathOf(at); addr.select(); }
       if (e.key !== 'Enter') return;
       e.preventDefault(); // or this same key press would also press OK on an error it opens
+      visit();
+    });
+    function visit() {
       const v = addr.value.trim();
       if (/^(https?:\/\/|www\.)/i.test(v)) { launch('browser', { url: v }); addr.value = pathOf(at); return; }
       const n = /^my computer$/i.test(v) ? computerNode : /^recycle bin$/i.test(v) ? vfs.get(TRASH) : vfs.resolve(v, at === COMPUTER ? ROOT : at);
       if (!n) { os.dialogs.error(`Windows cannot find "${v}". Check the spelling and try again.`, 'Address Bar', win); return; }
       if (n.type === 'folder') { go(n.id); (at === COMPUTER ? page : view.el).focus(); } else { files.open(n); addr.value = pathOf(at); }
-    });
+    }
     addr.addEventListener('focus', () => addr.select());
 
     win.setMenu(() => {
@@ -169,7 +194,7 @@ register({
           { label: '&Invert Selection', disabled: at === COMPUTER, action: () => { const cur = new Set(view.selected()); view.select(view.ids().filter((id) => !cur.has(id))); } }] },
         { label: '&View', items: [{ label: 'Task &Pane', checked: paneShown(), action: togglePane }, { label: '&Folders', checked: treeShown(), disabled: os.wm.compact, action: () => settings.set('explorerFolders', !settings.get('explorerFolders')) }, { sep: true }, ...viewItems(), { sep: true }, { label: 'Arrange &Icons By', items: sortItems }, { label: '&Refresh', shortcut: 'F5', action: refresh }] },
         { label: 'F&avorites', items: ['emulsion', 'rentback', 'foreman'].map((id) => { const n = vfs.get(`url-${id}`); return n ? { label: n.name.replace(/\.url$/, ''), icon: 'link', action: () => files.open(n) } : null; }).concat([{ sep: true }, { label: '&Web Browser', icon: 'browser', action: () => launch('browser') }]) },
-        { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }] },
+        { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }, { sep: true }, { label: '&About Windows', action: () => launch('winver') }] },
       ];
     });
     win.keys({
@@ -185,8 +210,8 @@ register({
     win.body.classList.add('explorer');
     win.body.append(h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Navigation' }, bBack, bFwd, bUp, h('span', { class: 'tool-sep' }), bFind, bTree, bPane,
       h('button', { type: 'button', class: 'tool-btn', 'aria-haspopup': 'menu', onclick: (e) => os.menu(viewItems, { anchor: e.currentTarget, side: 'below' }, { label: 'View' }) }, icon('pictures', 24), h('span', null, 'Views'))),
-    h('div', { class: 'addressbar' }, h('span', { 'aria-hidden': 'true' }, 'Address'), h('div', { class: 'addr-box' }, addrIcon, addr)),
-    h('div', { class: 'explorer-main' }, pane, tree.el, view.el, page.el), status);
+    h('div', { class: 'addressbar' }, h('span', { 'aria-hidden': 'true' }, 'Address'), h('div', { class: 'addr-box' }, addrIcon, addr), h('button', { type: 'button', class: 'tool-btn go-btn', onclick: () => visit() }, icon('go', 18), h('span', null, 'Go'))),
+    h('div', { class: 'explorer-main' }, pane, tree.el, h('div', { class: 'explorer-files' }, film, view.el, page.el)), status);
     tree.el.hidden = true; if (at === COMPUTER) page.el.querySelector('.drive').dataset.autofocus = ''; else view.el.dataset.autofocus = '';
     show(at);
   },

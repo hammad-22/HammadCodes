@@ -29,6 +29,17 @@ function ensure() {
 }
 
 function applyLevel() { if (ctx) master.gain.setTargetAtTime(level(), ctx.currentTime, 0.015); }
+
+// Volume Control's lines. Everything reaches the master through one of these.
+export const LINES = [['events', 'Windows Sounds'], ['music', 'Music'], ['games', 'Games']];
+const buses = new Map();
+const line = (id) => ({ v: 1, b: 0, m: false, ...settings.get('mixer')[id] });
+function bus(id) {
+  if (!buses.has(id)) { const g = ctx.createGain(), p = ctx.createStereoPanner?.(); if (p) g.connect(p).connect(master); else g.connect(master); buses.set(id, { g, p }); applyLines(0); }
+  return buses.get(id).g;
+}
+function applyLines(ease = 0.015) { for (const [id, { g, p }] of buses) { const l = line(id), v = l.m ? 0 : l.v ** 1.7; if (ease) { g.gain.setTargetAtTime(v, ctx.currentTime, ease); p?.pan.setTargetAtTime(l.b, ctx.currentTime, ease); } else { g.gain.value = v; if (p) p.pan.value = l.b; } } }
+settings.on('mixer', () => applyLines());
 settings.on('volume', applyLevel);
 settings.on('muted', applyLevel);
 
@@ -172,8 +183,8 @@ export function decode(bytes) { const C = globalThis.OfflineAudioContext || glob
 function playFile(id, { bytes }) {
   if (!decoded.has(id)) decoded.set(id, decode(bytes).catch(() => null));
   decoded.get(id).then((buffer) => {
-    if (!buffer) { SOUNDS[id](master); return; }
-    const src = ctx.createBufferSource(); src.buffer = buffer; src.connect(master); src.start(0, 0, 30);
+    if (!buffer) { SOUNDS[id](bus('events')); return; }
+    const src = ctx.createBufferSource(); src.buffer = buffer; src.connect(bus('events')); src.start(0, 0, 30);
   });
 }
 
@@ -190,7 +201,7 @@ export function play(name, { always = false } = {}) {
   if (name === 'logon' && now - (lastPlayed.get('startup') ?? -1e9) < 1200) return false; // the first click woke the startup sound
   lastPlayed.set(name, now);
   if (ctx.state !== 'running') ctx.resume?.().catch(() => {});
-  try { const own = userSounds.files.get(name); if (own) playFile(name, own); else SOUNDS[name](master); } catch { return false; }
+  try { const own = userSounds.files.get(name); if (own) playFile(name, own); else SOUNDS[name](bus('events')); } catch { return false; }
   return true;
 }
 
@@ -198,12 +209,12 @@ export function play(name, { always = false } = {}) {
  * A private mixer channel for an app. It dies with the app's scope, so nothing
  * keeps sounding after its window closes.
  */
-export function channel(scope, gain = 1) {
+export function channel(scope, gain = 1, id = 'games') {
   const c = ensure();
   if (!c) return null;
   const node = c.createGain();
   node.gain.value = gain;
-  node.connect(master);
+  node.connect(bus(id));
   const ch = {
     ctx: c, node,
     tone: (o) => tone(node, o),

@@ -130,7 +130,7 @@ test('screen saver starts from Display Properties and any key ends it', async ({
 test('theme, wallpaper and reset', async ({ page }) => {
   await desk(page);
   await launch(page, 'display');
-  await page.locator('.pick', { hasText: 'Golden Hour' }).click(); await page.getByRole('tab', { name: 'Appearance' }).click(); await page.locator('select').selectOption('graphite');
+  await page.locator('.pick', { hasText: 'Golden Hour' }).click(); await page.getByRole('tab', { name: 'Appearance' }).click(); await page.getByLabel('Color scheme:').selectOption('graphite');
   await page.getByRole('button', { name: 'Apply' }).click();
   await expect(page.locator('#wallpaper')).toHaveAttribute('data-wallpaper', 'golden'); await expect(page.locator('html')).toHaveAttribute('data-theme', 'graphite');
   await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-theme', 'graphite');

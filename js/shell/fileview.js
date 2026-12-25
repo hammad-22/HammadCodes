@@ -20,7 +20,7 @@ function infoTip(vfs, n) {
 
 const LONG_PRESS = 480;
 const SLOP = 5;
-const ICON_SIZE = { desktop: 32, thumbnails: 48, tiles: 48, icons: 32, list: 16, details: 16 };
+const ICON_SIZE = { desktop: 32, thumbnails: 48, filmstrip: 48, tiles: 48, icons: 32, list: 16, details: 16 };
 
 export class FileView extends Emitter {
   selection = new Set();
@@ -84,7 +84,7 @@ export class FileView extends Emitter {
   #item(n) {
     const size = ICON_SIZE[this.mode];
     const special = n.computer ? 'computer' : n.binFull !== undefined ? (n.binFull ? 'recycle-full' : 'recycle') : iconFor(n);
-    const isImage = this.mode === 'thumbnails' && n.type === 'file' && !!pictureSrc(n.content);
+    const isImage = ['thumbnails', 'filmstrip'].includes(this.mode) && n.type === 'file' && !!pictureSrc(n.content);
     const pic = h('span', { class: 'fv-icon' }, isImage ? h('img', { src: pictureSrc(n.content), alt: '', class: 'fv-thumb', draggable: false }) : icon(special, size), n.link ? h('span', { class: 'fv-shortcut' }, icon('shortcut', size > 20 ? 12 : 8)) : null);
     const name = h('span', { class: 'fv-name' }, n.name);
     const el = h('div', { class: 'fv-item', role: 'option', id: `${this.el.id || (this.el.id = `fv${Math.random().toString(36).slice(2, 8)}`)}-${n.id}`, 'aria-selected': 'false', dataset: { id: n.id }, title: infoTip(this.os.vfs, n) }, pic,

@@ -67,7 +67,8 @@ register({
       const hold = tool('pause', 'Pause', () => toggle());
       const el = h('section', { class: 'pv-show awake', role: 'dialog', 'aria-label': 'Slide show', 'aria-modal': 'true', tabIndex: -1, onclick: () => go(1) }, pic, h('div', null, tool('back', 'Previous picture', () => go(-1)), hold, tool('forward', 'Next picture', () => go(1)), tool('delete', 'Close', () => stop())));
       d.on(el, 'pointermove', wake);
-      d.on(el, 'keydown', (e) => { const f = { Escape: stop, ArrowRight: () => go(1), ArrowDown: () => go(1), PageDown: () => go(1), ArrowLeft: () => go(-1), ArrowUp: () => go(-1), PageUp: () => go(-1), ' ': toggle }[e.key]; if (e.key === ' ' && e.target !== el) return; if (f) { e.preventDefault(); e.stopPropagation(); f(); } });
+      // Listened for on the page, because the window behind may still take the focus as it opens.
+      d.on(window, 'keydown', (e) => { const f = { Escape: stop, ArrowRight: () => go(1), ArrowDown: () => go(1), PageDown: () => go(1), ArrowLeft: () => go(-1), ArrowUp: () => go(-1), PageUp: () => go(-1), ' ': toggle }[e.key]; if (e.key === ' ' && e.target.closest?.('.pv-show button')) return; if (f) { e.preventDefault(); e.stopPropagation(); f(); } }, true);
       d.add(() => el.remove());
       show = stop; document.body.append(el); paint(); wake(); el.focus();
     }
@@ -106,5 +107,6 @@ register({
     const ro = new ResizeObserver(place); ro.observe(stage); s.add(() => { asked++; ro.disconnect(); });
     win.body.append(stage, bar);
     load(args.file ? vfs.get(args.file) : list()[0]);
+    if (args.slides) slideshow();
   },
 });

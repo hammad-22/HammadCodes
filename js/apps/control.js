@@ -41,7 +41,7 @@ const CATEGORIES = [
   { id: 'users', name: 'User Accounts', icon: 'users', tasks: [['Change your picture', 'users']], applets: ['users'] },
   { id: 'date', name: 'Date, Time, Language, and Regional Options', icon: 'datetime', tasks: [['Look at the date and time', 'datetime'], ['Change the time zone of the clock', 'datetime', { tab: 'zone' }]], applets: ['datetime'] },
   { id: 'hardware', name: 'Printers and Other Hardware', icon: 'mouse', tasks: [['Change how the pointer looks', 'mouse']], applets: ['mouse'] },
-  { id: 'system', name: 'Performance and Maintenance', icon: 'system', tasks: [['See basic information about your computer', 'system'], ['See what is running', 'taskmgr'], ['Reset Windows', 'display', { tab: 'settings' }]], applets: ['system', 'taskmgr'] },
+  { id: 'system', name: 'Performance and Maintenance', icon: 'system', tasks: [['See basic information about your computer', 'system'], ['See what is running', 'taskmgr'], ['Free up space on your hard disk', 'cleanup'], ['Rearrange items on your hard disk', 'defrag'], ['Reset Windows', 'display', { tab: 'settings' }]], applets: ['system', 'taskmgr'] },
 ];
 const APPLETS = ['datetime', 'display', 'mouse', 'sounds', 'system', 'taskbar', 'users'];
 register({

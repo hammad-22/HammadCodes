@@ -103,7 +103,7 @@
 
 /* ---- Explorer ---- */
 .addressbar { flex: none; display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-bottom: 1px solid var(--panel-dark); color: var(--ink-soft); }
-.addr-box { flex: 1; min-width: 0; position: relative; } .addr-box .field { padding-left: 26px; } .addr-icon { position: absolute; left: 5px; top: 50%; transform: translateY(-50%); }
+.addr-box { flex: 1; min-width: 0; position: relative; } .addr-box .field.field { padding-left: 26px; } .go-btn { min-height: 22px; padding: 0 5px; color: var(--ink); } .addr-icon { position: absolute; left: 5px; top: 50%; transform: translateY(-50%); }
 .explorer-main { flex: 1; min-height: 0; display: flex; } .explorer-main .fileview { flex: 1; min-width: 0; }
 .task-pane { flex: none; width: 196px; overflow: auto; padding: 10px 9px; background: linear-gradient(var(--pane1), var(--pane2)); display: flex; flex-direction: column; gap: 12px; }
 .pane-box { flex: none; border-radius: 5px 5px 0 0; background: var(--panebox); }
@@ -123,3 +123,12 @@
 .explorer .phone-only, .compact .explorer .desk-only { display: none; } .compact .explorer .phone-only { display: inline-flex; }
 .compact .task-pane { width: 44vw; padding: 6px; }
 @media (max-width: 640px) { .explorer .toolbar .tool-btn span { display: none; } .addressbar > span { display: none; } }
+
+/* ---- Filmstrip ---- */
+.explorer-files { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; } .explorer-files > .fileview, .explorer-files > .computer-page { flex: 1; min-height: 0; }
+.film { flex: 1 1 60%; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 8px 4px; background: #eef3fa; border-bottom: 1px solid #c5d2e8; } .film-view { flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; }
+.film-view img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; box-shadow: 0 1px 5px rgba(0, 0, 0, .35); } .film-view { position: relative; } .film-view img { position: absolute; inset: 0; margin: auto; }
+.film-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .film-tools { display: flex; gap: 2px; }
+.explorer-files > .mode-filmstrip { flex: none; height: 142px; overflow-x: auto; overflow-y: hidden; display: flex; gap: 6px; padding: 8px; }
+.mode-filmstrip .fv-item { flex: none; width: 104px; flex-direction: column; align-items: center; gap: 4px; padding: 4px 2px; text-align: center; } .mode-filmstrip .fv-icon { width: 96px; height: 80px; border: 1px solid #d5d0bf; background: #fff; }
+.mode-filmstrip .fv-name { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mode-filmstrip .empty-note { margin: auto; }
