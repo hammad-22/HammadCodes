@@ -8,12 +8,13 @@ import { openMenu } from '../core/menu.js';
 import { settings } from '../core/settings.js';
 import { live } from '../core/scope.js';
 import { ROOT, TRASH } from '../core/vfs.js';
+import { shortName } from '../core/account.js';
 
 const EXE = { explorer: 'explorer.exe', taskmgr: 'taskmgr.exe', calculator: 'calc.exe', mines: 'winmine.exe', solitaire: 'sol.exe', hearts: 'mshearts.exe', paint: 'mspaint.exe', media: 'wmplayer.exe', recorder: 'sndrec32.exe', volume: 'sndvol32.exe', browser: 'browser.exe', '': 'dialog.exe' };
 const span = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)), two = (n) => String(n).padStart(2, '0'); return `${Math.floor(t / 3600)}:${two(Math.floor(t / 60) % 60)}:${two(t % 60)}`; };
 /** The columns the Processes page can show: [id, heading, width, what it shows]. */
 const COLUMNS = [
-  ['pid', 'PID', 38, (q) => q.pid], ['user', 'User Name', 80, () => person.name.split(' ')[0]], ['open', 'Time Open', 62, (q) => span(Date.now() - q.born)],
+  ['pid', 'PID', 38, (q) => q.pid], ['user', 'User Name', 80, () => shortName], ['open', 'Time Open', 62, (q) => span(Date.now() - q.born)],
   ['state', 'Window', 70, (q) => (!q.w ? 'Desktop' : q.w.minimized ? 'Minimized' : q.w.maximized ? 'Maximized' : 'Normal')], ['place', 'Window Size', 78, (q) => (q.w ? `${Math.round(q.w.rect.w)} x ${Math.round(q.w.rect.h)}` : `${innerWidth} x ${innerHeight}`)], ['size', 'Elements', 62, (q) => q.size.toLocaleString()],
 ];
 const NUMERIC = new Set(['pid', 'open', 'size', 'place']);

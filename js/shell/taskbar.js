@@ -217,16 +217,19 @@ export function createTaskbar(os, bar) {
   clock.addEventListener('contextmenu', (e) => { e.preventDefault(); openMenu([{ label: '&Adjust Date/Time', bold: true, icon: 'datetime', action: () => launch('datetime') }, { label: '&Customize Taskbar...', icon: 'taskbar', action: () => launch('taskbar') }], { anchor: clock, side: 'above' }, { label: 'Clock menu' }); });
   vol.addEventListener('contextmenu', (e) => { e.preventDefault(); openMenu([{ label: '&Open Volume Control', bold: true, icon: 'volume', action: () => vol.click() }, { label: '&Adjust Audio Properties', icon: 'sounds', action: () => launch('sounds') }], { anchor: vol, side: 'above' }, { label: 'Volume menu' }); });
   clock.addEventListener('click', () => openPopup(clock, 'Calendar', (el) => { el.classList.add('calendar'); calendar(el); }));
-  function calendar(el) {
+  /** The month view. With boxes, the month and year are picked from fields, as in Date and Time. */
+  function calendar(el, boxes = false) {
     const now = new Date();
     let y = now.getFullYear(), m = now.getMonth();
     const first = firstDay();
     const head = h('strong', { 'aria-live': 'polite' });
     const table = h('table', { role: 'grid' });
+    const month = boxes && h('select', { class: 'field', 'aria-label': 'Month', onchange: () => { m = +month.value; draw(); } }, Array.from({ length: 12 }, (_, i) => h('option', { value: i }, dateText(new Date(2023, i, 1), { month: 'long' }))));
+    const year = boxes && h('input', { class: 'field', type: 'number', min: 1980, max: 2099, 'aria-label': 'Year', oninput: () => { const v = Math.round(+year.value); if (v >= 1980 && v <= 2099) { y = v; draw(); } }, onchange: () => { year.value = y; } });
     const nav = (d, label, glyph) => h('button', { type: 'button', class: 'tool-btn', 'aria-label': label, onclick: () => { m += d; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } draw(); } }, glyph);
     function draw() {
       const t = new Date();
-      head.textContent = dateText(new Date(y, m, 1), { month: 'long', year: 'numeric' });
+      head.textContent = dateText(new Date(y, m, 1), { month: 'long', year: 'numeric' }); if (month) { month.value = m; year.value = y; }
       const names = Array.from({ length: 7 }, (_, i) => new Date(2023, 0, 1 + ((i + first) % 7)));
       const lead = (new Date(y, m, 1).getDay() - first + 7) % 7, days = new Date(y, m + 1, 0).getDate();
       const rows = [];
@@ -234,7 +237,7 @@ export function createTaskbar(os, bar) {
       table.replaceChildren(h('thead', null, h('tr', null, names.map((d) => h('th', { scope: 'col', 'aria-label': dateText(d, { weekday: 'long' }) }, dateText(d, { weekday: 'narrow' }))))), h('tbody', null, rows));
     }
     draw();
-    el.append(h('div', { class: 'cal-head' }, nav(-1, 'Previous month', '‹'), head, nav(1, 'Next month', '›')), table, h('button', { type: 'button', class: 'btn', onclick: () => { y = new Date().getFullYear(); m = new Date().getMonth(); draw(); } }, 'Today'));
+    el.append(boxes ? h('div', { class: 'cal-head boxes' }, month, year) : h('div', { class: 'cal-head' }, nav(-1, 'Previous month', '‹'), head, nav(1, 'Next month', '›')), table, h('button', { type: 'button', class: 'btn', onclick: () => { y = new Date().getFullYear(); m = new Date().getMonth(); draw(); } }, 'Today'));
   }
   const safe = h('button', { type: 'button', class: 'tray-btn', id: 'tray-security', title: 'Security Center', 'aria-label': 'Security Center', onclick: () => launch('security') }, icon('shield', 16));
   // The battery shows while the computer runs on it, or always if asked to.

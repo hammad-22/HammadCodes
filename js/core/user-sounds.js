@@ -1,5 +1,6 @@
 // Sound files the visitor picked for system events. They live in this browser
 // only (IndexedDB, because sounds are too big for localStorage).
+import { guest } from './storage.js';
 import { Emitter } from './util.js';
 
 const DB = 'xp-sounds', STORE = 'sounds';
@@ -9,7 +10,7 @@ const ask = (req) => new Promise((res, rej) => { req.onsuccess = () => res(req.r
 let opening = null;
 function open() {
   opening ||= new Promise((res, rej) => {
-    if (!globalThis.indexedDB) { rej(new Error('No IndexedDB')); return; }
+    if (guest || !globalThis.indexedDB) { rej(new Error('No IndexedDB')); return; }
     const r = indexedDB.open(DB, 1);
     r.onupgradeneeded = () => r.result.createObjectStore(STORE);
     r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); opening = null; }; res(r.result); };

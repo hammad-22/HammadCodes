@@ -5,6 +5,8 @@ import { h, formatBytes } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { ROOT, TRASH } from '../core/vfs.js';
 import { ROOM } from '../shell/properties.js';
+import { guestIsOn } from '../core/account.js';
+import { settings } from '../core/settings.js';
 
 /** The tree: [id, parent, name, icon, what the right side shows (a program and its arguments, or a page below)]. */
 const NODES = [
@@ -20,7 +22,7 @@ const NODES = [
 ].map(([id, up, name, ic, show]) => ({ id, up, name, ic, show }));
 const node = (id) => NODES.find((n) => n.id === id), kids = (id) => NODES.filter((n) => n.up === id), depth = (n) => (n.up ? depth(node(n.up)) + 1 : 1);
 
-const USERS = [{ name: person.name.split(' ')[0], full: person.name, about: 'Computer administrator', groups: ['Administrators', 'Users'] }, { name: 'Guest', full: '', about: 'Built-in account for guest access to the computer', groups: ['Guests'], off: true }];
+const USERS = [{ name: person.name.split(' ')[0], full: person.name, about: 'Computer administrator', groups: ['Administrators', 'Users'] }, { name: 'Guest', full: '', about: 'Built-in account for guest access to the computer', groups: ['Guests'], get off() { return !guestIsOn(settings); } }];
 const GROUPS = [['Administrators', 'Administrators have complete access to the computer'], ['Guests', 'Guests have the same access as members of the Users group by default'], ['Users', 'Users can run most programs']].map(([name, about]) => ({ name, about, members: USERS.filter((u) => u.groups.includes(name)).map((u) => u.name) }));
 
 /** A list with columns. open(row) answers Enter and a double click, menu(row) a right click. */
@@ -50,7 +52,7 @@ register({
     const PAGES = {
       users() {
         const open = ({ of }) => facts(of.name, 'users', of.name, [['Full name:', of.full || 'None'], ['Description:', of.about], ['Account is disabled:', of.off ? 'Yes' : 'No'], ['Password:', 'None'], ['Member of:', of.groups.join(', ')]]);
-        return listing(win, os, { label: 'Users', heads: ['Name', 'Full Name', 'Description'], widths: 'minmax(90px, 1fr) minmax(90px, 1fr) minmax(120px, 2fr)', open, rows: USERS.map((u) => ({ of: u, icon: 'users', cells: [u.name, u.full, u.about] })), menu: (r) => [{ label: '&Change Picture...', disabled: !!r.of.off, action: () => launch('users') }, { sep: true }, { label: 'P&roperties', bold: true, shortcut: 'Enter', action: () => open(r) }] });
+        return listing(win, os, { label: 'Users', heads: ['Name', 'Full Name', 'Description'], widths: 'minmax(90px, 1fr) minmax(90px, 1fr) minmax(120px, 2fr)', open, rows: USERS.map((u) => ({ of: u, icon: 'users', cells: [u.name, u.full, u.about] })), menu: (r) => [{ label: '&Change Picture...', disabled: !!r.of.off, action: () => launch('users', { page: 'picture' }) }, { sep: true }, { label: 'P&roperties', bold: true, shortcut: 'Enter', action: () => open(r) }] });
       },
       groups() {
         const open = ({ of }) => facts(of.name, 'users', of.name, [['Description:', of.about], ['Members:', of.members.join(', ') || 'None']]);

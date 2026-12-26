@@ -23,6 +23,8 @@ const SCHEMA = {
   muted: [false, bool],
   mixer: [{}, (v) => record(v) && Object.values(v).every((l) => record(l) && num(0, 1)(l.v) && num(-1, 1)(l.b) && bool(l.m))],
   silentSounds: [[], (v) => Array.isArray(v) && v.length < 40 && v.every((s) => typeof s === 'string')],
+  guestAccount: [false, bool],
+  computerName: ['HAMMAD-XP', (v) => typeof v === 'string' && /^(?!\d+$)[A-Z0-9-]{1,15}$/.test(v)],
   userPicture: ['person', (v) => typeof v === 'string' && v.length < 20],
   searchFriend: [true, bool],
   pointerScheme: ['xp', oneOf('xp', 'large', 'black')],

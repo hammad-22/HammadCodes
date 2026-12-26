@@ -6,8 +6,8 @@ import { launch, getApp, appsIn, isInstalled, iconFor } from '../core/registry.j
 import { openMenu, closeMenus, menuOpen } from '../core/menu.js';
 import { avatar } from '../core/avatars.js';
 import { play } from '../core/sound.js';
-import { person } from '../content.js';
 import { pinned, programMenu } from './pins.js';
+import { fullName } from '../core/account.js';
 
 const NOTE = { resume: 'Experience and skills', projects: 'Emulsion, RentBack, Foreman', contact: 'LinkedIn, GitHub, X, email' };
 const BESIDE = ['about', 'control', 'browser', 'help', 'search', 'run']; // already in the right column
@@ -46,7 +46,7 @@ export function createStartMenu(os) {
       { label: '&Settings', icon: 'control', items: () => [go('&Control Panel', 'control', 'control'), { sep: true }, go('&Printers and Faxes', 'print', 'printers'), go('&Taskbar and Start Menu', 'taskbar', 'taskbar')] },
       { label: 'Sear&ch', icon: 'search', items: () => [go('For &Files or Folders...', 'search', 'search')] },
       go('&Help and Support', 'help', 'help'), go('&Run...', 'run', 'run'), { sep: true },
-      { label: `&Log Off ${person.name}...`, icon: 'logoff', action: run(() => os.shell.logOffDialog()) }, { label: 'T&urn Off Computer...', icon: 'shutdown', action: run(() => os.shell.powerDialog()) },
+      { label: `&Log Off ${fullName}...`, icon: 'logoff', action: run(() => os.shell.logOffDialog()) }, { label: 'T&urn Off Computer...', icon: 'shutdown', action: run(() => os.shell.powerDialog()) },
     ];
   }
 
@@ -68,7 +68,7 @@ export function createStartMenu(os) {
     const recentRow = () => flies(h('button', { type: 'button', class: 'sm-item bold sm-docs', 'aria-haspopup': 'menu' }, icon('documents', 24), h('span', null, 'My Recent Documents'), h('i', { class: 'menu-arrow', 'aria-hidden': 'true' })), recentDocs, 'My Recent Documents');
 
     return h('div', { class: `start-menu${settings.get('startLarge') ? '' : ' small'}`, id: 'start-menu', role: 'dialog', 'aria-label': 'Start menu' },
-      h('header', { class: 'sm-head' }, avatar(48), h('strong', null, person.name)),
+      h('header', { class: 'sm-head' }, avatar(48), h('strong', null, fullName)),
       h('div', { class: 'sm-cols' },
         h('div', { class: 'sm-left' }, pins.map((id) => big(id, NOTE[id])), pins.length && recent.length ? h('hr') : null, recent.map((id) => big(id, '', true)), h('span', { class: 'sm-space' }), h('hr'), all),
         h('div', { class: 'sm-right' },

@@ -48,7 +48,7 @@ register({
     win.setMenu(() => [
       { label: '&File', items: [{ label: 'My &Status', items: statuses }, { sep: true }, { label: '&Close', action: () => win.close() }] },
       { label: '&Actions', items: [{ label: 'Send an &Instant Message...', bold: true, action: chat }, { label: 'Send &E-mail...', action: mail }] },
-      { label: '&Tools', items: [{ label: 'Change &Display Picture...', action: () => launch('users') }, { label: 'Change Display &Name...', action: rename }] },
+      { label: '&Tools', items: [{ label: 'Change &Display Picture...', action: () => launch('users', { page: 'picture' }) }, { label: 'Change Display &Name...', action: rename }] },
       { label: '&Help', items: [{ label: '&Help Topics', icon: 'help', action: () => launch('help', { topic: 'messenger' }) }] },
     ]);
     for (const k of ['msgName', 'msgStatus', 'userPicture']) win.scope.on(settings, k, draw);

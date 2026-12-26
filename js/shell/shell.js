@@ -3,17 +3,18 @@ import { h, reducedMotion } from '../core/util.js';
 import { Scope } from '../core/scope.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
-import { avatar } from '../core/avatars.js';
+import { avatar, pictureOf } from '../core/avatars.js';
 import { play } from '../core/sound.js';
 import { launch, getApp } from '../core/registry.js';
 import { closeMenus } from '../core/menu.js';
 import { person } from '../content.js';
-import { storage } from '../core/storage.js';
+import { ownerRead, storage } from '../core/storage.js';
 import { services } from '../core/services.js';
 import { events } from '../core/eventlog.js';
 import { dateText, timeText } from '../core/region.js';
 import { advancedMenu } from './bootmenu.js';
 import { noteSession, openSession, readSession } from '../core/session.js';
+import { become, fullName, guestIsOn, howToStart, isGuest, ownerName, ownerPicture } from '../core/account.js';
 
 export function createShell(os) {
   const screen = document.getElementById('screen');
@@ -48,6 +49,7 @@ export function createShell(os) {
 
   const bootView = [...screen.children];
   function boot() {
+    if (isGuest && !bootView[0].isConnected && become(false, '')) return; // a restart ends the Guest session
     setMode(settings.get('safeBoot') ? 'safe' : 'normal');
     const first = settings.get('visits') === 0, plain = settings.get('noGuiBoot');
     const go = () => { if (state === 'boot') { welcome(); play('startup'); } };
@@ -76,23 +78,33 @@ export function createShell(os) {
 
   /** Programs stay open behind the sign-in screen after Switch User and Stand By. */
   const running = () => os.wm.topLevel().filter((w) => !w.closed).length;
+  /** The other user's name on the Welcome screen. Their programs and ours cannot be open at once, so ours close first. */
+  function otherUser() {
+    if (!guestIsOn(settings)) return null;
+    const own = isGuest && ownerPicture() === 'own' && ownerRead('picture'), id = isGuest ? ownerPicture() : 'palm', say = h('small', null, isGuest ? 'Ends the Guest session' : 'Nothing is kept after you log off');
+    const art = own ? h('img', { src: own, alt: '', width: 48, height: 48 }) : pictureOf(id, 48);
+    return h('button', { type: 'button', class: 'login-user login-other', onclick: () => {
+      if (os.wm.topLevel().some((w) => !w.closed && w.unsaved())) { say.textContent = `${fullName} has work that is not saved. Sign in and save it first.`; return; }
+      say.textContent = 'Loading your personal settings...'; become(!isGuest, 'in');
+    } }, h('span', { class: `avatar${id === 'person' ? '' : ' photo'}` }, art), h('span', null, h('strong', null, isGuest ? ownerName : 'Guest'), say));
+  }
   function welcome() {
     const n = running();
-    const user = h('button', { type: 'button', class: 'login-user', onclick: () => login() }, avatar(48), h('span', null, h('strong', null, person.name), h('small', null, n ? `${n} program${n === 1 ? '' : 's'} running` : 'Click to sign in')));
+    const user = h('button', { type: 'button', class: 'login-user', onclick: () => login() }, avatar(48), h('span', null, h('strong', null, fullName), h('small', null, n ? `${n} program${n === 1 ? '' : 's'} running` : 'Click to sign in')));
     os.wallpaper.preload();
     if (settings.get('classicLogon')) { classicLogon(n); return; }
     enter('welcome',
       h('div', { class: 'welcome-top' }),
-      h('main', { class: 'welcome-mid' }, h('div', { class: 'welcome-left' }, brand(72), h('p', null, 'To begin, click your user name')), h('div', { class: 'welcome-rule', 'aria-hidden': 'true' }), h('div', { class: 'welcome-right' }, user)),
+      h('main', { class: 'welcome-mid' }, h('div', { class: 'welcome-left' }, brand(72), h('p', null, 'To begin, click your user name')), h('div', { class: 'welcome-rule', 'aria-hidden': 'true' }), h('div', { class: 'welcome-right' }, user, otherUser())),
       h('div', { class: 'welcome-bottom' }, h('button', { type: 'button', class: 'welcome-power', onclick: () => shutDown() }, icon('shutdown', 32), h('span', null, 'Turn off computer')), h('p', null, 'Everything here runs in your browser. Nothing to install, no password needed.')));
     user.focus({ preventScroll: true });
   }
 
   /** The Log On window of Windows 2000, for those who turned the Welcome screen off. */
   function classicLogon(n) {
-    const say = h('p', { class: 'logon-say', role: 'status' }, n ? `${n} program${n === 1 ? ' is' : 's are'} running.` : 'No password is needed. Press OK to sign in.'), user = h('input', { class: 'field', type: 'text', id: 'logon-user', value: person.name, readOnly: true });
+    const say = h('p', { class: 'logon-say', role: 'status' }, n ? `${n} program${n === 1 ? ' is' : 's are'} running.` : 'No password is needed. Press OK to sign in.'), user = guestIsOn(settings) ? h('select', { class: 'field', id: 'logon-user' }, [fullName, isGuest ? ownerName : 'Guest'].map((t) => h('option', null, t))) : h('input', { class: 'field', type: 'text', id: 'logon-user', value: fullName, readOnly: true });
     const ok = h('button', { type: 'submit', class: 'btn login-ok' }, 'OK');
-    enter('welcome', h('form', { class: 'logon', role: 'dialog', 'aria-label': 'Log On to Windows', onsubmit: (e) => { e.preventDefault(); login(); } }, h('div', { class: 'logon-title' }, 'Log On to Windows'), h('div', { class: 'logon-brand' }, brand(56)),
+    enter('welcome', h('form', { class: 'logon', role: 'dialog', 'aria-label': 'Log On to Windows', onsubmit: (e) => { e.preventDefault(); if (user.value === fullName) login(); else if (os.wm.topLevel().some((w) => !w.closed && w.unsaved())) say.textContent = `${fullName} has work that is not saved. Sign in and save it first.`; else become(!isGuest, 'in'); } }, h('div', { class: 'logon-title' }, 'Log On to Windows'), h('div', { class: 'logon-brand' }, brand(56)),
       h('div', { class: 'logon-body' }, h('div', { class: 'logon-row' }, h('label', { for: user.id }, 'User name:'), user), say, h('div', { class: 'button-row' }, ok, h('button', { type: 'button', class: 'btn', onclick: () => shutDown() }, 'Shut Down...')))));
     screen.classList.add('classic'); ok.focus({ preventScroll: true });
   }
@@ -106,7 +118,7 @@ export function createShell(os) {
     os.startMenu.close(false);
     os.dialogs.modal({ title: 'Windows Security', width: 430, className: 'security', build(win, done) {
       const act = (label, fn, extra = {}) => h('button', { type: 'button', class: 'btn', onclick: () => { done(null); fn?.(); }, ...extra }, label);
-      win.body.append(h('div', { class: 'logon-brand' }, brand(56)), h('div', { class: 'tool-pad' }, h('fieldset', null, h('legend', null, 'Logon Information'), h('p', null, `You are logged on as ${person.name}.`), h('p', null, `Logon Date: ${dateText(since)} ${timeText(since)}`)),
+      win.body.append(h('div', { class: 'logon-brand' }, brand(56)), h('div', { class: 'tool-pad' }, h('fieldset', null, h('legend', null, 'Logon Information'), h('p', null, `You are logged on as ${fullName}.`), h('p', null, `Logon Date: ${dateText(since)} ${timeText(since)}`)),
         h('p', null, 'Use the Task Manager to close an application that is not responding.'), h('div', { class: 'security-keys' }, act('Lock Computer', switchUser, { 'data-autofocus': '' }), act('Log Off...', () => logOffDialog()), act('Shut Down...', () => powerDialog()), act('Change Password...', null, { disabled: true, title: 'This account has no password.' }), act('Task Manager', () => launch('taskmgr')), act('Cancel'))));
     } });
   }
@@ -147,6 +159,7 @@ export function createShell(os) {
     if (visits === 0) launch('about');
     // On a phone About Me fills the screen and says the same, so nothing covers it.
     if (visits === 0 && os.wm.compact) return;
+    if (isGuest) { scope.timeout(() => os.notify({ title: 'You are using the Guest account', icon: 'users', text: 'Files and settings you change here are gone when you log off.' }), 1400); return; }
     scope.timeout(() => os.notify(visits === 0
       ? { title: 'Welcome to Windows XP', icon: 'logo', text: `Open Resume or My Projects to see ${person.name.split(' ')[0]}'s work. Click here to take a tour of Windows XP.`, action: () => launch('tour') }
       : { title: 'Welcome back', icon: 'logo', text: 'Your files, icons and settings are where you left them.' }), 1400);
@@ -192,7 +205,7 @@ export function createShell(os) {
     const wake = (e) => { e.preventDefault(); welcome(); };
     scope.timeout(() => { scope.on(window, 'keydown', (e) => { if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) wake(e); }); scope.on(screen, 'pointerdown', wake); }, 300);
   }
-  async function logOff() { if (state === 'desktop' && (await leave('Saving your settings...', 'logoff', 900))) welcome(); }
+  async function logOff() { if (state === 'desktop' && (await leave('Saving your settings...', 'logoff', 900)) && !(isGuest && become(false, 'welcome'))) welcome(); }
   async function hibernate() { if (state === 'desktop' && (await leave('Windows is hibernating...', 'shutdown', 1200, true))) halted(); }
   function halted() {
     const on = h('button', { type: 'button', class: 'power-on', onclick: () => boot() }, icon('shutdown', 48), h('span', null, 'Turn on'));
@@ -262,6 +275,7 @@ export function createShell(os) {
 
   /** ?open=resume jumps straight to an app, so a link can point at one thing. */
   async function begin() {
+    const how = howToStart(); if (how) { await os.ready; setMode('normal'); welcome(); if (how === 'in') login(); return; }
     const q = new URLSearchParams(location.search);
     const id = q.get('open');
     if (id || q.get('boot') === 'skip') {

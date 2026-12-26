@@ -40,7 +40,7 @@ test('Mouse: Black pointers and trails apply and go back', async ({ page }) => {
   await page.evaluate(() => { XP.os.settings.set('pointerScheme', 'xp'); XP.os.settings.set('pointerTrails', false); }); expect(await cur()).toBe(''); await expect(page.locator('.pointer-trail')).toHaveCount(0);
 });
 test('User Accounts: the picture shows on Start and Welcome, own photo survives a reload', async ({ page }) => {
-  await desk(page); await launch(page, 'users'); await page.getByRole('radio', { name: 'Robot' }).click(); await page.getByRole('button', { name: 'Change Picture' }).click(); expect(await get(page, 'userPicture')).toBe('robot'); await page.click('#start-button'); await expect(page.locator('.sm-head .avatar.photo svg')).toBeVisible(); await page.keyboard.press('Escape');
+  await desk(page); await launch(page, 'users', { page: 'picture' }); await page.getByRole('radio', { name: 'Robot' }).click(); await page.getByRole('button', { name: 'Change Picture' }).click(); expect(await get(page, 'userPicture')).toBe('robot'); await page.click('#start-button'); await expect(page.locator('.sm-head .avatar.photo svg')).toBeVisible(); await page.keyboard.press('Escape');
   const pick = page.waitForEvent('filechooser'); await page.getByRole('button', { name: 'Browse for more pictures' }).click(); await (await pick).setFiles('assets/cursors/hand@2x.png'); await expect.poll(() => get(page, 'userPicture')).toBe('own'); await page.goto('/'); await page.keyboard.press('Enter'); await expect(page.locator('.login-user .avatar img')).toBeVisible();
 });
 test('Taskbar: auto-hide, Quick Launch, clock and time zone', async ({ page }) => {

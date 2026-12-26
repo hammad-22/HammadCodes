@@ -16,6 +16,7 @@ import { TRAY } from '../shell/taskbar.js';
 import { SCHEMES, pointerPicture } from '../shell/pointer.js';
 import { person } from '../content.js';
 import { runCommand } from './system.js';
+import { fullName, isGuest } from '../core/account.js';
 
 const btn = (label, onclick, props = {}) => h('button', { type: 'button', class: 'btn', onclick, ...props }, label);
 const group = (legend, ...kids) => h('fieldset', null, h('legend', null, legend), ...kids);
@@ -47,7 +48,7 @@ const CATEGORIES = [
   { id: 'look', name: 'Appearance and Themes', icon: 'display', tasks: [['Change the computer\'s theme', 'display', { tab: 'themes' }], ['Change the desktop background', 'display', { tab: 'desktop' }], ['Choose a screen saver', 'display', { tab: 'saver' }], ['Change the color scheme', 'display', { tab: 'look' }]], applets: ['display', 'folderopts', 'fonts', 'taskbar'] },
   { id: 'sound', name: 'Sounds, Speech, and Audio Devices', icon: 'sounds', tasks: [['Adjust the system volume', 'sounds', { tab: 'volume' }], ['Change the sound scheme', 'sounds', { tab: 'sounds' }]], applets: ['sounds'] },
   { id: 'programs', name: 'Add or Remove Programs', icon: 'addremove', tasks: [['Remove a program, or add one back', 'programs']], applets: ['programs'] },
-  { id: 'users', name: 'User Accounts', icon: 'users', tasks: [['Change your picture', 'users']], applets: ['users'] },
+  { id: 'users', name: 'User Accounts', icon: 'users', tasks: [['Change an account', 'users'], ['Change your picture', 'users', { page: 'picture' }]], applets: ['users'] },
   { id: 'access', name: 'Accessibility Options', icon: 'access', tasks: [['Make the text on the screen larger', 'access', { tab: 'display' }], ['See a flash when Windows plays a sound', 'access', { tab: 'sound' }], ['Type with the mouse', 'osk'], ['Enlarge part of the screen', 'magnifier'], ['Have the screen read aloud', 'narrator']], applets: ['access'] },
   { id: 'date', name: 'Date, Time, Language, and Regional Options', icon: 'datetime', tasks: [['Look at the date and time', 'datetime'], ['Change the format of numbers, dates, and times', 'region'], ['Change the time zone of the clock', 'datetime', { tab: 'zone' }]], applets: ['region', 'datetime'] },
   { id: 'hardware', name: 'Printers and Other Hardware', icon: 'print', tasks: [['View installed printers', 'printers'], ['Add a printer', 'addprinter'], ['Change how the pointer looks', 'mouse', { tab: 'pointers' }], ['Change how the mouse buttons and wheel work', 'mouse', { tab: 'buttons' }]], applets: ['printers', 'mouse'] },
@@ -203,6 +204,9 @@ register({
     let pick = settings.get('userPicture');
     const grid = h('div', { class: 'pic-grid', role: 'radiogroup', 'aria-label': 'Pictures' }), now = h('span');
     const ok = btn('Change Picture', () => { settings.set('userPicture', pick); draw(); });
+    const link = (label, ic, fn) => h('button', { type: 'button', class: 'help-task', onclick: fn }, icon(ic, 24), h('span', null, label));
+    const tile = (name, about, art, fn) => h('button', { type: 'button', class: 'user-tile', onclick: fn }, art, h('span', null, h('strong', null, name), h('small', null, about)));
+    const face = (id) => h('span', { class: `avatar${id === 'person' ? '' : ' photo'}` }, pictureOf(id, 48)), mine = () => tile(fullName, isGuest ? 'Guest account' : 'Computer administrator', face(settings.get('userPicture')), () => go('account'));
     function draw() {
       const had = grid.contains(document.activeElement), all = [...PICTURES, ...(ownPicture() ? [{ id: 'own', name: 'Your picture' }] : [])];
       now.replaceChildren(h('span', { class: `avatar${settings.get('userPicture') === 'person' ? '' : ' photo'}` }, pictureOf(settings.get('userPicture'), 48)));
@@ -219,8 +223,22 @@ register({
       const c = h('input', { type: 'checkbox', checked: !settings.get('classicLogon'), 'data-autofocus': '' });
       w.body.append(h('div', { class: 'tool-pad' }, h('label', { class: 'check-row' }, c, ' Use the Welcome screen'), h('p', null, 'With the Welcome screen, you click your name to sign in. If you turn it off, the classic Log On window appears instead.')), h('div', { class: 'button-row' }, btn('Apply Options', () => { settings.set('classicLogon', !c.checked); done(true); }), btn('Cancel', () => done(null))));
     } });
-    win.body.classList.add('users'); win.body.append(h('header', null, now, h('div', null, h('h2', null, 'Pick a new picture for your account'), h('p', null, 'It appears on the Welcome screen and the Start menu.'))), grid, h('button', { type: 'button', class: 'inline-link', onclick: browse }, 'Browse for more pictures'), h('button', { type: 'button', class: 'inline-link', onclick: logon }, 'Change the way users log on or off'), h('div', { class: 'button-row' }, ok, btn('Close', () => win.close())));
-    draw();
+    // ---- The pages, with Back and Home above them ----
+    const back = []; let at = 'home'; const page = h('div', { class: 'users-page scroll', tabIndex: -1, 'data-autofocus': '' });
+    const tool = (label, ic, fn) => h('button', { type: 'button', class: 'tool-btn', onclick: fn }, icon(ic, 24), h('span', null, label)), bBack = tool('Back', 'back', () => { if (back.length) { at = back.pop(); show(true); } });
+    const go = (to) => { if (to === at) return; back.push(at); at = to; show(true); };
+    const PAGES = {
+      home: () => [h('h2', null, 'Pick a task...'), link('Change an account', 'users', () => go('account')), ...(isGuest ? [] : [link('Change the way users log on or off', 'settings', logon)]), h('h2', null, 'or pick an account to change'), h('div', { class: 'user-tiles' }, mine(), isGuest ? null : tile('Guest', `Guest account is ${settings.get('guestAccount') ? 'on' : 'off'}`, face('palm'), () => go('guest')))],
+      account: () => [h('h2', null, 'What do you want to change about your account?'), link('Change my picture', 'image', () => go('picture')), h('div', { class: 'user-tiles' }, mine()), h('p', null, isGuest ? 'Files and settings you change as a guest are gone when you log off.' : 'This account has no password, so anyone can look around.')],
+      guest: () => (settings.get('guestAccount')
+        ? [h('h2', null, 'What do you want to change about the guest account?'), link('Turn off the guest account', 'shutdown', () => { settings.set('guestAccount', false); at = back.pop() || 'home'; show(true); }), link('Switch to the guest account', 'logoff', () => os.shell.switchUser())]
+        : [h('h2', null, 'Do you want to turn on the guest account?'), h('p', null, 'If you turn it on, the Welcome screen also offers Guest. A guest starts with a fresh desktop, and the files and settings they change are gone when they log off. Yours stay as they are.'), h('div', { class: 'button-row' }, btn('Turn On the Guest Account', () => { settings.set('guestAccount', true); at = back.pop() || 'home'; show(true); }), btn('Cancel', () => { at = back.pop() || 'home'; show(true); }))]),
+      picture: () => [h('header', null, now, h('div', null, h('h2', null, 'Pick a new picture for your account'), h('p', null, 'It appears on the Welcome screen and the Start menu.'))), grid, h('button', { type: 'button', class: 'inline-link', onclick: browse }, 'Browse for more pictures'), h('div', { class: 'button-row' }, ok, btn('Close', () => win.close()))],
+    };
+    function show(focus) { if (at === 'picture') draw(); page.dataset.page = at; page.replaceChildren(...PAGES[at]().filter(Boolean)); page.scrollTop = 0; bBack.disabled = !back.length; if (focus) page.focus({ preventScroll: true }); }
+    win.scope.on(settings, 'userPicture', () => at !== 'picture' && show()); win.on('args', (a) => { if (PAGES[a.page]) go(a.page); });
+    win.keys({ 'Alt+ArrowLeft': () => bBack.click() }); win.body.append(h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'User Accounts' }, bBack, tool('Home', 'home', () => go('home'))), page);
+    if (Object.hasOwn(PAGES, args.page)) at = args.page; show();
   },
 });
 
@@ -249,7 +267,7 @@ register({
       sel.addEventListener('change', () => { set('timeZone', sel.value); face(); });
       face();
       return [
-        { id: 'date', label: 'Date & Time', build: () => { const cal = h('div', { class: 'calendar' }); os.taskbar.calendar(cal); return h('div', { class: 'display-tab' }, h('div', { class: 'datetime-cols' }, group('Date', cal), group('Time', canvas, digital)), zone, h('p', null, 'Windows takes the time from your computer.')); } },
+        { id: 'date', label: 'Date & Time', build: () => { const cal = h('div', { class: 'calendar' }); os.taskbar.calendar(cal, true); return h('div', { class: 'display-tab' }, h('div', { class: 'datetime-cols' }, group('Date', cal), group('Time', canvas, digital)), zone, h('p', null, 'Windows takes the time from your computer.')); } },
         { id: 'zone', label: 'Time Zone', build: () => h('div', { class: 'display-tab' }, h('label', { for: sel.id }, 'Show the taskbar clock in this time zone:'), sel) },
       ];
     });
@@ -356,6 +374,13 @@ register({
     const rows = (list) => h('dl', { class: 'perf-nums' }, list.filter(([, v]) => v).map(([k, v]) => [h('dt', null, k), h('dd', null, v)]));
     const t = tabs([
       { id: 'general', label: 'General', build: () => h('div', { class: 'sys-general' }, h('div', { class: 'mini-monitor', 'aria-hidden': 'true' }, h('div', { class: 'mini-screen sys-screen' }, icon('logo', 64))), h('dl', null, h('dt', null, 'System:'), h('dd', null, 'Microsoft Windows XP'), h('dd', null, 'Hammad Shahid edition'), h('dt', null, 'Registered to:'), h('dd', null, person.name), h('dt', null, 'Computer:'), h('dd', null, browserName()), navigator.hardwareConcurrency ? h('dd', null, `${navigator.hardwareConcurrency} processor cores`) : null, navigator.deviceMemory ? h('dd', null, `${navigator.deviceMemory} GB of RAM or more`) : null)) },
+      { id: 'name', label: 'Computer Name', build: () => {
+        const shown = h('dd', null, settings.get('computerName')), change = async () => {
+          const v = await os.dialogs.prompt({ title: 'Computer Name Changes', owner: win, icon: 'computer', text: 'Computer name:', value: settings.get('computerName'), validate: (x) => (/^(?!\d+$)[a-z0-9-]{1,15}$/i.test(x.trim()) ? null : 'Use up to 15 letters, numbers and hyphens, and not only numbers.') });
+          if (v && !win.closed) { settings.set('computerName', v.trim().toUpperCase()); shown.textContent = settings.get('computerName'); }
+        };
+        return h('div', { class: 'display-tab' }, h('p', null, 'Windows uses the following information to identify your computer.'), h('dl', { class: 'perf-nums' }, h('dt', null, 'Full computer name:'), shown, h('dt', null, 'Workgroup:'), h('dd', null, 'WORKGROUP')), h('p', null, 'Programs you open from now on see a new name at once.'), h('div', { class: 'button-row' }, btn('Change...', change)));
+      } },
       { id: 'hardware', label: 'Hardware', build: () => h('div', { class: 'display-tab' }, group('Display', rows([['Screen', `${screen.width} by ${screen.height} pixels`], ['Windows area', `${innerWidth} by ${innerHeight} pixels`], ['Pixel density', `${Math.round(devicePixelRatio * 100) / 100}x`], ['Color depth', `${screen.colorDepth} bit`]])), group('Input and network', rows([['Pointing device', matchMedia('(any-pointer: fine)').matches ? 'Mouse or trackpad' : 'Touch screen'], ['Touch points', navigator.maxTouchPoints ? String(navigator.maxTouchPoints) : ''], ['Network', navigator.onLine === false ? 'Not connected' : 'Connected']])), btn('Device Manager', () => launch('devmgr')), h('p', null, 'Your browser reports these details to this page. They are not sent anywhere.')) },
       { id: 'disk', label: 'Disk', build: () => { const used = os.vfs.size('root') + os.vfs.size('trash'); return h('div', { class: 'display-tab' }, group('Local Disk (C:)', rows([['Files', formatBytes(used)], ['Recycle Bin', formatBytes(os.vfs.size('trash'))], ['Saved in this browser', storage.available ? 'Yes' : 'No, until the page closes']]))); } },
     ], { label: 'System Properties' });
