@@ -19,12 +19,20 @@ const find = (id) => SERVICES.find((s) => s.id === id);
 
 class Services extends Emitter {
   #on = new Set(SERVICES.filter((s) => this.startup(s.id) === 'auto').map((s) => s.id));
+  safe = false;
+  /** Windows is starting: what is Automatic runs, or in Safe Mode only what Windows cannot do without. */
+  boot(safe = false) {
+    this.safe = safe; const moved = [];
+    for (const s of SERVICES) { const want = !!s.fixed || (!safe && this.startup(s.id) === 'auto'); if (want === this.#on.has(s.id)) continue; if (want) this.#on.add(s.id); else this.#on.delete(s.id); moved.push([s.id, want]); }
+    for (const [id, on] of moved) { this.emit(id, on); this.emit('change', id); }
+  }
   startup(id) { return find(id).fixed ? 'auto' : settings.get('services')[id] || 'auto'; }
   running(id) { return this.#on.has(id); }
   /** Finds a service by the name in the list or the short one. */
   named(text) { const t = text.trim().toLowerCase(); return SERVICES.find((s) => s.key.toLowerCase() === t || s.name.toLowerCase() === t) || null; }
   start(id) {
     const s = find(id); if (this.running(id)) return;
+    if (this.safe) throw new Error(`Could not start the ${s.name} service on Local Computer.\n\nThis service cannot be started in Safe Mode.`);
     if (this.startup(id) === 'disabled') throw new Error(`Could not start the ${s.name} service on Local Computer.\n\nThe service cannot be started because it is disabled. Its startup type can be changed in Services.`);
     this.#on.add(id); this.#said(s, 'running');
   }

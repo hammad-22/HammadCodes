@@ -12,7 +12,7 @@ import { THEMES, THEME_KEYS, matching } from '../core/themes.js';
 import { FONT_SIZES, CLASSIC, paintTheme } from '../shell/access.js';
 import { SAVERS, runSaver } from '../shell/screensaver.js';
 
-const ALIASES = { 'services.msc': 'services', perfmon: 'perfmon', 'perfmon.exe': 'perfmon', 'perfmon.msc': 'perfmon', 'eventvwr.exe': 'eventvwr', 'eventvwr.msc': 'eventvwr', 'devmgmt.msc': 'devmgr', 'regedit.exe': 'regedit', regedt32: 'regedit', 'regedt32.exe': 'regedit', migwiz: 'transfer', 'migwiz.exe': 'transfer', 'wscui.cpl': 'security', 'notepad.exe': 'notepad', 'cmd.exe': 'cmd', command: 'cmd', prompt: 'cmd', calc: 'calculator', 'calc.exe': 'calculator', winmine: 'mines', minesweeper: 'mines', sol: 'solitaire', 'write.exe': 'wordpad', write: 'wordpad', 'wordpad.exe': 'wordpad', 'charmap.exe': 'charmap', 'appwiz.cpl': 'programs', 'rstrui.exe': 'restore', rstrui: 'restore', sndvol32: 'volume', 'sndvol32.exe': 'volume', defrag: 'defrag', 'dfrg.msc': 'defrag', cleanmgr: 'cleanup', 'cleanmgr.exe': 'cleanup', msinfo32: 'msinfo', 'dxdiag.exe': 'dxdiag', 'msinfo32.exe': 'msinfo', 'winver.exe': 'winver', 'sndrec32.exe': 'recorder', sndrec32: 'recorder', 'mshearts.exe': 'hearts', mshearts: 'hearts', 'osk.exe': 'osk', 'narrator.exe': 'narrator', 'utilman.exe': 'utilman', 'inetcpl.cpl': 'inetopt', 'iexplore.exe': 'browser', magnify: 'magnifier', 'magnify.exe': 'magnifier', 'freecell.exe': 'freecell', 'spider.exe': 'spider', mspaint: 'paint', taskmgr: 'taskmgr', 'desk.cpl': 'display', 'control.exe': 'control', 'mmsys.cpl': 'sounds', 'main.cpl': 'mouse', 'nusrmgr.cpl': 'users', 'timedate.cpl': 'datetime', 'sysdm.cpl': 'system', explorer: 'explorer', iexplore: 'browser', wmplayer: 'media', cv: 'resume' };
+const ALIASES = { 'msconfig.exe': 'msconfig', 'explorer.exe': 'explorer', 'services.msc': 'services', perfmon: 'perfmon', 'perfmon.exe': 'perfmon', 'perfmon.msc': 'perfmon', 'eventvwr.exe': 'eventvwr', 'eventvwr.msc': 'eventvwr', 'devmgmt.msc': 'devmgr', 'regedit.exe': 'regedit', regedt32: 'regedit', 'regedt32.exe': 'regedit', migwiz: 'transfer', 'migwiz.exe': 'transfer', 'wscui.cpl': 'security', 'notepad.exe': 'notepad', 'cmd.exe': 'cmd', command: 'cmd', prompt: 'cmd', calc: 'calculator', 'calc.exe': 'calculator', winmine: 'mines', minesweeper: 'mines', sol: 'solitaire', 'write.exe': 'wordpad', write: 'wordpad', 'wordpad.exe': 'wordpad', 'charmap.exe': 'charmap', 'appwiz.cpl': 'programs', 'rstrui.exe': 'restore', rstrui: 'restore', sndvol32: 'volume', 'sndvol32.exe': 'volume', defrag: 'defrag', 'dfrg.msc': 'defrag', cleanmgr: 'cleanup', 'cleanmgr.exe': 'cleanup', msinfo32: 'msinfo', 'dxdiag.exe': 'dxdiag', 'msinfo32.exe': 'msinfo', 'winver.exe': 'winver', 'sndrec32.exe': 'recorder', sndrec32: 'recorder', 'mshearts.exe': 'hearts', mshearts: 'hearts', 'osk.exe': 'osk', 'narrator.exe': 'narrator', 'utilman.exe': 'utilman', 'inetcpl.cpl': 'inetopt', 'iexplore.exe': 'browser', magnify: 'magnifier', 'magnify.exe': 'magnifier', 'freecell.exe': 'freecell', 'spider.exe': 'spider', mspaint: 'paint', taskmgr: 'taskmgr', 'desk.cpl': 'display', 'control.exe': 'control', 'mmsys.cpl': 'sounds', 'main.cpl': 'mouse', 'nusrmgr.cpl': 'users', 'timedate.cpl': 'datetime', 'sysdm.cpl': 'system', explorer: 'explorer', iexplore: 'browser', wmplayer: 'media', cv: 'resume' };
 
 /** Works out what a typed command means: { app }, { url }, { node }, or null. */
 export function findTarget(os, raw) {
@@ -118,7 +118,7 @@ register({
       since = now;
       history.push(fps);
       if (history.length > 60) history.shift(); if (procs.isConnected) drawProcs();
-      status.lastChild.textContent = `Frame rate: ${fps}`;
+      status.lastChild.textContent = `Frame rate: ${fps}`; bar.style.height = `${Math.min(100, fps / 0.6)}%`; meter.title = `Frame rate: ${fps}`; meter.setAttribute('aria-label', `Task Manager, frame rate ${fps}`);
       graph();
     }
     function graph() {
@@ -135,11 +135,17 @@ register({
     }
     win.setMenu(() => [
       { label: '&File', items: [{ label: '&New Task (Run...)', action: () => launch('run') }, { sep: true }, { label: 'E&xit Task Manager', action: () => win.close() }] },
-      { label: '&Options', items: [{ label: '&Always On Top', checked: win.topmost, action: () => { win.topmost = !win.topmost; win.focus(); wm.activate(win); } }] },
+      { label: '&Options', items: [{ label: '&Always On Top', checked: win.topmost, action: () => { win.topmost = !win.topmost; win.focus(); wm.activate(win); } }, { label: '&Hide When Minimized', checked: settings.get('taskHide'), action: () => settings.set('taskHide', !settings.get('taskHide')) }] },
       { label: '&View', items: [{ label: '&Refresh Now', action: () => { draw(); sample(); } }, { label: '&Update Speed', items: [['&High', 500], ['&Normal', 1000], ['&Low', 4000]].map(([label, ms]) => ({ label, radio: fast === ms, action: () => setSpeed(ms) })) }] },
       { label: '&Windows', items: [{ label: 'Tile &Horizontally', action: () => wm.tile('h') }, { label: 'Tile &Vertically', action: () => wm.tile('v') }, { label: '&Minimize All', action: () => wm.minimizeAll() }, { label: '&Cascade', action: () => wm.cascadeAll() }] },
-      { label: 'Sh&ut Down', items: [{ label: 'Turn &Off', icon: 'shutdown', action: () => os.shell.shutDown() }, { label: '&Restart', icon: 'restart', action: () => os.shell.restart() }, { label: '&Log Off', icon: 'logoff', action: () => os.shell.logOff() }] },
+      { label: 'Sh&ut Down', items: [{ label: 'Stand &By', icon: 'standby', action: () => os.shell.standBy() }, { label: '&Hibernate', icon: 'standby', disabled: !settings.get('hibernation'), action: () => os.shell.hibernate() }, { label: 'Turn &Off', icon: 'shutdown', action: () => os.shell.shutDown() }, { label: '&Restart', icon: 'restart', action: () => os.shell.restart() }, { label: '&Log Off', icon: 'logoff', action: () => os.shell.logOff() }, { label: '&Switch User', icon: 'users', action: () => os.shell.switchUser() }] },
+      { label: '&Help', items: [{ label: 'Task Manager &Help Topics', icon: 'help', action: () => launch('help', { topic: 'stuck' }) }, { sep: true }, { label: '&About Windows', action: () => launch('winver') }] },
     ]);
+    // The meter beside the clock, for as long as Task Manager runs.
+    const bar = h('i'), meter = h('button', { type: 'button', class: 'tray-btn tray-meter', title: 'Task Manager', 'aria-label': 'Task Manager', onclick: () => win.focus() }, h('span', { 'aria-hidden': 'true' }, bar));
+    os.taskbar.trayIcon(meter, true); s.add(() => os.taskbar.trayIcon(meter, false));
+    const tuck = () => { win.toolWindow = win.minimized && settings.get('taskHide'); wm.emit('change'); };
+    s.on(win, 'minimize', tuck); s.on(win, 'restore', tuck);
     s.on(wm, 'change', draw);
     win.body.append(t.strip, t.panel, status);
     setSpeed(1000);

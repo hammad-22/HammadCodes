@@ -9,6 +9,9 @@ import { launch, getApp } from '../core/registry.js';
 import { closeMenus } from '../core/menu.js';
 import { person } from '../content.js';
 import { storage } from '../core/storage.js';
+import { services } from '../core/services.js';
+import { events } from '../core/eventlog.js';
+import { advancedMenu } from './bootmenu.js';
 import { noteSession, openSession, readSession } from '../core/session.js';
 
 export function createShell(os) {
@@ -17,6 +20,13 @@ export function createShell(os) {
   let state = 'off';
   let scope = new Scope('power');
   let crashed = false;
+  let mode = 'normal'; // or 'safe', or 'cmd' for Safe Mode with Command Prompt
+
+  /** Safe Mode: the plain look, no services, nothing that opens by itself, and the words in the corners. */
+  function setMode(next) {
+    mode = next; const safe = next !== 'normal'; services.boot(safe); document.documentElement.classList.toggle('safe-mode', safe); desk.querySelector('.safe-words')?.remove();
+    if (safe) document.getElementById('wallpaper').after(h('div', { class: 'safe-words', 'aria-hidden': 'true' }, ['Safe Mode', 'Microsoft (R) Windows XP (R)', 'Safe Mode', 'Safe Mode', 'Safe Mode'].map((t) => h('span', null, t))));
+  }
   const wait = (ms) => new Promise((r) => scope.timeout(r, reducedMotion() ? Math.min(ms, 400) : ms));
 
   function enter(next, ...content) {
@@ -37,15 +47,30 @@ export function createShell(os) {
 
   const bootView = [...screen.children];
   function boot() {
-    const first = settings.get('visits') === 0;
+    setMode(settings.get('safeBoot') ? 'safe' : 'normal');
+    const first = settings.get('visits') === 0, plain = settings.get('noGuiBoot');
     const go = () => { if (state === 'boot') { welcome(); play('startup'); } };
     const loading = bootView[0].isConnected;
     const waited = loading ? performance.now() : 0; // time already spent looking at it
     if (loading) enter('boot'); else enter('boot', ...bootView.map((el) => el.cloneNode(true)));
-    screen.append(h('p', { class: 'boot-skip' }, storage.has('hibernated') ? 'Resuming Windows... Press any key or tap to skip' : 'Press any key or tap to skip'));
-    scope.on(window, 'keydown', (e) => { if (['Shift', 'Control', 'Alt', 'Meta', 'F5', 'F12'].includes(e.key) || e.ctrlKey || e.metaKey) return; e.preventDefault(); go(); });
+    screen.append(h('p', { class: 'boot-skip' }, storage.has('hibernated') ? 'Resuming Windows... Press any key or tap to skip' : 'Press any key or tap to skip'), h('button', { type: 'button', class: 'boot-f8', onpointerdown: (e) => { e.stopPropagation(); }, onclick: () => advanced() }, 'Startup options (F8)'));
+    if (plain) screen.classList.add('plain');
+    scope.on(window, 'keydown', (e) => { if (['Shift', 'Control', 'Alt', 'Meta', 'F5', 'F12'].includes(e.key) || e.ctrlKey || e.metaKey) return; e.preventDefault(); if (e.key === 'F8') advanced(); else go(); });
     scope.on(screen, 'pointerdown', (e) => { e.preventDefault(); go(); });
-    scope.timeout(go, Math.max(400, (reducedMotion() ? 700 : first ? 3000 : 1300) - waited));
+    scope.timeout(go, Math.max(400, (plain ? 500 : reducedMotion() ? 700 : first ? 3000 : 1300) - waited));
+  }
+
+  function advanced() {
+    if (state !== 'boot') return;
+    enter('advanced');
+    const menu = advancedMenu(scope, async (id) => {
+      if (state !== 'advanced') return;
+      if (id === 'reboot') { boot(); return; }
+      if (id === 'good') { const old = storage.read('lastgood', null), { mailItems } = storage.read('settings', {}); if (storage.write('settings', { ...old, ...(mailItems ? { mailItems } : {}) })) os.reload('Last Known Good Configuration'); return; }
+      setMode(id); if (id !== 'normal') events.add('system', 'info', 'EventLog', 6009, 'Windows was started in Safe Mode.');
+      welcome(); play('startup');
+    }, { good: !!storage.read('lastgood', null, (v) => !!v && typeof v === 'object') });
+    screen.replaceChildren(menu.content); menu.box.focus();
   }
 
   /** Programs stay open behind the sign-in screen after Switch User and Stand By. */
@@ -80,7 +105,9 @@ export function createShell(os) {
     os.saver.poke();
     if (back) return;
     const visits = settings.get('visits');
+    if (!quiet && mode === 'normal') storage.write('lastgood', storage.read('settings', {})); // for F8, before this visit changes anything
     settings.set('visits', visits + 1);
+    if (mode !== 'normal' && !quiet) { safeStart(); return; }
     if (os.restored) { const point = os.restored; os.restored = null; scope.timeout(() => os.notify(point === 'Files and Settings Transfer' ? { title: 'Transfer complete', icon: 'transfer', text: 'Your files and settings are on this computer now. System Restore can undo it.' } : { title: 'Restoration complete', icon: 'success', text: `Your computer is back to: ${point}.` }), 1400); return; }
     const slept = readSession(storage.read('hibernated', null)); storage.remove('hibernated');
     if (slept.length) {
@@ -88,8 +115,9 @@ export function createShell(os) {
       if (n) { scope.timeout(() => os.notify({ title: 'Windows has resumed', icon: 'standby', text: n === 1 ? 'The program you had open is open again.' : `The ${n} programs you had open are open again.` }), 900); return; }
     }
     if (settings.get('restoreFolders')) openSession(readSession(storage.read('folders', null)), os);
-    for (const id of settings.get('autoTools')) launch(id); // chosen in Utility Manager
-    for (const n of os.vfs.children('startup').filter((x) => x.type === 'file').slice(0, 10)) os.files.open(n); // the Startup folder
+    const load = (id) => settings.get('loadStartup') && !settings.get('startupOff').includes(id); // chosen in System Configuration Utility
+    for (const id of settings.get('autoTools')) if (load(`tool:${id}`)) launch(id); // chosen in Utility Manager
+    for (const n of os.vfs.children('startup').filter((x) => x.type === 'file' && load(x.id)).slice(0, 10)) os.files.open(n); // the Startup folder
     if (quiet) return;
     if (visits === 0) launch('about');
     // On a phone About Me fills the screen and says the same, so nothing covers it.
@@ -97,6 +125,15 @@ export function createShell(os) {
     scope.timeout(() => os.notify(visits === 0
       ? { title: 'Welcome to Windows XP', icon: 'logo', text: `Open Resume or My Projects to see ${person.name.split(' ')[0]}'s work. Click here to take a tour of Windows XP.`, action: () => launch('tour') }
       : { title: 'Welcome back', icon: 'logo', text: 'Your files, icons and settings are where you left them.' }), 1400);
+  }
+
+  async function safeStart() {
+    if (mode === 'cmd') { // Command Prompt stands in for the desktop until it closes, or EXPLORER is typed
+      const root = document.documentElement, back = () => { root.classList.remove('shell-ended'); off(); }, w = launch('cmd'), off = os.wm.on('change', () => { if (w.closed || os.wm.windows.some((x) => x.appId === 'explorer')) back(); });
+      root.classList.add('shell-ended'); return;
+    }
+    const stay = await os.dialogs.confirm({ title: 'Desktop', icon: 'info', text: 'Windows is running in safe mode.\n\nThis special diagnostic mode of Windows lets you fix a problem which may be caused by your settings. Sound, themes and the programs that open by themselves are off.\n\nTo work in safe mode, click Yes. To put your computer back to an earlier time with System Restore, click No.' });
+    if (stay === false && state === 'desktop') launch('restore');
   }
 
   /** Close everything, giving apps a chance to save. Resolves false if someone cancels. */
@@ -209,5 +246,5 @@ export function createShell(os) {
     }
     boot();
   }
-  return { closeAll, begin, boot, welcome, login, logOff, shutDown, restart, standBy, hibernate, switchUser, powerDialog, logOffDialog, crash, get state() { return state; } };
+  return { closeAll, begin, boot, welcome, login, logOff, shutDown, restart, standBy, hibernate, switchUser, powerDialog, logOffDialog, crash, get mode() { return mode; }, get state() { return state; } };
 }

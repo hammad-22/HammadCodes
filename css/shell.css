@@ -188,7 +188,12 @@ html.auto-hide:not(.compact) #taskbar { position: absolute; left: 0; right: 0; b
 .boot-blocks i { flex: 1; border-radius: 1px; background: linear-gradient(#2838c7, #5979ef 30%, #869ef3 50%, #5979ef 70%, #2838c7); }
 @keyframes boot { from { transform: translateX(-36px); } to { transform: translateX(186px); } }
 @media (prefers-reduced-motion: reduce) { .boot-blocks { animation: none; width: 100%; } }
-.boot-skip { position: absolute; bottom: max(26px, env(safe-area-inset-bottom)); color: #9aa1b0; }
+.boot-skip { position: absolute; bottom: 62px; color: #9aa1b0; } .boot-f8 { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); min-height: 34px; padding: 4px 12px; border: 0; background: none; color: #9aa1b0; text-decoration: underline; cursor: var(--cur-hand); }
+.screen.boot.plain :is(.brand, .boot-bar) { visibility: hidden; }
+.screen.advanced { background: #000; color: #c4c4c4; font: 16px/1.500 'Lucida Console', 'Courier New', monospace; padding: 6vh 5vw; } .adv { max-width: 780px; } .adv h1 { font: inherit; } .adv p { margin: 14px 0; } .adv-note { min-height: 3em; color: #fff; }
+.adv-list { outline: none; } .adv-list [role=option] { padding: 1px 0 1px 4ch; } .adv-list .gap { margin-top: 1.500em; } .adv-list [aria-selected="true"] { background: #c4c4c4; color: #000; } @media (pointer: coarse) { .adv-list [role=option] { padding-block: 9px; } .adv-list .gap { margin-top: 8px; } }
+.safe-mode #wallpaper { background: #000 !important; } .safe-words { position: absolute; inset: 0; color: #fff; pointer-events: none; font: 700 13px/1.300 var(--font-ui); } .safe-words span { position: absolute; top: 2px; left: 4px; } .safe-words span:nth-child(2) { left: 25%; right: 25%; text-align: center; } .safe-words span:nth-child(3) { left: auto; right: 4px; } .safe-words span:nth-child(n+4) { top: auto; bottom: 2px; } .safe-words span:nth-child(5) { left: auto; right: 4px; }
+.tray-meter span { display: flex; align-items: flex-end; width: 12px; height: 14px; border: 1px solid #0a4a0a; background: #002a00; } .tray-meter i { width: 100%; background: repeating-linear-gradient(#3dfc3d 0 2px, #0a7a0a 2px 3px); }
 .screen.welcome, .screen.saving { background: radial-gradient(ellipse at 22% 12%, #8fb6f5, #5583dd 55%, #4a78d3); }
 .welcome-top, .welcome-bottom { flex: none; min-height: 74px; background: #0c3a9a; }
 .welcome-top { border-bottom: 2px solid; border-image: linear-gradient(90deg, #4674d0, #dfeaff, #4674d0) 1; }

@@ -248,5 +248,7 @@ export function createTaskbar(os, bar) {
 
   /** Puts a small toolbar of a program's own beside the notification area, or takes it away. */
   const band = (el, on) => { if (on) tray.before(el); else el.remove(); render(); };
-  return { start, tray, strip, band, render, closePopup, calendar, focusStrip: () => (strip.querySelector('button') || start).focus() };
+  /** A program's own icon beside the clock, while it runs. */
+  const trayIcon = (el, on) => { if (on) more.after(el); else el.remove(); };
+  return { start, tray, strip, band, trayIcon, render, closePopup, calendar, focusStrip: () => (strip.querySelector('button') || start).focus() };
 }
