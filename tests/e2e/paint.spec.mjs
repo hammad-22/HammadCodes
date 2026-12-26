@@ -1,8 +1,8 @@
 import { test, expect, desk, launch, menu, drag } from './helpers.mjs';
 
-const RED = '216,50,28', WHITE = '255,255,255';
+const RED = '255,0,0', WHITE = '255,255,255';
 const start = async (page) => { await desk(page); const w = await launch(page, 'paint'), c = page.locator('.paint-canvas'); return { w, c, B: await c.boundingBox(), size: () => c.evaluate((k) => [k.width, k.height]), px: (x, y) => c.evaluate((k, [a, b]) => [...k.getContext('2d').getImageData(a, b, 1, 1).data.slice(0, 3)].join(), [x, y]) }; };
-const block = async (page, w, B) => { await w.getByLabel('Color #d8321c').click(); await w.getByRole('radio', { name: 'Rectangle', exact: true }).click(); await w.getByLabel('Shape style').selectOption('filled'); await drag(page, [B.x + 20, B.y + 20], [B.x + 80, B.y + 60]); };
+const block = async (page, w, B) => { await w.getByRole('button', { name: 'Red', exact: true }).click(); await w.getByRole('radio', { name: 'Rectangle', exact: true }).click(); await w.getByRole('radio', { name: 'Filled' }).click(); await drag(page, [B.x + 20, B.y + 20], [B.x + 80, B.y + 60]); };
 const box = (page, name) => page.getByRole('dialog', { name });
 
 test('Paint: Flip/Rotate, Stretch/Skew and Attributes', async ({ page }) => {
@@ -14,7 +14,8 @@ test('Paint: Flip/Rotate, Stretch/Skew and Attributes', async ({ page }) => {
 });
 test('Paint: the page is resized by its handles, and brushes have shapes', async ({ page }) => {
   const { w, B, size, px } = await start(page); const grip = await page.locator('.paint-grip[data-grip="se"]').boundingBox(); await drag(page, [grip.x + 4, grip.y + 4], [grip.x - 96, grip.y - 46]); expect(await size()).toEqual([460, 290]); await page.keyboard.press('Control+z'); expect(await size()).toEqual([560, 340]);
-  await w.getByRole('radio', { name: 'Brush', exact: true }).click(); await w.getByRole('slider', { name: 'Size' }).fill('20'); await w.getByLabel('Brush shape').selectOption('square'); await page.mouse.click(B.x + 100, B.y + 100); expect(await px(87, 87)).toBe('0,0,0'); await w.getByLabel('Brush shape').selectOption('rise'); await page.mouse.click(B.x + 200, B.y + 100); expect(await px(190, 90)).toBe(WHITE); expect(await px(210, 90)).not.toBe(WHITE);
+  await w.getByRole('radio', { name: 'Brush', exact: true }).click(); await w.getByRole('radio', { name: 'Square 8' }).click(); await page.mouse.click(B.x + 100, B.y + 100); expect(await px(97, 97)).toBe('0,0,0'); expect(await px(107, 107)).toBe(WHITE); await w.getByRole('radio', { name: 'Slant right 8' }).click(); await page.mouse.click(B.x + 200, B.y + 100); expect(await px(197, 97)).toBe(WHITE); expect(await px(203, 97)).not.toBe(WHITE);
+  await w.getByRole('radio', { name: 'Square 8' }).click(); for (let i = 0; i < 12; i++) await page.keyboard.press('Control+NumpadAdd'); await page.mouse.click(B.x + 300, B.y + 100); expect(await px(309, 109)).toBe('0,0,0');
 });
 test('Paint: zoom, grid, thumbnail, View Bitmap and bars that stay hidden', async ({ page }) => {
   const { w } = await start(page); await page.keyboard.press('Control+PageDown'); await expect(w.locator('.statusbar')).toContainText('400%'); await page.keyboard.press('Control+g'); await expect(w.locator('.paint-grid')).toBeVisible(); await menu(page, 'View', 'Zoom'); await page.locator('.menu-item', { hasText: 'Show Thumbnail' }).click(); await expect(w.getByRole('img', { name: 'Thumbnail' })).toBeVisible(); await page.screenshot({ path: '/tmp/l1.png' });
@@ -27,4 +28,17 @@ test('Paint: a selection that is not opaque, saving as Bitmap and JPEG, printing
   await page.evaluate(() => { XP.os.launch('paint', { file: XP.os.vfs.childNamed('pictures', 'art.bmp').id }, { force: true }); }); await expect.poll(() => page.locator('.paint-canvas').last().evaluate((k) => [...k.getContext('2d').getImageData(50, 40, 1, 1).data.slice(0, 3)].join())).toBe(RED);
   await page.keyboard.press('Control+Shift+S'); const f = page.locator('.file-dialog'); await expect(f.getByLabel('File name')).toHaveValue('art.bmp'); await f.getByLabel(/type/i).selectOption('1'); await expect(f.getByLabel('File name')).toHaveValue('art.jpg'); await page.keyboard.press('Escape');
   await menu(page, 'File', 'Print Preview'); await expect(page.locator('.print-preview .statusbar')).toContainText('Page 1 of 1'); await page.waitForTimeout(300); await page.screenshot({ path: '/tmp/l2.png' });
+});
+test('Paint: the box under the tools changes with the tool, and the colors are the 28 of XP', async ({ page }) => {
+  const { w, B, px } = await start(page), pick = (n) => w.getByRole('radio', { name: n, exact: true }).click(), box = w.getByRole('radiogroup', { name: 'Tool options' }).getByRole('radio');
+  await expect(w.locator('.swatch')).toHaveCount(28);
+  for (const [tool, n] of [['Pencil', 0], ['Brush', 12], ['Airbrush', 3], ['Eraser', 4], ['Line', 5], ['Rectangle', 3], ['Select', 2], ['Magnifier', 4]]) { await pick(tool); await expect(box).toHaveCount(n); }
+  await pick('Line'); await pick('Line width 1'); await page.keyboard.press('ArrowDown'); await expect(w.getByRole('radio', { name: 'Line width 2' })).toBeFocused(); await pick('Line width 5'); await drag(page, [B.x + 20, B.y + 50], [B.x + 120, B.y + 50]); expect(await px(60, 52)).toBe('0,0,0'); expect(await px(60, 54)).toBe(WHITE);
+  await pick('Rectangle'); await pick('Outline and fill'); await w.getByRole('button', { name: 'Yellow', exact: true }).click({ button: 'right' }); await drag(page, [B.x + 200, B.y + 40], [B.x + 260, B.y + 90]); expect(await px(230, 70)).toBe('255,255,0'); expect(await px(200, 70)).toBe('0,0,0');
+  await pick('Select'); await pick('Transparent'); await page.locator('.window.active .menubar-item', { hasText: 'Image' }).click(); await expect(page.getByRole('menuitemcheckbox', { name: 'Draw Opaque' })).toHaveAttribute('aria-checked', 'false'); await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+  await pick('Magnifier'); await pick('6 times'); await expect(w.locator('.statusbar')).toContainText('600%');
+});
+test('Search: its menu bar starts a new search and changes what to look for', async ({ page }) => {
+  await desk(page); const w = await launch(page, 'search'); await menu(page, 'View', 'Documents'); await page.locator('.window.active .menubar-item', { hasText: 'View' }).click(); await expect(page.locator('.menu-item[aria-checked="true"]')).toContainText('ocuments'); await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+  await menu(page, 'File', 'New Search'); await expect(w.getByText('What do you want to search for?')).toBeVisible();
 });

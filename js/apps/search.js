@@ -55,6 +55,15 @@ register({
     input.addEventListener('input', soon); inside.addEventListener('change', run);
     place.addEventListener('change', () => { where = place.value; run(); }); age.addEventListener('change', () => { when = +age.value; run(); });
     s.on(vfs, 'change', soon); s.on(settings, 'searchFriend', paintFriend);
+    win.branded = true;
+    const refresh = () => run();
+    win.setMenu(() => [
+      { label: '&File', items: [{ label: '&New Search', action: () => { input.value = ''; inside.checked = false; place.value = where = ''; age.value = '0'; when = 0; start(); run(); ask.querySelector('button').focus(); } }, { sep: true }, { label: '&Close', action: () => win.close() }] },
+      { label: '&View', items: [...KINDS.map(([k, t]) => ({ label: t, radio: kind === k, action: () => pick(k) })), { sep: true }, { label: '&Refresh', shortcut: 'F5', action: refresh }] },
+      { label: '&Tools', items: [{ label: '&Animated character', checked: settings.get('searchFriend'), action: () => settings.set('searchFriend', !settings.get('searchFriend')) }, { sep: true }, { label: 'Folder &Options...', action: () => launch('folderopts') }] },
+      { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help', { topic: 'files' }) }] },
+    ]);
+    win.keys({ F5: refresh });
     win.on('args', (a) => { if (a.query) { input.value = a.query; form(); run(); } });
     win.body.append(h('div', { class: 'companion' }, pane, h('div', { class: 'search-side' }, results)), status);
     form(); paintFriend(); run();

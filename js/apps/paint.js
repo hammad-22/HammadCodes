@@ -8,7 +8,21 @@ import { createExtras } from './paint-extra.js';
 import { TRASH, extOf } from '../core/vfs.js';
 import { pictureSrc } from '../core/pictures.js';
 
-const COLORS = ['#000000', '#7f7f7f', '#7c1009', '#d8321c', '#f98a24', '#fcc22d', '#3a9a2c', '#1f9e93', '#1767e6', '#54309c', '#d2568a', '#7b4a21', '#ffffff', '#c3c3c3', '#e0897d', '#ffb7a6', '#ffd29a', '#fff0a3', '#c3ee86', '#b6f3ea', '#8fc4ff', '#dcc6ff', '#ffd9e4', '#d9b892'];
+// The 28 colors of the box: the dark row, then the light one below it.
+const COLORS = ['#000000 Black', '#808080 Dark gray', '#800000 Dark red', '#808000 Olive', '#008000 Dark green', '#008080 Teal', '#000080 Navy', '#800080 Purple', '#808040 Moss', '#004040 Dark teal', '#0080ff Sky blue', '#004080 Steel blue', '#8000ff Violet', '#804000 Brown', '#ffffff White', '#c0c0c0 Light gray', '#ff0000 Red', '#ffff00 Yellow', '#00ff00 Green', '#00ffff Aqua', '#0000ff Blue', '#ff00ff Pink', '#ffff80 Light yellow', '#00ff80 Mint', '#80ffff Light aqua', '#8080ff Lavender', '#ff0080 Rose', '#ff8040 Orange'].map((c) => [c.slice(0, 7), c.slice(8)]);
+const O = (d, w = 26, hh = 16) => `<svg viewBox="0 0 ${w} ${hh}" width="${w}" height="${hh}" aria-hidden="true" fill="none" stroke="currentColor">${d}</svg>`;
+const NIB = { round: ['Round', (n) => `<circle cx="8" cy="8" r="${n / 2}" fill="currentColor" stroke="none"/>`], square: ['Square', (n) => `<path d="M${8 - n / 2} ${8 - n / 2}h${n}v${n}h-${n}z" fill="currentColor" stroke="none"/>`], rise: ['Slant right', (n) => `<path d="M${8 - n / 2} ${8 + n / 2}l${n}-${n}" stroke-width="1.500"/>`], fall: ['Slant left', (n) => `<path d="M${8 - n / 2} ${8 - n / 2}l${n} ${n}" stroke-width="1.500"/>`] };
+const BRUSHES = Object.entries({ round: [8, 4, 2], square: [8, 5, 2], rise: [8, 5, 3], fall: [8, 5, 3] }).flatMap(([k, l]) => l.map((n) => [k, n]));
+const PIECE = '<path d="M5 9l4-6h9l4 6-4 5H9z" fill="#e0463a" stroke="#5a1510"/>';
+/** The box below the tools: [value, name, picture] for each choice, by tool. */
+const PIECES = [[true, 'Opaque', O(`<path d="M1 1h24v14H1z" fill="#fff" stroke="#555"/>${PIECE}`)], [false, 'Transparent', O(PIECE)]];
+const WIDTHS = [1, 2, 3, 4, 5].map((n) => [n, `Line width ${n}`, O(`<path d="M2 8h38" stroke-width="${n}"/>`, 42)]);
+const STYLES = [['outline', 'Outline', O('<path d="M3 3h34v10H3z"/>', 40)], ['both', 'Outline and fill', O('<path d="M3 3h34v10H3z" fill="#9a9a9a"/>', 40)], ['filled', 'Filled', O('<path d="M3 3h34v10H3z" fill="#9a9a9a" stroke="none"/>', 40)]];
+const OPTIONS = {
+  lasso: PIECES, select: PIECES, text: PIECES, line: WIDTHS, curve: WIDTHS, rect: STYLES, round: STYLES, ellipse: STYLES, polygon: STYLES,
+  eraser: [4, 6, 8, 10].map((n) => [n, `Eraser size ${n}`, O(NIB.square[1](n), 16)]), zoom: [1, 2, 6, 8].map((n) => [n, `${n} times`, O(`<path d="M${11 - n} ${8 - n / 2}h${n}v${n}h-${n}z" fill="currentColor" stroke="none"/><text x="16" y="12" font-size="10" font-family="Tahoma, sans-serif" fill="currentColor" stroke="none">${n}x</text>`, 34)]),
+  brush: BRUSHES.map(([k, n]) => [`${k}${n}`, `${NIB[k][0]} ${n}`, O(NIB[k][1](n), 16)]), spray: [[5, 'Small spray'], [9, 'Medium spray'], [13, 'Large spray']].map(([n, t]) => [n, t, O(Array.from({ length: n * 3 }, (_, i) => `<path d="M${(13 + Math.sin(i * 2.4) * n * Math.sqrt(i / n / 3)).toFixed(1)} ${(13 + Math.cos(i * 2.4) * n * Math.sqrt(i / n / 3)).toFixed(1)}h1" stroke-width="1.200"/>`).join(''), 27, 27)]),
+};
 const T = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="#1f3a68" stroke-width="1.700" stroke-linejoin="round" stroke-linecap="round">${d}</svg>`;
 const TOOLS = [
   ['lasso', 'Free-form select', 'Q', '<path d="M12 4C6 4 4 8 5 11s4 3 5 5 6 5 9 1 2-13-7-13z" stroke-dasharray="2.500 2.500"/>'],
@@ -29,7 +43,6 @@ const TOOLS = [
   ['ellipse', 'Ellipse', 'O', '<ellipse cx="12" cy="12" rx="9" ry="6.500"/>'],
 ];
 const SHAPES = new Set(['line', 'rect', 'round', 'ellipse']);
-const STYLED = new Set(['rect', 'round', 'ellipse', 'polygon']);
 const HINTS = { lasso: 'Draw around the part you want.', select: 'Drag a box, then drag the piece to move it. Hold Ctrl to leave a copy.', zoom: 'Click to zoom in. Right-click to zoom out.', text: 'Drag a box, type, then click outside it.', curve: 'Drag a line, then drag twice to bend it.', polygon: 'Drag the first side, then click each corner. Double-click to finish.', picker: 'Click a color in the picture.', fill: 'Click an area to fill it.' };
 const MAX_SIDE = 2400;
 
@@ -38,7 +51,10 @@ register({
   open(win, args, os) {
     const { vfs, dialogs } = os;
     const s = win.scope;
-    let tool = 'pencil', color = '#000000', back = '#ffffff', size = 4, shape = 'outline', tip = 'round', opaque = true, grid = false, zoom = 1;
+    let tool = 'pencil', color = '#000000', back = '#ffffff', shape = 'outline', opaque = true, grid = false, zoom = 1;
+    const now = { eraser: 8, brush: 'round4', spray: 5, width: 1 }, extraSize = { eraser: 0, brush: 0, spray: 0, width: 0 }; // sizes past the ones pictured come from Ctrl and + or -
+    const group = () => ({ line: 'width', curve: 'width', rect: 'width', round: 'width', ellipse: 'width', polygon: 'width', pencil: null }[tool] ?? tool), nib = () => BRUSHES.find(([k, n]) => `${k}${n}` === now.brush);
+    const sizeOf = () => { const g = group(), n = g === 'brush' ? nib()[1] : now[g] ?? 1; return Math.max(1, n + (extraSize[g] || 0)); };
     let fileId = null, name = 'Untitled', undo = [], redo = [], savedMark = 0, mark = 0;
     const small = os.wm.compact;
     const canvas = h('canvas', { class: 'paint-canvas', width: small ? 340 : 560, height: small ? 380 : 340, role: 'img', 'aria-label': 'Drawing' });
@@ -70,15 +86,17 @@ register({
     // ---- Drawing ----
     let stroke = null;
     const at = (e) => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * canvas.width / r.width, y: (e.clientY - r.top) * canvas.height / r.height }; };
-    const pen = (c, ctx = x) => { ctx.strokeStyle = ctx.fillStyle = c; ctx.lineWidth = tool === 'pencil' ? 1.500 : tool === 'eraser' ? size * 2.500 : tool === 'brush' ? size * 1.600 : size; ctx.lineCap = ctx.lineJoin = 'round'; };
+    const pen = (c, ctx = x) => { ctx.strokeStyle = ctx.fillStyle = c; ctx.lineWidth = tool === 'pencil' ? 1.500 : sizeOf(); ctx.lineCap = ctx.lineJoin = 'round'; };
     /** Brushes that are not round leave a stamp all along the way, so slanted ones draw thick and thin. */
-    const stamp = (a, b, c) => {
-      x.fillStyle = x.strokeStyle = c; x.lineCap = 'butt'; x.lineWidth = 1.600; const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y))), r = Math.max(1, size * 0.8), k = tip === 'fall' ? -1 : 1;
+    const stamp = (a, b, c, tip = nib()[0]) => {
+      x.fillStyle = x.strokeStyle = c; x.lineCap = 'butt'; x.lineWidth = 1.600; const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y))), r = Math.max(1, sizeOf() / 2), k = tip === 'fall' ? -1 : 1;
       for (let i = 0; i <= n; i++) { const px = a.x + (b.x - a.x) * i / n, py = a.y + (b.y - a.y) * i / n; if (tip === 'square') x.fillRect(Math.round(px - r), Math.round(py - r), Math.round(r * 2), Math.round(r * 2)); else { x.beginPath(); x.moveTo(px - r, py + r * k); x.lineTo(px + r, py - r * k); x.stroke(); } }
     };
-    const segment = (a, b, c) => { if (tool === 'brush' && tip !== 'round') { stamp(a, b, c); return; } pen(tool === 'eraser' ? back : c); x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x + 0.01, b.y); x.stroke(); };
-    const spray = () => { x.fillStyle = stroke.color; const r = size * 3 + 4; for (let i = 0; i < 26; i++) { const a = Math.random() * 7, d = Math.sqrt(Math.random()) * r; x.fillRect(stroke.p.x + Math.cos(a) * d, stroke.p.y + Math.sin(a) * d, 1, 1); } };
-    function trace(ctx, a, b, c, even) {
+    const segment = (a, b, c) => { if (tool === 'eraser') { stamp(a, b, back, 'square'); return; } if (tool === 'brush' && nib()[0] !== 'round') { stamp(a, b, c); return; } pen(c); x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x + 0.01, b.y); x.stroke(); };
+    const spray = () => { x.fillStyle = stroke.color; const r = sizeOf(), n = Math.round(r * 1.6); for (let i = 0; i < n; i++) { const a = Math.random() * 7, d = Math.sqrt(Math.random()) * r; x.fillRect(stroke.p.x + Math.cos(a) * d, stroke.p.y + Math.sin(a) * d, 1, 1); } };
+    function trace(ctx, from, b, c, even) {
+      // A line of an odd width sits on the middle of a pixel, so that thin shapes come out sharp.
+      const mid = (n) => (tool !== 'line' && shape === 'filled' ? Math.round(n) : Math.floor(n) + (sizeOf() % 2) / 2), a = { x: mid(from.x), y: mid(from.y) }; b = { x: mid(b.x), y: mid(b.y) };
       let w = b.x - a.x, hh = b.y - a.y;
       if (even && tool !== 'line') { const m = Math.max(Math.abs(w), Math.abs(hh)); w = Math.sign(w || 1) * m; hh = Math.sign(hh || 1) * m; }
       if (even && tool === 'line') { const g = Math.round(Math.atan2(hh, w) / (Math.PI / 4)) * Math.PI / 4, l = Math.hypot(w, hh); w = Math.cos(g) * l; hh = Math.sin(g) * l; }
@@ -120,19 +138,23 @@ register({
 
     // ---- Tools ----
     const tools = TOOLS.map(([id, label, k, art]) => h('button', { type: 'button', class: 'tool-btn paint-tool', role: 'radio', 'aria-checked': 'false', 'aria-label': label, title: `${label} (${k})`, dataset: { tool: id }, onclick: () => setTool(id) }, svg(T(art))));
-    const setTool = (id) => { if (id !== tool) extra.commit(); tool = id; hint.textContent = HINTS[id] || 'Drag to draw. Hold Shift for straight lines and circles.'; tools.forEach((b) => { const on = b.dataset.tool === id; b.setAttribute('aria-checked', String(on)); b.setAttribute('aria-pressed', String(on)); b.tabIndex = on ? 0 : -1; }); paper.dataset.tool = id; tips.hidden = id !== 'brush'; shapes.hidden = id === 'brush'; shapes.disabled = !STYLED.has(id); };
-    const sizeIn = h('input', { type: 'range', min: 1, max: 24, value: size, id: `ps-${win.id}` });
-    const sizeOut = h('output', null, size);
-    sizeIn.addEventListener('input', () => { size = +sizeIn.value; sizeOut.textContent = size; });
-    const shapes = h('select', { class: 'field', 'aria-label': 'Shape style' }, [['outline', 'Outline'], ['filled', 'Filled'], ['both', 'Outline and fill']].map(([v, t]) => h('option', { value: v }, t)));
-    shapes.addEventListener('change', () => { shape = shapes.value; });
-    const tips = h('select', { class: 'field', 'aria-label': 'Brush shape', hidden: true }, [['round', 'Round'], ['square', 'Square'], ['rise', 'Slant /'], ['fall', 'Slant \\']].map(([v, t]) => h('option', { value: v }, t)));
-    tips.addEventListener('change', () => { tip = tips.value; });
+    const setTool = (id) => { if (id !== tool) extra.commit(); tool = id; hint.textContent = HINTS[id] || 'Drag to draw. Hold Shift for straight lines and circles.'; tools.forEach((b) => { const on = b.dataset.tool === id; b.setAttribute('aria-checked', String(on)); b.setAttribute('aria-pressed', String(on)); b.tabIndex = on ? 0 : -1; }); paper.dataset.tool = id; drawOptions(); };
+    // The box below the tools shows what the tool in use can be: sizes, brush shapes, line widths or how shapes are filled.
+    const options = h('div', { class: 'paint-opts', role: 'radiogroup', 'aria-label': 'Tool options' });
+    const chosen = () => (OPTIONS[tool] === PIECES ? opaque : OPTIONS[tool] === STYLES ? shape : tool === 'zoom' ? zoom : now[group()]);
+    const choose = (v) => { const g = group(); if (OPTIONS[tool] === PIECES) { opaque = v; extra.restyle(); extra.repaint(); } else if (OPTIONS[tool] === STYLES) shape = v; else if (tool === 'zoom') setZoom(v); else { now[g] = v; extraSize[g] = 0; extra.restyle(); } drawOptions(); };
+    function drawOptions() {
+      const list = OPTIONS[tool] || [], at_ = chosen(), focus = options.contains(document.activeElement); options.dataset.kind = OPTIONS[tool] === WIDTHS || OPTIONS[tool] === STYLES || OPTIONS[tool] === PIECES || tool === 'zoom' ? 'rows' : tool;
+      const any = list.some(([v]) => v === at_); options.replaceChildren(...list.map(([v, label, art], i) => h('button', { type: 'button', class: 'paint-opt', role: 'radio', 'aria-checked': String(v === at_), 'aria-label': label, title: label, tabIndex: v === at_ || (!any && !i) ? 0 : -1, onclick: () => choose(v) }, svg(art))));
+      if (focus) options.querySelector('[tabindex="0"]')?.focus();
+    }
+    options.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key], l = OPTIONS[tool]; if (!d || !l) return; e.preventDefault(); e.stopPropagation(); choose(l[(l.findIndex(([v]) => v === chosen()) + d + l.length) % l.length][0]); });
+    s.on(win.el, 'keydown', (e) => { if (!(e.ctrlKey || e.metaKey) || !['NumpadAdd', 'NumpadSubtract'].includes(e.code) || !(group() in extraSize)) return; e.preventDefault(); const g = group(), was = sizeOf(); extraSize[g] = clamp(extraSize[g] + (e.code === 'NumpadAdd' ? 1 : -1), 1 - (was - extraSize[g]), 50); os.announce(`Size ${sizeOf()}`); });
     const cur = h('div', { class: 'paint-current', 'aria-hidden': 'true' }, h('i'), h('i'));
     const pick = h('input', { type: 'color', value: color, 'aria-label': 'Custom color', title: 'Custom color' });
     pick.addEventListener('input', () => setColor(pick.value));
-    const swatches = COLORS.map((c) => h('button', { type: 'button', class: 'swatch', style: { background: c }, 'aria-label': `Color ${c}`, title: 'Click for the main color, right-click for the background color', onclick: () => setColor(c), oncontextmenu: (e) => { e.preventDefault(); e.stopPropagation(); setBack(c); } }));
-    const showColors = () => { cur.children[0].style.background = back; cur.children[1].style.background = color; swatches.forEach((b, i) => b.setAttribute('aria-pressed', String(COLORS[i] === color))); };
+    const swatches = COLORS.map(([c, label]) => h('button', { type: 'button', class: 'swatch', style: { background: c }, 'aria-label': label, title: `${label}. Right-click to use it as the background color.`, onclick: () => setColor(c), oncontextmenu: (e) => { e.preventDefault(); e.stopPropagation(); setBack(c); } }));
+    const showColors = () => { cur.children[0].style.background = back; cur.children[1].style.background = color; swatches.forEach((b, i) => b.setAttribute('aria-pressed', String(COLORS[i][0] === color))); };
     const setColor = (c) => { color = c; pick.value = c; showColors(); extra.restyle(); }, setBack = (c) => { back = c; showColors(); };
     const swap = () => { [color, back] = [back, color]; pick.value = color; showColors(); };
 
@@ -190,7 +212,7 @@ register({
     }
     const printed = () => h('article', { class: 'paint-print' }, h('img', { src: canvas.toDataURL('image/png'), alt: '', width: canvas.width })), print = () => { extra.commit(); os.print(printed(), name, 'web', settings.get('pageSetup')); };
     const background = (how) => { extra.commit(); settings.set('wallpaperFit', how); os.wallpaper.useImage(canvas.toDataURL('image/png')); };
-    const setZoom = (z, p) => { zoom = z; fit(); extra.restyle(); if (p) { scroller.scrollLeft = p.x * z - scroller.clientWidth / 2; scroller.scrollTop = p.y * z - scroller.clientHeight / 2; } };
+    const setZoom = (z, p) => { zoom = z; fit(); extra.restyle(); drawOptions(); if (p) { scroller.scrollLeft = p.x * z - scroller.clientWidth / 2; scroller.scrollTop = p.y * z - scroller.clientHeight / 2; } };
     const bars = () => settings.get('paintView'), zoomTo = async () => { const z = await customZoom(os, win, ZOOMS, zoom); if (z && !win.closed) setZoom(z); }, setGrid = () => { if (zoom >= 4) { grid = !grid; fit(); } }, full = () => { extra.commit(); viewBitmap(canvas, s, () => scroller.focus({ preventScroll: true })); };
     let thumb = null; // the small copy that shows the part of the page in view
     const setThumb = () => {
@@ -203,17 +225,17 @@ register({
       { label: '&Edit', items: [{ label: '&Undo', shortcut: 'Ctrl+Z', disabled: !undo.length && !extra.floating, action: doUndo }, { label: '&Redo', shortcut: 'Ctrl+Y', disabled: !redo.length, action: doRedo }, { sep: true }, { label: 'Cu&t', icon: 'cut', shortcut: 'Ctrl+X', disabled: !extra.selected, action: extra.cut }, { label: '&Copy', icon: 'copy', shortcut: 'Ctrl+C', disabled: !extra.selected, action: extra.copy }, { label: '&Paste', icon: 'paste', shortcut: 'Ctrl+V', disabled: !extra.canPaste, action: () => extra.paste() }, { label: 'C&lear Selection', shortcut: 'Del', disabled: !extra.selected, action: extra.remove }, { label: 'Select &All', shortcut: 'Ctrl+A', action: extra.all }, { sep: true }, { label: '&Swap colors', shortcut: 'X', action: swap }] },
       { label: '&View', items: [['tools', '&Tool Box'], ['colors', '&Color Box'], ['status', '&Status Bar']].map(([k, label]) => ({ label, checked: bars()[k], action: () => { settings.set('paintView', { ...bars(), [k]: !bars()[k] }); layBars(); } })).concat([{ label: 'T&ext Toolbar', checked: extra.typing && !textBar.hidden, disabled: !extra.typing, action: () => { textBar.hidden = !textBar.hidden; } }, { sep: true },
         { label: '&Zoom', items: [{ label: '&Normal Size', shortcut: 'Ctrl+PgUp', radio: zoom === 1, action: () => setZoom(1) }, { label: '&Large Size', shortcut: 'Ctrl+PgDn', radio: zoom === 4, action: () => setZoom(4) }, { label: 'C&ustom...', action: zoomTo }, { sep: true }, { label: 'Show &Grid', shortcut: 'Ctrl+G', checked: grid, disabled: zoom < 4, action: setGrid }, { label: 'Show T&humbnail', checked: !!thumb, action: setThumb }] }, { label: '&View Bitmap', shortcut: 'Ctrl+F', action: full }]) },
-      { label: '&Image', items: [{ label: '&Flip/Rotate...', action: flip }, { label: '&Stretch/Skew...', shortcut: 'Ctrl+W', action: stretch }, { label: '&Invert Colors', shortcut: 'Ctrl+I', action: invert }, { sep: true }, { label: 'Cr&op to Selection', disabled: !extra.selected, action: extra.crop }, { label: '&Attributes...', shortcut: 'Ctrl+E', action: attributes }, { label: '&Clear Image', action: () => { push(); clear(back); } }, { label: '&Draw Opaque', checked: opaque, action: () => { opaque = !opaque; extra.repaint(); } }] },
+      { label: '&Image', items: [{ label: '&Flip/Rotate...', action: flip }, { label: '&Stretch/Skew...', shortcut: 'Ctrl+W', action: stretch }, { label: '&Invert Colors', shortcut: 'Ctrl+I', action: invert }, { sep: true }, { label: 'Cr&op to Selection', disabled: !extra.selected, action: extra.crop }, { label: '&Attributes...', shortcut: 'Ctrl+E', action: attributes }, { label: '&Clear Image', action: () => { push(); clear(back); } }, { label: '&Draw Opaque', checked: opaque, action: () => { opaque = !opaque; extra.repaint(); drawOptions(); } }] },
       { label: '&Help', items: [{ label: '&How to use Paint', icon: 'help', action: () => dialogs.alert({ title: 'Paint', owner: win, text: 'Pick a tool and a color, then drag on the page. Right-click a color to set the background color, and draw with the right button to use it.\n\nHold Shift for straight lines, squares and circles. With Select, drag a box around part of the picture, then move, copy, flip or delete it. Press Escape while drawing to cancel.' }) }, { label: '&All shortcuts', action: () => launch('help') }] },
     ]);
     const typing = (fn) => (e) => (e.target.matches('textarea') ? false : fn(e));
     s.on(win.el, 'paste', (e) => { if (e.target.matches('textarea,input')) return; e.preventDefault(); const f = [...(e.clipboardData?.files || [])].find((q) => q.type.startsWith('image/')); if (!f) { extra.paste(); return; } readAsDataURL(f).then(loadImage).then((img) => { if (!win.closed) extra.paste(img); }).catch(() => extra.paste()); });
-    const shove = (dx, dy) => (e) => (e.target.matches('input,select,textarea,.paint-tool') ? false : extra.nudge(dx, dy));
+    const shove = (dx, dy) => (e) => (e.target.matches('input,select,textarea,.paint-tool,.paint-opt') ? false : extra.nudge(dx, dy));
     win.keys({ ArrowLeft: shove(-1, 0), ArrowRight: shove(1, 0), ArrowUp: shove(0, -1), ArrowDown: shove(0, 1), 'Mod+X': typing(() => extra.cut()), 'Mod+C': typing(() => { extra.copy(); }), 'Mod+A': typing(() => extra.all()), Delete: typing(() => extra.remove()), Escape: () => { if (!extra.floating && !extra.selected) return false; if (extra.selected) extra.commit(); else extra.drop(); scroller.focus({ preventScroll: true }); return true; }, 'Mod+Z': typing(doUndo), 'Mod+Shift+Z': doRedo, 'Mod+Y': doRedo, 'Mod+S': save, 'Mod+Shift+S': saveAs, 'Mod+O': open, 'Mod+Alt+N': fresh, 'Mod+I': invert, 'Mod+E': attributes, 'Mod+P': print, 'Mod+G': setGrid, 'Mod+F': full, 'Mod+PageUp': () => setZoom(1), 'Mod+PageDown': () => setZoom(4), X: (e) => (e.target.matches('input,select,textarea') ? false : swap()), ...Object.fromEntries(TOOLS.map(([id, , k]) => [k, (e) => (e.target.matches('input[type="text"],select,textarea') ? false : setTool(id))])) });
     const toolbox = h('div', { class: 'paint-tools', role: 'radiogroup', 'aria-label': 'Tools' }, tools);
     toolbox.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const i = TOOLS.findIndex((t) => t[0] === tool), n = (i + d + TOOLS.length) % TOOLS.length; setTool(TOOLS[n][0]); tools[n].focus(); });
     const scroller = h('div', { class: 'paint-scroll scroll', tabIndex: 0, role: 'region', 'aria-label': 'Canvas', 'data-autofocus': '' }, paper);
-    const side = h('div', { class: 'paint-side' }, toolbox, h('div', { class: 'paint-opts' }, h('label', { for: sizeIn.id }, 'Size ', sizeOut), sizeIn, shapes, tips)), work = h('div', { class: 'paint-work' }, textBar, scroller), colorBox = h('div', { class: 'paint-colors' }, cur, h('div', { class: 'swatches', role: 'group', 'aria-label': 'Colors' }, swatches), pick), statusBar = h('div', { class: 'statusbar' }, hint, pos, dim);
+    const side = h('div', { class: 'paint-side' }, toolbox, options), work = h('div', { class: 'paint-work' }, textBar, scroller), colorBox = h('div', { class: 'paint-colors' }, cur, h('div', { class: 'swatches', role: 'group', 'aria-label': 'Colors' }, swatches), pick), statusBar = h('div', { class: 'statusbar' }, hint, pos, dim);
     win.body.append(h('div', { class: 'paint-main' }, side, work), colorBox, statusBar); layBars();
     win.resume = () => (fileId ? { file: fileId } : {});
     win.beforeClose = settle;
