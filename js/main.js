@@ -22,6 +22,7 @@ import { createStartMenu } from './shell/startmenu.js';
 import { createBalloons } from './shell/balloons.js';
 import { createWallpaper } from './shell/wallpaper.js';
 import { createScreensaver } from './shell/screensaver.js';
+import { createDesks } from './shell/desks.js';
 import { createShell } from './shell/shell.js';
 import { checkpoint } from './core/restore.js';
 import { installShortcuts } from './shell/shortcuts.js';
@@ -97,10 +98,12 @@ window.XP = { os, live, soundState, launch, version: '1.0.0' };
  * waits for this.
  */
 async function prepare() {
-  const { startTasks } = await import('./apps/index.js');
+  const [{ startTasks }, { installTweaks }] = await Promise.all([import('./apps/index.js'), import('./shell/tweaks.js')]);
   os.taskbar = createTaskbar(os, $('taskbar'));
   os.startMenu = createStartMenu(os);
   os.desktop = createDesktop(os, $('icons'));
+  os.desks = createDesks(os);
+  installTweaks(os);
   installShortcuts(os);
   installPrinting(os);
   startTasks(os);

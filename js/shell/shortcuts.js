@@ -3,6 +3,8 @@
 import { installFileDrop } from './dropfiles.js';
 import { h, isEditable, isMac } from '../core/util.js';
 import { icon } from '../core/icons.js';
+import { settings } from '../core/settings.js';
+import { pictureOf } from './snapshot.js';
 import { menuOpen } from '../core/menu.js';
 import { launch } from '../core/registry.js';
 import { noteForFocus } from '../core/whatsthis.js';
@@ -16,6 +18,7 @@ export const SHORTCUTS = [
     ['Minimize the active window', `${C}+M`, ''],
     ['Open the window menu', `${C}+Space`, 'Alt+Space'],
     ['Show the desktop', `${C}+D`, 'Win+D'],
+    ['Go to desktop 1 to 4, or see all of them (Desktop Manager)', `${C}+1 to 4, ${C}+0`, 'Win+1 to 4, Win+V'],
   ]],
   ['System', [
     ['Help, or what a control in a settings window does', 'F1', 'F1'],
@@ -46,26 +49,27 @@ export function installShortcuts(os) {
   const { wm } = os;
   let sw = null; // the window switcher
   function switcher(dir) {
-    const list = sw?.list || wm.stack().filter((w) => !w.owner);
+    const list = sw?.list || wm.stack().filter((w) => !w.owner && wm.listed(w));
     if (!list.length) return;
     if (!sw) {
       const title = h('p');
-      const el = h('div', { class: 'switcher', role: 'listbox', 'aria-label': 'Switch windows' }, h('div', { class: 'switcher-grid' }, list.map((w) => h('div', { role: 'option', class: 'switcher-item' }, icon(w.iconName, 32)))), title);
+      const el = h('div', { class: 'switcher', role: 'listbox', 'aria-label': 'Switch windows' }, h('div', { class: 'switcher-grid' }, list.map((w) => h('div', { role: 'option', class: 'switcher-item' }, icon(w.iconName, 32)))), title), shot = settings.get('altTabPreview') && !wm.compact ? h('div', { class: 'switcher-shot', 'aria-hidden': 'true' }) : null; if (shot) { el.classList.add('pictured'); el.append(shot); }
       document.getElementById('overlays').append(el);
       const top = (w) => { while (w?.owner) w = w.owner; return w; };
-      sw = { el, title, list, i: top(wm.active) === list[0] && !list[0].minimized ? 0 : -1 };
+      sw = { el, title, list, shot, i: top(wm.active) === list[0] && !list[0].minimized ? 0 : -1 };
       if (sw.i < 0 && dir < 0) sw.i = 0;
     }
     sw.i = (sw.i + dir + list.length) % list.length;
     [...sw.el.querySelectorAll('.switcher-item')].forEach((o, i) => o.setAttribute('aria-selected', String(i === sw.i)));
     sw.title.textContent = list[sw.i].title;
+    if (sw.shot) { const w = list[sw.i], c = pictureOf(w), k = Math.min(1, 380 / w.rect.w, 250 / w.rect.h); Object.assign(c.el.style, { left: 0, top: 0, transform: `scale(${k})` }); Object.assign(sw.shot.style, { width: `${w.rect.w * k}px`, height: `${w.rect.h * k}px` }); sw.shot.replaceChildren(c.el); c.settle(); }
     os.announce(list[sw.i].title);
   }
   function commit(go = true) { if (!sw) return; const w = sw.list[sw.i]; sw.el.remove(); sw = null; if (go && !w.closed) w.focus(); }
 
   const onDesk = () => os.shell.state === 'desktop' && !document.getElementById('crash');
   addEventListener('keydown', (e) => {
-    if (!onDesk()) return;
+    if (!onDesk() || os.desks?.previewing) return;
     const w = wm.active;
     const letter = e.code.startsWith('Key') ? e.code.slice(3).toLowerCase() : '';
     const stop = () => { e.preventDefault(); e.stopPropagation(); };
@@ -81,6 +85,8 @@ export function installShortcuts(os) {
       if (e.key === 'Delete' || e.key === 'Backspace') { stop(); os.shell.attention(); return; } // where the computer itself does not keep these keys
       const fn = { q: () => (w ? w.close() : os.shell.powerDialog()), m: () => w && (w.owner ? null : w.minimize()), d: () => wm.toggleDesktop(), s: () => os.startMenu.toggle(), t: () => launch('taskmgr'), r: () => launch('run'), u: () => launch('utilman'), f: () => launch('search') }[letter];
       if (fn) { stop(); fn(); return; }
+      const digit = /^(?:Digit|Numpad)([0-4])$/.exec(e.code)?.[1];
+      if (digit && os.desks?.on()) { stop(); if (digit === '0') os.desks.preview(); else os.desks.go(digit - 1); return; }
       if (e.code === 'Space') { stop(); w?.systemMenu({ anchor: w.titlebar, side: 'below' }); return; }
     }
     if (menuOpen() || os.startMenu.isOpen) return;
@@ -90,7 +96,7 @@ export function installShortcuts(os) {
     if (e.key === 'F6' && !(w?.ownsF6?.() && w.el.contains(document.activeElement))) { // Calculator's Scientific view has its own F6
       stop();
       const zone = document.getElementById('taskbar').contains(document.activeElement) ? 'bar' : document.getElementById('desktop').contains(document.activeElement) ? 'desk' : 'win';
-      const top = wm.stack().find((x) => !x.minimized);
+      const top = wm.stack().find((x) => !x.minimized && wm.here(x));
       const next = { win: 'bar', bar: 'desk', desk: 'win' }[zone];
       if (next === 'bar') os.taskbar.start.focus(); else if (next === 'desk' || !top) os.desktop.focus(); else top.focus();
       return;

@@ -3,7 +3,7 @@
 export const PROGRAMS = `explorer about resume projects contact run taskmgr display search tour help restore programs fonts unused printers addprinter photoprint netstatus addplace tasks addtask
   security regedit admintools compmgmt msconfig services perfmon eventvwr devmgr transfer addshortcut control sounds mouse users datetime access folderopts taskbar system notepad wordpad charmap viewer volume defrag cleanup msinfo dxdiag winver
   osk narrator utilman zipfolder extract region power binprops inetopt magnifier cmd calculator browser mail messenger chat compose addresses paint media recorder moviemaker mines reversi checkers solitaire
-  freecell spider hearts spades backgammon pinball orbit`.split(/\s+/);
+  tweakui deskman resizer freecell spider hearts spades backgammon pinball orbit`.split(/\s+/);
 /** Gives the page the list as IDS, and ARGS for programs that need something to open. */
 export const arm = (page, ids = PROGRAMS) => page.evaluate(async (list) => {
   const v = XP.os.vfs; window.IDS = list;

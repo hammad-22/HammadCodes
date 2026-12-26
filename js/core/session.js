@@ -13,11 +13,12 @@ export function readSession(list) {
  * so that a document saved on the way out is known by its file.
  */
 export function noteSession(wm, only = () => true) {
-  const open = [...wm.stack()].reverse().filter((w) => w.appId && !w.owner && only(w)).map((w) => ({ w, rect: { ...w.rect }, max: w.maximized, min: w.minimized }));
-  return () => open.map(({ w, rect, max, min }) => ({ app: w.appId, args: w.resume?.() ?? w.launchArgs ?? {}, rect, max, min })).filter((e) => { try { JSON.stringify(e); return true; } catch { return false; } });
+  const open = [...wm.stack()].reverse().filter((w) => w.appId && !w.owner && only(w)).map((w) => ({ w, rect: { ...w.rect }, max: w.maximized, min: w.minimized, desk: w.desk }));
+  return () => open.map(({ w, rect, max, min, desk }) => ({ app: w.appId, args: w.resume?.() ?? w.launchArgs ?? {}, rect, max, min, ...(desk ? { desk } : {}) })).filter((e) => { try { JSON.stringify(e); return true; } catch { return false; } });
 }
 /** Opens them again. A program or document that is gone is passed over. */
-export function openSession(list, { vfs, wm }) {
+export function openSession(list, { vfs, wm, desks }) {
+  const several = !!desks?.on();
   let n = 0;
   for (const e of list) {
     if (!getApp(e.app) || !isInstalled(e.app)) continue;
@@ -26,7 +27,8 @@ export function openSession(list, { vfs, wm }) {
     n++; if (!wm.compact) win.setRect(win.resizable && !win.auto ? e.rect : { x: e.rect.x, y: e.rect.y });
     if (e.max) win.setMaximized(true);
     if (e.min) win.minimize({ quiet: true });
+    if (several && [1, 2, 3].includes(e.desk)) wm.sendToDesk(win, e.desk);
   }
-  if (n) { const top = wm.stack().find((w) => !w.owner && !w.minimized); if (top) top.focus(); else wm.activate(null); }
+  if (n) { const top = wm.stack().find((w) => !w.owner && !w.minimized && wm.here(w)); if (top) top.focus(); else wm.activate(null); }
   return n;
 }

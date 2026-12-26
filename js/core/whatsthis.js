@@ -30,6 +30,26 @@ export const NOTES = {
   'Align icons to a grid': 'Keeps desktop icons evenly spaced when you move them.',
   'Group similar buttons when the taskbar is full': 'Puts the windows of one program under a single taskbar button when space runs out.',
   'Reset Windows': 'Puts settings and files back to how they were on your first visit. Windows asks before it does this.',
+  'Enable window animation': 'Shows a title bar flying between a window and its taskbar button when you minimize or restore it.',
+  'Show Windows version on desktop': 'Writes the version of Windows in the lower right corner of the desktop.',
+  'Enable balloon tips': 'Lets Windows and its programs show messages in balloons beside the clock.',
+  'Menu speed': 'Sets how long the mouse waits on a menu item before its submenu opens.',
+  'Activation follows mouse': 'Makes a window active when the mouse rests on it, without a click.',
+  'Autoraise when activating': 'Brings the window to the front too. Without this, it can be typed into while other windows still cover it.',
+  'Activation delay': 'Sets how long the mouse must rest on a window before it becomes active.',
+  Arrow: 'Marks every shortcut with a small arrow in a box.',
+  'Light arrow': 'Marks every shortcut with a fainter arrow.',
+  None: 'Puts no mark on shortcuts.',
+  'Prefix "Shortcut to" on new shortcuts': 'Starts the name of a new shortcut with the words "Shortcut to".',
+  'Thumbnail size': 'Sets how large pictures are in the Thumbnails view of a folder.',
+  'Group windows when the taskbar is full': 'Puts the windows of a program on one taskbar button only when there is no more room.',
+  'Group any program with at least 2 windows': 'Puts the windows of a program on one taskbar button as soon as it has two.',
+  'Group any program with at least 3 windows': 'Puts the windows of a program on one taskbar button as soon as it has three.',
+  'Show a picture of the window': 'Shows what is in a window while you switch between windows with the keyboard.',
+  'Show Desktop Manager on the taskbar': 'Turns on four desktops, with a button for each beside the clock. Turning it off puts every window back on one desktop.',
+  'Show the windows of every desktop on the taskbar': 'Lists all open windows on the taskbar and in Alt+Tab. Choosing one goes to its desktop.',
+  'Use animations': 'Slides the windows in when you change desktops.',
+  'Desktop 1': 'Chooses the background of this desktop.', 'Desktop 2': 'Chooses the background of this desktop.', 'Desktop 3': 'Chooses the background of this desktop.', 'Desktop 4': 'Chooses the background of this desktop.',
   'Lock the taskbar': 'Keeps the taskbar as it is, so that it cannot be moved or resized by accident.',
   'Auto-hide the taskbar': 'Hides the taskbar until you point to the edge of the screen where it lives.',
   'Group similar taskbar buttons': 'Puts the windows of one program under a single taskbar button when space runs out.',
@@ -108,6 +128,7 @@ const clean = (s = '') => s.replace(/\s+/g, ' ').trim().replace(/(\.\.\.|:)$/, '
 export function nameOf(el) { return clean(el.getAttribute('aria-label') || el.labels?.[0]?.textContent || el.textContent); }
 export function noteFor(el) {
   if (el?.getAttribute('role') === 'tab') return `Shows the ${nameOf(el)} page of this window.`;
+  if (el?.dataset.note === 'applet' || el?.querySelector?.('[data-note="applet"]')) return 'Clear this to leave the icon out of Control Panel. The program itself stays.';
   const name = el && nameOf(el);
   return Object.hasOwn(NOTES, name || '') ? NOTES[name] : 'No Help topic is associated with this item.';
 }

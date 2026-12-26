@@ -19,7 +19,10 @@ export const WALLPAPERS = [
 export function createWallpaper(el, os) {
   let custom = storage.read('wallpaper-image', null, (v) => typeof v === 'string' && v.startsWith('data:image/'));
 
-  function source(id = settings.get('wallpaper')) {
+  const paperOf = (i) => { const own = settings.get('deskPapers')[i]; return own === 'same' ? settings.get('wallpaper') : own; };
+  /** The picture of the desktop in view: its own, if Desktop Manager gave it one. */
+  const current = () => (settings.get('deskTools') ? paperOf(os.wm.desk) : settings.get('wallpaper'));
+  function source(id = current()) {
     if (id === 'custom') return custom ? { css: `url("${custom}")`, thumb: `url("${custom}")` } : null;
     const w = WALLPAPERS.find((x) => x.id === id);
     if (!w || id === 'none') return null;
@@ -37,10 +40,13 @@ export function createWallpaper(el, os) {
     el.style.backgroundImage = s ? s.css : 'none';
     el.style.backgroundSize = size;
     el.style.backgroundRepeat = repeat;
-    el.dataset.wallpaper = settings.get('wallpaper');
+    el.dataset.wallpaper = current();
   }
   /** Fetch the picture while the sign-in screen is up, so the desktop opens with it. */
   const preload = () => { const url = source()?.css.match(/^url\("(assets\/[^"]+)"\)$/)?.[1]; if (url) new Image().src = url; };
+  // A background chosen in Display Properties is for the desktop it was chosen on.
+  settings.on('wallpaper', () => { const own = settings.get('deskPapers'); if (own[os.wm.desk] !== 'same') settings.set('deskPapers', own.map((p, i) => (i === os.wm.desk ? 'same' : p))); });
+  os.wm.on('desk', apply); for (const k of ['deskTools', 'deskPapers']) settings.on(k, apply);
   for (const k of ['wallpaper', 'wallpaperFit', 'desktopColor']) settings.on(k, apply);
   storage.watch('wallpaper-image', () => { custom = storage.read('wallpaper-image', null, (v) => typeof v === 'string' && v.startsWith('data:image/')); apply(); });
   addEventListener('resize', apply);
@@ -68,5 +74,5 @@ export function createWallpaper(el, os) {
     if (!kept) os.notify({ title: 'Background not saved', icon: 'warning', text: 'Your picture is showing now, but this browser has no room to keep it for next time.' });
   }
   const forget = () => { custom = null; storage.remove('wallpaper-image'); };
-  return { source, apply, preload, prepare, commitCustom, forget, hasCustom: () => !!custom, customData: () => custom, async useImage(src) { try { commitCustom(await prepare(src)); } catch (err) { os.dialogs.error(err.message, 'Desktop Background'); } } };
+  return { source, paperOf, apply, preload, prepare, commitCustom, forget, hasCustom: () => !!custom, customData: () => custom, async useImage(src) { try { commitCustom(await prepare(src)); } catch (err) { os.dialogs.error(err.message, 'Desktop Background'); } } };
 }

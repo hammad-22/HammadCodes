@@ -6,6 +6,8 @@
 import { h, clamp } from './util.js';
 import { icon } from './icons.js';
 
+/** How long the mouse waits on an item before its submenu opens. Tweak UI changes it. */
+export const timing = { hover: 160 };
 const chain = []; // open menus, outermost first
 let opener = null;
 let detach = null;
@@ -95,7 +97,7 @@ function show(items, where, opts, depth) {
       if (e.pointerType === 'touch') return;
       btn.focus({ preventScroll: true });
       clearTimeout(hoverTimer);
-      hoverTimer = setTimeout(() => { if (!el.isConnected) return; if (has) expand(false); else closeFrom(depth + 1); }, 160);
+      hoverTimer = setTimeout(() => { if (!el.isConnected) return; if (has) expand(false); else closeFrom(depth + 1); }, timing.hover);
     });
     if (it.context) btn.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); const at = e.clientX ? { x: e.clientX, y: e.clientY } : { x: btn.getBoundingClientRect().left + 20, y: btn.getBoundingClientRect().bottom }; openMenu(it.context(), at, { label: `${parseLabel(it.label).text} menu` }); });
     btn.addEventListener('click', () => {

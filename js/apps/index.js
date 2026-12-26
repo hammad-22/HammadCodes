@@ -20,6 +20,7 @@ import './msconfig.js';
 import './transfer.js';
 import './shortcut.js';
 import './control.js';
+import './powertoys.js';
 import './notepad.js';
 import './wordpad.js';
 import './charmap.js';

@@ -109,7 +109,7 @@ export function createFileOps(os) {
     shortcutTo: (id, parent = 'desktop') => attempt('Create Shortcut', () => {
       const n = vfs.get(id);
       const app = n.type === 'folder' ? { id: 'explorer', args: { folder: id } } : n.app || { id: appForFile(n.name)?.id || 'notepad', args: { file: id } };
-      return vfs.create(parent, { name: `Shortcut to ${n.name}`.slice(0, 200), app, link: true }, { unique: true });
+      return vfs.create(parent, { name: `${settings.get('shortcutPrefix') ? 'Shortcut to ' : ''}${n.name}`.slice(0, 200), app, link: true }, { unique: true });
     }),
 
     cut(ids) { clipboard = { op: 'cut', ids: [...ids] }; os.bus.emit('clipboard'); },

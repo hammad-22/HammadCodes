@@ -51,7 +51,7 @@ const CATEGORIES = [
   { id: 'network', name: 'Network and Internet Connections', icon: 'network', tasks: [['See the status of your connection', 'netstatus'], ['Add a network place', 'addplace'], ['Set up or change your Internet Options', 'inetopt'], ['Look at your network places', 'explorer', { folder: 'network' }]], applets: ['netstatus', 'inetopt'] },
   { id: 'system', name: 'Performance and Maintenance', icon: 'system', tasks: [['See basic information about your computer', 'system'], ['See what is running', 'taskmgr'], ['See what happened on this computer', 'eventvwr'], ['Move files and settings to another computer', 'transfer'], ['Choose when the monitor turns off', 'power'], ['Free up space on your hard disk', 'cleanup'], ['Rearrange items on your hard disk', 'defrag'], ['Put your computer back to an earlier time', 'restore'], ['Open a program at a set time', 'tasks'], ['Reset Windows', 'display', { tab: 'settings' }]], applets: ['admintools', 'tasks', 'system', 'taskmgr'] },
 ];
-const APPLETS = ['access', 'programs', 'admintools', 'datetime', 'display', 'folderopts', 'fonts', 'inetopt', 'mouse', 'netstatus', 'power', 'printers', 'region', 'tasks', 'security', 'sounds', 'system', 'taskbar', 'users'];
+export const APPLETS = ['access', 'programs', 'admintools', 'datetime', 'display', 'folderopts', 'fonts', 'inetopt', 'mouse', 'netstatus', 'power', 'printers', 'region', 'tasks', 'security', 'sounds', 'system', 'taskbar', 'users'];
 register({
   id: 'control', name: 'Control Panel', icon: 'control', category: 'System', width: 680, height: 500, minWidth: 300, minHeight: 280, single: true, keywords: 'settings options preferences',
   open(win) {
@@ -60,14 +60,16 @@ register({
     const box = (title, ...links) => { const d = h('details', { class: 'pane-box', open: true }, h('summary', null, title), h('div', null, links)); return d; };
     const link = (label, ic, fn) => h('button', { type: 'button', class: 'pane-link', onclick: fn }, icon(ic, 16), h('span', null, label));
     const applet = (id) => { const a = getApp(id); return h('button', { type: 'button', class: 'cp-applet', onclick: () => launch(id) }, icon(a.icon, 32), h('span', null, a.name)); };
+    const shown = (ids) => ids.filter((id) => !settings.get('hiddenApplets').includes(id)); // hidden in Tweak UI
+    win.scope.on(settings, 'hiddenApplets', () => draw());
     const setView = (v) => { view = v; at = null; settings.set('controlView', v); draw(true); };
     function draw(refocus) {
       const cat = CATEGORIES.find((c) => c.id === at);
       win.setTitle(cat ? cat.name : 'Control Panel');
       pane.replaceChildren(box('Control Panel', view === 'category' ? link('Switch to Classic View', 'control', () => setView('classic')) : link('Switch to Category View', 'control', () => setView('category')), cat ? link('All categories', 'back', () => { at = null; draw(true); }) : null), box('See Also', link('Help and Support', 'help', () => launch('help')), link('My Computer', 'computer', () => launch('explorer', { folder: 'computer' }))));
       main.className = `cp-main ${view}`;
-      if (view === 'classic') main.replaceChildren(h('div', { class: 'cp-icons' }, APPLETS.map(applet)));
-      else if (cat) main.replaceChildren(h('button', { type: 'button', class: 'cp-back', onclick: () => { at = null; draw(true); } }, 'All categories'), h('header', null, icon(cat.icon, 48), h('h2', null, cat.name)), h('h3', null, 'Pick a task...'), h('ul', { class: 'cp-tasks' }, cat.tasks.map(([label, id, args]) => h('li', null, h('button', { type: 'button', onclick: () => launch(id, args) }, label)))), h('h3', null, 'or pick a Control Panel icon'), h('div', { class: 'cp-icons' }, cat.applets.map(applet)));
+      if (view === 'classic') main.replaceChildren(h('div', { class: 'cp-icons' }, shown(APPLETS).map(applet)));
+      else if (cat) main.replaceChildren(h('button', { type: 'button', class: 'cp-back', onclick: () => { at = null; draw(true); } }, 'All categories'), h('header', null, icon(cat.icon, 48), h('h2', null, cat.name)), h('h3', null, 'Pick a task...'), h('ul', { class: 'cp-tasks' }, cat.tasks.map(([label, id, args]) => h('li', null, h('button', { type: 'button', onclick: () => launch(id, args) }, label)))), h('h3', null, 'or pick a Control Panel icon'), h('div', { class: 'cp-icons' }, shown(cat.applets).map(applet)));
       else main.replaceChildren(h('h2', null, 'Pick a category'), h('div', { class: 'cp-cats' }, CATEGORIES.map((c) => h('button', { type: 'button', onclick: () => { at = c.id; draw(true); } }, icon(c.icon, 48), h('span', null, c.name)))));
       if (refocus) main.querySelector('button')?.focus();
     }

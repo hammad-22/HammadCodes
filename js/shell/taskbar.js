@@ -40,16 +40,18 @@ export function createTaskbar(os, bar) {
   const buttonFor = new Map(); // Win -> element
   function render() {
     const focusKey = strip.contains(document.activeElement) ? document.activeElement.dataset.key : null;
-    const list = wm.topLevel();
+    const list = wm.topLevel().filter((w) => wm.listed(w)), at = settings.get('groupAt');
     buttonFor.clear();
     const avail = strip.clientWidth - 8; // less its padding
     const compact = wm.compact;
     const min = compact ? 44 : 108, max = 168, gap = 2;
     let cells = list.map((w) => [w]);
-    if (cells.length > Math.max(1, Math.floor((avail + gap) / (min + gap))) * (compact ? 1 : settings.get('taskbarRows')) && settings.get('groupTaskbar')) {
+    if (cells.length > Math.max(1, Math.floor((avail + gap) / (min + gap))) * (compact ? 1 : settings.get('taskbarRows')) && settings.get('groupTaskbar') || at) {
+      const full = cells.length > Math.max(1, Math.floor((avail + gap) / (min + gap))) * (compact ? 1 : settings.get('taskbarRows')) && settings.get('groupTaskbar');
       const groups = new Map();
       for (const w of list) { if (!groups.has(w.group)) groups.set(w.group, []); groups.get(w.group).push(w); }
-      cells = [...groups.values()];
+      // Tweak UI can ask for a group as soon as a program has so many windows.
+      cells = [...groups.values()].flatMap((g) => (full || (at && g.length >= at) ? [g] : g.map((w) => [w])));
     }
     const rows = compact ? 1 : settings.get('taskbarRows'), perRow = Math.max(1, Math.floor((avail + gap) / (min + gap))), fits = perRow * rows;
     let extra = [];
@@ -107,7 +109,7 @@ export function createTaskbar(os, bar) {
   let queued = false;
   const queue = () => { if (queued) return; queued = true; queueMicrotask(() => { queued = false; render(); }); };
   wm.on('change', queue);
-  settings.on('groupTaskbar', queue);
+  settings.on('groupTaskbar', queue); settings.on('groupAt', queue);
   settings.on('lockTaskbar', paintRows); settings.on('taskbarRows', paintRows); queueMicrotask(paintRows);
   new ResizeObserver(queue).observe(strip);
 
@@ -116,6 +118,11 @@ export function createTaskbar(os, bar) {
     if (tray.contains(e.target) || start.contains(e.target)) return;
     const any = wm.topLevel().length > 0;
     openMenu([
+      { label: '&Toolbars', items: [
+        { label: '&Address', checked: settings.get('addressBar'), action: () => settings.set('addressBar', !settings.get('addressBar')) },
+        { label: '&Desktop Manager', checked: settings.get('deskTools'), action: () => settings.set('deskTools', !settings.get('deskTools')) },
+        { label: '&Quick Launch', checked: settings.get('quickLaunch'), action: () => settings.set('quickLaunch', !settings.get('quickLaunch')) },
+      ] }, { sep: true },
       { label: 'Casca&de Windows', disabled: !any, action: () => wm.cascadeAll() },
       { label: 'Tile Windows &Horizontally', disabled: !any, action: () => wm.tile('h') },
       { label: 'Tile Windows V&ertically', disabled: !any, action: () => wm.tile('v') },

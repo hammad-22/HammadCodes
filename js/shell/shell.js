@@ -126,7 +126,7 @@ export function createShell(os) {
     enter('desktop');
     os.desktop.layout();
     os.taskbar.render();
-    if (back) (os.wm.windows.find((w) => w === last && !w.closed && !w.minimized) || os.wm.topLevel().filter((w) => !w.minimized).at(-1) || os.desktop).focus(); else os.desktop.focus();
+    if (back) (os.wm.windows.find((w) => w === last && !w.closed && !w.minimized && os.wm.here(w)) || os.wm.topLevel().filter((w) => !w.minimized && os.wm.here(w)).at(-1) || os.desktop).focus(); else os.desktop.focus();
     os.saver.poke();
     if (back) return;
     const visits = settings.get('visits');

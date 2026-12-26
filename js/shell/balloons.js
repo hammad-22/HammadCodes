@@ -1,6 +1,7 @@
 // Balloon notifications: one at a time, queued, paused while hovered or focused.
 import { h } from '../core/util.js';
 import { icon } from '../core/icons.js';
+import { settings } from '../core/settings.js';
 import { play } from '../core/sound.js';
 
 export function createBalloons(anchor) {
@@ -30,7 +31,7 @@ export function createBalloons(anchor) {
     run();
   }
   return {
-    show(o) { if (queue.length < 5) queue.push(o); next(); },
+    show(o) { if (!settings.get('balloonTips')) return; if (queue.length < 5) queue.push(o); next(); },
     dismiss() { current?.dismiss(); },
     clear() { queue.length = 0; current?.dismiss(); },
   };

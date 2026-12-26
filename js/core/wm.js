@@ -9,6 +9,8 @@ import { play } from './sound.js';
 const EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
 const KEEP = 72; // pixels of title bar that must stay reachable
 
+const topOf = (w) => { while (w.owner) w = w.owner; return w; };
+
 export class WindowManager extends Emitter {
   windows = [];
   #order = []; // back to front
@@ -17,6 +19,9 @@ export class WindowManager extends Emitter {
   #shown = null;
   #compact;
   active = null;
+  desk = 0; // which desktop is in view, when there are several
+  shared = false; // list the windows of every desktop
+  motion = true;
 
   constructor(root) {
     super();
@@ -31,7 +36,7 @@ export class WindowManager extends Emitter {
   area() { return { w: this.root.clientWidth, h: this.root.clientHeight }; }
   titleBarHeight() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--title-h')) || 30; }
 
-  create(opts) { const w = new Win(this, ++this.#seq, opts); this.windows.push(w); this.#order.push(w); this.#restack(); this.emit('open', w); this.emit('change'); return w; }
+  create(opts) { const w = new Win(this, ++this.#seq, opts); w.desk = this.desk; w.veil(); this.windows.push(w); this.#order.push(w); this.#restack(); this.emit('open', w); this.emit('change'); return w; }
 
   nextOrigin(w, hh) {
     const a = this.area();
@@ -49,9 +54,32 @@ export class WindowManager extends Emitter {
   /** Windows from front to back. */
   stack() { return [...this.#order].reverse(); }
 
-  activate(win) {
+  // ---- Several desktops ----
+  /** Whether a window is on the desktop in view. The windows it owns go where it goes. */
+  here(w) { const t = topOf(w); return t.toolWindow || t.desk === this.desk; }
+  /** The windows the taskbar and Alt+Tab offer. */
+  listed(w) { return this.shared || this.here(w); }
+  /** Brings another desktop into view. `next` picks up its front window. */
+  switchDesk(n, { next = true } = {}) {
+    if (n === this.desk) return;
+    this.desk = n; this.#shown = null;
+    for (const w of this.windows) { w.veil(); if (!w.el.hidden) w.refit(); }
+    this.emit('desk', n);
+    if (next && !(this.active && this.here(this.active))) this.activateNext(null);
+    this.emit('change');
+  }
+  sendToDesk(win, n) {
+    const t = topOf(win); if (t.desk === n) return;
+    t.desk = n; for (const w of this.windows) w.veil();
+    if (this.active && !this.here(this.active)) this.activateNext(null);
+    this.emit('change');
+  }
+  /** Back to one desktop, with every window on it. */
+  gather() { for (const w of this.windows) w.desk = 0; if (this.desk) this.switchDesk(0, { next: false }); else for (const w of this.windows) w.veil(); this.emit('change'); }
+
+  activate(win, { raise: lift = true } = {}) {
     if (win && win.closed) return;
-    if (win) {
+    if (win && lift) {
       const raise = (w) => { this.#order = this.#order.filter((x) => x !== w); this.#order.push(w); };
       const family = [];
       for (let w = win; w; w = w.owner) family.unshift(w);
@@ -71,7 +99,7 @@ export class WindowManager extends Emitter {
   }
 
   activateNext(except) {
-    const next = this.stack().find((w) => w !== except && !w.minimized && !w.closed && !w.closing);
+    const next = this.stack().find((w) => w !== except && !topOf(w).minimized && !w.closed && !w.closing && this.here(w));
     if (next) next.focus();
     else { this.activate(null); this.emit('idle'); }
   }
@@ -94,14 +122,14 @@ export class WindowManager extends Emitter {
       list.forEach((w) => w.restore({ quiet: true }));
       if (list.length) return;
     }
-    const list = this.stack().reverse().filter((w) => !w.owner && !w.minimized);
+    const list = this.stack().reverse().filter((w) => !w.owner && !w.minimized && this.here(w));
     list.forEach((w) => w.minimize({ quiet: true }));
     this.#shown = list;
     this.activate(null);
     this.emit('idle');
   }
 
-  #arrangeable() { return this.stack().reverse().filter((w) => !w.owner && !w.minimized && w.resizable); }
+  #arrangeable() { return this.stack().reverse().filter((w) => !w.owner && !w.minimized && w.resizable && this.here(w)); }
   cascadeAll() {
     const step = this.titleBarHeight() + 2;
     const a = this.area();
@@ -131,7 +159,7 @@ export class WindowManager extends Emitter {
       }
     }
   }
-  minimizeAll() { for (const w of this.topLevel()) w.minimize({ quiet: true }); this.activate(null); this.emit('idle'); }
+  minimizeAll() { for (const w of this.topLevel()) if (this.here(w)) w.minimize({ quiet: true }); this.activate(null); this.emit('idle'); }
 }
 
 export class Win extends Emitter {
@@ -336,12 +364,15 @@ export class Win extends Emitter {
   }
 
   // ---- State ----
-  focus() {
+  /** Shows or hides the window, by whether it is minimized or on another desktop. */
+  veil() { this.el.hidden = topOf(this).minimized || !this.wm.here(this); }
+  focus({ raise = true } = {}) {
     if (this.closed) return;
+    if (!this.wm.here(this)) this.wm.switchDesk(topOf(this).desk, { next: false });
     const modal = [...this.children].reverse().find((c) => c.modal && !c.closed);
     if (this.minimized) this.restore({ focus: !modal });
     if (modal) { modal.focus(); return; }
-    this.wm.activate(this);
+    this.wm.activate(this, { raise });
     this.#focusInside();
   }
   #focusInside() {
@@ -367,7 +398,7 @@ export class Win extends Emitter {
 
   /** XP-style zoom: a title-bar ghost flies between the window and its button. */
   #ghost(toTaskbar) {
-    if (reducedMotion()) return;
+    if (reducedMotion() || !this.wm.motion) return;
     const btn = this.wm.taskButton?.(this);
     if (!btn) return;
     const a = this.el.getBoundingClientRect(), b = btn.getBoundingClientRect();
@@ -383,8 +414,7 @@ export class Win extends Emitter {
     if (this.minimized || this.closed || this.owner || !this.minimizable) return;
     if (!quiet) { this.#ghost(true); play('minimize'); }
     this.minimized = true;
-    this.el.hidden = true;
-    for (const c of this.children) c.el.hidden = true;
+    for (const w of this.wm.windows) w.veil();
     this.emit('minimize');
     if (!quiet) this.wm.activateNext(this);
     this.wm.emit('change');
@@ -393,8 +423,7 @@ export class Win extends Emitter {
     if (this.closed) return;
     if (this.minimized) {
       this.minimized = false;
-      this.el.hidden = false;
-      for (const c of this.children) c.el.hidden = false;
+      for (const w of this.wm.windows) w.veil();
       if (!quiet) { this.#ghost(false); play('restore'); }
       this.refit();
       this.emit('restore');
@@ -421,6 +450,7 @@ export class Win extends Emitter {
       { label: '&Move', disabled: !free, action: () => { this.focus(); this.#keyboardMode('move'); } },
       { label: '&Size', disabled: !free || !this.resizable, action: () => { this.focus(); this.#keyboardMode('size'); } },
       { label: 'Mi&nimize', disabled: this.minimized || !this.minimizable, action: () => this.minimize() },
+      this.wm.moveMenu?.(this),
       { label: 'Ma&ximize', disabled: this.maximized || !this.maximizable, action: () => { if (this.minimized) this.restore(); this.setMaximized(true); } },
       { sep: true },
       { label: '&Close', bold: true, shortcut: isMac() ? '⌃⌥Q' : 'Alt+F4', disabled: this.blocked, action: () => this.close() },
