@@ -184,6 +184,8 @@ const SCHEMA = {
   mailContacts: [true, bool],
   mailItems: [[], (v) => Array.isArray(v) && v.length <= 50 && v.every((m) => record(m) && typeof m.id === 'string' && ['outbox', 'sent', 'drafts', 'trash'].includes(m.folder) && typeof m.subject === 'string' && m.subject.length <= 150 && typeof m.body === 'string' && m.body.length <= 1500 && Number.isFinite(m.at))],
   printers: [{ text: '', def: 'web' }, (v) => record(v) && typeof v.text === 'string' && v.text.length <= 40 && (v.def === 'web' || (v.def === 'text' && !!v.text))],
+  taskNotify: [false, bool],
+  taskSeen: [0, (v) => Number.isFinite(v) && v >= 0],
   tasks: [[], (v) => Array.isArray(v) && v.length <= 20 && v.every(isTask)],
   fontSize: ['normal', oneOf('normal', 'large', 'xlarge')],
   calm: [false, bool],
