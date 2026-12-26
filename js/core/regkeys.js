@@ -3,7 +3,7 @@
 
 const USER = 'HKEY_CURRENT_USER', CV = `${USER}\\Software\\Microsoft\\Windows\\CurrentVersion`;
 const PLACES = {
-  [`${USER}\\Control Panel\\Accessibility`]: ['calm', 'toggleKeys', 'soundSentry'],
+  [`${USER}\\Control Panel\\Accessibility`]: ['calm', 'toggleKeys', 'soundSentry', 'stickyKeys', 'stickyHotkey', 'stickyLock', 'stickyTwo', 'stickySound', 'stickyTray', 'filterKeys', 'filterHotkey', 'filterWait'],
   [`${USER}\\Control Panel\\Appearance`]: ['theme', 'fontSize', 'savedThemes'],
   [`${USER}\\Control Panel\\Desktop`]: ['wallpaper', 'wallpaperFit', 'desktopColor', 'screensaver', 'screensaverWait', 'screensaverLock', 'saverOptions', 'marqueeText', 'text3d', 'text3dClock'],
   [`${USER}\\Control Panel\\International`]: ['timeZone', 'region', 'clock', 'weekStart'],
@@ -29,7 +29,7 @@ const PLACES = {
   [`${CV}\\Explorer\\Advanced`]: ['explorerView', 'picturesView', 'showHidden', 'singleClick', 'restoreFolders', 'fileTypes', 'explorerPane', 'explorerFolders', 'explorerGroups', 'explorerColumns', 'explorerToolbar', 'explorerAddress', 'explorerStatus', 'controlView', 'searchFriend'],
   [`${CV}\\Explorer\\Desktop`]: ['desktopIcons', 'iconPositions', 'autoArrange', 'alignToGrid', 'showVersion', 'shortcutPrefix', 'shortcutMark', 'thumbSize'],
   [`${CV}\\Explorer\\StartMenu`]: ['startStyle', 'startLarge', 'startCount', 'startHover', 'startDocs', 'startPins', 'recentDocs', 'recentApps', 'hiddenApps', 'removedApps'],
-  [`${CV}\\Explorer\\Taskbar`]: ['lockTaskbar', 'autoHide', 'groupTaskbar', 'groupAt', 'addressBar', 'altTabPreview', 'balloonTips', 'taskbarRows', 'quickLaunch', 'quickItems', 'showClock', 'trayHide', 'trayRules'],
+  [`${CV}\\Explorer\\Taskbar`]: ['lockTaskbar', 'autoHide', 'groupTaskbar', 'groupAt', 'addressBar', 'magBand', 'magBandLevel', 'altTabPreview', 'balloonTips', 'taskbarRows', 'quickLaunch', 'quickItems', 'showClock', 'trayHide', 'trayRules'],
   [`${USER}\\Software\\Games\\Backgammon`]: ['backgammonLevel', 'backgammonHints'],
   [`${USER}\\Software\\Games\\Cards`]: ['solitaireDraw', 'solitaireOptions', 'solitaireBank', 'cardBack', 'freecellOptions', 'spiderSuits', 'spiderOptions', 'spiderSaved', 'heartsOptions', 'cardStats'],
   [`${USER}\\Software\\Games\\Checkers`]: ['checkersLevel', 'checkersHints'],

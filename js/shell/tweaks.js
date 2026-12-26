@@ -4,6 +4,8 @@ import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
 import { timing, menuOpen } from '../core/menu.js';
 import { runCommand } from '../apps/system.js';
+import { Scope } from '../core/scope.js';
+import { mirror } from './mirror.js';
 
 export function installTweaks(os) {
   const { wm } = os, root = document.documentElement;
@@ -32,6 +34,23 @@ export function installTweaks(os) {
     e.preventDefault(); const v = field.value.trim(); if (!v) return;
     if (runCommand(os, v)) field.value = ''; else os.dialogs.error(`Windows cannot find "${v}". Make sure you typed the name correctly, and then try again.`, v.slice(0, 40)).then(() => field.select());
   } }, field, h('button', { type: 'submit', class: 'desk-btn', 'aria-label': 'Go', title: 'Go' }, icon('forward', 20)));
+  // Taskbar Magnifier shows what is under the pointer. A click changes how large.
+  const lens = h('button', { type: 'button', class: 'mag-band', onclick: () => settings.set('magBandLevel', { 2: 3, 3: 4, 4: 2 }[settings.get('magBandLevel')]) });
+  let looking = null;
+  function lensSays() { const t = `Taskbar Magnifier, ${settings.get('magBandLevel')} times larger`; lens.title = `${t}. Click to change.`; lens.setAttribute('aria-label', t); }
+  function lensOn() {
+    const on = settings.get('magBand') && !wm.compact; if (on === !!looking) return;
+    if (!on) { looking.dispose(); looking = null; os.taskbar.band(lens, false); return; }
+    looking = new Scope('taskbar magnifier'); const frame = h('iframe', { srcdoc: '<!DOCTYPE html><title>Magnified view</title>', tabIndex: -1, 'aria-hidden': 'true', title: 'Magnified view' }); lens.replaceChildren(frame);
+    let at = { x: innerWidth / 2, y: innerHeight / 2 }, moved = true;
+    const aim = () => { moved = false; const z = settings.get('magBandLevel'), w = lens.clientWidth, t = lens.clientHeight; frame.style.width = `${innerWidth}px`; frame.style.height = `${innerHeight}px`; frame.style.transform = `translate(${Math.min(0, Math.max(w - innerWidth * z, w / 2 - at.x * z))}px, ${Math.min(0, Math.max(t - innerHeight * z, t / 2 - at.y * z))}px) scale(${z})`; };
+    looking.on(document, 'pointermove', (e) => { at = { x: e.clientX, y: e.clientY }; moved = true; }, { capture: true, passive: true });
+    looking.on(document, 'focusin', (e) => { if (!e.target.matches(':focus-visible') || e.target === lens) return; const r = e.target.getBoundingClientRect(); at = { x: r.x + Math.min(r.width / 2, 100), y: r.y + Math.min(r.height / 2, 60) }; moved = true; });
+    looking.on(window, 'resize', () => { moved = true; }); looking.on(settings, 'magBandLevel', () => { moved = true; });
+    mirror(looking, frame, { every: 200, skip: lens }); looking.loop(() => { if (moved) aim(); });
+    os.taskbar.band(lens, true); lensSays();
+  }
+  settings.on('magBand', lensOn); settings.on('magBandLevel', lensSays); matchMedia('(max-width: 640px), (max-height: 460px)').addEventListener('change', () => setTimeout(lensOn)); queueMicrotask(lensOn);
   const place = () => os.taskbar.band(bar, settings.get('addressBar') && !wm.compact);
   settings.on('addressBar', place); matchMedia('(max-width: 640px), (max-height: 460px)').addEventListener('change', () => setTimeout(place)); place();
 }

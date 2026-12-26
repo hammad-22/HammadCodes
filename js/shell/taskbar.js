@@ -121,6 +121,7 @@ export function createTaskbar(os, bar) {
       { label: '&Toolbars', items: [
         { label: '&Address', checked: settings.get('addressBar'), action: () => settings.set('addressBar', !settings.get('addressBar')) },
         { label: '&Desktop Manager', checked: settings.get('deskTools'), action: () => settings.set('deskTools', !settings.get('deskTools')) },
+        { label: 'Taskbar &Magnifier', checked: settings.get('magBand'), action: () => settings.set('magBand', !settings.get('magBand')) },
         { label: '&Quick Launch', checked: settings.get('quickLaunch'), action: () => settings.set('quickLaunch', !settings.get('quickLaunch')) },
       ] }, { sep: true },
       { label: 'Casca&de Windows', disabled: !any, action: () => wm.cascadeAll() },

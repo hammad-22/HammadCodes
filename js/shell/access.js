@@ -14,7 +14,7 @@ export function watchAccess(os) {
   const font = () => { const f = settings.get('fontSize'); if (f === 'normal') delete data.font; else data.font = f; dispatchEvent(new Event('resize')); };
   const calm = () => { if (settings.get('calm')) data.calm = ''; else delete data.calm; };
   settings.on('fontSize', font); settings.on('calm', calm); font(); calm();
-  addEventListener('keydown', (e) => { if (LOCKS.includes(e.key) && !e.repeat && settings.get('toggleKeys')) play('ding'); }, true);
+  addEventListener('keydown', (e) => { if (LOCKS.includes(e.key) && !e.repeat && settings.get('toggleKeys')) play(e.getModifierState(e.key) ? 'keyHigh' : 'keyLow'); }, true);
   let flash = 0;
   heard.on('play', (name) => {
     if (!settings.get('soundSentry') || name === 'click') return;

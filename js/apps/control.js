@@ -222,14 +222,24 @@ register({
 });
 
 // ---- Accessibility Options ----
+const STICKY = [['stickyHotkey', 'Offer it when Shift is pressed five times'], ['stickyLock', 'Press a key twice to lock it'], ['stickyTwo', 'Turn it off if two keys are pressed at once'], ['stickySound', 'Make a sound when a key is pressed'], ['stickyTray', 'Show the keys beside the clock']];
 register({
-  id: 'access', name: 'Accessibility Options', icon: 'access', category: null, width: 420, height: 420, minWidth: 300, minHeight: 340, resizable: false, sheet: true, single: true, keywords: 'larger text motion animation caps lock flash easier see hear',
-  open(win, args) {
-    const t = sheet(win, ['toggleKeys', 'soundSentry', 'fontSize', 'calm', 'pointerScheme', 'theme'], (s) => {
+  id: 'access', name: 'Accessibility Options', icon: 'access', category: null, width: 430, height: 505, minWidth: 300, minHeight: 340, resizable: false, sheet: true, single: true, keywords: 'stickykeys filterkeys togglekeys larger text motion animation caps lock flash easier see hear',
+  open(win, args, os) {
+    const t = sheet(win, ['stickyKeys', ...STICKY.map((x) => x[0]), 'filterKeys', 'filterHotkey', 'filterWait', 'toggleKeys', 'soundSentry', 'fontSize', 'calm', 'pointerScheme', 'theme'], (s) => {
       const choose = (k, label, options) => { const el = h('select', { class: 'field', id: `${k}-${win.id}` }, options.map(([v, text]) => h('option', { value: v, selected: v === s.draft[k] }, text))); el.addEventListener('change', () => s.set(k, el.value)); return [h('label', { for: el.id }, label), el]; };
       const contrast = () => { const before = s.draft.theme === 'contrast' ? 'harbor' : s.draft.theme, c = h('input', { type: 'checkbox', checked: s.draft.theme === 'contrast' }); c.addEventListener('change', () => s.set('theme', c.checked ? 'contrast' : before)); return h('label', { class: 'check-row' }, c, ' Use High Contrast'); };
+      /** The Settings box of a group: its choices reach the sheet on OK. */
+      const more = (name, fields) => { const b = btn('Settings', async () => {
+        const next = {}, rows = fields.map(([k, label, options]) => { if (!options) { const c = h('input', { type: 'checkbox', checked: s.draft[k], onchange: () => { next[k] = c.checked; } }); return h('label', { class: 'check-row' }, c, ` ${label}`); } const el = h('select', { class: 'field', id: `${k}-${win.id}`, onchange: () => { next[k] = Number(el.value); } }, options.map(([v, text]) => h('option', { value: v, selected: v === s.draft[k] }, text))); return h('div', { class: 'saver-row' }, h('label', { for: el.id }, label), el); });
+        if (await os.dialogs.confirm({ title: `Settings for ${name}`, owner: win, icon: 'access', text: `Choose how ${name} works.`, content: h('div', { class: 'tray-rules' }, rows), buttons: [{ label: 'OK', value: true }, { label: 'Cancel', value: false }] })) for (const [k, v] of Object.entries(next)) s.set(k, v);
+      }); b.setAttribute('aria-label', `Settings for ${name}`); return b; };
+      const line = (box, button) => h('div', { class: 'access-row' }, box, button);
       return [
-        { id: 'keyboard', label: 'Keyboard', build: () => h('div', { class: 'display-tab' }, group('ToggleKeys', h('p', null, 'Hear a tone when you press Caps Lock, Num Lock or Scroll Lock.'), s.check('toggleKeys', 'Use ToggleKeys')), group('On-Screen Keyboard', h('p', null, 'Type by pointing at keys on the screen.'), btn('Open the keyboard', () => launch('osk')))) },
+        { id: 'keyboard', label: 'Keyboard', build: () => h('div', { class: 'display-tab' },
+          group('StickyKeys', h('p', null, 'Press Shift, Ctrl or Alt first and the other key after it, instead of both at once.'), line(s.check('stickyKeys', 'Use StickyKeys'), more('StickyKeys', STICKY))),
+          group('FilterKeys', h('p', null, 'Pass over keys that are pressed twice by accident or held down too long.'), line(s.check('filterKeys', 'Use FilterKeys'), more('FilterKeys', [['filterHotkey', 'Offer it when the right Shift key is held for 8 seconds'], ['filterWait', 'Pass over the same key within:', [300, 500, 700, 1000, 1500, 2000].map((n) => [n, `${n / 1000} seconds`])]]))),
+          group('ToggleKeys', h('p', null, 'Hear a tone when you press Caps Lock, Num Lock or Scroll Lock.'), s.check('toggleKeys', 'Use ToggleKeys')), group('On-Screen Keyboard', h('p', null, 'Type by pointing at keys on the screen.'), btn('Open the keyboard', () => launch('osk')))) },
         { id: 'sound', label: 'Sound', build: () => h('div', { class: 'display-tab' }, group('SoundSentry', h('p', null, 'Flash the title bar of the open window when Windows plays a sound, even if the volume is off.'), s.check('soundSentry', 'Use SoundSentry')), group('Narrator', h('p', null, 'Hear the part of the screen you are using read aloud.'), btn('Open Narrator', () => launch('narrator')))) },
         { id: 'display', label: 'Display', build: () => h('div', { class: 'display-tab' }, group('Text', choose('fontSize', 'Font size:', FONT_SIZES)), group('High Contrast', h('p', null, 'White text on black, with yellow links.'), contrast()), group('Movement', h('p', null, 'Windows also does this when your own computer asks for less movement.'), s.check('calm', 'Turn off animations')), group('Magnifier', h('p', null, 'Show the part of the screen you are using, enlarged.'), btn('Open Magnifier', () => launch('magnifier')))) },
         { id: 'mouse', label: 'Mouse', build: () => h('div', { class: 'display-tab' }, group('Pointer', choose('pointerScheme', 'Scheme:', SCHEMES))) },

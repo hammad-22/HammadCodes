@@ -157,6 +157,8 @@ const SOUNDS = {
   warning: (out) => { const o = room(out, 0.3); [D.B3, D.Fs4].forEach((f) => keys(o, f, 0, 0.55, 0.13)); [D.G3, D.D4].forEach((f) => keys(o, f, 0.11, 0.8, 0.12)); },
   question: (out) => { const o = room(out, 0.3); keys(o, D.A4, 0, 0.5, 0.12); keys(o, D.D5, 0.1, 0.8, 0.12); },
   ding: (out) => { const o = room(out, 0.25); keys(o, D.Cs5, 0, 0.7, 0.15); keys(o, D.Fs5, 0.004, 0.55, 0.07); },
+  keyHigh: (out) => tone(out, { f: 1320, d: 0.12, v: 0.16 }),
+  keyLow: (out) => tone(out, { f: 560, d: 0.12, v: 0.2 }),
   notify: (out) => { const o = room(out, 0.25); tone(o, { f: 520, to: 1180, d: 0.07, v: 0.16 }); keys(o, D.D6, 0.045, 0.35, 0.11); },
   message: (out) => { const o = room(out, 0.22); keys(o, D.G4, 0, 0.3, 0.12, -0.2); keys(o, D.D5, 0.09, 0.3, 0.12); keys(o, D.B5, 0.18, 0.6, 0.1, 0.2); },
   nudge: (o) => [0, 0.09, 0.18, 0.27, 0.36].forEach((t, i) => { tone(o, { f: 150 - i * 6, t, d: 0.07, v: 0.2, type: 'triangle' }); noise(o, { t, d: 0.05, v: 0.16, f: 500, q: 1.4 }); }),

@@ -156,7 +156,7 @@ export const registerTable = (t) => register({
       { label: '&Options', items: [{ label: '&Sounds', checked: settings.get('pinballSound'), action: () => settings.set('pinballSound', !settings.get('pinballSound')) }, { label: '&Controls...', action: chooseKeys }, { sep: true }, { label: '&Full Screen Window', checked: win.maximized, disabled: os.wm.compact, action: () => win.toggleMaximize() }] },
       { label: '&Help', items: [{ label: '&How to play', icon: 'help', action: () => os.dialogs.alert({ title: t.name, owner: win, icon: t.icon, text: t.help }) }, { label: '&All shortcuts', action: () => launch('help') }] },
     ]);
-    win.keys({ F2: newGame });
+    win.keys({ F2: newGame }); win.ownsShift = true; // Shift works the flippers, so five presses must not open StickyKeys
     const fit = () => { const st = getComputedStyle(stage); const w = stage.clientWidth - parseFloat(st.paddingLeft) * 2, hh = stage.clientHeight - parseFloat(st.paddingTop) * 2; if (w > 20 && hh > 20) { view.resize(w, hh); if (!running) still(); } };
     const ro = new ResizeObserver(fit); ro.observe(stage); s.add(() => ro.disconnect());
     s.on(window, 'resize', fit); // also catches zoom changes

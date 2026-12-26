@@ -2,8 +2,9 @@
 import { register, launch } from '../core/registry.js';
 import { h, isEditable } from '../core/util.js';
 import { play } from '../core/sound.js';
+import { UPPER, typeInto } from '../core/typing.js';
 
-const ROWS = ['`1234567890-=', 'qwertyuiop[]\\', "asdfghjkl;'", 'zxcvbnm,./'], UPPER = { '`': '~', 1: '!', 2: '@', 3: '#', 4: '$', 5: '%', 6: '^', 7: '&', 8: '*', 9: '(', 0: ')', '-': '_', '=': '+', '[': '{', ']': '}', '\\': '|', ';': ':', "'": '"', ',': '<', '.': '>', '/': '?' };
+const ROWS = ['`1234567890-=', 'qwertyuiop[]\\', "asdfghjkl;'", 'zxcvbnm,./'];
 const TYPES = new Set(['text', 'search', 'url', 'email', 'tel', 'password', 'number', '']);
 
 register({
@@ -17,11 +18,7 @@ register({
     s.on(document, 'focusin', (e) => { if (usable(e.target)) { target = e.target; tell(); } });
     s.on(os.wm, 'change', tell);
     const keyEvent = (key) => target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
-    function insert(text) {
-      if (target.isContentEditable) { document.execCommand('insertText', false, text); return; }
-      if (document.execCommand('insertText', false, text)) return;
-      try { target.setRangeText(text, target.selectionStart, target.selectionEnd, 'end'); } catch { target.value += text; } target.dispatchEvent(new Event('input', { bubbles: true }));
-    }
+    const insert = (text) => typeInto(target, text);
     const step = (d) => { try { const at = Math.max(0, Math.min(target.value.length, (d < 0 ? target.selectionStart : target.selectionEnd) + d)); target.setSelectionRange(at, at); } catch { getSelection().modify?.('move', d < 0 ? 'backward' : 'forward', 'character'); } };
     function press(k) {
       if (click) play('click');

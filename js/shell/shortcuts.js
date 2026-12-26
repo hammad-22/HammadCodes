@@ -27,6 +27,10 @@ export const SHORTCUTS = [
     ['Task Manager', `${C}+T`, 'Ctrl+Alt+Del'],
     ['Run', `${C}+R`, 'Win+R'],
     ['Search', `${C}+F`, 'Win+F'],
+    ['My Computer', `${C}+E`, 'Win+E'],
+    ['Lock the computer', `${C}+L`, 'Win+L'],
+    ['Turn StickyKeys on or off', 'Shift, five times', 'Shift, five times'],
+    ['Turn FilterKeys on', 'Right Shift, held for 8 seconds', 'Right Shift, held for 8 seconds'],
   ]],
   ['Menus', [
     ['Open a menu by its underlined letter', `${A}+letter`, 'Alt+letter'],
@@ -39,6 +43,8 @@ export const SHORTCUTS = [
     ['Delete to the Recycle Bin', isMac() ? 'Delete or Command+Backspace' : 'Delete', 'Delete'], ['Delete for good', 'Shift+Delete', 'Shift+Delete'],
     ['Select everything', isMac() ? 'Command+A' : 'Ctrl+A', 'Ctrl+A'], ['Cut, copy, paste', isMac() ? 'Command+X, C, V' : 'Ctrl+X, C, V', 'Ctrl+X, C, V'],
     ['Up one folder', 'Backspace', 'Backspace'],
+    ['Search from a folder', 'F3', 'F3'], ['Properties', `${A}+Enter`, 'Alt+Enter'],
+    ['Open or close a folder in the Folders list, or open all of it', '+ and -, *', '+ and - and * on the number pad'],
   ]],
 ];
 
@@ -83,7 +89,7 @@ export function installShortcuts(os) {
     if (e.ctrlKey && !e.altKey && e.key === 'Escape') { stop(); os.startMenu.toggle(); return; }
     if (e.ctrlKey && e.altKey && !e.metaKey) {
       if (e.key === 'Delete' || e.key === 'Backspace') { stop(); os.shell.attention(); return; } // where the computer itself does not keep these keys
-      const fn = { q: () => (w ? w.close() : os.shell.powerDialog()), m: () => w && (w.owner ? null : w.minimize()), d: () => wm.toggleDesktop(), s: () => os.startMenu.toggle(), t: () => launch('taskmgr'), r: () => launch('run'), u: () => launch('utilman'), f: () => launch('search') }[letter];
+      const fn = { q: () => (w ? w.close() : os.shell.powerDialog()), m: () => w && (w.owner ? null : w.minimize()), d: () => wm.toggleDesktop(), s: () => os.startMenu.toggle(), t: () => launch('taskmgr'), r: () => launch('run'), u: () => launch('utilman'), f: () => launch('search'), e: () => launch('explorer', { folder: 'computer' }, { force: true }), l: () => os.shell.switchUser() }[letter];
       if (fn) { stop(); fn(); return; }
       const digit = /^(?:Digit|Numpad)([0-4])$/.exec(e.code)?.[1];
       if (digit && os.desks?.on()) { stop(); if (digit === '0') os.desks.preview(); else os.desks.go(digit - 1); return; }

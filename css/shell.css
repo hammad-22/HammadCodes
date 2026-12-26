@@ -265,3 +265,8 @@ html.auto-hide:not(.compact) #taskbar { position: absolute; left: 0; right: 0; b
 [data-mark="none"] .fv-shortcut { display: none; } [data-mark="light"] .fv-shortcut { opacity: .45; }
 .compact .desk-version { font-size: 11px; }
 @media (max-width: 340px) { .compact .quick-bar { display: none; } }
+
+/* Taskbar Magnifier and the StickyKeys lights */
+.mag-band { flex: none; align-self: center; position: relative; width: 150px; height: 26px; margin: 0 5px; padding: 0; overflow: hidden; border: 1px solid #0b3f9c; border-radius: 2px; background: #fff; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35); }
+.mag-band iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; pointer-events: none; }
+.sticky-tray span { display: grid; grid-template-columns: 7px 7px; gap: 1px; } .sticky-tray i { height: 6px; background: #fff; border: 1px solid #0b2f74; } .sticky-tray i:first-child { grid-column: 1 / -1; } .sticky-tray i.on { background: #ffc73c; } .sticky-tray i.locked { background: #d8371c; }

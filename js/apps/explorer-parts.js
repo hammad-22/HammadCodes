@@ -66,13 +66,17 @@ export function folderTree(os, { at, go }) {
   let cursor = null;
   function mark() { const r = here(); for (const x of rows) x.row.setAttribute('aria-selected', String(x === r)); if (r) { cursor = r.key; el.setAttribute('aria-activedescendant', r.row.id); r.row.scrollIntoView({ block: 'nearest' }); } }
   function toggle(key, id, wide) { if (wide) { open.delete(key); open.delete(id); } else open.add(key); render(); }
+  /** The * key: this folder and everything below it. */
+  function openAll(key, id) { open.add(key); for (const k of kids(id)) if (!key.split('/').includes(k)) openAll(`${key}/${k}`, k); render(); }
   /** Open the branches that lead to a folder, then show it. */
   function reveal(id) { const path = []; for (let k = id; k && k !== 'desktop'; k = k === ROOT ? COMPUTER : k === COMPUTER ? 'desktop' : vfs.get(k)?.parent) path.unshift(k); for (let i = 0; i <= path.length; i++) open.add(['desktop', ...path.slice(0, i)].join('/')); render(); }
   el.dataset.n = Math.random().toString(36).slice(2, 7);
   el.addEventListener('keydown', (e) => {
     const r = here(), i = rows.indexOf(r); if (i < 0) return;
     const step = (n) => { const t = rows[n]; if (t) { cursor = t.key; if (t.id === at()) mark(); else go(t.id); } };
-    if (e.key === 'ArrowDown') step(i + 1); else if (e.key === 'ArrowUp') step(i - 1); else if (e.key === 'Home') step(0); else if (e.key === 'End') step(rows.length - 1);
+    if (e.key === '*' && r.sub) openAll(r.key, r.id); else if (e.key === '+' && r.sub && !r.wide) toggle(r.key, r.id, false); else if (e.key === '-' && r.sub && r.wide) toggle(r.key, r.id, true);
+    else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.trim() && !'*+-'.includes(e.key)) { const c = e.key.toLowerCase(), n = [...rows.slice(i + 1), ...rows.slice(0, i + 1)].find((x) => label(x.id).toLowerCase().startsWith(c)); if (n) step(rows.indexOf(n)); }
+    else if (e.key === 'ArrowDown') step(i + 1); else if (e.key === 'ArrowUp') step(i - 1); else if (e.key === 'Home') step(0); else if (e.key === 'End') step(rows.length - 1);
     else if (e.key === 'ArrowRight' && r.sub) { if (r.wide) step(i + 1); else toggle(r.key, r.id, false); } else if (e.key === 'ArrowLeft') { if (r.wide && r.sub) toggle(r.key, r.id, true); else step(rows.findLastIndex((x) => r.key.startsWith(`${x.key}/`))); } else return;
     e.preventDefault(); e.stopPropagation();
   });

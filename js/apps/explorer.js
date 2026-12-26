@@ -237,8 +237,8 @@ register({
       ];
     });
     win.keys({
-      Backspace: (e) => { if (e.target !== view.el && !page.el.contains(e.target)) return false; goUp(); }, 'Alt+ArrowLeft': goBack, 'Alt+ArrowRight': goForward, 'Alt+ArrowUp': goUp, F5: refresh,
-      'Alt+D': () => addr.focus(), F4: () => (addrBar.hidden ? false : addrDrop.click()),
+      Backspace: (e) => { if (e.target !== view.el && !page.el.contains(e.target) && !tree.el.contains(e.target)) return false; goUp(); }, 'Alt+ArrowLeft': goBack, 'Alt+ArrowRight': goForward, 'Alt+ArrowUp': goUp, F5: refresh,
+      'Alt+D': () => addr.focus(), F3: () => launch('search'), F4: () => (addrBar.hidden ? false : addrDrop.click()),
     });
     s.on(settings, 'explorerPane', paintPane); s.on(settings, 'showHidden', refresh); s.on(settings, 'explorerFolders', paintPane);
     s.on(window, 'resize', () => { if (pane.hidden === paneShown()) paintPane(); });
