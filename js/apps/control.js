@@ -15,6 +15,7 @@ import { FONT_SIZES } from '../shell/access.js';
 import { TRAY } from '../shell/taskbar.js';
 import { SCHEMES, pointerPicture } from '../shell/pointer.js';
 import { person } from '../content.js';
+import { runCommand } from './system.js';
 
 const btn = (label, onclick, props = {}) => h('button', { type: 'button', class: 'btn', onclick, ...props }, label);
 const group = (legend, ...kids) => h('fieldset', null, h('legend', null, legend), ...kids);
@@ -56,33 +57,52 @@ const CATEGORIES = [
 ];
 export const APPLETS = ['access', 'programs', 'admintools', 'datetime', 'display', 'folderopts', 'fonts', 'inetopt', 'mouse', 'netstatus', 'power', 'printers', 'region', 'tasks', 'security', 'sounds', 'system', 'taskbar', 'users'];
 register({
-  id: 'control', name: 'Control Panel', icon: 'control', category: 'System', width: 680, height: 500, minWidth: 300, minHeight: 280, single: true, keywords: 'settings options preferences',
-  open(win) {
-    let view = settings.get('controlView'), at = null;
-    const pane = h('nav', { class: 'task-pane', 'aria-label': 'Task pane' }), main = h('div', { class: 'cp-main', tabIndex: -1 });
+  id: 'control', name: 'Control Panel', icon: 'control', category: 'System', width: 680, height: 540, minWidth: 300, minHeight: 280, single: true, keywords: 'settings options preferences',
+  open(win, args, os) {
+    let view = settings.get('controlView'), at = null; const back = [], ahead = [];
+    const place = () => ({ view, at });
+    const go = (p, note = true) => { if (p.view === view && p.at === at) return; if (note) { back.push(place()); ahead.length = 0; } if (p.view !== view) settings.set('controlView', p.view); ({ view, at } = p); draw(true); };
+    const step = (from, to) => { if (!from.length) return; to.push(place()); play('click'); go(from.pop(), false); };
+    const tool = (label, ic, fn, text) => h('button', { type: 'button', class: 'tool-btn', 'aria-label': label, title: label, onclick: fn }, icon(ic, 24), text ? h('span', null, text) : null);
+    const up = () => { if (at) go({ view, at: null }); else launch('explorer', { folder: 'computer' }); };
+    const bBack = tool('Back', 'back', () => step(back, ahead), 'Back'), bFwd = tool('Forward', 'forward', () => step(ahead, back));
+    const addr = h('input', { class: 'field', type: 'text', 'aria-label': 'Address', autocomplete: 'off', spellcheck: false }), addrIcon = h('span', { class: 'addr-icon' });
+    const visit = () => {
+      const v = addr.value.trim(), c = CATEGORIES.find((x) => x.name.toLowerCase() === v.toLowerCase());
+      if (c) go({ view: 'category', at: c.id }); else if (/^control panel$/i.test(v)) go({ view, at: null }); else if (v && !runCommand(os, v)) os.dialogs.error(`Windows cannot find "${v}". Check the spelling and try again.`, 'Address Bar', win);
+      label();
+    };
+    addr.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); visit(); } else if (e.key === 'Escape') { e.stopPropagation(); label(); } }); addr.addEventListener('focus', () => addr.select());
+    const drop = h('button', { type: 'button', class: 'addr-drop', 'aria-label': 'Categories', 'aria-haspopup': 'menu', onclick: () => os.menu(() => [{ label: 'Control Panel', icon: 'control', radio: !at, action: () => go({ view, at: null }) }, ...CATEGORIES.map((c) => ({ label: c.name, icon: c.icon, radio: at === c.id, action: () => go({ view: 'category', at: c.id }) }))], { anchor: addr, side: 'below' }, { label: 'Categories' }) });
+    const label = () => { const cat = CATEGORIES.find((c) => c.id === at); win.setTitle(cat ? cat.name : 'Control Panel'); addr.value = win.title; addrIcon.replaceChildren(icon(cat ? cat.icon : 'control', 16)); bBack.disabled = !back.length; bFwd.disabled = !ahead.length; };
+    const pane = h('nav', { class: 'task-pane', 'aria-label': 'Task pane' }), main = h('div', { class: 'cp-main', tabIndex: -1, 'data-autofocus': '' });
     const box = (title, ...links) => { const d = h('details', { class: 'pane-box', open: true }, h('summary', null, title), h('div', null, links)); return d; };
     const link = (label, ic, fn) => h('button', { type: 'button', class: 'pane-link', onclick: fn }, icon(ic, 16), h('span', null, label));
     const applet = (id) => { const a = getApp(id); return h('button', { type: 'button', class: 'cp-applet', onclick: () => launch(id) }, icon(a.icon, 32), h('span', null, a.name)); };
     const shown = (ids) => ids.filter((id) => !settings.get('hiddenApplets').includes(id)); // hidden in Tweak UI
     win.scope.on(settings, 'hiddenApplets', () => draw());
-    const setView = (v) => { view = v; at = null; settings.set('controlView', v); draw(true); };
+    const setView = (v) => go({ view: v, at: null });
     function draw(refocus) {
       const cat = CATEGORIES.find((c) => c.id === at);
-      win.setTitle(cat ? cat.name : 'Control Panel');
-      pane.replaceChildren(box('Control Panel', view === 'category' ? link('Switch to Classic View', 'control', () => setView('classic')) : link('Switch to Category View', 'control', () => setView('category')), cat ? link('All categories', 'back', () => { at = null; draw(true); }) : null), box('See Also', link('Help and Support', 'help', () => launch('help')), link('My Computer', 'computer', () => launch('explorer', { folder: 'computer' }))));
+      label();
+      pane.replaceChildren(box('Control Panel', view === 'category' ? link('Switch to Classic View', 'control', () => setView('classic')) : link('Switch to Category View', 'control', () => setView('category')), cat ? link('All categories', 'back', () => go({ view, at: null })) : null), box('See Also', link('Help and Support', 'help', () => launch('help')), link('My Computer', 'computer', () => launch('explorer', { folder: 'computer' }))));
       main.className = `cp-main ${view}`;
       if (view === 'classic') main.replaceChildren(h('div', { class: 'cp-icons' }, shown(APPLETS).map(applet)));
-      else if (cat) main.replaceChildren(h('button', { type: 'button', class: 'cp-back', onclick: () => { at = null; draw(true); } }, 'All categories'), h('header', null, icon(cat.icon, 48), h('h2', null, cat.name)), h('h3', null, 'Pick a task...'), h('ul', { class: 'cp-tasks' }, cat.tasks.map(([label, id, args]) => h('li', null, h('button', { type: 'button', onclick: () => launch(id, args) }, label)))), h('h3', null, 'or pick a Control Panel icon'), h('div', { class: 'cp-icons' }, shown(cat.applets).map(applet)));
-      else main.replaceChildren(h('h2', null, 'Pick a category'), h('div', { class: 'cp-cats' }, CATEGORIES.map((c) => h('button', { type: 'button', onclick: () => { at = c.id; draw(true); } }, icon(c.icon, 48), h('span', null, c.name)))));
+      else if (cat) main.replaceChildren(h('button', { type: 'button', class: 'cp-back', onclick: () => go({ view, at: null }) }, 'All categories'), h('header', null, icon(cat.icon, 48), h('h2', null, cat.name)), h('h3', null, 'Pick a task...'), h('ul', { class: 'cp-tasks' }, cat.tasks.map(([label, id, args]) => h('li', null, h('button', { type: 'button', onclick: () => launch(id, args) }, label)))), h('h3', null, 'or pick a Control Panel icon'), h('div', { class: 'cp-icons' }, shown(cat.applets).map(applet)));
+      else main.replaceChildren(h('h2', null, 'Pick a category'), h('div', { class: 'cp-cats' }, CATEGORIES.map((c) => h('button', { type: 'button', onclick: () => go({ view, at: c.id }) }, icon(c.icon, 48), h('span', null, c.name)))));
       if (refocus) main.querySelector('button')?.focus();
     }
+    win.branded = true;
     win.setMenu(() => [
       { label: '&File', items: [{ label: '&Close', action: () => win.close() }] },
-      { label: '&View', items: [{ label: '&Category View', radio: view === 'category', action: () => setView('category') }, { label: 'C&lassic View', radio: view === 'classic', action: () => setView('classic') }] },
+      { label: '&View', items: [{ label: '&Back', shortcut: 'Alt+Left', disabled: !back.length, action: () => step(back, ahead) }, { label: '&Forward', shortcut: 'Alt+Right', disabled: !ahead.length, action: () => step(ahead, back) }, { label: '&Up One Level', action: up }, { sep: true }, { label: '&Category View', radio: view === 'category', action: () => setView('category') }, { label: 'C&lassic View', radio: view === 'classic', action: () => setView('classic') }] },
       { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }] },
     ]);
-    win.keys({ Backspace: () => { if (at) { at = null; draw(true); } } });
-    win.body.classList.add('control'); win.body.append(h('div', { class: 'explorer-main' }, pane, main));
+    win.keys({ Backspace: (e) => { if (e.target === addr) return false; up(); }, 'Alt+ArrowLeft': () => step(back, ahead), 'Alt+ArrowRight': () => step(ahead, back), 'Alt+ArrowUp': up, 'Alt+D': () => addr.focus() });
+    win.body.classList.add('control'); win.body.append(
+      h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Navigation' }, bBack, bFwd, tool('Up', 'up', up), h('span', { class: 'tool-sep' }), tool('Search', 'search', () => launch('search'), 'Search')),
+      h('div', { class: 'addressbar' }, h('span', { 'aria-hidden': 'true' }, 'Address'), h('div', { class: 'addr-box' }, addrIcon, addr, drop), h('button', { type: 'button', class: 'tool-btn go-btn', onclick: visit }, icon('go', 18), h('span', null, 'Go'))),
+      h('div', { class: 'explorer-main' }, pane, main));
     draw();
   },
 });

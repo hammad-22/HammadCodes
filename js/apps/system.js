@@ -56,7 +56,7 @@ const COLORS = [['harbor', 'Default (blue)'], ['meadow', 'Olive Green'], ['graph
 register({
   id: 'display', name: 'Display Properties', icon: 'display', category: 'System', width: 440, height: 520, minWidth: 320, minHeight: 440, resizable: false, sheet: true, single: true, keywords: 'wallpaper theme colors screensaver background settings reset',
   open(win, args, os) {
-    const KEYS = [...THEME_KEYS, 'fontSize', 'screensaverWait', 'screensaverLock'];
+    const KEYS = [...THEME_KEYS, 'fontSize', 'deskComputer', 'deskDocuments', 'deskNetwork', 'menuEffect', 'menuShadow', 'dragFull', 'hideUnderlines', 'screensaverWait', 'screensaverLock'];
     const draft = Object.fromEntries(KEYS.map((k) => [k, settings.get(k)]));
     let picture = os.wallpaper.customData();
     let newPicture = false;
@@ -75,6 +75,19 @@ register({
     const lookSample = () => h('div', { class: 'look-sample', 'aria-hidden': 'true' }, ...['Inactive Window', 'Active Window'].map((t, i) => h('div', { class: `window look-win${i ? ' active' : ''}` }, h('div', { class: 'window-frame' }, h('div', { class: 'titlebar' }, h('span', { class: 'title-text' }, t), h('span', { class: 'title-btn title-close' }, h('span', { class: 'glyph glyph-close' }))), h('div', { class: 'window-body' }, i ? 'Window text' : '')))));
     const dress = (sample) => { paintTheme(sample, draft.theme); const root = document.documentElement; paintTheme(root, draft.theme); const cs = getComputedStyle(root); const vars = ['--t1', '--t2', '--t3', '--t4', '--t5', '--t-idle1', '--t-idle2', '--t-idle3', '--frame', '--frame-idle', '--panel', '--title-bg', '--title-idle-bg', '--radius-window', '--shadow-window', '--up'].map((v) => [v, cs.getPropertyValue(v)]); paintTheme(root, settings.get('theme')); for (const [k, v] of vars) sample.style.setProperty(k, v); };
     const backdrop = (el) => { const src = draft.wallpaper === 'custom' ? (picture ? { thumb: `url("${picture}")` } : null) : os.wallpaper.source(draft.wallpaper); Object.assign(el.style, { backgroundColor: draft.desktopColor, backgroundImage: src ? src.thumb : 'none', backgroundSize: { fill: 'cover', fit: 'contain', center: '60%', tile: '34%' }[draft.wallpaperFit], backgroundRepeat: draft.wallpaperFit === 'tile' ? 'repeat' : 'no-repeat', backgroundPosition: 'center' }); };
+
+    /** A box of choices over this window. They join the others, so Apply and Cancel still decide. */
+    async function choices(title, text, rows, more = []) {
+      const next = {}, tick = ([k, label]) => { const c = h('input', { type: 'checkbox', checked: draft[k], onchange: () => { next[k] = c.checked; } }); return h('label', { class: 'check-row' }, c, ` ${label}`); };
+      const ok = await os.dialogs.confirm({ title, owner: win, icon: 'display', text, content: h('div', { class: 'tray-rules' }, rows(next).map((r) => (Array.isArray(r) ? tick(r) : r)), more), buttons: [{ label: 'OK', value: true }, { label: 'Cancel', value: false }] });
+      if (ok && !win.closed) for (const [k, v] of Object.entries(next)) set(k, v);
+    }
+    const effects = () => choices('Effects', 'Choose how menus and windows behave.', (next) => {
+      const fx = h('select', { class: 'field', id: `fx-${win.id}`, onchange: () => { next.menuEffect = fx.value; } }, [['fade', 'Fade effect'], ['scroll', 'Scroll effect'], ['none', 'None']].map(([v, t]) => h('option', { value: v, selected: v === draft.menuEffect }, t)));
+      return [h('div', { class: 'saver-row' }, h('label', { for: fx.id }, 'Transition effect for menus:'), fx), ['menuShadow', 'Show shadows under menus'], ['dragFull', 'Show window contents while dragging'], ['hideUnderlines', 'Hide underlined letters for keyboard navigation until I press the Alt key']];
+    });
+    const customize = () => choices('Desktop Items', 'Choose the icons to show on the desktop.', () => [['deskDocuments', 'My Documents'], ['deskComputer', 'My Computer'], ['deskNetwork', 'My Network Places']],
+      h('fieldset', null, h('legend', null, 'Desktop cleanup'), h('p', null, 'Move shortcuts you do not use into a folder.'), h('button', { type: 'button', class: 'btn', onclick: () => launch('unused') }, 'Clean Desktop Now')));
 
     let themeShown = null;
     function themesTab() {
@@ -107,7 +120,7 @@ register({
       const fit = select(`df-${win.id}`, [['fill', 'Fill'], ['fit', 'Fit'], ['center', 'Center'], ['tile', 'Tile']], 'wallpaperFit', 'Position:');
       fit[1].addEventListener('change', paint);
       draw();
-      return h('div', { class: 'display-tab' }, mon, h('div', { class: 'display-cols' }, h('div', null, h('span', null, 'Background:'), list), h('div', { class: 'display-side' }, h('button', { type: 'button', class: 'btn', onclick: browse }, 'Browse...'), ...fit, h('label', { for: color.id }, 'Color:'), color)));
+      return h('div', { class: 'display-tab' }, mon, h('div', { class: 'display-cols' }, h('div', null, h('span', null, 'Background:'), list), h('div', { class: 'display-side' }, h('button', { type: 'button', class: 'btn', onclick: browse }, 'Browse...'), ...fit, h('label', { for: color.id }, 'Color:'), color)), h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn', onclick: customize }, 'Customize Desktop...')));
     }
     let stopPreview = null;
     function saverTab() {
@@ -134,7 +147,7 @@ register({
       style.addEventListener('change', () => { set('theme', style.value === 'classic' ? 'classic' : 'harbor'); fill(); });
       sel[1].addEventListener('change', show);
       fill();
-      return h('div', { class: 'display-tab' }, sample, h('div', { class: 'saver-row' }, h('label', { for: style.id }, 'Windows and buttons:'), style), h('div', { class: 'saver-row' }, ...sel), h('div', { class: 'saver-row' }, ...select(`fs-${win.id}`, FONT_SIZES, 'fontSize', 'Font size:')));
+      return h('div', { class: 'display-tab' }, sample, h('div', { class: 'saver-row' }, h('label', { for: style.id }, 'Windows and buttons:'), style), h('div', { class: 'saver-row' }, ...sel), h('div', { class: 'saver-row' }, ...select(`fs-${win.id}`, FONT_SIZES, 'fontSize', 'Font size:')), h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn', onclick: effects }, 'Effects...')));
     }
     function settingsTab() {
       const check = (k, label) => { const c = h('input', { type: 'checkbox', checked: settings.get(k) }); c.addEventListener('change', () => settings.set(k, c.checked)); win.scope.on(settings, k, (v) => { c.checked = v; }); return h('label', { class: 'check-row' }, c, ` ${label}`); };

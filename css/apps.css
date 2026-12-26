@@ -507,3 +507,4 @@ select.field[size], [data-theme] select.field[size] { background: var(--field); 
 /* HTML Slide Show Wizard */
 .ss-fields { display: grid; gap: 4px; } .ss-fields .field { margin-bottom: 7px; }
 .access-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.cp-main:focus-visible { outline: none; }

@@ -102,8 +102,12 @@ register({
     const refresh = () => { view.render(true); paint(); };
     const paste = () => files.paste(at).then((ids) => ids.length && view.select(ids));
 
+    // My Pictures and My Music carry a faint picture of what they hold in the corner.
+    const mark = h('div', { class: 'folder-mark', 'aria-hidden': 'true' });
+    const markFor = (id) => ['pictures', 'music'].find((k) => id === k || (vfs.has(id) && vfs.isInside(id, k))) || '';
     function show(id) {
       at = id;
+      const kind = markFor(id); if (mark.dataset.kind !== kind) { mark.dataset.kind = kind; mark.replaceChildren(...(kind ? [icon(kind === 'music' ? 'audio' : 'image', 128)] : [])); }
       if (id === COMPUTER) delete view.el.dataset.drop; else view.el.dataset.drop = id;
       const was = view.el.contains(document.activeElement) || page.el.contains(document.activeElement);
       view.el.hidden = id === COMPUTER; page.el.hidden = !view.el.hidden;
@@ -206,12 +210,14 @@ register({
     function visit() {
       const v = addr.value.trim();
       if (/^(https?:\/\/|www\.)/i.test(v)) { launch('browser', { url: v }); addr.value = pathOf(at); return; }
+      if (/^control panel$/i.test(v)) { launch('control'); addr.value = pathOf(at); return; }
       const n = /^my computer$/i.test(v) ? computerNode : /^recycle bin$/i.test(v) ? vfs.get(TRASH) : vfs.resolve(v, at === COMPUTER ? ROOT : at);
       if (!n) { os.dialogs.error(`Windows cannot find "${v}". Check the spelling and try again.`, 'Address Bar', win); return; }
       if (n.type === 'folder') { go(n.id); (at === COMPUTER ? page : view.el).focus(); } else { files.open(n); addr.value = pathOf(at); }
     }
     addr.addEventListener('focus', () => addr.select());
 
+    win.branded = true;
     win.setMenu(() => {
       const sel = selectedNodes(), any = sel.length > 0, one = sel.length === 1, ids = sel.map((n) => n.id);
       return [
@@ -253,7 +259,7 @@ register({
     const addrBar = h('div', { class: 'addressbar' }, h('span', { 'aria-hidden': 'true' }, 'Address'), h('div', { class: 'addr-box' }, addrIcon, addr, addrDrop), h('button', { type: 'button', class: 'tool-btn go-btn', onclick: () => visit() }, icon('go', 18), h('span', null, 'Go')));
     for (const k of ['explorerToolbar', 'explorerAddress', 'explorerStatus']) s.on(settings, k, paintBars);
     paintBars();
-    win.body.append(toolbar, addrBar, h('div', { class: 'explorer-main' }, pane, tree.el, h('div', { class: 'explorer-files' }, film, view.el, page.el)), status);
+    win.body.append(toolbar, addrBar, h('div', { class: 'explorer-main' }, pane, tree.el, h('div', { class: 'explorer-files' }, film, view.el, page.el, mark)), status);
     tree.el.hidden = true; if (at === COMPUTER) page.el.querySelector('.drive').dataset.autofocus = ''; else view.el.dataset.autofocus = '';
     show(at);
   },

@@ -97,6 +97,8 @@ export const NOTES = {
   'Double-click to open an item (single-click to select)': 'Opens files and folders with two clicks. One click only selects them.',
   'Do not show hidden files and folders': 'Leaves hidden files out of every folder.',
   'Show hidden files and folders': 'Shows hidden files as faded icons.',
+  'Effects': 'Opens the choices for menus, shadows and dragging windows.',
+  'Customize Desktop': 'Chooses which icons are on the desktop, and tidies up the ones that are not used.',
   'Use StickyKeys': 'Holds Shift, Ctrl or Alt for the next key or click. Press the key twice to lock it, and once more to let it go.',
   'Settings for StickyKeys': 'Opens the choices for StickyKeys, such as its shortcut and sounds.',
   'Use MouseKeys': 'Moves the pointer with the number pad. The real pointer comes back when you move the mouse.',

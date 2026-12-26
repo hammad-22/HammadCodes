@@ -22,6 +22,7 @@ export class WindowManager extends Emitter {
   desk = 0; // which desktop is in view, when there are several
   shared = false; // list the windows of every desktop
   motion = true;
+  dragFull = true; // off: only an outline moves until the button is let go
 
   constructor(root) {
     super();
@@ -254,11 +255,13 @@ export class Win extends Emitter {
   keys(map) { this.#keys = { ...this.#keys, ...map }; }
 
   setMenu(spec) {
-    const bar = menuBar(spec, this.scope);
+    const bar = menuBar(spec, this.scope); if (this.branded) bar.append(h('span', { class: 'menu-flag', 'aria-hidden': 'true' }, icon('logo', 24)));
     if (this.#menubar) this.#menubar.replaceWith(bar); else this.titlebar.after(bar);
     this.#menubar = bar;
     return bar;
   }
+  /** The flag at the end of the menu bar waves while something is on its way. Windows with `branded` set have one. */
+  wave(on) { this.#menubar?.querySelector('.menu-flag')?.classList.toggle('waving', on); }
   get menubar() { return this.#shaped ? null : this.#menubar; }
   /** Drops the frame of a window that draws its own outline and is moved by `handle`. shape(null) brings the frame back. */
   shape(handle) {
@@ -320,18 +323,23 @@ export class Win extends Emitter {
     document.body.classList.add('dragging');
     s.add(() => { document.body.classList.remove('dragging'); this.el.classList.remove('moving'); try { target.releasePointerCapture(e.pointerId); } catch { /* released */ } });
     this.el.classList.add('moving');
+    let next = null, line = null;
+    const put = this.wm.dragFull ? (r) => this.setRect(r) : (r) => {
+      next = r; const c = this.#clampRect({ ...this.rect, ...r }); if (!line) { line = h('div', { class: 'drag-outline', 'aria-hidden': 'true' }); this.el.after(line); s.add(() => line.remove()); }
+      Object.assign(line.style, { left: `${Math.round(c.x)}px`, top: `${Math.round(c.y)}px`, width: `${Math.round(c.w)}px`, height: `${Math.round(r.h ?? start.h)}px`, zIndex: this.el.style.zIndex });
+    };
     const move = (ev) => {
       if (ev.pointerId !== e.pointerId) return;
-      if (ev.pointerType === 'mouse' && ev.buttons === 0) { s.dispose(); return; } // released outside the page
+      if (ev.pointerType === 'mouse' && ev.buttons === 0) { const r = next; s.dispose(); if (r) this.setRect(r); return; } // released outside the page
       const dx = ev.clientX - sx, dy = ev.clientY - sy;
-      if (!edge) { if (dx || dy) this.moved = true; this.setRect({ x: start.x + dx, y: start.y + dy }); } else this.#resize(start, edge, dx, dy);
+      if (!edge) { if (dx || dy) this.moved = true; put({ x: start.x + dx, y: start.y + dy }); } else this.#resize(start, edge, dx, dy, put);
     };
     s.on(target, 'pointermove', move);
-    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) s.on(target, t, () => s.dispose());
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) s.on(target, t, () => { const r = next; s.dispose(); if (r) this.setRect(r); });
     s.on(window, 'blur', () => s.dispose());
     s.on(window, 'keydown', (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); this.setRect(start); s.dispose(); } }, true);
   }
-  #resize(start, edge, dx, dy) {
+  #resize(start, edge, dx, dy, put = (r) => this.setRect(r)) {
     const a = this.wm.area();
     let { x, y, w, h: hh } = start;
     if (edge.includes('e')) w = Math.max(this.min.w, start.w + dx);
@@ -340,7 +348,7 @@ export class Win extends Emitter {
     if (edge.includes('n')) { const top = clamp(start.y + dy, 0, start.y + start.h - this.min.h); hh = start.y + start.h - top; y = top; }
     this.auto = false;
     this.moved = true;
-    this.setRect({ x, y, w, h: hh });
+    put({ x, y, w, h: hh });
   }
   /** Keyboard move or size, started from the system menu. */
   #keyboardMode(mode) {

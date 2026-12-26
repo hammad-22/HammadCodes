@@ -27,7 +27,8 @@ export function createDesktop(os, root) {
     let list = vfs.children('desktop').filter(isShown);
     if (order === 'manual') list = list.sort((a, b) => rank(a) - rank(b) || a.created - b.created);
     else list = list.sort(SORTS[order]);
-    return [computer, ...list, bin];
+    const more = [['deskDocuments', 'documents'], ['deskNetwork', 'network']].filter(([k, id]) => settings.get(k) && vfs.has(id)).map(([, id]) => vfs.get(id));
+    return [...(settings.get('deskComputer') ? [computer] : []), ...more, ...list, bin];
   };
   const SORTS = {
     name: (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }),
@@ -146,7 +147,7 @@ export function createDesktop(os, root) {
   scope.on(view.el, 'pointerdown', () => { os.wm.activate(null); if (!view.editing) view.el.focus({ preventScroll: true }); });
   scope.on(os.wm, 'idle', () => { if (os.shell.state === 'desktop') view.el.focus({ preventScroll: true }); });
 
-  scope.on(settings, 'showHidden', () => view.render());
+  for (const k of ['showHidden', 'deskComputer', 'deskDocuments', 'deskNetwork']) scope.on(settings, k, () => { view.render(); layout(); });
   const paintIcons = (on) => { document.documentElement.classList.toggle('no-desktop-icons', !on); if (!on) view?.select([]); };
   settings.on('desktopIcons', paintIcons); paintIcons(settings.get('desktopIcons'));
   return { view, layout, arrange, focus: () => view.el.focus({ preventScroll: true }), dispose: () => { scope.dispose(); view.el.remove(); } };

@@ -9,7 +9,7 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - Only claim tests that were run. Refresh the preview file only when the full suite passes.
 
 ## Next
-1. Look side by side for remaining differences from XP in the most used windows (Explorer, Start menu, Display Properties). HyperTerminal or Phone Dialer only if they can do something real
+1. Look side by side for remaining differences from XP in Start menu Properties, Media Player and the file dialogs. HyperTerminal or Phone Dialer only if they can do something real
 2. Keyboard and Phone settings only if they can do something real
 3. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
@@ -75,3 +75,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-26 09:23 Internet Explorer opens .htm and .html files from the disk in a sandboxed frame (pictures, styles, scripts and links beside the page work; no network, no access to the desktop), with Open, Edit, Save As and Source. New PowerToy: HTML Slide Show Wizard, also in the picture menu and Picture Tasks. All 410 browser (Chromium) and 207 unit tests passed.
 - 2026-12-26 10:23 StickyKeys (Shift five times, lights beside the clock, works for typing, shortcuts and clicks) and FilterKeys (Right Shift for 8 seconds) with their Settings boxes in Accessibility Options; high and low ToggleKeys tones. Folder tree: *, +, - and letters. F3, Ctrl+Alt+E and Ctrl+Alt+L. New PowerToy: Taskbar Magnifier. All 417 browser (Chromium) and 207 unit tests passed.
 - 2026-12-26 11:22 MouseKeys: the number pad moves a pointer, clicks, double-clicks, right-clicks and drags; left Alt+left Shift+Num Lock offers it; Settings box with speed and acceleration. Property sheets now follow a setting changed elsewhere while they are open, and OK no longer undoes it. All 421 browser (Chromium) and 207 unit tests passed.
+- 2026-12-26 12:25 Side by side check. The Windows flag at the end of the menu bar (waves while a page opens), toolbar and Address bar in Control Panel, faint picture in My Pictures and My Music. Display Properties: Effects (menu fade or scroll, menu shadows, outline dragging, underlined letters hidden until Alt) and Customize Desktop. All 425 browser (Chromium) and 207 unit tests passed.

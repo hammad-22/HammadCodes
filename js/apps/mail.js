@@ -60,6 +60,7 @@ register({
     list.addEventListener('keydown', (e) => { const to = walk(inFolder(folder).map((m) => m.id), sel, e.key); if (to) { e.preventDefault(); sel = to; draw(); } else if (e.key === 'Enter') { e.preventDefault(); open(); } else if (e.key === 'Delete') { e.preventDefault(); remove(); } });
     list.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); pick(list, e, (id) => { sel = id; draw(); os.menu(messageItems(), { x: e.clientX, y: e.clientY }, { label: 'Message' }); }); });
     const messageItems = () => { const m = current(), own = !!m && m !== WELCOME; return [{ label: '&New Message', shortcut: 'Ctrl+N', icon: 'mail', action: () => write() }, { label: '&Open', disabled: !own, action: open }, { label: '&Reply to Sender', shortcut: 'Ctrl+R', disabled: folder !== 'inbox', action: reply }, { sep: true }, { label: 'Re&store', disabled: folder !== 'trash' || !own, action: restore }, { label: '&Delete', shortcut: 'Del', disabled: !own, action: remove }]; };
+    win.branded = true;
     win.setMenu(() => [
       { label: '&File', items: [{ label: '&New Message', shortcut: 'Ctrl+N', action: () => write() }, { sep: true }, { label: '&Empty Deleted Items', disabled: !inFolder('trash').length, action: empty }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
       { label: '&View', items: FOLDERS.map(([id, name]) => ({ label: name, radio: folder === id, action: () => goto(id) })) },

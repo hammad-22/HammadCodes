@@ -114,6 +114,7 @@ register({
     const goHome = () => go(settings.get('webHome'));
     const recent = () => { const list = recentAddresses(settings.get('webHistory')); return [{ label: HOME, icon: 'home', action: () => go(HOME) }, ...list.map((url) => ({ label: url.length > 70 ? `${url.slice(0, 69)}\u2026` : url, icon: 'link', action: () => go(url) }))]; };
     const addrDrop = h('button', { type: 'button', class: 'addr-drop', 'aria-label': 'Recent addresses', 'aria-haspopup': 'menu', onclick: () => os.menu(recent, { anchor: addr, side: 'below' }, { label: 'Recent addresses' }) });
+    win.branded = true;
     win.setMenu(() => [
       { label: '&File', items: [{ label: '&Open...', shortcut: 'Ctrl+O', action: openLocal }, { label: '&Edit with Notepad', disabled: !isLocal(at), action: source }, { label: 'Save &As...', disabled: !isLocal(at), action: saveAs }, { sep: true }, { label: 'Open in new browser &tab', disabled: !isWeb(), action: () => window.open(at, '_blank', 'noopener') }, { sep: true }, { label: '&Close', action: () => win.close() }] },
       { label: '&Edit', items: [{ label: '&Copy address', icon: 'copy', disabled: !isWeb() && !isLocal(at), action: () => navigator.clipboard?.writeText(at).then(() => { status.firstChild.textContent = 'Address copied'; }, () => {}) }, { label: '&Select address', shortcut: 'Ctrl+L', action: () => addr.focus() }] },
@@ -134,6 +135,8 @@ register({
     s.on(settings, 'webNote', () => { if (!settings.get('webNote')) note.hidden = true; });
     s.on(settings, 'webDays', () => settings.set('webHistory', prune(settings.get('webHistory'), settings.get('webDays'))));
     paintBars();
+    // The flag waves for as long as the status bar says that a page is opening.
+    const watch = new MutationObserver(() => win.wave(/^Opening .*\.\.\.$/.test(status.firstChild.textContent))); watch.observe(status.firstChild, { childList: true, characterData: true, subtree: true }); s.add(() => watch.disconnect());
     win.body.append(h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Browser' }, bBack, bBackTo, bFwd, bFwdTo, tool('Stop', 'delete', stop), tool('Refresh', 'refresh', () => show(at)), tool('Home', 'home', goHome), h('span', { class: 'tool-sep' }), bFav, bHist),
     h('form', { class: 'addressbar', onsubmit: (e) => { e.preventDefault(); go(addr.value); } }, h('span', { 'aria-hidden': 'true' }, 'Address'), h('div', { class: 'addr-box' }, h('span', { class: 'addr-icon' }, icon('link', 16)), addr, addrDrop), bGo), note, h('div', { class: 'web-main' }, side.el, view), status);
     side.draw();
