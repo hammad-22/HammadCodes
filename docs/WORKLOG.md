@@ -9,7 +9,7 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - Only claim tests that were run. Refresh the preview file only when the full suite passes.
 
 ## Next
-1. Look side by side for remaining differences from XP in Internet Options (Privacy, Programs), Search results, and Control Panel's classic view. HyperTerminal or Phone Dialer only if they can do something real
+1. Look side by side for remaining differences from XP in Search results, Control Panel (Tools menu, Favorites), Sounds (Audio and Voice pages), Magnifier, and Picture and Fax Viewer. HyperTerminal or Phone Dialer only if they can do something real
 2. Keyboard and Phone settings only if they can do something real
 3. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
@@ -86,3 +86,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-26 20:24 Folder Options has XP's missing choices: own window for each folder, underlined names with single click, point to select, full path in the title or address bar, hidden file endings, pop-up descriptions, Restore Defaults. Fonts has menus, four views with List Fonts By Similarity, and Print. Card tables are XP's flat green. 207 unit and 449 browser tests passed in Chromium.
 - 2026-12-26 21:23 Printers have a queue window: pause the printer, hold back or cancel a document, documents wait while the Print Spooler is stopped, and a printer shows beside the clock. Each folder remembers its own view and order; Folder Options can apply one to all or reset them. 207 unit tests passed; full run 452 of 453 browser tests (Chromium), the last one passed after a fix, with 13 related tests.
 - 2026-12-26 22:24 Scheduled Tasks: Properties with Task, Schedule and Settings pages; daily, weekly, monthly, once, at logon and idle schedules with start and end dates; stop after a time, delete when done, idle and battery rules; an Advanced menu that pauses, reports missed tasks and shows the log; Status column, End Task and Rename. 210 unit and 458 browser tests passed in Chromium.
+- 2026-12-26 23:24 Internet Options has all its pages: security zones that decide what a site may do, a Pop-up Blocker, AutoComplete in the Address bar, an HTML editor choice, Reset Web Settings, and colors and fonts for pages on the disk. View has Text Size. The first click in the Address bar selects it all. 213 unit and 461 browser tests passed in Chromium.

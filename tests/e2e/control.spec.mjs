@@ -124,7 +124,7 @@ test('What’s This: every control in every property sheet has a note', async ({
   await desk(page);
   const missing = await page.evaluate(async () => {
     const { noteFor, nameOf } = await import('/js/core/whatsthis.js'), out = [];
-    for (const id of ['display', 'taskbar', 'mouse', 'sounds', 'datetime', 'folderopts', 'system', 'access']) {
+    for (const id of ['display', 'taskbar', 'mouse', 'sounds', 'datetime', 'folderopts', 'system', 'access', 'inetopt']) {
       XP.launch(id); await new Promise((r) => setTimeout(r, 80)); const w = document.querySelector(`[data-app="${id}"]`);
       for (const t of w.querySelectorAll('[role=tab]')) { t.click(); await new Promise((r) => setTimeout(r, 40)); for (const el of w.querySelectorAll('.window-body :is(input, select, textarea, button, [role=listbox])')) if (el.offsetWidth && noteFor(el).startsWith('No Help')) out.push(`${id}: ${nameOf(el)}`); }
       XP.os.wm.active.destroy();

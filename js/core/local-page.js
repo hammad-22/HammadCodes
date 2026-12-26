@@ -13,7 +13,7 @@ export function besides(vfs, node, href) {
   return vfs.resolve(path, node.parent);
 }
 /** One self-contained document. `links` adds what tells the browser that a link was followed. */
-export async function openPage(vfs, node, { links = true } = {}) {
+export async function openPage(vfs, node, { links = true, look = '' } = {}) {
   const doc = new DOMParser().parseFromString(node.content, 'text/html');
   for (const m of doc.querySelectorAll('meta[http-equiv], base')) m.remove();
   const text = async (n) => new TextDecoder().decode(await bytesOf(n.content)), data = async (n) => (n.content.startsWith('data:') ? n.content : asData(TYPES[extOf(n.name)] || 'application/octet-stream', await bytesOf(n.content)));
@@ -25,7 +25,7 @@ export async function openPage(vfs, node, { links = true } = {}) {
   if (links) {
     const rule = doc.createElement('meta'); rule.setAttribute('http-equiv', 'Content-Security-Policy'); rule.setAttribute('content', RULES);
     const tell = doc.createElement('script'); tell.textContent = "addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href');if(h[0]==='#')return;e.preventDefault();parent.postMessage({xpLink:h},'*')});addEventListener('submit',function(e){e.preventDefault()},true)";
-    doc.head.prepend(rule, tell);
+    const first = doc.createElement('style'); first.textContent = look; doc.head.prepend(rule, tell, first);
   }
   return { title: doc.title.trim() || node.name, html: `<!DOCTYPE html>\n${doc.documentElement.outerHTML}` };
 }

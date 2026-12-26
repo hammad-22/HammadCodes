@@ -1,5 +1,7 @@
 // Validated user settings. A bad value for one setting falls back to that
 // setting's default without losing the others.
+import { USUAL, isLevels, isSites } from './web-zones.js';
+import { LOOK, isLook } from './web-look.js';
 import { isRegion } from './region.js';
 import { POWER_SCHEMES, WAITS } from './power.js';
 import { PAGE, isPage } from './paper.js';
@@ -152,6 +154,13 @@ const SCHEMA = {
   webStatus: [true, bool],
   webNote: [true, bool],
   webGo: [true, bool],
+  webSites: [{ trusted: [], restricted: [] }, isSites],
+  webLevels: [{ ...USUAL }, isLevels],
+  webPopups: [false, bool],
+  webComplete: [true, bool],
+  webEditor: ['notepad', oneOf('notepad', 'wordpad')],
+  webText: ['medium', oneOf('largest', 'larger', 'medium', 'smaller', 'smallest')],
+  webLook: [{ ...LOOK }, isLook],
   webClick: [true, bool],
   explorerGroups: [false, bool],
   explorerColumns: [['size', 'kind', 'modified'], (v) => Array.isArray(v) && v.length <= 5 && new Set(v).size === v.length && v.every(oneOf('size', 'kind', 'modified', 'created', 'attrs'))],
