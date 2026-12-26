@@ -12,11 +12,12 @@ const btn = (label, onclick, props = {}) => h('button', { type: 'button', class:
 register({
   id: 'restore', name: 'System Restore', icon: 'restore', category: 'System', width: 540, height: 400, minWidth: 300, minHeight: 340, resizable: false, single: true, keywords: 'undo changes backup checkpoint rstrui',
   open(win, args, os) {
-    let page = 'welcome', mode = 'restore', chosen = null; const body = h('div', { class: 'wizard' });
+    let page = settings.get('restoreOff') ? 'off' : 'welcome', mode = 'restore', chosen = null; const body = h('div', { class: 'wizard' });
     const back = btn('Back', () => { page = page === 'confirm' ? 'pick' : 'welcome'; draw(); }), next = btn('Next', () => forward(), { class: 'btn default', 'data-autofocus': '' }), cancel = btn('Cancel', () => win.close());
     const name = h('input', { class: 'field', id: `rp-${win.id}`, maxLength: 60, autocomplete: 'off' });
     const radio = (id, label) => { const r = h('input', { type: 'radio', name: `rm-${win.id}`, checked: mode === id }); r.addEventListener('change', () => { mode = id; }); return h('label', { class: 'check-row' }, r, ` ${label}`); };
     const pages = {
+      off: () => [h('h2', null, 'System Restore is turned off'), h('p', null, 'Windows is not keeping restore points on this computer, so there is nothing to go back to.'), h('p', null, 'To turn it on, choose Settings and clear the box on the System Restore page.')],
       welcome: () => [h('h2', null, 'Welcome to System Restore'), h('p', null, 'System Restore can put your files, desktop and settings back the way they were at an earlier time.'), h('p', null, 'Windows makes a restore point the first time you sign in each day. You can also make your own.'), h('fieldset', { class: 'plain' }, h('legend', null, 'To begin, choose what you want to do:'), radio('restore', 'Put my computer back to an earlier time'), radio('create', 'Create a restore point'))],
       pick: () => { const list = points(); if (!list.some((p) => p.at === chosen?.at)) chosen = list[0] || null; return [h('h2', null, 'Select a restore point'), list.length ? h('div', { class: 'wizard-list scroll', role: 'radiogroup', 'aria-label': 'Restore points' }, list.map((p) => { const r = h('input', { type: 'radio', name: `rl-${win.id}`, checked: p.at === chosen.at }); r.addEventListener('change', () => { chosen = p; }); return h('label', { class: 'check-row' }, r, h('span', null, p.name), h('small', null, formatDate(p.at))); })) : h('p', null, 'There are no restore points yet. Go back and create one.')]; },
       create: () => [h('h2', null, 'Create a restore point'), h('p', null, 'The date and time are added for you.'), h('label', { for: name.id }, 'Describe this restore point:'), name],
@@ -24,6 +25,7 @@ register({
       made: () => [h('h2', null, 'Restore point created'), h('p', null, h('strong', null, chosen.name), h('br'), formatDate(chosen.at))],
     };
     async function forward() {
+      if (page === 'off') { launch('system', { tab: 'restore' }); win.close(); return; }
       if (page === 'welcome') page = mode === 'create' ? 'create' : 'pick';
       else if (page === 'pick') page = 'confirm';
       else if (page === 'create') { const label = name.value.trim(); if (!label) { name.focus(); return; } if (!savePoint(label, os.vfs.toJSON())) { os.dialogs.error('This browser has no room for a restore point. Delete some files and try again.', 'System Restore', win); return; } [chosen] = points(); page = 'made'; } else if (page === 'made') { win.close(); return; } else {
@@ -33,7 +35,7 @@ register({
       }
       draw();
     }
-    function draw() { body.replaceChildren(...pages[page]()); back.disabled = page === 'welcome' || page === 'made'; cancel.hidden = page === 'made'; next.disabled = page === 'pick' && !chosen; next.textContent = { create: 'Create', confirm: 'Restore', made: 'Close' }[page] || 'Next'; dress(body, ['welcome', 'made', 'confirm'].includes(page), 'restore', back, next); (page === 'create' ? name : next.disabled ? back : next).focus(); }
+    function draw() { body.replaceChildren(...pages[page]()); back.disabled = ['off', 'welcome', 'made'].includes(page); cancel.hidden = page === 'made'; next.disabled = page === 'pick' && !chosen; next.textContent = { off: 'Settings', create: 'Create', confirm: 'Restore', made: 'Close' }[page] || 'Next'; dress(body, ['off', 'welcome', 'made', 'confirm'].includes(page), 'restore', back, next); (page === 'create' ? name : next.disabled ? back : next).focus(); }
     name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); forward(); } });
     win.keys({ Escape: () => { win.close(); } }); win.body.append(body, h('div', { class: 'button-row' }, back, next, cancel)); draw();
   },

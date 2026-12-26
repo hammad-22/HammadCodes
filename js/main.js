@@ -18,7 +18,7 @@ import { userSounds } from './core/user-sounds.js';
 import { createBalloons } from './shell/balloons.js';
 import { createWallpaper } from './shell/wallpaper.js';
 import { createShell } from './shell/shell.js';
-import { checkpoint } from './core/restore.js';
+import { checkpoint, trimPoints } from './core/restore.js';
 import { services } from './core/services.js';
 import { watchEvents } from './core/eventlog.js';
 
@@ -69,10 +69,11 @@ os.balloons = balloons;
 os.notify = (o) => { if (os.shell?.state === 'desktop') balloons.show(o); };
 os.wallpaper = createWallpaper($('wallpaper'), os);
 os.shell = createShell(os);
+settings.on('restoreOff', (off) => off && trimPoints(true)); settings.on('restoreMax', () => trimPoints());
 /** Restarts after System Restore. */
 os.reload = (point) => { try { sessionStorage.setItem('xp.restored', point); } catch { /* the message is skipped */ } location.reload(); };
 try { os.restored = sessionStorage.getItem('xp.restored'); sessionStorage.removeItem('xp.restored'); } catch { /* storage is blocked */ }
-setTimeout(() => { if (services.running('restore')) checkpoint(os.vfs.toJSON()); }, 9000);
+setTimeout(() => { if (services.running('restore') && !settings.get('restoreOff')) checkpoint(os.vfs.toJSON()); }, 9000);
 os.reset = async () => { storage.clear(); await userSounds.clear(); location.reload(); };
 
 if (damaged) setTimeout(() => os.notify({ title: 'Windows repaired its disk', icon: 'warning', text: 'The saved files could not be read, so the original files were put back.' }), 5000);

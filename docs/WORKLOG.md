@@ -9,7 +9,7 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - Only claim tests that were run. Refresh the preview file only when the full suite passes.
 
 ## Next
-1. Look side by side for remaining differences from XP in System Properties (Advanced, System Restore pages), My Network Places, Internet Options and the setup of a fresh visit. HyperTerminal or Phone Dialer only if they can do something real
+1. Look side by side for remaining differences from XP in Internet Options (Privacy, Programs), Folder Options details, WordPad's ruler and tabs, and Solitaire's options. HyperTerminal or Phone Dialer only if they can do something real
 2. Keyboard and Phone settings only if they can do something real
 3. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
@@ -82,3 +82,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-26 16:23 Help and Support has an Index of keywords, Favorites, History, and Add to Favorites and Print on each topic. Spider Solitaire has Deal! in its menu bar and its score on the table, where a click points out a move. Keyboard focus is XP's thin dotted box everywhere instead of an orange ring. 207 unit and 434 browser tests passed in Chromium, one after its check learned about Deal!.
 - 2026-12-26 17:24 Mouse Properties has Buttons (double-click speed with a test folder, ClickLock) and Wheel pages that really change how the mouse works here. Media Player plays videos from your computer, keeps the frame on pause, has Full Screen, Play Speed, Mute and a Tools menu. New Help topic for the mouse. 207 unit and 439 browser tests passed in Chromium. ClickLock was tried with a simulated mouse only.
 - 2026-12-26 18:24 User Accounts opens on Pick a task and has a Guest account: the Welcome screen offers it, a guest starts with a fresh desktop, and what they change is gone when they log off. Date and Time has a month list and a year box. System Properties can rename the computer, and the Command Prompt uses the name. 207 unit and 442 browser tests passed in Chromium.
+- 2026-12-26 19:23 System Properties has System Restore (keep fewer points, or turn it off after a warning) and Advanced pages. Performance Options turns the visual effects on and off, all at once or one by one. Environment Variables you add are read by the Command Prompt. 207 unit and 445 browser tests passed in Chromium.

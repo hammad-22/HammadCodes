@@ -12,6 +12,7 @@ export function installTweaks(os) {
   const follow = (k, fn) => { settings.on(k, () => fn(settings.get(k))); fn(settings.get(k)); };
   follow('winMotion', (v) => { wm.motion = v; });
   follow('dragFull', (v) => { wm.dragFull = v; });
+  follow('iconShadow', (v) => root.toggleAttribute('data-flat-labels', !v));
   follow('menuEffect', (v) => { root.dataset.menus = v; });
   follow('menuShadow', (v) => root.toggleAttribute('data-flat-menus', !v));
   // The underlined letters show from the first press of Alt or F10 until the mouse is used.

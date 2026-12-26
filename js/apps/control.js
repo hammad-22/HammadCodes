@@ -3,7 +3,7 @@
 import { timeText } from '../core/region.js';
 import { register, launch, getApp, appForFile, iconFor, kindOf, openers, knownTypes } from '../core/registry.js';
 import { associate, chooseProgram } from '../shell/openwith.js';
-import { h, pickFiles, formatBytes } from '../core/util.js';
+import { h, pickFiles, formatBytes, formatDate } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { tabs } from '../core/tabs.js';
 import { settings } from '../core/settings.js';
@@ -17,6 +17,8 @@ import { SCHEMES, pointerPicture } from '../shell/pointer.js';
 import { person } from '../content.js';
 import { runCommand } from './system.js';
 import { fullName, isGuest } from '../core/account.js';
+import { points } from '../core/restore.js';
+import { environmentVariables, performanceOptions } from './sysprops.js';
 
 const btn = (label, onclick, props = {}) => h('button', { type: 'button', class: 'btn', onclick, ...props }, label);
 const group = (legend, ...kids) => h('fieldset', null, h('legend', null, legend), ...kids);
@@ -368,11 +370,11 @@ function browserName() {
   const m = u.match(/(Firefox|Edg|OPR|Chrome)\/([\d]+)/) || (/Safari/.test(u) && u.match(/(Version)\/([\d.]+)/)); return m ? `${{ Edg: 'Edge', OPR: 'Opera', Version: 'Safari' }[m[1]] || m[1]} ${m[2]}` : 'Unknown browser';
 }
 register({
-  id: 'system', name: 'System', icon: 'system', category: null, width: 430, height: 460, minWidth: 300, minHeight: 360, resizable: false, sheet: true, single: true, keywords: 'my computer properties about version memory',
+  id: 'system', name: 'System', icon: 'system', category: null, width: 470, height: 490, minWidth: 300, minHeight: 360, resizable: false, sheet: true, single: true, keywords: 'my computer properties about version memory',
   open(win, args, os) {
     win.setTitle('System Properties');
     const rows = (list) => h('dl', { class: 'perf-nums' }, list.filter(([, v]) => v).map(([k, v]) => [h('dt', null, k), h('dd', null, v)]));
-    const t = tabs([
+    const t = sheet(win, ['restoreOff', 'restoreMax'], ({ draft, set, check }) => [
       { id: 'general', label: 'General', build: () => h('div', { class: 'sys-general' }, h('div', { class: 'mini-monitor', 'aria-hidden': 'true' }, h('div', { class: 'mini-screen sys-screen' }, icon('logo', 64))), h('dl', null, h('dt', null, 'System:'), h('dd', null, 'Microsoft Windows XP'), h('dd', null, 'Hammad Shahid edition'), h('dt', null, 'Registered to:'), h('dd', null, person.name), h('dt', null, 'Computer:'), h('dd', null, browserName()), navigator.hardwareConcurrency ? h('dd', null, `${navigator.hardwareConcurrency} processor cores`) : null, navigator.deviceMemory ? h('dd', null, `${navigator.deviceMemory} GB of RAM or more`) : null)) },
       { id: 'name', label: 'Computer Name', build: () => {
         const shown = h('dd', null, settings.get('computerName')), change = async () => {
@@ -382,9 +384,18 @@ register({
         return h('div', { class: 'display-tab' }, h('p', null, 'Windows uses the following information to identify your computer.'), h('dl', { class: 'perf-nums' }, h('dt', null, 'Full computer name:'), shown, h('dt', null, 'Workgroup:'), h('dd', null, 'WORKGROUP')), h('p', null, 'Programs you open from now on see a new name at once.'), h('div', { class: 'button-row' }, btn('Change...', change, { 'aria-label': 'Change computer name' })));
       } },
       { id: 'hardware', label: 'Hardware', build: () => h('div', { class: 'display-tab' }, group('Display', rows([['Screen', `${screen.width} by ${screen.height} pixels`], ['Windows area', `${innerWidth} by ${innerHeight} pixels`], ['Pixel density', `${Math.round(devicePixelRatio * 100) / 100}x`], ['Color depth', `${screen.colorDepth} bit`]])), group('Input and network', rows([['Pointing device', matchMedia('(any-pointer: fine)').matches ? 'Mouse or trackpad' : 'Touch screen'], ['Touch points', navigator.maxTouchPoints ? String(navigator.maxTouchPoints) : ''], ['Network', navigator.onLine === false ? 'Not connected' : 'Connected']])), btn('Device Manager', () => launch('devmgr')), h('p', null, 'Your browser reports these details to this page. They are not sent anywhere.')) },
-      { id: 'disk', label: 'Disk', build: () => { const used = os.vfs.size('root') + os.vfs.size('trash'); return h('div', { class: 'display-tab' }, group('Local Disk (C:)', rows([['Files', formatBytes(used)], ['Recycle Bin', formatBytes(os.vfs.size('trash'))], ['Saved in this browser', storage.available ? 'Yes' : 'No, until the page closes']]))); } },
-    ], { label: 'System Properties' });
-    win.body.append(t.strip, t.panel, h('div', { class: 'button-row' }, btn('OK', () => win.close())));
-    win.keys({ Escape: () => { win.close(); } });
+      { id: 'restore', label: 'System Restore', build: () => {
+        const off = check('restoreOff', 'Turn off System Restore'), box = off.querySelector('input'), keep = h('input', { type: 'range', min: 1, max: 6, step: 1, value: draft.restoreMax, 'aria-label': 'Restore points to keep' }), many = h('output'), list = points(), used = os.vfs.size('root') + os.vfs.size('trash');
+        const say = () => { many.textContent = `${draft.restoreMax} restore point${draft.restoreMax === 1 ? '' : 's'}`; keep.setAttribute('aria-valuetext', many.textContent); keep.disabled = box.checked; };
+        keep.addEventListener('input', () => { set('restoreMax', +keep.value); say(); });
+        box.addEventListener('change', async () => { say(); if (!box.checked || !points().length) return; if (!(await os.dialogs.confirm({ title: 'System Restore', owner: win, icon: 'question', text: 'If you turn off System Restore, all restore points are deleted when you click OK, and you can no longer undo changes to your computer.\n\nDo you want to turn off System Restore?' })) && !win.closed) { box.checked = false; set('restoreOff', false); say(); } }); say();
+        return h('div', { class: 'display-tab' }, h('p', null, 'System Restore can track and undo harmful changes to your computer.'), off, group('Restore points', h('p', null, 'Move the slider to change how many are kept. The oldest make room for new ones.'), h('div', { class: 'speed-row' }, h('span', null, 'Fewer'), keep, h('span', null, 'More')), many), group('Status', rows([['Kept now', String(list.length)], ['Latest', list[0] ? formatDate(list[0].at) : 'None'], ['Files on Local Disk (C:)', formatBytes(used)], ['Saved in this browser', storage.available ? 'Yes' : 'No, until the page closes']])));
+      } },
+      { id: 'advanced', label: 'Advanced', build: () => {
+        const part = (title, text, label, fn, name) => group(title, h('p', null, text), h('div', { class: 'button-row' }, btn(label, fn, name ? { 'aria-label': name } : {})));
+        return h('div', { class: 'display-tab' }, part('Performance', 'Visual effects of windows, menus and the desktop', 'Settings', () => performanceOptions(os, win), 'Performance settings'), part('User Profiles', 'Desktop settings related to your logon', 'Settings', () => launch('users'), 'User profile settings'), part('Startup and Recovery', 'How Windows starts, and what starts with it', 'Settings', () => launch('msconfig', { tab: 'boot' }), 'Startup settings'), h('div', { class: 'button-row' }, btn('Environment Variables', () => environmentVariables(os, win))));
+      } },
+    ]);
+    if (args.tab) t.show(args.tab); win.on('args', (a) => a.tab && t.show(a.tab));
   },
 });
