@@ -26,6 +26,7 @@ import { createShell } from './shell/shell.js';
 import { checkpoint } from './core/restore.js';
 import { installShortcuts } from './shell/shortcuts.js';
 import { installPointer } from './shell/pointer.js';
+import { services } from './core/services.js';
 import { watchEvents } from './core/eventlog.js';
 import { installTooltips } from './shell/tooltips.js';
 import { installPrinting } from './shell/printing.js';
@@ -59,8 +60,11 @@ for (const k of ['region', 'clock', 'weekStart']) settings.on(k, region);
 region();
 os.battery = watchBattery();
 
-const theme = () => { paintTheme(document.documentElement, settings.get('theme')); };
-settings.on('theme', theme);
+// Without the Themes service only the classic looks are left.
+const plain = (t) => t === 'contrast' || t.startsWith('classic');
+const theme = () => { const t = settings.get('theme'); paintTheme(document.documentElement, services.running('themes') || plain(t) ? t : 'classic'); };
+settings.on('theme', () => { theme(); if (!services.running('themes') && !plain(settings.get('theme'))) os.notify({ title: 'The Themes service is stopped', icon: 'warning', text: 'This style shows once the service is started again. Click here to open Services.', action: () => launch('services') }); });
+services.on('themes', theme);
 theme();
 watchAccess(os);
 
@@ -79,7 +83,7 @@ os.saver = createScreensaver(os);
 /** Restarts after System Restore. */
 os.reload = (point) => { try { sessionStorage.setItem('xp.restored', point); } catch { /* the message is skipped */ } location.reload(); };
 try { os.restored = sessionStorage.getItem('xp.restored'); sessionStorage.removeItem('xp.restored'); } catch { /* storage is blocked */ }
-setTimeout(() => checkpoint(os.vfs.toJSON()), 9000);
+setTimeout(() => { if (services.running('restore')) checkpoint(os.vfs.toJSON()); }, 9000);
 os.reset = async () => { storage.clear(); await userSounds.clear(); location.reload(); };
 
 if (damaged) setTimeout(() => os.notify({ title: 'Windows repaired its disk', icon: 'warning', text: 'The saved files could not be read, so the original files were put back.' }), 5000);

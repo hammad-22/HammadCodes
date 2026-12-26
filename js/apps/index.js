@@ -13,6 +13,7 @@ export { startTasks } from './tasks.js';
 import './security.js';
 import './regedit.js';
 import './manage.js';
+import './admin.js';
 import './transfer.js';
 import './shortcut.js';
 import './control.js';

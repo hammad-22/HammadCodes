@@ -5,6 +5,7 @@ import { h, formatDate } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
 import { wizard, radio } from '../core/wizard.js';
+import { services } from '../core/services.js';
 import { DAYS, nextRun, isDue } from '../core/schedule.js';
 
 const LIMIT = 20, all = () => settings.get('tasks');
@@ -16,8 +17,8 @@ const run = (t) => { change(t.id, { last: Date.now() }); launch(t.app); };
 /** Watches the clock and sign-ins. Called once at startup. */
 export function startTasks(os) {
   let from = Date.now();
-  setInterval(() => { const to = Date.now(); if (os.shell.state === 'desktop') for (const t of all()) if (isDue(t, from, to)) run(t); from = to; }, 5000);
-  os.bus.on('state', (now) => { if (now === 'desktop' && !os.wm.topLevel().length) setTimeout(() => { for (const t of all()) if (t.on && t.when === 'logon') run(t); }, 900); });
+  setInterval(() => { const to = Date.now(); if (os.shell.state === 'desktop' && services.running('schedule')) for (const t of all()) if (isDue(t, from, to)) run(t); from = to; }, 5000);
+  os.bus.on('state', (now) => { if (now === 'desktop' && !os.wm.topLevel().length) setTimeout(() => { if (services.running('schedule')) for (const t of all()) if (t.on && t.when === 'logon') run(t); }, 900); });
 }
 
 register({
@@ -31,8 +32,9 @@ register({
       const tasks = all(); if (!one()) sel = tasks[0]?.id || null;
       const row = (id, ic, ...cells) => h('div', { role: 'option', class: 'ox-row', id: `st${win.id}-${id}`, dataset: { id }, 'aria-selected': String(id === (sel || 'add')) }, icon(ic, 16), cells.map((c) => h('span', null, c)));
       list.replaceChildren(row('add', 'datetime', 'Add Scheduled Task', '', '', ''), ...tasks.map((t) => { const n = nextRun(t); return row(t.id, getApp(t.app)?.icon || 'file', t.name, when(t), n ? formatDate(n) : t.on ? 'At log on' : 'Never', t.last ? formatDate(t.last) : 'Never'); }));
-      list.setAttribute('aria-activedescendant', `st${win.id}-${sel || 'add'}`); status.firstChild.textContent = tasks.length ? `${tasks.length} task${tasks.length === 1 ? '' : 's'}. They run while this page is open.` : 'Nothing is scheduled.';
+      list.setAttribute('aria-activedescendant', `st${win.id}-${sel || 'add'}`); status.firstChild.textContent = tasks.length ? `${tasks.length} task${tasks.length === 1 ? '' : 's'}. ${services.running('schedule') ? 'They run while this page is open.' : 'The Task Scheduler service is stopped, so they will not run by themselves.'}` : 'Nothing is scheduled.';
     }
+    win.scope.on(services, 'schedule', draw);
     const pick = (e) => { const id = e.target.closest('.ox-row')?.dataset.id; if (id && id !== 'add' && id !== sel) { sel = id; draw(); } return id; };
     list.addEventListener('click', (e) => { if (pick(e) === 'add') add(); }); list.addEventListener('dblclick', (e) => { const id = pick(e); if (id && id !== 'add') run(one()); });
     list.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); if (pick(e) !== 'add') os.menu(items(), { x: e.clientX, y: e.clientY }, { label: 'Task' }); });

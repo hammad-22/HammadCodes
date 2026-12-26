@@ -1,6 +1,7 @@
 // The one sound manager. Every sound in Windows is synthesized here or played
 // through a channel created here, so tray volume and mute always apply.
 import { settings } from './settings.js';
+import { services } from './services.js';
 import { Emitter } from './util.js';
 import { userSounds } from './user-sounds.js';
 
@@ -11,7 +12,7 @@ let pending = null; // a system sound asked for before the first interaction
 const lastPlayed = new Map();
 const channels = new Set();
 
-const level = () => (settings.get('muted') ? 0 : settings.get('volume') ** 1.7);
+const level = () => (settings.get('muted') || !services.running('audio') ? 0 : settings.get('volume') ** 1.7);
 
 function ensure() {
   if (ctx) return ctx;
@@ -43,6 +44,7 @@ function applyLines(ease = 0.015) { for (const [id, { g, p }] of buses) { const 
 settings.on('mixer', () => applyLines());
 settings.on('volume', applyLevel);
 settings.on('muted', applyLevel);
+services.on('audio', applyLevel);
 
 function unlock() {
   const c = ensure();

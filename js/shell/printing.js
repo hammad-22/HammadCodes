@@ -2,6 +2,7 @@
 // thing the print stylesheet shows. With nothing prepared, the resume prints.
 import { h } from '../core/util.js';
 import { settings } from '../core/settings.js';
+import { services } from '../core/services.js';
 import { pageRule } from '../core/paper.js';
 import { resumeDocument } from '../apps/resume-view.js';
 
@@ -12,6 +13,7 @@ export function installPrinting(os) {
   addEventListener('afterprint', () => { root.replaceChildren(); prepared = null; rule = ''; });
   /** Prints through the browser, or into a text file when that printer is chosen. */
   os.print = (node, title = '', printer = null, page = null) => {
+    if (!services.running('spooler')) { os.dialogs.error('Windows cannot print because the Print Spooler service is not running. You can start it in Services, under Administrative Tools.', 'Print'); return; }
     const { text, def } = settings.get('printers');
     if ((printer || def) === 'text' && text && node && !node.querySelector('img')) { toFile(node, title); return; }
     prepared = node || null;

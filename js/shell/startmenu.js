@@ -12,7 +12,7 @@ import { pinned, programMenu } from './pins.js';
 const NOTE = { resume: 'Experience and skills', projects: 'Emulsion, RentBack, Foreman', contact: 'LinkedIn, GitHub, X, email' };
 const BESIDE = ['about', 'control', 'browser', 'help', 'search', 'run']; // already in the right column
 const TOP = ['browser', 'mail', 'media', 'moviemaker'];
-const FOLDERS = { access: ['magnifier', 'narrator', 'osk', 'utilman'], fun: ['recorder', 'volume'], system: ['charmap', 'defrag', 'cleanup', 'transfer', 'tasks', 'security', 'msinfo', 'restore'], admin: ['eventvwr', 'taskmgr'] };
+const FOLDERS = { access: ['magnifier', 'narrator', 'osk', 'utilman'], fun: ['recorder', 'volume'], system: ['charmap', 'defrag', 'cleanup', 'transfer', 'tasks', 'security', 'msinfo', 'restore'], admin: ['eventvwr', 'perfmon', 'services', 'taskmgr'] };
 const FREQUENT = ['orbit', 'pinball', 'media', 'paint', 'solitaire', 'mines'];
 
 export function createStartMenu(os) {

@@ -78,6 +78,8 @@ const SCHEMA = {
   explorerView: ['tiles', oneOf('thumbnails', 'tiles', 'icons', 'list', 'details')],
   picturesView: ['', oneOf('', 'filmstrip', 'thumbnails', 'tiles', 'icons', 'list', 'details')],
   showHidden: [false, bool],
+  services: [{}, (v) => record(v) && Object.entries(v).length <= 20 && Object.values(v).every((s) => s === 'manual' || s === 'disabled')],
+  perfCounters: [['frames', 'pause', 'elements'], ids],
   fileTypes: [{}, (v) => record(v) && Object.entries(v).length <= 60 && Object.entries(v).every(([k, a]) => /^[a-z0-9]{1,12}$/.test(k) && typeof a === 'string')],
   restoreFolders: [false, bool],
   hibernation: [true, bool],

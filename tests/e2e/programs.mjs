@@ -1,7 +1,7 @@
 // Every program, for the tests that sweep through all of them. A test in
 // looks.spec.mjs fails when a new program is missing here.
 export const PROGRAMS = `explorer about resume projects contact run taskmgr display search tour help restore programs fonts unused printers addprinter photoprint netstatus addplace tasks addtask
-  security regedit eventvwr devmgr transfer addshortcut control sounds mouse users datetime access folderopts taskbar system notepad wordpad charmap viewer volume defrag cleanup msinfo dxdiag winver
+  security regedit admintools services perfmon eventvwr devmgr transfer addshortcut control sounds mouse users datetime access folderopts taskbar system notepad wordpad charmap viewer volume defrag cleanup msinfo dxdiag winver
   osk narrator utilman zipfolder extract region power binprops inetopt magnifier cmd calculator browser mail compose addresses paint media recorder moviemaker mines reversi checkers solitaire
   freecell spider hearts spades backgammon pinball orbit`.split(/\s+/);
 /** Gives the page the list as IDS, and ARGS for programs that need something to open. */
