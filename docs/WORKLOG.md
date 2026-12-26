@@ -9,7 +9,7 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - Only claim tests that were run. Refresh the preview file only when the full suite passes.
 
 ## Next
-1. Look side by side for remaining differences from XP in Outlook Express, Calculator, Notepad and the games. HyperTerminal or Phone Dialer only if they can do something real
+1. Look side by side for remaining differences from XP in Media Player, Windows Messenger, Help and Support, Spider Solitaire and Hearts. HyperTerminal or Phone Dialer only if they can do something real
 2. Keyboard and Phone settings only if they can do something real
 3. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
@@ -78,3 +78,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-26 12:25 Side by side check. The Windows flag at the end of the menu bar (waves while a page opens), toolbar and Address bar in Control Panel, faint picture in My Pictures and My Music. Display Properties: Effects (menu fade or scroll, menu shadows, outline dragging, underlined letters hidden until Alt) and Customize Desktop. All 425 browser (Chromium) and 207 unit tests passed.
 - 2026-12-26 13:22 Open and Save As with XP's places bar (My Recent Documents, Desktop, My Documents, My Computer, My Network Places), Back, icons, list and details views, rename, delete and a right-click menu in the list; the ending of a file name may be left out. Taskbar Properties shows its Customize button without scrolling. All 428 browser (Chromium) and 207 unit tests passed.
 - 2026-12-26 14:23 Paint has XP's 28 colors and the options box under the tools that changes with each one: brush shapes, spray and eraser sizes, line widths, fill styles, see-through selections and zoom. Ctrl with + or - on the number pad makes sizes bigger or smaller, and thin shapes are sharp. Search has a menu bar. 207 unit and 430 browser tests passed in Chromium, after renewing Paint's comparison picture.
+- 2026-12-26 15:23 Minesweeper is XP's grey with a yellow face, segment counters and XP's number colors. Outlook Express has its start page, Local Folders tree, Sent Items, unread mail, Forward, Print, Find, sorting by column and panes that can be hidden. Notepad always shows its scroll bar. Games mark the card or square under the keyboard only while the keyboard is in use. 207 unit and 432 browser tests passed in Chromium.

@@ -89,3 +89,8 @@ test('Backgammon: choose, move, undo, drag, let red play, and win', async ({ pag
   const end = [Array(26).fill(0), Array(26).fill(0)]; end[0][0] = 13; end[0][1] = 2; end[1][6] = 15; await roll([2, 1], JSON.stringify(end));
   await table.focus(); for (let i = 0; i < 4; i++) await page.keyboard.press('Enter'); await expect(page.getByRole('alertdialog')).toContainText('You win! It was a gammon'); await page.getByRole('alertdialog').getByRole('button', { name: 'Yes' }).click(); await expect.poll(() => dbg(page, (d) => d.game.board[0][0])).toBe(0);
 });
+
+test('Minesweeper and cards: the keyboard mark shows only while the keyboard is in use', async ({ page }) => {
+  await desk(page); const w = await launch(page, 'mines'), mark = (sel) => page.locator(sel).first().evaluate((e) => getComputedStyle(e).outlineStyle); expect(await mark('.mine.cursor')).toBe('none'); await page.keyboard.press('ArrowRight'); expect(await mark('.mine.cursor')).toBe('dotted'); await w.locator('.mine').nth(40).click(); expect(await mark('.mine.cursor')).toBe('none');
+  await expect(w.locator('.mine-led svg g')).toHaveCount(6); await launch(page, 'solitaire'); expect(await mark('.card.cursor, .slot.cursor')).toBe('none'); await page.keyboard.press('ArrowRight'); expect(await mark('.card.cursor, .slot.cursor')).toBe('solid');
+});

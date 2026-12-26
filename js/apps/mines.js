@@ -11,26 +11,30 @@ const size = (level) => (level === 'custom' ? settings.get('minesCustom') : LEVE
 const FLAG = '<svg viewBox="0 0 20 20" class="mine-art" aria-hidden="true"><path d="M7 3v14M4 17h8" stroke="#28303f" stroke-width="2" stroke-linecap="round"/><path d="M7.500 3.500c3-1.500 4 1.500 8.500 0v7c-4.500 1.500-5.500-1.500-8.500 0z" fill="url(#g-red)" stroke="#8f1a0f" stroke-width=".8"/></svg>';
 const MINE = '<svg viewBox="0 0 20 20" class="mine-art" aria-hidden="true"><path d="M10 1.500v17M1.500 10h17M4 4l12 12M16 4L4 16" stroke="#1a2030" stroke-width="1.800" stroke-linecap="round"/><circle cx="10" cy="10" r="5.600" fill="url(#g-dark)"/><circle cx="8.200" cy="8" r="1.600" fill="#fff" opacity=".85"/><circle cx="10.300" cy="10.500" r="1.500" fill="#ff5136"/></svg>';
 const CROSS = '<path d="M3 3l14 14M17 3L3 17" stroke="#d8321c" stroke-width="2.400" stroke-linecap="round"/>';
-const RAYS = '<path d="M16 1.500v4M16 26.500v4M1.500 16h4M26.500 16h4M5.700 5.700l3 3M23.300 23.300l3 3M26.300 5.700l-3 3M8.700 23.300l-3 3" stroke="#f0960c" stroke-width="2.600" stroke-linecap="round"/><circle cx="16" cy="16" r="9" fill="url(#g-sun)" stroke="#c87500"/>';
+const HEAD = '<circle cx="13" cy="13" r="10.500" fill="#ffe51f" stroke="#1a1a00" stroke-width="1.500"/><path d="M5.500 11a8 8 0 0 1 7-6" fill="none" stroke="#fffbc4" stroke-width="1.600" stroke-linecap="round"/>', line = (d) => `<path d="${d}" fill="none" stroke="#1a1a00" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"/>`, dot = (x, y, r = 1.4) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#1a1a00"/>`;
 const FACES = {
-  ready: `${RAYS}<circle cx="12.800" cy="14.500" r="1.400" fill="#3a2500"/><circle cx="19.200" cy="14.500" r="1.400" fill="#3a2500"/><path d="M12 18.500q4 3.800 8 0" fill="none" stroke="#3a2500" stroke-width="1.700" stroke-linecap="round"/>`,
-  press: `${RAYS}<circle cx="12.800" cy="14" r="1.600" fill="#3a2500"/><circle cx="19.200" cy="14" r="1.600" fill="#3a2500"/><circle cx="16" cy="19.500" r="2.100" fill="#3a2500"/>`,
-  lost: '<circle cx="16" cy="16" r="9" fill="url(#g-steel)" stroke="#56637d"/><path d="M5 23q0-4 4-4 1-4 6-3.500 4 .2 5 3.500 5-.5 6 3 .5 4-4 4H9q-4 0-4-3z" fill="url(#g-steel)" stroke="#56637d"/><path d="M11.500 11l3 3M14.500 11l-3 3M18 11l3 3M21 11l-3 3" stroke="#28303f" stroke-width="1.500" stroke-linecap="round"/>',
-  won: `${RAYS}<path d="M8.500 12.500h15v1.500q-.5 4-4 4-3 0-3.500-3.500Q15.500 18 12.500 18q-3.500 0-4-4z" fill="#1a2030"/><path d="M12 20q4 3 8 0" fill="none" stroke="#3a2500" stroke-width="1.700" stroke-linecap="round"/>`,
+  ready: HEAD + dot(9.4, 10.5) + dot(16.6, 10.5) + line('M8 15.500q5 5 10 0'),
+  press: `${HEAD}${dot(9.4, 10, 1.7)}${dot(16.6, 10, 1.7)}<circle cx="13" cy="17" r="2.300" fill="none" stroke="#1a1a00" stroke-width="1.500"/>`,
+  lost: HEAD + line('M7.800 8.800l3.200 3.200M11 8.800L7.800 12M15 8.800l3.200 3.200M18.200 8.800L15 12M8 18.500q5-4.500 10 0'),
+  won: `${HEAD}<path d="M6 9h14l-.6 2.600q-1 2.200-3 2.200-2.400 0-3-3h-.8q-.6 3-3 3-2 0-3-2.200z" fill="#1a1a00"/>${line('M3 11.500L6 9M23 11.500L20 9')}${line('M8.500 17q4.500 3.500 9 0')}`,
 };
+/** A counter digit made of seven bars. The ones that are off still show faintly. */
+const BARS = ['M2 1h9l-2 2H4z', 'M12 2v8l-2-1V4z', 'M12 12v8l-2-2v-5z', 'M2 21h9l-2-2H4z', 'M1 12v8l2-2v-5z', 'M1 2v8l2-1V4z', 'M2.500 11l1.500-1h5l1.500 1L9 12H4z'];
+const LIT = { 0: '012345', 1: '12', 2: '01346', 3: '01236', 4: '1256', 5: '02356', 6: '023456', 7: '012', 8: '0123456', 9: '012356', '-': '6' };
+const digits = (text) => `<svg viewBox="0 0 39 22" width="39" height="22" aria-hidden="true">${[...text].map((c, n) => `<g transform="translate(${n * 13})">${BARS.map((d, i) => `<path d="${d}" fill="${LIT[c].includes(i) ? '#ff1a10' : '#5a0503'}"/>`).join('')}</g>`).join('')}</svg>`;
 
 register({
-  id: 'mines', name: 'Minesweeper', icon: 'mines', category: 'Games', width: 0, height: 0, resizable: false, keywords: 'game bombs',
+  id: 'mines', name: 'Minesweeper', icon: 'mines', category: 'Games', width: 0, height: 0, minWidth: 190, resizable: false, keywords: 'game bombs',
   open(win, args, os) {
     const s = win.scope;
     let level = settings.get('minesLevel'), game, secs = 0, stopClock = null, cursor = 0, flagMode = false, els = [];
-    const count = h('output', { class: 'led', 'aria-label': 'Mines left' }), clock = h('output', { class: 'led', 'aria-label': 'Seconds' });
+    const count = h('output', { class: 'led mine-led', 'aria-label': 'Mines left' }), clock = h('output', { class: 'led mine-led', 'aria-label': 'Seconds' });
     const face = h('button', { type: 'button', class: 'mine-face', 'aria-label': 'New game', title: 'New game', onclick: () => fresh() });
     const mode = h('button', { type: 'button', class: 'btn small mine-mode', 'aria-pressed': 'false', onclick: () => { flagMode = !flagMode; mode.setAttribute('aria-pressed', String(flagMode)); mode.textContent = flagMode ? 'Tap places flags' : 'Tap opens squares'; } }, 'Tap opens squares');
     const grid = h('div', { class: 'mine-grid', role: 'grid', 'aria-label': 'Minefield', tabIndex: 0, 'data-autofocus': '' });
     const wrap = h('div', { class: 'mine-scroll' }, grid);
     const led = (n) => (n < 0 ? `-${String(Math.min(99, -n)).padStart(2, '0')}` : String(Math.min(999, n)).padStart(3, '0'));
-    const setFace = (f) => { if (face.dataset.f === f) return; face.dataset.f = f; face.replaceChildren(svg(`<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">${FACES[f]}</svg>`)); };
+    const setFace = (f) => { if (face.dataset.f === f) return; face.dataset.f = f; face.replaceChildren(svg(`<svg viewBox="0 0 26 26" width="22" height="22" aria-hidden="true">${FACES[f]}</svg>`)); };
 
     function describe(i) {
       const c = game.cells[i], where = `Row ${Math.floor(i / game.w) + 1}, column ${(i % game.w) + 1}`;
@@ -60,7 +64,8 @@ register({
       head();
       win.refit();
     }
-    const head = () => { count.textContent = led(game.mines - game.flags); clock.textContent = led(secs); };
+    const show = (el, n) => { const text = led(n); if (el.dataset.n !== text) { el.dataset.n = text; el.replaceChildren(h('span', { class: 'led-text' }, text), svg(digits(text))); } };
+    const head = () => { show(count, game.mines - game.flags); show(clock, secs); };
     const startClock = () => { if (!stopClock && game.state === 'playing' && !win.minimized) stopClock = s.interval(() => { secs = Math.min(999, secs + 1); head(); }, 1000); };
     function after(changed) {
       changed.forEach(paint);

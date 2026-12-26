@@ -89,6 +89,10 @@ async function prepare() {
   (await import('./shell/desk.js')).buildDesk(os);
   try { sessionStorage.removeItem('xp.recover'); } catch { /* storage blocked */ }
 }
+// Games mark the card or square the keyboard is on only while the keyboard is in use.
+addEventListener('keydown', (e) => { if (/^(Arrow|Tab|Home|End|Page)/.test(e.key)) document.documentElement.dataset.keys = ''; }, true);
+addEventListener('pointerdown', () => { delete document.documentElement.dataset.keys; }, true);
+
 os.ready = prepare();
 os.ready.catch((err) => { console.error(err); window.xpRecover?.(); });
 os.shell.begin();
