@@ -18,6 +18,7 @@ const PLACES = {
   [`${USER}\\Software\\Microsoft\\Magnify`]: ['magLevel', 'magHeight', 'magMouse', 'magFocus', 'magText', 'magInvert'],
   [`${USER}\\Software\\Microsoft\\Internet Explorer\\Main`]: ['webHome', 'webHistory', 'webFavorites', 'webDays', 'webBar', 'webStatus', 'webNote', 'webGo', 'webClick'],
   [`${USER}\\Software\\Microsoft\\MessengerService`]: ['msgName', 'msgStatus'],
+  [`${USER}\\Software\\Microsoft\\Paint`]: ['paintView'],
   [`${USER}\\Software\\Microsoft\\Notepad`]: ['notepadWrap', 'notepadFont'],
   [`${USER}\\Printers`]: ['printers', 'pageSetup'],
   [`${CV}\\Explorer\\Advanced`]: ['explorerView', 'picturesView', 'showHidden', 'singleClick', 'restoreFolders', 'fileTypes', 'explorerPane', 'explorerFolders', 'explorerGroups', 'explorerColumns', 'explorerToolbar', 'explorerAddress', 'explorerStatus', 'controlView', 'searchFriend'],

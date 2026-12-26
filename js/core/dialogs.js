@@ -129,7 +129,7 @@ export function createDialogs(os) {
             let { parent, name: base } = /[\\/]|^[a-z]:/i.test(raw) ? vfs.resolveParent(raw, at) : { parent: vfs.get(at), name: raw };
             base = checkName(base);
             const want = filters[type.value]?.exts;
-            if (defaultExt && !(extOf(base) && (!want || want.includes(extOf(base))))) base = checkName(`${base}.${want?.[0] || defaultExt}`);
+            if (defaultExt && !(extOf(base) && (!want || filters.some((f) => f.exts?.includes(extOf(base)))))) base = checkName(`${base}.${want?.[0] || defaultExt}`);
             const clash = vfs.childNamed(parent.id, base);
             if (clash?.type === 'folder') { open(clash.id); return; }
             if (clash?.system) { dialogs.error(`"${base}" is a system file and cannot be replaced.`, title, win); return; }
@@ -139,7 +139,9 @@ export function createDialogs(os) {
         }
         where.addEventListener('change', () => open(where.value));
         up.addEventListener('click', () => open(vfs.get(at).parent));
-        type.addEventListener('change', draw);
+        type.addEventListener('change', () => { // another type gives the name another ending
+          const to = filters[type.value]?.exts?.[0], ext = extOf(input.value); if (mode === 'save' && to && ext && filters.some((f) => f.exts?.includes(ext))) input.value = `${input.value.slice(0, -ext.length)}${to}`; draw();
+        });
         mk.addEventListener('click', async () => {
           const n = await dialogs.prompt({ title: 'New Folder', text: 'Folder name:', value: vfs.uniqueName(at, 'New Folder'), owner: win, validate: (v) => { try { checkName(v); return vfs.childNamed(at, v) ? 'That name is already in use.' : ''; } catch (err) { return err.message; } } });
           if (n) { const made = vfs.mkdir(at, n); draw(); pick(made, true); }

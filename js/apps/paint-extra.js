@@ -1,5 +1,6 @@
 // The parts of Paint that hold something above the page until it is set down:
 // selections, text, polygons and curves.
+import { dropColor, hexToRgb } from '../core/paint-engine.js';
 import { h, clamp } from '../core/util.js';
 
 let clip = null; // the last piece cut or copied, shared by every Paint window
@@ -29,7 +30,12 @@ export function createExtras(p) {
   paper.append(frame);
   const wipe = () => ox.clearRect(0, 0, over.width, over.height), pct = (el, r) => Object.assign(el.style, { left: `${r.x / canvas.width * 100}%`, top: `${r.y / canvas.height * 100}%`, width: `${r.w / canvas.width * 100}%`, height: `${r.h / canvas.height * 100}%` });
   const outline = (list, close) => { ox.beginPath(); list.forEach((q, i) => (i ? ox.lineTo(q.x, q.y) : ox.moveTo(q.x, q.y))); if (close) ox.closePath(); };
-  function paint() { frame.hidden = !sel; if (!sel) { if (!pts && !curve) wipe(); return; } pct(frame, sel); wipe(); if (sel.img) ox.drawImage(sel.img, sel.x, sel.y, sel.w, sel.h); }
+  function paint() { frame.hidden = !sel; if (!sel) { if (!pts && !curve) wipe(); return; } pct(frame, sel); wipe(); if (sel.img) ox.drawImage(shown(), sel.x, sel.y, sel.w, sel.h); }
+  let keyed = {}; // the piece without its background color, for when Draw Opaque is off
+  function shown() {
+    if (p.opaque) return sel.img; if (keyed.img === sel.img && keyed.back === p.back) return keyed.c;
+    const w = sel.img.naturalWidth || sel.img.width, hh = sel.img.naturalHeight || sel.img.height, c = h('canvas', { width: w, height: hh }), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(sel.img, 0, 0); const d = g.getImageData(0, 0, w, hh); dropColor(d, hexToRgb(p.back)); g.putImageData(d, 0, 0); keyed = { img: sel.img, back: p.back, c }; return c;
+  }
   function piece() { // a copy of what is selected
     if (sel.img) { const c = h('canvas', { width: Math.max(1, sel.w), height: Math.max(1, sel.h) }); c.getContext('2d').drawImage(sel.img, 0, 0, c.width, c.height); return c; }
     const c = h('canvas', { width: sel.w, height: sel.h }), g = c.getContext('2d');
@@ -66,7 +72,7 @@ export function createExtras(p) {
   function setCurve() { const c = curve; wipe(); curve = null; p.push(); curve = c; draw(x, () => bend(x), c.color); curve = null; }
 
   function commit() {
-    if (sel?.img) x.drawImage(sel.img, sel.x, sel.y, sel.w, sel.h);
+    if (sel?.img) x.drawImage(shown(), sel.x, sel.y, sel.w, sel.h);
     sel = null; paint(); if (text) setText(); if (pts) setPoly(); if (curve?.ends[1]) setCurve(); curve = null;
   }
 
@@ -83,7 +89,7 @@ export function createExtras(p) {
       const edge = e.target.dataset?.edge;
       if (sel && edge) { lift(); const r = { ...sel }; follow(e, (q) => { let { x: l, y: t } = r, rr = r.x + r.w, b = r.y + r.h; if (edge.includes('w')) l = Math.min(q.x, rr - 1); if (edge.includes('e')) rr = Math.max(q.x, l + 1); if (edge.includes('n')) t = Math.min(q.y, b - 1); if (edge.includes('s')) b = Math.max(q.y, t + 1); Object.assign(sel, { x: Math.round(l), y: Math.round(t), w: Math.max(1, Math.round(rr - l)), h: Math.max(1, Math.round(b - t)) }); paint(); }); return true; }
       if (sel && a.x >= sel.x && a.y >= sel.y && a.x < sel.x + sel.w && a.y < sel.y + sel.h) {
-        const o = { x: a.x - sel.x, y: a.y - sel.y }, copy = e.ctrlKey || e.altKey; if (copy && sel.img) x.drawImage(sel.img, sel.x, sel.y, sel.w, sel.h);
+        const o = { x: a.x - sel.x, y: a.y - sel.y }, copy = e.ctrlKey || e.altKey; if (copy && sel.img) x.drawImage(shown(), sel.x, sel.y, sel.w, sel.h);
         follow(e, (q) => { lift(copy); sel.x = Math.round(q.x - o.x); sel.y = Math.round(q.y - o.y); paint(); }); return true;
       }
       commit(); const trail = [a];
@@ -116,5 +122,7 @@ export function createExtras(p) {
   const all = () => { p.setTool('select'); sel = { x: 0, y: 0, w: canvas.width, h: canvas.height, img: null, path: null }; paint(); };
   /** Redraws the selected piece with fn(context, piece). `turn` swaps its width and height. */
   function change(fn, turn) { lift(); const from = piece(), c = h('canvas', { width: turn ? from.height : from.width, height: turn ? from.width : from.height }); fn(c.getContext('2d', { willReadFrequently: true }), from); sel.img = c; if (turn) [sel.w, sel.h] = [sel.h, sel.w]; paint(); }
-  return { down, commit, drop, copy, remove, paste, all, change, cut: () => { copy(); remove(); }, restyle: styleText, crop: () => { const c = piece(); drop(); p.push(); p.replace(c); }, nudge: (dx, dy) => { if (!sel) return false; lift(); sel.x += dx; sel.y += dy; paint(); return true; }, get selected() { return !!sel; }, get floating() { return !!sel?.img || !!text || !!pts || !!curve; }, get typing() { return !!text; }, get canPaste() { return !!clip; } };
+  /** Puts fn(piece) in place of the selected piece, at its own size. */
+  function swap(fn) { lift(); const c = fn(piece()); sel.img = c; sel.w = c.width; sel.h = c.height; paint(); }
+  return { down, commit, swap, repaint: paint, get size() { return sel && { w: Math.round(sel.w), h: Math.round(sel.h) }; }, drop, copy, remove, paste, all, change, cut: () => { copy(); remove(); }, restyle: styleText, crop: () => { const c = piece(); drop(); p.push(); p.replace(c); }, nudge: (dx, dy) => { if (!sel) return false; lift(); sel.x += dx; sel.y += dy; paint(); return true; }, get selected() { return !!sel; }, get floating() { return !!sel?.img || !!text || !!pts || !!curve; }, get typing() { return !!text; }, get canPaste() { return !!clip; } };
 }

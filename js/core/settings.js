@@ -85,6 +85,7 @@ const SCHEMA = {
   noGuiBoot: [false, bool],
   taskHide: [false, bool],
   classicLogon: [false, bool],
+  paintView: [{ tools: true, colors: true, status: true }, (v) => record(v) && ['tools', 'colors', 'status'].every((k) => bool(v[k]))],
   msgName: ['', (v) => typeof v === 'string' && v.length <= 40],
   msgStatus: ['online', oneOf('online', 'busy', 'away', 'offline')],
   perfCounters: [['frames', 'pause', 'elements'], ids],

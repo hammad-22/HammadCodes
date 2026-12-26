@@ -29,3 +29,25 @@ export function floodFill(img, x, y, [r, g, b], tolerance = 24) {
   }
   return n;
 }
+
+const RAD = Math.PI / 180;
+/** The size of a picture after it is stretched (percent) and then skewed (degrees). */
+export function skewed(w, h, { across = 100, down = 100, right = 0, fall = 0 } = {}) {
+  const sw = Math.max(1, Math.round(w * across / 100)), sh = Math.max(1, Math.round(h * down / 100)), x = Math.tan(right * RAD) * sh, tall = sh + Math.abs(Math.tan(fall * RAD)) * (sw + Math.abs(x));
+  return { w: Math.max(1, Math.round(sw + Math.abs(x))), h: Math.max(1, Math.round(tall)), sw, sh };
+}
+/** Pixels to and from the units in Attributes, at 96 dots an inch. */
+export const UNITS = { inches: 96, cm: 96 / 2.54, pixels: 1 };
+export const toUnit = (px, unit) => (unit === 'pixels' ? px : Math.round(px / UNITS[unit] * 100) / 100);
+export const fromUnit = (n, unit) => Math.round(n * UNITS[unit]);
+/** Turns every pixel black or white. */
+export function blackAndWhite({ data }) { for (let i = 0; i < data.length; i += 4) { const v = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114 > 127 ? 255 : 0; data[i] = data[i + 1] = data[i + 2] = v; } }
+/** Makes one color see-through, for selections that are not opaque. */
+export function dropColor({ data }, [r, g, b]) { for (let i = 0; i < data.length; i += 4) if (data[i] === r && data[i + 1] === g && data[i + 2] === b) data[i + 3] = 0; }
+/** A 24-bit Bitmap file. */
+export function encodeBmp({ width, height, data }) {
+  const row = Math.ceil(width * 3 / 4) * 4, size = 54 + row * height, out = new Uint8Array(size), v = new DataView(out.buffer);
+  out.set([66, 77]); v.setUint32(2, size, true); v.setUint32(10, 54, true); v.setUint32(14, 40, true); v.setInt32(18, width, true); v.setInt32(22, height, true); v.setUint16(26, 1, true); v.setUint16(28, 24, true); v.setUint32(34, row * height, true); v.setInt32(38, 3780, true); v.setInt32(42, 3780, true);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) { const i = (y * width + x) * 4, o = 54 + (height - 1 - y) * row + x * 3; out[o] = data[i + 2]; out[o + 1] = data[i + 1]; out[o + 2] = data[i]; }
+  return out;
+}
