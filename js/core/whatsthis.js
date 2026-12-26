@@ -70,7 +70,7 @@ export const NOTES = {
   'One screen at a time': 'Each notch of the wheel scrolls a whole window.',
   Month: 'Picks the month the calendar shows.',
   Year: 'Picks the year the calendar shows.',
-  Change: 'Lets you give this computer another name.',
+  'Change computer name': 'Lets you give this computer another name.',
   Pointers: 'Shows the pointers of the scheme you picked.',
   'Display pointer trails': 'Leaves a short trail behind the pointer, so that it is easier to follow.',
   'Device volume': 'Makes every sound in Windows louder or softer.',
