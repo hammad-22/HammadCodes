@@ -76,7 +76,7 @@ registerCards({
   piles: [...some('tab', 10), ...some('found', 8), ['stock']], cols: 10,
   col: (p) => ({ tab: p[1], found: p[1] * 0.28, stock: 9 })[p[0]],
   deal: (settings, from) => from?.game || new Spider({ suits: settings.get('spiderSuits') }),
-  look: (settings) => { const o = settings.get('spiderOptions'); return { dealing: o.deal, suit: o.suit }; },
+  look: (settings) => { const o = settings.get('spiderOptions'); return { bar: false, dealing: o.deal, suit: o.suit }; }, dealMenu: true, score: (g) => [['Score:', g.score], ['Moves:', g.moves]],
   over: (g) => g.score,
   startup: (settings) => (settings.get('spiderOptions').autoOpen && Spider.load(settings.get('spiderSaved'))) || undefined,
   leave: (c) => { if (c.settings.get('spiderOptions').autoSave) keepSpider(c); },

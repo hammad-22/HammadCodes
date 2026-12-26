@@ -13,7 +13,7 @@ img, canvas, svg { display: block; }
 .icon-lg { filter: drop-shadow(1px 2px 1.300px rgba(0, 0, 0, .34)); }
 #print-root { display: none; }
 
-:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+:focus-visible { outline: 1px dotted currentColor; outline-offset: 1px; }
 .fileview:focus-visible { outline: none; } .pick-list:focus-visible, .task-list:focus-visible, .file-list:focus-visible { outline: 1px dotted #000; outline-offset: -2px; }
 /* XP draws keyboard focus as a dotted box just inside the control. */
 .btn:focus-visible, .tab:focus-visible, .tool-btn:focus-visible, .big-link:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }

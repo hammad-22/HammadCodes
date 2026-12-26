@@ -34,6 +34,7 @@ const PLACES = {
   [`${USER}\\Software\\Games\\Cards`]: ['solitaireDraw', 'solitaireOptions', 'solitaireBank', 'cardBack', 'freecellOptions', 'spiderSuits', 'spiderOptions', 'spiderSaved', 'heartsOptions', 'cardStats'],
   [`${USER}\\Software\\Games\\Checkers`]: ['checkersLevel', 'checkersHints'],
   [`${USER}\\Software\\Games\\Inkwell`]: ['inkBoard', 'inkBest', 'inkSound'],
+  [`${USER}\\Software\\Microsoft\\HelpCtr`]: ['helpFavorites', 'helpHistory'],
   [`${USER}\\Software\\Microsoft\\Outlook Express`]: ['mailRead', 'mailInbox', 'mailPreview', 'mailFolders', 'mailContacts'],
   [`${USER}\\Software\\Games\\Minesweeper`]: ['minesLevel', 'minesCustom', 'minesMarks', 'minesColor', 'minesSound', 'minesBest'],
   [`${USER}\\Software\\Games\\Pinball`]: ['pinballKeys', 'pinballSound', 'pinballScores', 'orbitScores'],

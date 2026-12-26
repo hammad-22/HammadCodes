@@ -1,6 +1,7 @@
 // Help and Support Center: topics, tasks and search.
 import { register, launch } from '../core/registry.js';
 import { h } from '../core/util.js';
+import { settings } from '../core/settings.js';
 import { icon } from '../core/icons.js';
 import { SHORTCUTS } from '../shell/shortcuts.js';
 
@@ -52,11 +53,19 @@ const TOPICS = [
 ];
 const ALL = TOPICS.flatMap((g) => g.items);
 const TIPS = ['Double-click the title bar to make a window fill the screen.', 'Drag a file onto the Recycle Bin to delete it.', 'The Command Prompt knows more than twenty commands. Type HELP to see them.', 'Hold Shift in Paint to draw perfect squares and circles.', 'The calendar opens when you click the clock.', 'Sound Recorder can play your recording backwards.'];
+const DULL = new Set(['open', 'other', 'every', 'more', 'real', 'original', 'back']);
+/** The Index: every title and keyword in order, each with the topics it belongs to. */
+const INDEX = (() => {
+  const found = new Map(), put = (word, t) => { const k = word.toLowerCase(); if (!found.has(k)) found.set(k, { word, topics: [] }); if (!found.get(k).topics.includes(t)) found.get(k).topics.push(t); };
+  for (const t of ALL) { put(t.title, t); for (const w of t.words.split(' ')) if (w.length > 2 && !DULL.has(w)) put(w, t); }
+  return [...found.values()].sort((a, b) => a.word.localeCompare(b.word, 'en', { sensitivity: 'base' }));
+})();
+const LISTS = { '@index': 'Index', '@favorites': 'Favorites', '@history': 'History' };
 const plain = (t) => `${t.title} ${t.words} ${t.body.flat().filter((x) => typeof x === 'string').join(' ')}`.toLowerCase();
 
 register({
   id: 'help', name: 'Help and Support', icon: 'help', category: 'System', width: 700, height: 500, minWidth: 300, minHeight: 260, single: true, keywords: 'keyboard shortcuts tips assistance questions',
-  open(win, args) {
+  open(win, args, os) {
     win.setTitle('Help and Support Center'); const back = [], ahead = []; let at = 'home'; const tip = TIPS[new Date().getDate() % TIPS.length];
     const page = h('div', { class: 'help-page scroll', tabIndex: -1 }), find = h('input', { type: 'search', class: 'field', id: `hs-${win.id}`, autocomplete: 'off' });
     const tool = (label, ic, fn) => h('button', { type: 'button', class: 'tool-btn', 'aria-label': label, title: label, onclick: fn }, icon(ic, 24), h('span', null, label));
@@ -73,14 +82,35 @@ register({
       const words = q.toLowerCase().split(/\s+/).filter(Boolean), hits = ALL.map((t) => [t, words.filter((w) => plain(t).includes(w)).length + (words.some((w) => t.title.toLowerCase().includes(w)) ? 0.5 : 0)]).filter(([, n]) => n >= words.length).sort((a, b) => b[1] - a[1]);
       return h('div', { class: 'help-text' }, h('h2', null, 'Search results'), h('p', { role: 'status' }, hits.length ? `${hits.length} topic${hits.length === 1 ? '' : 's'} for "${q}"` : `Nothing in Help matches "${q}". Try another word.`), hits.map(([t]) => h('p', { class: 'help-do' }, link(t))));
     }
-    function draw(focus) {
-      const t = ALL.find((x) => x.id === at); page.replaceChildren(at === 'home' ? home() : at.startsWith('?') ? results(at.slice(1)) : h('article', { class: 'help-text' }, h('h2', null, t.title), t.body.map(part))); page.scrollTop = 0; bBack.disabled = !back.length; bNext.disabled = !ahead.length; if (focus) page.focus({ preventScroll: true });
+    const article = (t) => {
+      const kept = settings.get('helpFavorites').includes(t.id), body = h('article', { class: 'help-text' }, h('h2', null, t.title), t.body.map(part)), act = (label, ic, fn) => h('button', { type: 'button', class: 'help-link', onclick: fn }, icon(ic, 16), label);
+      return h('div', null, h('div', { class: 'help-bar' }, act(kept ? 'Remove from Favorites' : 'Add to Favorites', 'star', (e) => { favorite(t.id); const next = article(t); e.target.closest('.help-bar').parentNode.replaceWith(next); next.querySelector('button').focus(); }), act('Print', 'print', () => os.print(body.cloneNode(true), t.title))), body);
+    };
+    const favorite = (id) => { const l = settings.get('helpFavorites'); settings.set('helpFavorites', l.includes(id) ? l.filter((x) => x !== id) : [...l, id]); };
+    const seen = (id) => settings.set('helpHistory', [id, ...settings.get('helpHistory').filter((x) => x !== id)].slice(0, 20));
+    const known = (key) => settings.get(key).map((id) => ALL.find((t) => t.id === id)).filter(Boolean);
+    function saved(id) {
+      const key = id === '@favorites' ? 'helpFavorites' : 'helpHistory', list = known(key);
+      return h('div', { class: 'help-text' }, h('h2', null, LISTS[id]), list.length ? '' : h('p', { role: 'status' }, id === '@favorites' ? 'You have no favorites yet. Open a topic and choose Add to Favorites.' : 'You have not opened any topics yet.'), list.map((t) => h('div', { class: 'help-row' }, h('p', { class: 'help-do' }, link(t)), id === '@favorites' ? h('button', { type: 'button', class: 'btn small', 'aria-label': `Remove ${t.title}`, onclick: () => { favorite(t.id); draw(true); } }, 'Remove') : '')),
+        id === '@history' && list.length ? h('button', { type: 'button', class: 'btn', onclick: () => { settings.set('helpHistory', []); draw(true); } }, 'Clear History') : '');
     }
-    function go(id) { if (id !== 'home' && !id.startsWith('?') && !ALL.some((t) => t.id === id)) return; if (id === at) return; back.push(at); ahead.length = 0; at = id; draw(true); }
+    function index() {
+      let on = 0; const word = h('input', { class: 'field', id: `hi-${win.id}`, type: 'text', autocomplete: 'off' }), show_ = h('section', { 'aria-live': 'polite' }), rows = INDEX.map((x, i) => h('div', { role: 'option', id: `hw-${win.id}-${i}`, dataset: { i } }, x.word)), list = h('div', { class: 'help-words', role: 'listbox', 'aria-label': 'Keywords', tabIndex: 0 }, rows);
+      const mark = (i) => { rows[on].setAttribute('aria-selected', 'false'); on = Math.max(0, Math.min(rows.length - 1, i)); rows[on].setAttribute('aria-selected', 'true'); list.setAttribute('aria-activedescendant', rows[on].id); rows[on].scrollIntoView({ block: 'nearest' }); };
+      const display = () => { const { word: w, topics } = INDEX[on]; if (topics.length === 1) { show_.replaceChildren(article(topics[0])); seen(topics[0].id); } else show_.replaceChildren(h('h2', null, `Topics for "${w}"`), ...topics.map((t) => h('p', { class: 'help-do' }, h('button', { type: 'button', class: 'help-link', onclick: () => { show_.replaceChildren(article(t)); seen(t.id); } }, t.title)))); show_.scrollTop = 0; };
+      word.addEventListener('input', () => { const q = word.value.trim().toLowerCase(), i = INDEX.findIndex((x) => x.word.toLowerCase().localeCompare(q, 'en') >= 0); if (q) mark(i < 0 ? rows.length - 1 : i); });
+      const keys = (e) => { const d = { ArrowDown: 1, ArrowUp: -1, PageDown: 10, PageUp: -10 }[e.key]; if (d) { e.preventDefault(); mark(on + d); } else if (e.key === 'Enter') { e.preventDefault(); display(); } };
+      word.addEventListener('keydown', keys); list.addEventListener('keydown', keys); list.addEventListener('click', (e) => { const o = e.target.closest('[role="option"]'); if (o) mark(+o.dataset.i); }); list.addEventListener('dblclick', display);
+      mark(0); return h('div', { class: 'help-index' }, h('section', null, h('label', { for: word.id }, 'Type in the keyword to find:'), word, list, h('button', { type: 'button', class: 'btn', onclick: display }, 'Display')), show_);
+    }
+    function draw(focus) {
+      const t = ALL.find((x) => x.id === at); if (t) seen(at); page.replaceChildren(at === 'home' ? home() : at === '@index' ? index() : LISTS[at] ? saved(at) : at.startsWith('?') ? results(at.slice(1)) : article(t)); page.scrollTop = 0; bBack.disabled = !back.length; bNext.disabled = !ahead.length; if (focus) (page.querySelector('.help-index input') || page).focus({ preventScroll: true });
+    }
+    function go(id) { if (id !== 'home' && !LISTS[id] && !id.startsWith('?') && !ALL.some((t) => t.id === id)) return; if (id === at) return; back.push(at); ahead.length = 0; at = id; draw(true); }
     function step(from, to) { if (!from.length) return; to.push(at); at = from.pop(); draw(true); }
     const search = (e) => { e.preventDefault(); const q = find.value.trim(); if (q) go(`?${q.slice(0, 80)}`); };
     win.keys({ 'Alt+ArrowLeft': () => step(back, ahead), 'Alt+ArrowRight': () => step(ahead, back) }); win.on('args', (a) => a.topic && go(a.topic));
-    win.body.append(h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Help' }, bBack, bNext, tool('Home', 'home', () => go('home')), h('span', { class: 'tool-sep' }), tool('Shortcuts', 'osk', () => go('keys'))),
+    win.body.append(h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Help' }, bBack, bNext, tool('Home', 'home', () => go('home')), h('span', { class: 'tool-sep' }), tool('Index', 'text', () => go('@index')), tool('Favorites', 'star', () => go('@favorites')), tool('History', 'datetime', () => go('@history')), h('span', { class: 'tool-sep' }), tool('Shortcuts', 'osk', () => go('keys'))),
       h('header', { class: 'help-head' }, h('form', { role: 'search', onsubmit: search }, h('label', { for: find.id }, 'Search'), find, h('button', { type: 'submit', class: 'btn', 'aria-label': 'Search Help' }, 'Go')), h('div', { class: 'help-brand' }, icon('help', 32), h('strong', null, 'Help and Support Center'))), page);
     if (args.topic) at = ALL.some((t) => t.id === args.topic) ? args.topic : 'home'; draw();
   },

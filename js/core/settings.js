@@ -155,6 +155,8 @@ const SCHEMA = {
   inkBoard: [0, (v) => Number.isInteger(v) && v >= 0 && v <= 11],
   inkBest: [{}, (v) => record(v) && Object.entries(v).every(([k, n]) => /^\d{1,2}$/.test(k) && Number.isInteger(n) && n >= 0 && n < 1e6)],
   inkSound: [true, bool],
+  helpFavorites: [[], ids],
+  helpHistory: [[], ids],
   mailRead: [false, bool],
   mailInbox: [true, bool],
   mailPreview: [true, bool],

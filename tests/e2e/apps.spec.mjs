@@ -72,7 +72,7 @@ test('every menu item in every app works or is disabled', { annotation: [{ type:
       await clear(); let w = os.launch(id, window.ARGS[id] || {}, { force: true }); const tops = w.el.querySelectorAll('.menubar-item').length;
       for (let t = 0; t < tops; t++) {
         for (let i = 0; i < 60; i++) {
-          await clear(); w = os.launch(id, window.ARGS[id] || {}, { force: true }); w.el.querySelectorAll('.menubar-item')[t].click(); const items = [...document.querySelectorAll('.menu .menu-item')]; if (!items.length) { bad.push(`${id}: menu ${t} is empty`); break; } if (i >= items.length) break;
+          await clear(); w = os.launch(id, window.ARGS[id] || {}, { force: true }); const top = w.el.querySelectorAll('.menubar-item')[t], direct = !top.hasAttribute('aria-haspopup'); errs.length = 0; top.click(); if (direct) { count++; await pause(4); if (!top.textContent.endsWith('!') || errs.length) bad.push(`${id} > ${top.textContent}: ${errs.join('; ') || 'should end in !'}`); break; } const items = [...document.querySelectorAll('.menu .menu-item')]; if (!items.length) { bad.push(`${id}: menu ${t} is empty`); break; } if (i >= items.length) break;
           const it = items[i], label = `${id} > ${it.textContent}`; if (!it.textContent.trim()) bad.push(`${label}: no label`); if (it.getAttribute('aria-disabled') === 'true') continue; count++; errs.length = 0;
           it.click(); await pause(4); if (it.getAttribute('aria-haspopup') && document.querySelectorAll('.menu').length < 2) bad.push(`${label}: submenu did not open`); if (errs.length) bad.push(`${label}: ${errs.join('; ')}`);
         }

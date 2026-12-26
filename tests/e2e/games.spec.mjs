@@ -94,3 +94,8 @@ test('Minesweeper and cards: the keyboard mark shows only while the keyboard is 
   await desk(page); const w = await launch(page, 'mines'), mark = (sel) => page.locator(sel).first().evaluate((e) => getComputedStyle(e).outlineStyle); expect(await mark('.mine.cursor')).toBe('none'); await page.keyboard.press('ArrowRight'); expect(await mark('.mine.cursor')).toBe('dotted'); await w.locator('.mine').nth(40).click(); expect(await mark('.mine.cursor')).toBe('none');
   await expect(w.locator('.mine-led svg g')).toHaveCount(6); await launch(page, 'solitaire'); expect(await mark('.card.cursor, .slot.cursor')).toBe('none'); await page.keyboard.press('ArrowRight'); expect(await mark('.card.cursor, .slot.cursor')).toBe('solid');
 });
+
+test('Spider: Deal! in the menu bar deals at once, and the score on the table points out a move', async ({ page }) => {
+  await desk(page); const w = await launch(page, 'spider'); await expect(w.locator('.score-box')).toContainText('500'); await expect(w.locator('.statusbar')).toBeHidden(); await w.locator('.score-box').click(); await expect(w.locator('.card.hint, .slot.hint').first()).toBeVisible();
+  await w.getByRole('menuitem', { name: 'Deal!' }).click(); await expect.poll(() => dbg(page, (d) => d.game.stock.length)).toBe(40); await expect(page.locator('.menu')).toHaveCount(0); await w.getByRole('menuitem', { name: 'Game', exact: true }).click(); await page.keyboard.press('ArrowRight'); await expect(page.locator('.menu')).toContainText('How to play');
+});

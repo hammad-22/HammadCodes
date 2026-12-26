@@ -162,25 +162,30 @@ export function menuBar(spec, scope) {
   const tops = spec();
   let active = -1;
   const buttons = tops.map((t, i) => {
-    const b = h('button', { type: 'button', class: 'menubar-item', role: 'menuitem', 'aria-haspopup': 'menu', 'aria-expanded': 'false', tabIndex: i ? -1 : 0 }, accessLabel(t.label));
+    const b = h('button', { type: 'button', class: 'menubar-item', role: 'menuitem', 'aria-haspopup': t.action ? null : 'menu', 'aria-expanded': t.action ? null : 'false', tabIndex: i ? -1 : 0 }, accessLabel(t.label));
+    // A name that ends in ! does its job at once and has no menu under it.
+    if (t.action) { b.addEventListener('pointerdown', (e) => e.preventDefault()); b.addEventListener('click', () => { closeMenus(); t.action(); }); }
+    else {
     b.addEventListener('pointerdown', (e) => { if (e.button === 0 && e.pointerType !== 'touch') { e.preventDefault(); active === i ? closeMenus() : open(i, false); } });
     b.addEventListener('click', (e) => { if (e.detail === 0 || e.pointerType === 'touch') { active === i ? closeMenus() : open(i, true); } });
-    b.addEventListener('pointerenter', () => { if (active >= 0 && active !== i) open(i, false); });
+    }
+    b.addEventListener('pointerenter', () => { if (active < 0 || active === i) return; if (t.action) closeMenus(); else open(i, false); });
     b.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const n = (i + (e.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length; buttons[n].focus(); }
-      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(i, true); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!t.action) open(i, true); }
       else if (e.key === 'Escape') { e.preventDefault(); bar._return?.focus?.(); }
     });
     bar.append(b);
     return b;
   });
   let returnTo = null;
+  const beside = (i, d) => { let n = i; do n = (n + d + buttons.length) % buttons.length; while (tops[n].action); return n; };
   function open(i, first) {
     if (active < 0) returnTo = bar.contains(document.activeElement) ? bar._return || buttons[i] : document.activeElement;
     const keep = returnTo;
     openMenu(() => resolveItems(spec()[i].items), { anchor: buttons[i], side: 'below' }, {
       label: parseLabel(tops[i].label).text, opener: keep, ignore: bar, focus: first ? 'first' : true,
-      onSide: (d) => open((i + d + buttons.length) % buttons.length, true),
+      onSide: (d) => open(beside(i, d), true),
       onClose: () => { buttons[i].setAttribute('aria-expanded', 'false'); if (active === i) active = -1; },
     });
     active = i;

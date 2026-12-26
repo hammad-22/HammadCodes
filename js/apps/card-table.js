@@ -89,7 +89,9 @@ export const registerCards = (t) => register({
       status.firstChild.textContent = game.won ? 'You won!' : t.status(game);
       bar();
     }
-    const bar = () => { const l = look(); status.hidden = !l.bar; status.lastChild.textContent = `${l.clock ? `Time: ${formatTime(secs)}   ` : ''}Moves: ${game.moves}`; };
+    // Spider keeps its score on the table. A click on it points out a move, as in XP.
+    const score = t.score && h('button', { type: 'button', class: 'score-box', title: 'Show a move', onclick: () => { hint(); table.focus(); } });
+    const bar = () => { const l = look(); if (score) { if (!score.isConnected) table.append(score); const lines = t.score(game); score.replaceChildren(...lines.map(([k, v]) => h('span', null, h('b', null, k), String(v)))); score.setAttribute('aria-label', `${lines.map((x) => x.join(' ')).join(' ')} Show a move`); } status.hidden = !l.bar; status.lastChild.textContent = `${l.clock ? `Time: ${formatTime(secs)}   ` : ''}Moves: ${game.moves}`; };
     const runs = () => game.found.filter((f) => f.length === 13).length;
     const mark = () => {
       table.querySelectorAll('.cursor,.held').forEach((e) => e.classList.remove('cursor', 'held'));
@@ -234,6 +236,7 @@ export const registerCards = (t) => register({
     const ctx = { game: () => game, fresh: renew, restart: fresh, layout, os, win, settings, secs: () => secs, saved: () => { savedAt = game.moves; } };
     win.setMenu(() => [
       { label: '&Game', items: [{ label: t.newLabel || '&Deal', shortcut: 'F2', action: () => renew() }, { sep: true }, { label: '&Undo', shortcut: 'Ctrl+Z', disabled: !game.canUndo || finishing, action: undo }, { label: '&Hint', shortcut: 'H', disabled: game.won, action: hint }, { label: '&Finish Game', disabled: !game.canFinish, action: finish }, { sep: true }, ...t.options(ctx), { label: 'S&tatistics...', shortcut: 'F4', action: showStats }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
+      ...(t.dealMenu ? [{ label: 'D&eal!', action: () => deal() }] : []),
       { label: '&Help', items: [{ label: '&How to play', icon: 'help', action: () => os.dialogs.alert({ title: t.name, owner: win, text: t.help }) }, { label: '&All shortcuts', action: () => launch('help') }] },
     ]);
     win.keys({ ...t.keys?.(ctx), F2: () => renew(), F4: showStats, 'Mod+Z': undo });
