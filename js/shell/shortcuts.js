@@ -30,6 +30,7 @@ export const SHORTCUTS = [
     ['My Computer', `${C}+E`, 'Win+E'],
     ['Lock the computer', `${C}+L`, 'Win+L'],
     ['Turn StickyKeys on or off', 'Shift, five times', 'Shift, five times'],
+    ['Turn MouseKeys on or off', `Left ${A}+left Shift+Num Lock`, 'Left Alt+left Shift+Num Lock'],
     ['Turn FilterKeys on', 'Right Shift, held for 8 seconds', 'Right Shift, held for 8 seconds'],
   ]],
   ['Menus', [

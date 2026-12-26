@@ -33,5 +33,10 @@ export function tabs(defs, { label, onShow } = {}) {
   show(defs[0].id);
   /** Builds every tab again when it is next shown, except the one in view. */
   const forget = () => { for (const id of built.keys()) if (id !== at) built.delete(id); };
-  return { strip, panel, show, forget, get current() { return at; } };
+  /** Builds every tab again, the one in view included, and keeps the keyboard where it was. */
+  const renew = () => {
+    const id = at, all = () => [...panel.querySelectorAll('input, select, button, textarea, [tabindex]')], i = all().indexOf(document.activeElement), y = panel.scrollTop;
+    built.clear(); at = null; show(id); panel.scrollTop = y; if (i >= 0) (all()[i] || panel).focus({ preventScroll: true });
+  };
+  return { strip, panel, show, forget, renew, get current() { return at; } };
 }

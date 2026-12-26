@@ -28,8 +28,11 @@ export function sheet(win, keys, build, extra = { dirty: () => false, commit() {
   const same = (k) => JSON.stringify(draft[k]) === JSON.stringify(settings.get(k));
   const apply = btn('Apply', () => commit(), { disabled: true });
   const changed = () => { apply.disabled = keys.every(same) && !extra.dirty(); };
-  const commit = () => { extra.commit(); for (const k of keys) if (!same(k)) settings.set(k, draft[k]); changed(); };
-  const set = (k, v) => { draft[k] = v; changed(); };
+  const touched = new Set(); let writing = false;
+  const commit = () => { writing = true; try { extra.commit(); for (const k of keys) if (!same(k)) settings.set(k, draft[k]); } finally { writing = false; } touched.clear(); changed(); };
+  const set = (k, v) => { draft[k] = v; touched.add(k); changed(); };
+  // A choice made elsewhere meanwhile, such as by a shortcut, shows here too, and OK does not undo it.
+  for (const k of keys) win.scope.on(settings, k, () => { if (writing || touched.has(k) || same(k)) return; draft[k] = settings.get(k); t.renew(); changed(); });
   const check = (k, label) => { const c = h('input', { type: 'checkbox', checked: draft[k] }); c.addEventListener('change', () => set(k, c.checked)); return h('label', { class: 'check-row' }, c, ` ${label}`); };
   const t = tabs(build({ draft, set, check, changed }), { label: win.title });
   win.body.append(t.strip, t.panel, h('div', { class: 'button-row' }, btn('OK', () => { commit(); win.close(); }), btn('Cancel', () => win.close()), apply));
@@ -222,11 +225,12 @@ register({
 });
 
 // ---- Accessibility Options ----
+const MOUSE = [['mouseKeysHotkey', 'Offer it on left Alt, left Shift and Num Lock'], ['mouseKeysSpeed', 'Top speed:', Array.from({ length: 10 }, (_, i) => [i + 1, i ? (i === 9 ? '10 (fastest)' : String(i + 1)) : '1 (slowest)'])], ['mouseKeysAccel', 'Acceleration:', [[1, 'Slow'], [2, 'Medium'], [3, 'Fast']]], ['mouseKeysCtrl', 'Hold Ctrl to speed up and Shift to slow down'], ['mouseKeysNum', 'Use it while Num Lock is on'], ['mouseKeysTray', 'Show it beside the clock']];
 const STICKY = [['stickyHotkey', 'Offer it when Shift is pressed five times'], ['stickyLock', 'Press a key twice to lock it'], ['stickyTwo', 'Turn it off if two keys are pressed at once'], ['stickySound', 'Make a sound when a key is pressed'], ['stickyTray', 'Show the keys beside the clock']];
 register({
-  id: 'access', name: 'Accessibility Options', icon: 'access', category: null, width: 430, height: 505, minWidth: 300, minHeight: 340, resizable: false, sheet: true, single: true, keywords: 'stickykeys filterkeys togglekeys larger text motion animation caps lock flash easier see hear',
+  id: 'access', name: 'Accessibility Options', icon: 'access', category: null, width: 430, height: 505, minWidth: 300, minHeight: 340, resizable: false, sheet: true, single: true, keywords: 'stickykeys filterkeys mousekeys togglekeys larger text motion animation caps lock flash easier see hear',
   open(win, args, os) {
-    const t = sheet(win, ['stickyKeys', ...STICKY.map((x) => x[0]), 'filterKeys', 'filterHotkey', 'filterWait', 'toggleKeys', 'soundSentry', 'fontSize', 'calm', 'pointerScheme', 'theme'], (s) => {
+    const t = sheet(win, ['stickyKeys', ...STICKY.map((x) => x[0]), 'filterKeys', 'filterHotkey', 'filterWait', 'mouseKeys', ...MOUSE.map((x) => x[0]), 'toggleKeys', 'soundSentry', 'fontSize', 'calm', 'pointerScheme', 'theme'], (s) => {
       const choose = (k, label, options) => { const el = h('select', { class: 'field', id: `${k}-${win.id}` }, options.map(([v, text]) => h('option', { value: v, selected: v === s.draft[k] }, text))); el.addEventListener('change', () => s.set(k, el.value)); return [h('label', { for: el.id }, label), el]; };
       const contrast = () => { const before = s.draft.theme === 'contrast' ? 'harbor' : s.draft.theme, c = h('input', { type: 'checkbox', checked: s.draft.theme === 'contrast' }); c.addEventListener('change', () => s.set('theme', c.checked ? 'contrast' : before)); return h('label', { class: 'check-row' }, c, ' Use High Contrast'); };
       /** The Settings box of a group: its choices reach the sheet on OK. */
@@ -242,7 +246,7 @@ register({
           group('ToggleKeys', h('p', null, 'Hear a tone when you press Caps Lock, Num Lock or Scroll Lock.'), s.check('toggleKeys', 'Use ToggleKeys')), group('On-Screen Keyboard', h('p', null, 'Type by pointing at keys on the screen.'), btn('Open the keyboard', () => launch('osk')))) },
         { id: 'sound', label: 'Sound', build: () => h('div', { class: 'display-tab' }, group('SoundSentry', h('p', null, 'Flash the title bar of the open window when Windows plays a sound, even if the volume is off.'), s.check('soundSentry', 'Use SoundSentry')), group('Narrator', h('p', null, 'Hear the part of the screen you are using read aloud.'), btn('Open Narrator', () => launch('narrator')))) },
         { id: 'display', label: 'Display', build: () => h('div', { class: 'display-tab' }, group('Text', choose('fontSize', 'Font size:', FONT_SIZES)), group('High Contrast', h('p', null, 'White text on black, with yellow links.'), contrast()), group('Movement', h('p', null, 'Windows also does this when your own computer asks for less movement.'), s.check('calm', 'Turn off animations')), group('Magnifier', h('p', null, 'Show the part of the screen you are using, enlarged.'), btn('Open Magnifier', () => launch('magnifier')))) },
-        { id: 'mouse', label: 'Mouse', build: () => h('div', { class: 'display-tab' }, group('Pointer', choose('pointerScheme', 'Scheme:', SCHEMES))) },
+        { id: 'mouse', label: 'Mouse', build: () => h('div', { class: 'display-tab' }, group('MouseKeys', h('p', null, 'Move the pointer with the number pad: 5 clicks, + double-clicks, 0 holds the button down and the point key lets it go. The - and / keys choose the right or left button.'), line(s.check('mouseKeys', 'Use MouseKeys'), more('MouseKeys', MOUSE))), group('Pointer', choose('pointerScheme', 'Scheme:', SCHEMES))) },
       ];
     });
     if (args.tab) t.show(args.tab); win.on('args', (a) => a.tab && t.show(a.tab));

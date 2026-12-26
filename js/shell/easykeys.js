@@ -91,7 +91,7 @@ export function installEasyKeys(os) {
   }, true);
   // A click counts as the other key: Ctrl and then a click adds to a selection.
   for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'dblclick', 'contextmenu']) addEventListener(type, (e) => {
-    if (!e.isTrusted) return; if (type === 'pointerdown') { forget(); clean = null; }
+    if (!e.isTrusted && !e.mouseKeys) return; if (type === 'pointerdown') { forget(); clean = null; }
     if (!settings.get('stickyKeys') || !latched.size || !ready()) return;
     for (const k of latched.keys()) Object.defineProperty(e, MODS[k], { value: true });
     if (type === 'click' || type === 'contextmenu') setTimeout(spend);

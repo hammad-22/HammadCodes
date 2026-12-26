@@ -7,7 +7,7 @@ const NAMES = ['arrow', 'wait', 'hand', 'text', 'ns', 'ew', 'nwse', 'nesw', 'mov
 const TRAIL = 7;
 
 /** The stylesheet's own pointer: picture address, hot spot and fallback. */
-function original(name) {
+export function original(name) {
   const root = document.documentElement, kept = root.style.getPropertyValue(`--cur-${name}`);
   root.style.removeProperty(`--cur-${name}`);
   const v = getComputedStyle(root).getPropertyValue(`--cur-${name}`);

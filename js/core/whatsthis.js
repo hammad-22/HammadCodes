@@ -99,6 +99,8 @@ export const NOTES = {
   'Show hidden files and folders': 'Shows hidden files as faded icons.',
   'Use StickyKeys': 'Holds Shift, Ctrl or Alt for the next key or click. Press the key twice to lock it, and once more to let it go.',
   'Settings for StickyKeys': 'Opens the choices for StickyKeys, such as its shortcut and sounds.',
+  'Use MouseKeys': 'Moves the pointer with the number pad. The real pointer comes back when you move the mouse.',
+  'Settings for MouseKeys': 'Opens the choices for MouseKeys, such as its speed.',
   'Use FilterKeys': 'Passes over a key that is held down, or pressed again too soon.',
   'Settings for FilterKeys': 'Opens the choices for FilterKeys, such as how long to wait.',
   'Use ToggleKeys': 'Plays a high tone when Caps Lock turns on and a low one when it turns off.',
