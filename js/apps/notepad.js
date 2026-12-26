@@ -9,7 +9,7 @@ import { pageSetup, chooseFont } from '../shell/paper.js';
 const FILTERS = [{ label: 'Text Documents (*.txt)', exts: ['txt'] }, { label: 'All Files', exts: null }];
 
 register({
-  id: 'notepad', name: 'Notepad', icon: 'notepad', category: 'Accessories', width: 560, height: 420, minWidth: 240, minHeight: 160, exts: ['txt', 'md', 'log', 'csv', 'json', 'js', 'html', 'css', 'ini'], keywords: 'text editor write',
+  id: 'notepad', name: 'Notepad', icon: 'notepad', category: 'Accessories', width: 560, height: 420, minWidth: 240, minHeight: 160, exts: ['txt', 'md', 'log', 'csv', 'json', 'js', 'css', 'ini'], keywords: 'text editor write',
   open(win, args, os) {
     const { vfs, dialogs } = os;
     let fileId = null, name = 'Untitled', saved = '';

@@ -85,7 +85,7 @@ export const appForFile = (name, types = settings.get('fileTypes')) => { const e
 /** Every ending some program is made for. */
 export const knownTypes = () => [...new Set(allApps().flatMap((a) => a.exts))].sort();
 // Programs that also open files made for another one.
-const ALSO = [[(e) => ['notepad'].some((id) => apps.get(id)?.exts.includes(e)), ['wordpad']], [(e) => ['rtf', 'doc', 'bat', 'cmd', 'm3u', 'mswmm', 'url'].includes(e), ['notepad']], [(e) => apps.get('viewer')?.exts.includes(e), ['paint']], [(e) => e === 'wav', ['recorder']]];
+const ALSO = [[(e) => ['notepad'].some((id) => apps.get(id)?.exts.includes(e)), ['wordpad']], [(e) => ['rtf', 'doc', 'bat', 'cmd', 'm3u', 'mswmm', 'url', 'htm', 'html'].includes(e), ['notepad']], [(e) => apps.get('viewer')?.exts.includes(e), ['paint']], [(e) => e === 'wav', ['recorder']]];
 /** The programs that can open a file, the usual one first. Without content, by its ending alone. */
 export function openers(name, content = null) {
   const ext = extOf(name), usual = appForFile(name, {}), ids = new Set(usual ? [usual.id] : []), all = allApps();
@@ -94,8 +94,8 @@ export function openers(name, content = null) {
   return [...ids].map((id) => all.find((a) => a.id === id)).filter(Boolean);
 }
 
-const KIND_ICONS = { txt: 'text', md: 'text', log: 'text', csv: 'text', json: 'text', js: 'code', html: 'code', css: 'code', doc: 'doc', rtf: 'doc', png: 'image', jpg: 'image', jpeg: 'image', gif: 'image', bmp: 'image', webp: 'image', track: 'audio', mp3: 'audio', wav: 'audio', ogg: 'audio', m4a: 'audio', flac: 'audio', m3u: 'media', url: 'link', sys: 'sysfile', mswmm: 'moviemaker', zip: 'zip', bat: 'batch', cmd: 'batch' };
-const KIND_NAMES = { txt: 'Text Document', md: 'Text Document', log: 'Text Document', doc: 'Document', rtf: 'Rich Text Document', png: 'PNG Image', jpg: 'JPEG Image', jpeg: 'JPEG Image', gif: 'GIF Image', bmp: 'Bitmap Image', webp: 'WebP Image', track: 'Audio Track', m3u: 'Playlist', url: 'Internet Shortcut', sys: 'System File', mswmm: 'Windows Movie Maker Project', zip: 'Compressed (zipped) Folder', bat: 'MS-DOS Batch File', cmd: 'Windows Command Script' };
+const KIND_ICONS = { txt: 'text', md: 'text', log: 'text', csv: 'text', json: 'text', js: 'code', html: 'webpage', htm: 'webpage', css: 'code', doc: 'doc', rtf: 'doc', png: 'image', jpg: 'image', jpeg: 'image', gif: 'image', bmp: 'image', webp: 'image', track: 'audio', mp3: 'audio', wav: 'audio', ogg: 'audio', m4a: 'audio', flac: 'audio', m3u: 'media', url: 'link', sys: 'sysfile', mswmm: 'moviemaker', zip: 'zip', bat: 'batch', cmd: 'batch' };
+const KIND_NAMES = { htm: 'HTML Document', html: 'HTML Document', txt: 'Text Document', md: 'Text Document', log: 'Text Document', doc: 'Document', rtf: 'Rich Text Document', png: 'PNG Image', jpg: 'JPEG Image', jpeg: 'JPEG Image', gif: 'GIF Image', bmp: 'Bitmap Image', webp: 'WebP Image', track: 'Audio Track', m3u: 'Playlist', url: 'Internet Shortcut', sys: 'System File', mswmm: 'Windows Movie Maker Project', zip: 'Compressed (zipped) Folder', bat: 'MS-DOS Batch File', cmd: 'Windows Command Script' };
 const FOLDER_ICONS = { root: 'drive', trash: 'recycle', documents: 'documents', pictures: 'pictures', music: 'music', projects: 'projects', desktop: 'desktop', network: 'network' };
 
 /** Icons a person may give a folder of their own. */

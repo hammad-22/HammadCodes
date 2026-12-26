@@ -21,6 +21,7 @@ import './transfer.js';
 import './shortcut.js';
 import './control.js';
 import './powertoys.js';
+import './slideshow-wizard.js';
 import './inkwell.js';
 import './power-calc.js';
 import './notepad.js';

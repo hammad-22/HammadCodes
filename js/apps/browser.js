@@ -5,7 +5,9 @@ import { settings } from '../core/settings.js';
 import { HOME, BLANK, normalizeUrl } from '../core/web-address.js';
 import { visit, prune, recentAddresses } from '../core/web-log.js';
 import { addFavorite, organizeFavorites, sideBar, builtIn, ownFavorites, openOptions } from './internet.js';
-import { h } from '../core/util.js';
+import { download, h } from '../core/util.js';
+import { extOf } from '../core/vfs.js';
+import { besides, isPageName, openPage } from '../core/local-page.js';
 import { icon } from '../core/icons.js';
 import { projects, links, person } from '../content.js';
 import { play } from '../core/sound.js';
@@ -16,22 +18,25 @@ register({
   id: 'browser', name: 'Internet Explorer', icon: 'browser', category: 'Accessories', width: 820, height: 580, minWidth: 300, minHeight: 260, keywords: 'internet web browser site',
   open(win, args, os) {
     const s = win.scope;
-    const back = [], ahead = [];
+    const back = [], ahead = [], { vfs } = os;
+    // Pages on this computer are known by their path, as in C:\\My Documents\\page.htm.
+    const isLocal = (url) => /^[a-z]:\\/i.test(url || ''), isWeb = () => /^https?:/i.test(at || '');
+    let titleOf = '';
     let at = null, stopWait = null;
     const tool = (label, ic, fn, text) => h('button', { type: 'button', class: 'tool-btn', 'aria-label': label, title: label, onclick: fn }, icon(ic, 24), text ? h('span', null, text) : null);
     const bBack = tool('Back', 'back', () => move(back, ahead), 'Back'), bFwd = tool('Forward', 'forward', () => move(ahead, back));
-    const named = (url) => (url === HOME ? 'Home' : url === BLANK ? 'Blank page' : project(url)?.name || project(url)?.label || new URL(url).hostname);
+    const named = (url) => (url === HOME ? 'Home' : url === BLANK ? 'Blank page' : isLocal(url) ? (url === at && titleOf) || url.split('\\').pop() : project(url)?.name || project(url)?.label || new URL(url).hostname);
     /** The arrow beside Back or Forward: the last pages, nearest first. */
     const trail = (label, from, to) => h('button', { type: 'button', class: 'tool-btn tool-drop desk-only', 'aria-label': label, title: label, 'aria-haspopup': 'menu', onclick: (e) => os.menu(() => from.map((url, i) => ({ label: named(url), action: () => { const moved = from.splice(i); moved.shift(); to.push(at, ...moved.reverse()); play('click'); show(url); } })).slice(-9).reverse(), { anchor: e.currentTarget, side: 'below' }, { label }) });
     const bBackTo = trail('Recent pages to go back to', back, ahead), bFwdTo = trail('Recent pages to go forward to', ahead, back);
     let bar = os.wm.compact ? '' : settings.get('webBar');
     const showBar = (kind) => { bar = bar === kind ? '' : kind; if (!os.wm.compact) settings.set('webBar', bar); side.draw(); paintBars(); };
-    const add = () => (at === HOME || at === BLANK ? null : addFavorite(os, win, { url: at, title: named(at) }));
+    const add = () => (!isWeb() ? null : addFavorite(os, win, { url: at, title: named(at) }));
     const organize = () => organizeFavorites(os, win);
     const side = sideBar({ kind: () => bar, go: (url) => { if (os.wm.compact) { bar = ''; side.draw(); paintBars(); } go(url); }, close: () => { showBar(bar); view.querySelector('button, a, iframe')?.focus(); }, add, organize });
     const addr = h('input', { class: 'field', type: 'text', inputmode: 'url', 'aria-label': 'Address', 'data-autofocus': '', autocomplete: 'off', autocapitalize: 'off', spellcheck: false });
     const view = h('div', { class: 'web-view' });
-    const status = h('div', { class: 'statusbar', role: 'status' }, h('span', null, 'Done'), h('span', { class: 'zone' }, icon('browser', 16), ' Internet'));
+    const status = h('div', { class: 'statusbar', role: 'status' }, h('span', null, 'Done'), h('span', { class: 'zone' }, icon('browser', 16), h('span', null, ' Internet')));
     const ext = h('a', { class: 'btn small', target: '_blank', rel: 'noopener' }, 'Open in new tab');
     const note = h('div', { class: 'web-note' }, icon('info', 16), h('span'), ext);
     const project = (url) => projects.find((p) => url.replace(/\/$/, '') === p.url) || links.find((l) => url.replace(/\/$/, '') === l.url);
@@ -48,15 +53,17 @@ register({
     function show(url) {
       stopWait?.();
       stopWait = null;
-      at = url;
+      at = url; titleOf = '';
       addr.value = url;
       win.setTitle(`${named(url)} - Internet Explorer`);
       bBack.disabled = !back.length;
       bFwd.disabled = !ahead.length;
       bBackTo.disabled = bBack.disabled; bFwdTo.disabled = bFwd.disabled;
       note.hidden = true;
+      status.querySelector('.zone').replaceChildren(icon(isLocal(url) ? 'computer' : 'browser', 16), h('span', null, isLocal(url) ? ' My Computer' : ' Internet'));
       if (url === HOME) { view.replaceChildren(home()); status.firstChild.textContent = 'Done'; return; }
       if (url === BLANK) { view.replaceChildren(); status.firstChild.textContent = 'Done'; return; }
+      if (isLocal(url)) { local(url); return; }
       settings.set('webHistory', visit(settings.get('webHistory'), url, named(url), settings.get('webDays')));
       const host = new URL(url).hostname;
       if (REFUSES.test(host)) { view.replaceChildren(blocked(url, `${host} does not allow itself to be shown inside another page.`)); status.firstChild.textContent = 'Opens in a new tab'; return; }
@@ -70,8 +77,28 @@ register({
       stopWait = s.timeout(() => { view.replaceChildren(blocked(url, `${host} took too long to answer, or does not allow being shown here.`)); note.hidden = true; status.firstChild.textContent = 'The page did not load'; }, 15000);
       view.replaceChildren(frame);
     }
+    const missing = (text) => { view.replaceChildren(h('div', { class: 'web-blocked scroll' }, icon('warning', 48), h('h1', null, 'The page cannot be displayed'), h('p', null, text), h('button', { type: 'button', class: 'inline-link', onclick: () => go(HOME) }, 'Back to the home page'))); status.firstChild.textContent = 'Done'; };
+    /** A page from the disk runs in a closed box: its own scripts work, but it cannot reach this desktop or the network. */
+    async function local(url) {
+      const node = vfs.resolve(url); if (node?.type !== 'file') { missing('The file may have been moved, renamed or deleted.'); return; }
+      status.firstChild.textContent = `Opening ${node.name}...`;
+      let page; try { page = await openPage(vfs, node); } catch (e) { console.warn(e); if (at === url && !win.closed) missing('The page or something it uses could not be read.'); return; }
+      if (at !== url || win.closed) return;
+      titleOf = page.title.slice(0, 200); win.setTitle(`${titleOf} - Internet Explorer`);
+      const frame = h('iframe', { title: titleOf, sandbox: 'allow-scripts', referrerpolicy: 'no-referrer' }); frame.srcdoc = page.html;
+      frame.addEventListener('load', () => { if (frame.isConnected) status.firstChild.textContent = 'Done'; }); view.replaceChildren(frame);
+    }
+    s.on(window, 'message', (e) => {
+      const frame = view.querySelector('iframe'), href = e.data?.xpLink; if (!isLocal(at) || !frame || e.source !== frame.contentWindow || typeof href !== 'string') return;
+      const from = vfs.resolve(at), to = from && besides(vfs, from, href); if (to && isPageName(to.name)) go(vfs.path(to.id)); else if (to && !to.app && !['bat', 'cmd', 'sys'].includes(extOf(to.name))) os.files.open(to); else if (/^https?:/i.test(href)) go(href); else if (/^mailto:/i.test(href)) launch('compose'); else os.dialogs.error(`Cannot find "${href.slice(0, 200)}".`, 'Internet Explorer', win);
+    });
+    /** A typed path, file: address or web address, made ready to show. */
+    const place = (raw) => { const t = String(raw || '').trim().replace(/^file:\/*(?=[a-z]:)/i, ''); if (!/^[a-z]:[\\/]/i.test(t)) return normalizeUrl(raw); let n = null; try { n = vfs.resolve(decodeURI(t)) || vfs.resolve(t); } catch { n = vfs.resolve(t); } return n?.type === 'file' && isPageName(n.name) ? vfs.path(n.id) : null; };
+    const openLocal = async () => { const r = await os.dialogs.file({ mode: 'open', owner: win, folder: isLocal(at) ? vfs.resolve(at)?.parent : undefined, filters: [{ label: 'Web pages (*.htm, *.html)', exts: ['htm', 'html'] }] }); if (r && !win.closed) go(vfs.path(r.node.id)); };
+    const saveAs = async () => { const n = vfs.resolve(at); if (n) download(n.name, new Blob([(await openPage(vfs, n, { links: false })).html], { type: 'text/html' })); };
+    const source = () => { const n = vfs.resolve(at); if (n) launch('notepad', { file: n.id }, { force: true }); };
     function go(raw) {
-      const url = normalizeUrl(raw);
+      const url = place(raw);
       if (!url) { os.dialogs.error(`"${String(raw).slice(0, 200)}" is not a web address this browser can open. Try something like rentback.nyc.`, 'Internet Explorer', win).then(() => { addr.focus(); addr.select(); }); return; }
       if (at && at !== url) { back.push(at); ahead.length = 0; }
       if (settings.get('webClick')) play('click');
@@ -83,22 +110,22 @@ register({
     addr.addEventListener('focus', () => addr.select());
 
     const toItems = (list) => list.map((f) => ({ label: f.name.replace(/&/g, '&&'), icon: f.icon || 'link', action: () => go(f.url) }));
-    const favorites = () => [{ label: '&Add to Favorites...', shortcut: 'Ctrl+D', disabled: at === HOME || at === BLANK, action: add }, { label: '&Organize Favorites...', action: organize }, { sep: true }, ...toItems(builtIn()), ...(ownFavorites().length ? [{ sep: true }, ...toItems(ownFavorites())] : [])];
+    const favorites = () => [{ label: '&Add to Favorites...', shortcut: 'Ctrl+D', disabled: !isWeb(), action: add }, { label: '&Organize Favorites...', action: organize }, { sep: true }, ...toItems(builtIn()), ...(ownFavorites().length ? [{ sep: true }, ...toItems(ownFavorites())] : [])];
     const goHome = () => go(settings.get('webHome'));
     const recent = () => { const list = recentAddresses(settings.get('webHistory')); return [{ label: HOME, icon: 'home', action: () => go(HOME) }, ...list.map((url) => ({ label: url.length > 70 ? `${url.slice(0, 69)}\u2026` : url, icon: 'link', action: () => go(url) }))]; };
     const addrDrop = h('button', { type: 'button', class: 'addr-drop', 'aria-label': 'Recent addresses', 'aria-haspopup': 'menu', onclick: () => os.menu(recent, { anchor: addr, side: 'below' }, { label: 'Recent addresses' }) });
     win.setMenu(() => [
-      { label: '&File', items: [{ label: 'Open in new browser &tab', disabled: at === HOME || at === BLANK, action: () => window.open(at, '_blank', 'noopener') }, { sep: true }, { label: '&Close', action: () => win.close() }] },
-      { label: '&Edit', items: [{ label: '&Copy address', icon: 'copy', disabled: at === HOME || at === BLANK, action: () => navigator.clipboard?.writeText(at).then(() => { status.firstChild.textContent = 'Address copied'; }, () => {}) }, { label: '&Select address', shortcut: 'Ctrl+L', action: () => addr.focus() }] },
+      { label: '&File', items: [{ label: '&Open...', shortcut: 'Ctrl+O', action: openLocal }, { label: '&Edit with Notepad', disabled: !isLocal(at), action: source }, { label: 'Save &As...', disabled: !isLocal(at), action: saveAs }, { sep: true }, { label: 'Open in new browser &tab', disabled: !isWeb(), action: () => window.open(at, '_blank', 'noopener') }, { sep: true }, { label: '&Close', action: () => win.close() }] },
+      { label: '&Edit', items: [{ label: '&Copy address', icon: 'copy', disabled: !isWeb() && !isLocal(at), action: () => navigator.clipboard?.writeText(at).then(() => { status.firstChild.textContent = 'Address copied'; }, () => {}) }, { label: '&Select address', shortcut: 'Ctrl+L', action: () => addr.focus() }] },
       { label: '&View', items: [{ label: '&Back', disabled: !back.length, action: () => move(back, ahead) }, { label: '&Forward', disabled: !ahead.length, action: () => move(ahead, back) }, { label: '&Home', shortcut: 'Alt+Home', action: goHome }, { sep: true },
-        { label: '&Explorer Bar', items: [{ label: '&Favorites', shortcut: 'Ctrl+I', checked: bar === 'favorites', action: () => showBar('favorites') }, { label: '&History', shortcut: 'Ctrl+H', checked: bar === 'history', action: () => showBar('history') }] }, { label: 'Status &Bar', checked: !status.hidden, action: () => settings.set('webStatus', status.hidden) }, { sep: true }, { label: '&Stop', action: stop }, { label: '&Refresh', shortcut: 'F5', action: () => show(at) }] },
+        { label: '&Explorer Bar', items: [{ label: '&Favorites', shortcut: 'Ctrl+I', checked: bar === 'favorites', action: () => showBar('favorites') }, { label: '&History', shortcut: 'Ctrl+H', checked: bar === 'history', action: () => showBar('history') }] }, { label: 'Status &Bar', checked: !status.hidden, action: () => settings.set('webStatus', status.hidden) }, { sep: true }, { label: '&Stop', action: stop }, { label: '&Refresh', shortcut: 'F5', action: () => show(at) }, { sep: true }, { label: 'Sour&ce', disabled: !isLocal(at), action: source }] },
       { label: 'F&avorites', items: favorites },
       { label: '&Tools', items: [{ label: 'Internet &Options...', icon: 'browser', action: openOptions }, { sep: true }, { label: '&Control Panel...', icon: 'control', action: () => launch('control') }] },
       { label: '&Help', items: [{ label: '&Why do some sites open in a new tab?', action: () => os.dialogs.alert({ title: 'Internet Explorer', owner: win, text: 'Many sites tell browsers not to show them inside another page, as a safety measure. This browser respects that and gives you a link that opens them in a real tab instead.' }) }] },
     ]);
-    win.keys({ F5: () => show(at), 'Mod+R': () => show(at), 'Alt+ArrowLeft': () => move(back, ahead), 'Alt+ArrowRight': () => move(ahead, back), 'Mod+L': () => addr.focus(), 'Mod+D': add, 'Mod+I': () => showBar('favorites'), 'Mod+H': () => showBar('history'), 'Alt+Home': goHome, F4: () => addrDrop.click() });
+    win.keys({ F5: () => show(at), 'Mod+R': () => show(at), 'Alt+ArrowLeft': () => move(back, ahead), 'Alt+ArrowRight': () => move(ahead, back), 'Mod+L': () => addr.focus(), 'Mod+O': openLocal, 'Mod+D': add, 'Mod+I': () => showBar('favorites'), 'Mod+H': () => showBar('history'), 'Alt+Home': goHome, F4: () => addrDrop.click() });
     win.address = () => at;
-    win.on('args', (a) => a.url && go(a.url));
+    win.on('args', (a) => { const n = a.file && vfs.get(a.file); if (n) go(isPageName(n.name) ? vfs.path(n.id) : n.content); else if (a.url) go(a.url); });
     const bFav = tool('Favorites', 'star', () => showBar('favorites'), 'Favorites'), bHist = tool('History', 'datetime', () => showBar('history'), 'History');
     const bGo = h('button', { type: 'submit', class: 'tool-btn', 'aria-label': 'Go' }, icon('go', 18), h('span', null, 'Go'));
     const paintBars = () => { bFav.setAttribute('aria-pressed', String(bar === 'favorites')); bHist.setAttribute('aria-pressed', String(bar === 'history')); status.hidden = !settings.get('webStatus'); bGo.hidden = !settings.get('webGo'); };
@@ -111,8 +138,9 @@ register({
     h('form', { class: 'addressbar', onsubmit: (e) => { e.preventDefault(); go(addr.value); } }, h('span', { 'aria-hidden': 'true' }, 'Address'), h('div', { class: 'addr-box' }, h('span', { class: 'addr-icon' }, icon('link', 16)), addr, addrDrop), bGo), note, h('div', { class: 'web-main' }, side.el, view), status);
     side.draw();
     const file = args.file && os.vfs.get(args.file);
-    show(normalizeUrl(file ? file.content : args.url) || settings.get('webHome'));
-    if (file && !normalizeUrl(file.content)) os.dialogs.error(`The shortcut "${file.name}" does not contain a web address.`, 'Internet Explorer', win);
+    const first = file ? (isPageName(file.name) ? vfs.path(file.id) : normalizeUrl(file.content)) : place(args.url);
+    show(first || settings.get('webHome'));
+    if (file && !first) os.dialogs.error(`The shortcut "${file.name}" does not contain a web address.`, 'Internet Explorer', win);
   },
-  exts: ['url'],
+  exts: ['url', 'htm', 'html'],
 });

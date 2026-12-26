@@ -10,7 +10,7 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 
 ## Next
 1. More keyboard paths. HyperTerminal or Phone Dialer only if they can do something real
-2. More PowerToys: HTML Slide Show Wizard, Taskbar Magnifier. Keyboard and Phone settings only if they can do something real
+2. More PowerToys: Taskbar Magnifier. Keyboard and Phone settings only if they can do something real
 3. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
 ## Done
@@ -72,3 +72,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-26 07:28 PowerToys for Windows XP. Virtual Desktop Manager (four desktops with their own windows and background, taskbar toolbar, preview of all four, Move to Desktop, Shared Desktops, Ctrl+Alt+0 to 4), Tweak UI (window animation, version on the desktop, balloon tips, menu speed, X-Mouse, shortcut arrows, thumbnail size, taskbar grouping, Alt+Tab pictures, Control Panel icons), Image Resizer, Open Command Window Here, an Address toolbar and a Toolbars menu on the taskbar. Tests: full run 392 of 394 browser tests, the 2 that failed passed after fixes; 195 unit.
 - 2026-12-26 08:27 Inkwell, an original pen game: draw lines with the mouse, a finger or the keyboard so that marbles bounce into the well of their own color. Twelve boards with dye blocks, cracked blocks and color gates; a robot player in the unit tests wins every one. Power Calculator (PowerToys): typed formulas, variables, functions of your own, a graph that can be followed, moved and zoomed, degrees or radians, and unit conversions. Tests: full run 402 of 403 browser tests, the last passed after its test was corrected; 206 unit.
 - 2026-12-26 08:52 Main path check. The desktop's own code (taskbar, Start menu, icons, file work, screen savers) now loads after the boot screen, so on emulated slow 4G with compression sign-in shows after 2.1 s on a return visit, down from 2.9 s; the programs are ready after 5.9 s. A unit test keeps the download from growing unnoticed. Start menu and portfolio windows looked at on 1024, 390, 360 and 320 wide. The resume's links wrap without stray dividers on phones, and the smallest phones hide Show Desktop so the open window's button can be read. Tests: all 404 browser and 207 unit.
+- 2026-12-26 09:23 Internet Explorer opens .htm and .html files from the disk in a sandboxed frame (pictures, styles, scripts and links beside the page work; no network, no access to the desktop), with Open, Edit, Save As and Source. New PowerToy: HTML Slide Show Wizard, also in the picture menu and Picture Tasks. All 410 browser (Chromium) and 207 unit tests passed.

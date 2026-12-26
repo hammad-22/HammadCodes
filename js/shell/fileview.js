@@ -308,6 +308,7 @@ export class FileView extends Emitter {
       one && node.type === 'folder' ? { label: 'Open Co&mmand Window Here', action: () => this.os.launch('cmd', { folder: node.id }) } : null,
       node.type === 'folder' ? { label: 'Open in new &window', action: () => this.os.launch('explorer', { folder: node.id }) } : null,
       picture ? { label: 'Resi&ze Pictures', action: () => this.os.launch('resizer', { files: ids.filter((id) => pictureSrc(vfs.get(id)?.content)) }) } : null,
+      picture ? { label: 'Make a &Web Slide Show', action: () => this.os.launch('slidewizard', { files: ids.filter((id) => pictureSrc(vfs.get(id)?.content)) }) } : null,
       one && isZip(node) ? { label: 'E&xtract All...', action: () => this.os.launch('extract', { file: node.id }) } : null,
       one && node.type === 'file' && !node.app && !node.name.endsWith('.sys') ? files.openWithMenu(node) : null,
       text ? { label: '&Edit in Notepad', action: () => files.edit(node) } : null,
