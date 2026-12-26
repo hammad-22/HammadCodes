@@ -50,7 +50,7 @@ const CATEGORIES = [
   { id: 'users', name: 'User Accounts', icon: 'users', tasks: [['Change your picture', 'users']], applets: ['users'] },
   { id: 'access', name: 'Accessibility Options', icon: 'access', tasks: [['Make the text on the screen larger', 'access', { tab: 'display' }], ['See a flash when Windows plays a sound', 'access', { tab: 'sound' }], ['Type with the mouse', 'osk'], ['Enlarge part of the screen', 'magnifier'], ['Have the screen read aloud', 'narrator']], applets: ['access'] },
   { id: 'date', name: 'Date, Time, Language, and Regional Options', icon: 'datetime', tasks: [['Look at the date and time', 'datetime'], ['Change the format of numbers, dates, and times', 'region'], ['Change the time zone of the clock', 'datetime', { tab: 'zone' }]], applets: ['region', 'datetime'] },
-  { id: 'hardware', name: 'Printers and Other Hardware', icon: 'print', tasks: [['View installed printers', 'printers'], ['Add a printer', 'addprinter'], ['Change how the pointer looks', 'mouse']], applets: ['printers', 'mouse'] },
+  { id: 'hardware', name: 'Printers and Other Hardware', icon: 'print', tasks: [['View installed printers', 'printers'], ['Add a printer', 'addprinter'], ['Change how the pointer looks', 'mouse', { tab: 'pointers' }], ['Change how the mouse buttons and wheel work', 'mouse', { tab: 'buttons' }]], applets: ['printers', 'mouse'] },
   { id: 'security', name: 'Security Center', icon: 'shield', tasks: [['Check how your visit is protected', 'security']], applets: ['security'] },
   { id: 'network', name: 'Network and Internet Connections', icon: 'network', tasks: [['See the status of your connection', 'netstatus'], ['Add a network place', 'addplace'], ['Set up or change your Internet Options', 'inetopt'], ['Look at your network places', 'explorer', { folder: 'network' }]], applets: ['netstatus', 'inetopt'] },
   { id: 'system', name: 'Performance and Maintenance', icon: 'system', tasks: [['See basic information about your computer', 'system'], ['See what is running', 'taskmgr'], ['See what happened on this computer', 'eventvwr'], ['Move files and settings to another computer', 'transfer'], ['Choose when the monitor turns off', 'power'], ['Free up space on your hard disk', 'cleanup'], ['Rearrange items on your hard disk', 'defrag'], ['Put your computer back to an earlier time', 'restore'], ['Open a program at a set time', 'tasks'], ['Reset Windows', 'display', { tab: 'settings' }]], applets: ['admintools', 'tasks', 'system', 'taskmgr'] },
@@ -163,9 +163,16 @@ register({
 
 // ---- Mouse ----
 register({
-  id: 'mouse', name: 'Mouse', icon: 'mouse', category: null, width: 400, height: 460, minWidth: 300, minHeight: 400, resizable: false, sheet: true, single: true, keywords: 'pointer cursor trails', open(win) {
+  id: 'mouse', name: 'Mouse', icon: 'mouse', category: null, width: 400, height: 460, minWidth: 300, minHeight: 400, resizable: false, sheet: true, single: true, keywords: 'pointer cursor trails double click speed clicklock wheel scroll', open(win, args) {
     win.setTitle('Mouse Properties');
-    sheet(win, ['pointerScheme', 'pointerTrails'], ({ draft, set, check }) => [
+    const t = sheet(win, ['pointerScheme', 'pointerTrails', 'doubleClick', 'clickLock', 'clickLockTime', 'wheelLines', 'wheelScreen'], ({ draft, set, check }) => [
+      { id: 'buttons', label: 'Buttons', build: () => {
+        const slide = (label, k, min, max, step, ends, flip) => { const r = h('input', { type: 'range', min, max, step, value: flip ? min + max - draft[k] : draft[k], 'aria-label': label, 'aria-valuetext': `${draft[k]} milliseconds` }); r.addEventListener('input', () => { const v = flip ? min + max - r.value : +r.value; set(k, v); r.setAttribute('aria-valuetext', `${v} milliseconds`); }); return h('div', { class: 'speed-row' }, h('span', null, ends[0]), r, h('span', null, ends[1])); };
+        const test = h('button', { type: 'button', class: 'speed-test', 'aria-label': 'Test folder', title: 'Double-click to test' }, icon('folder', 48)); let before = -1e9, open_ = false;
+        test.addEventListener('click', (e) => { const quick = e.timeStamp - before <= draft.doubleClick; before = quick ? -1e9 : e.timeStamp; if (quick) { open_ = !open_; test.replaceChildren(icon(open_ ? 'folder-open' : 'folder', 48)); test.dataset.open = open_; } });
+        const hold = slide('Hold time', 'clickLockTime', 200, 2200, 100, ['Short', 'Long']), lock = check('clickLock', 'Turn on ClickLock'), dim = () => { hold.querySelector('input').disabled = !draft.clickLock; }; lock.querySelector('input').addEventListener('change', dim); dim();
+        return h('div', { class: 'display-tab' }, group('Double-click speed', h('p', null, 'Double-click the folder to test your setting. If it does not open or close, try a slower one.'), h('div', { class: 'speed-top' }, slide('Double-click speed', 'doubleClick', 200, 900, 50, ['Slow', 'Fast'], true), test)), group('ClickLock', lock, h('p', null, 'Lets you select or drag without holding down the mouse button. To set it, hold the button for a moment. To let go, click again.'), hold));
+      } },
       { id: 'pointers', label: 'Pointers', build: () => {
         const sel = h('select', { class: 'field', id: `ps-${win.id}` }, SCHEMES.map(([v, t]) => h('option', { value: v, selected: v === draft.pointerScheme }, t)));
         const list = h('div', { class: 'pick-list tall', role: 'list', 'aria-label': 'Pointers' });
@@ -179,7 +186,13 @@ register({
         return h('div', { class: 'display-tab' }, group('Scheme', h('label', { class: 'visually-hidden', for: sel.id }, 'Scheme'), sel), h('div', null, h('span', null, 'Pointers:'), list));
       } },
       { id: 'options', label: 'Pointer Options', build: () => h('div', { class: 'display-tab' }, group('Visibility', check('pointerTrails', 'Display pointer trails'), h('p', null, 'Trails stay off while your computer asks for reduced motion.'))) },
+      { id: 'wheel', label: 'Wheel', build: () => {
+        const n = h('input', { type: 'number', class: 'field', min: 1, max: 100, value: draft.wheelLines, 'aria-label': 'Lines for each notch' }), pick = (v, t) => { const r = h('input', { type: 'radio', name: `wh-${win.id}`, checked: draft.wheelScreen === v }); r.addEventListener('change', () => { set('wheelScreen', v); n.disabled = v; }); return h('label', { class: 'check-row' }, r, ` ${t}`); };
+        n.disabled = draft.wheelScreen; n.addEventListener('input', () => { const v = Math.round(+n.value); if (v >= 1 && v <= 100) set('wheelLines', v); }); n.addEventListener('change', () => { n.value = draft.wheelLines; });
+        return h('div', { class: 'display-tab' }, group('Scrolling', h('p', null, 'Roll the wheel one notch to scroll:'), pick(false, 'The following number of lines at a time'), h('div', { class: 'wheel-lines' }, n), pick(true, 'One screen at a time')));
+      } },
     ]);
+    if (args.tab) t.show(args.tab); win.on('args', (a) => a.tab && t.show(a.tab));
   },
 });
 

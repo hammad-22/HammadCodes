@@ -10,6 +10,7 @@ import { TRACKS } from '../core/vfs-seed.js';
 
 const AUDIO = ['track', 'mp3', 'wav', 'ogg', 'm4a', 'flac'];
 const G = { play: 'M6 3l12 8-12 8z', pause: 'M5 3h4.500v16H5zM12.500 3H17v16h-4.500z', stop: 'M5 5h12v12H5z', prev: 'M4 4h3v14H4zM18 4v14L8 11z', next: 'M15 4h3v14h-3zM4 4v14l10-7z' };
+const VIDEO = ['mp4', 'webm', 'mov', 'm4v', 'ogv'], SPEEDS = [[0.5, 'S&low'], [1, '&Normal'], [1.4, '&Fast']];
 const glyph = (n) => svg(`<svg viewBox="0 0 22 22" width="18" height="18" aria-hidden="true"><path d="${G[n]}" fill="currentColor"/></svg>`);
 const SKINS = [['xp', 'Windows XP'], ['silver', 'Silver'], ['darkroom', 'Darkroom'], ['meadow', 'Meadow']];
 const BANDS = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
@@ -17,12 +18,12 @@ const PRESETS = [['Default', [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ['Rock', [5, 4, 2,
 const VIEWS = [['bars', 'Bars'], ['scope', 'Oscilloscope'], ['halation', 'Halation'], ['ambience', 'Ambience'], ['none', 'Album art']];
 
 register({
-  id: 'media', name: 'Media Player', icon: 'media', category: 'Accessories', width: 640, height: 460, minWidth: 310, minHeight: 330, exts: [...AUDIO, 'm3u'], keywords: 'playlist music audio sound mp3 visualizer',
+  id: 'media', name: 'Media Player', icon: 'media', category: 'Accessories', width: 640, height: 460, minWidth: 310, minHeight: 330, exts: [...AUDIO, 'm3u'], keywords: 'playlist music audio sound mp3 visualizer video movie film mp4',
   open(win, args, os) {
     const { vfs, dialogs } = os;
     const s = win.scope;
     const ours = () => TRACKS.map((t) => ({ kind: 'track', id: t.id, title: t.title, length: track(t.id).duration })), list = ours();
-    let at = 0, state = 'stopped', pos = 0, run = null, repeat = false, shuffle = false, view = reducedMotion() ? 'none' : 'bars', dragging = false;
+    let at = 0, state = 'stopped', pos = 0, run = null, repeat = false, shuffle = false, speed = 1, view = reducedMotion() ? 'none' : 'bars', dragging = false;
 
     // ---- Transport. A "run" is one stretch of playing; ending it silences everything it made. ----
     const now = () => (run ? clamp(run.audio ? run.audio.currentTime : run.from + (run.ch.ctx.currentTime - run.t0), 0, Infinity) : pos);
@@ -49,7 +50,8 @@ register({
         const tr = track(item.id);
         playTrack(ch, scope, tr, from, () => ended());
       } else {
-        const a = r.audio = new Audio(item.url);
+        const a = r.audio = item.video ? h('video', { class: 'mp-video', src: item.url, playsInline: true }) : new Audio(item.url); a.defaultPlaybackRate = a.playbackRate = speed;
+        if (item.video) { stage.append(a); scope.add(() => a.remove()); }
         const src = ch.ctx.createMediaElementSource(a);
         src.connect(ch.node);
         scope.add(() => { a.pause(); a.removeAttribute('src'); a.load(); src.disconnect(); });
@@ -62,7 +64,9 @@ register({
       ui();
       draw();
     }
-    const pause = () => { if (state !== 'playing') return; pos = now(); halt(); state = 'paused'; ui(); };
+    /** Leaves the frame that was showing on the screen. */
+    const freeze = () => { const v = run?.audio; if (!v?.videoWidth) return; const k = Math.min(canvas.width / v.videoWidth, canvas.height / v.videoHeight), W = v.videoWidth * k, H = v.videoHeight * k; g.fillStyle = '#000'; g.fillRect(0, 0, canvas.width, canvas.height); g.drawImage(v, (canvas.width - W) / 2, (canvas.height - H) / 2, W, H); };
+    const pause = () => { if (state !== 'playing') return; pos = now(); freeze(); halt(); state = 'paused'; ui(); };
     const stop = () => { halt(); pos = 0; state = 'stopped'; ui(); clearView(); };
     const toggle = () => (state === 'playing' ? pause() : start());
     const seek = (t) => { pos = clamp(t, 0, Math.max(0, length() - 0.05)); if (state === 'playing') start(pos); else ui(); };
@@ -111,7 +115,7 @@ register({
       playBtn.replaceChildren(glyph(state === 'playing' ? 'pause' : 'play'));
       playBtn.setAttribute('aria-label', state === 'playing' ? 'Pause' : 'Play'); playBtn.title = state === 'playing' ? 'Pause' : 'Play';
       win.setTitle(it && state !== 'stopped' ? `${it.title} - Media Player` : 'Media Player');
-      stage.classList.toggle('show-art', view === 'none' || state === 'stopped');
+      stage.classList.toggle('show-art', state === 'stopped' || (view === 'none' && !it?.video));
       tick(); band();
     }
     bar.addEventListener('input', () => { dragging = true; time.textContent = `${formatTime(bar.value / 1000 * length())} / ${formatTime(length())}`; });
@@ -125,7 +129,7 @@ register({
     let stopLoop = null; const peaks = new Float32Array(64), echo = document.createElement('canvas');
     function draw() {
       stopLoop?.(); stopLoop = null;
-      if (state !== 'playing' || view === 'none' || win.minimized) return;
+      if (state !== 'playing' || view === 'none' || win.minimized || list[at]?.video) return;
       const f = new Uint8Array(1024), w = new Uint8Array(2048);
       stopLoop = s.loop(() => {
         if (!run) { stopLoop = null; return false; }
@@ -168,18 +172,20 @@ register({
       });
     }
     const setView = (v) => { view = v; clearView(); ui(); draw(); };
-    stage.addEventListener('dblclick', () => setView(VIEWS[(VIEWS.findIndex((v) => v[0] === view) + 1) % VIEWS.length][0]));
+    const full = () => { if (document.fullscreenElement) document.exitFullscreen(); else stage.requestFullscreen?.().catch(() => os.announce('This browser cannot fill the screen.')); };
+    stage.addEventListener('dblclick', () => { if (list[at]?.video) full(); else setView(VIEWS[(VIEWS.findIndex((v) => v[0] === view) + 1) % VIEWS.length][0]); });
 
     // ---- Your own files stay on your computer and last until the window closes ----
     function addFiles(files, playNow = true) {
-      const ok = [...files].filter((f) => f.type.startsWith('audio/') || AUDIO.slice(1).some((e) => f.name.toLowerCase().endsWith(`.${e}`)));
-      if (!ok.length) { if (files.length) dialogs.error('Those are not audio files. Try MP3, WAV, OGG or M4A.', 'Media Player', win); return; }
+      const isVideo = (f) => f.type.startsWith('video/') || VIDEO.some((e) => f.name.toLowerCase().endsWith(`.${e}`));
+      const ok = [...files].filter((f) => f.type.startsWith('audio/') || isVideo(f) || AUDIO.slice(1).some((e) => f.name.toLowerCase().endsWith(`.${e}`)));
+      if (!ok.length) { if (files.length) dialogs.error('Media Player cannot play those files. Try MP3, WAV, OGG, M4A, MP4 or WebM.', 'Media Player', win); return; }
       const first = list.length;
-      for (const f of ok) { const url = URL.createObjectURL(f); s.add(() => URL.revokeObjectURL(url)); list.push({ kind: 'file', url, title: f.name.replace(/\.[^.]+$/, ''), length: 0 }); }
+      for (const f of ok) { const url = URL.createObjectURL(f); s.add(() => URL.revokeObjectURL(url)); list.push({ kind: 'file', url, video: isVideo(f), title: f.name.replace(/\.[^.]+$/, ''), length: 0 }); }
       paintList();
       if (playNow) go(first, true);
     }
-    const openLocal = async () => { const f = await pickFiles('audio/*', true); if (f.length && !win.closed) addFiles(f); };
+    const openLocal = async () => { const f = await pickFiles('audio/*,video/*', true); if (f.length && !win.closed) addFiles(f); };
     s.on(win.body, 'dragover', (e) => { if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); e.stopPropagation(); } });
     s.on(win.body, 'drop', (e) => { if (e.dataTransfer?.files.length) { e.preventDefault(); e.stopPropagation(); addFiles(e.dataTransfer.files); } });
     /** A song from a file on this disk, or null when it is not sound. */
@@ -243,12 +249,13 @@ register({
 
     const menus = () => [
       { label: '&File', items: [{ label: '&Open...', shortcut: 'Ctrl+O', action: openFile }, { label: 'Open from this &computer...', action: openLocal }, { label: '&Save Playlist As...', action: saveList }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
-      { label: '&View', items: [{ label: '&Full Mode', radio: !small, action: () => setSmall(false) }, { label: '&Skin Mode', radio: small, disabled: win.maximized || os.wm.compact, action: () => setSmall(true) }, { sep: true }, ...VIEWS.map(([v, t]) => ({ label: `&${t}`, radio: view === v, action: () => { setView(v); show('now'); } })), { sep: true }, { label: '&Graphic Equalizer', checked: !eqPane.hidden, disabled: small, action: () => { eqPane.hidden = !eqPane.hidden; show('now'); } }, { sep: true }, { label: '&Mini player on the taskbar when minimized', checked: settings.get('miniPlayer'), action: () => settings.set('miniPlayer', !settings.get('miniPlayer')) }] },
-      { label: '&Play', items: [{ label: state === 'playing' ? '&Pause' : '&Play', shortcut: 'Space', action: toggle }, { label: '&Stop', disabled: state === 'stopped', action: stop }, { sep: true }, { label: 'Pre&vious', action: () => step(-1) }, { label: '&Next', action: () => step(1) }, { sep: true }, { label: 'S&huffle', checked: shuffle, action: () => { shuffle = !shuffle; } }, { label: '&Repeat', checked: repeat, action: () => { repeat = !repeat; } }] },
+      { label: '&View', items: [{ label: '&Full Mode', radio: !small, action: () => setSmall(false) }, { label: '&Skin Mode', radio: small, disabled: win.maximized || os.wm.compact, action: () => setSmall(true) }, { label: 'F&ull Screen', shortcut: 'Alt+Enter', disabled: !document.fullscreenEnabled || small, action: full }, { sep: true }, ...VIEWS.map(([v, t]) => ({ label: `&${t}`, radio: view === v, action: () => { setView(v); show('now'); } })), { sep: true }, { label: '&Graphic Equalizer', checked: !eqPane.hidden, disabled: small, action: () => { eqPane.hidden = !eqPane.hidden; show('now'); } }, { sep: true }, { label: '&Mini player on the taskbar when minimized', checked: settings.get('miniPlayer'), action: () => settings.set('miniPlayer', !settings.get('miniPlayer')) }] },
+      { label: '&Play', items: [{ label: state === 'playing' ? '&Pause' : '&Play', shortcut: 'Space', action: toggle }, { label: '&Stop', disabled: state === 'stopped', action: stop }, { sep: true }, { label: 'Pre&vious', action: () => step(-1) }, { label: '&Next', action: () => step(1) }, { sep: true }, { label: 'Play Spee&d', items: SPEEDS.map(([v, t]) => ({ label: t, radio: speed === v, disabled: list[at]?.kind === 'track', action: () => { speed = v; if (run?.audio) run.audio.playbackRate = v; } })) }, { label: '&Mute', shortcut: 'F8', checked: settings.get('muted'), action: () => settings.set('muted', !settings.get('muted')) }, { sep: true }, { label: 'S&huffle', checked: shuffle, action: () => { shuffle = !shuffle; } }, { label: '&Repeat', checked: repeat, action: () => { repeat = !repeat; } }] },
+      { label: '&Tools', items: [{ label: '&Search for Media Files...', icon: 'search', action: () => launch('search', { kind: 'media' }) }, { label: '&Volume Control...', icon: 'volume', action: () => launch('volume') }, { label: 'Sounds and &Audio Devices...', icon: 'sounds', action: () => launch('sounds', { tab: 'volume' }) }] },
       { label: '&Help', items: [{ label: '&About the music', icon: 'media', action: () => dialogs.alert({ title: 'Media Player', owner: win, icon: 'media', text: 'Golden Hour, Contact Sheet and Night Exposure are original pieces that Media Player performs live with your browser\'s own synthesizer.\n\nYou can also open your own audio files. They stay on your computer.' }) }, { label: '&All shortcuts', action: () => launch('help') }] },
     ];
     win.setMenu(menus);
-    win.keys({ F10: () => (small ? skinMenu({ anchor: top.firstChild, side: 'below' }) : false), 'Mod+O': openFile, Space: (e) => (e.target.matches('button,input') ? false : toggle()), ArrowRight: (e) => (e.target.matches('input') ? false : seek(now() + 5)), ArrowLeft: (e) => (e.target.matches('input') ? false : seek(now() - 5)) });
+    win.keys({ F10: () => (small ? skinMenu({ anchor: top.firstChild, side: 'below' }) : false), 'Mod+O': openFile, F8: () => settings.set('muted', !settings.get('muted')), 'Alt+Enter': () => (small ? false : full()), Space: (e) => (e.target.matches('button,input') ? false : toggle()), ArrowRight: (e) => (e.target.matches('input') ? false : seek(now() + 5)), ArrowLeft: (e) => (e.target.matches('input') ? false : seek(now() - 5)) });
     win.on('restore', draw);
     win.on('args', (a) => { if (a.file) openNode(a.file); });
     const main = h('div', { class: 'mp-main' }, h('div', { class: 'mp-screen' }, h('div', { class: 'mp-now', 'aria-live': 'polite' }, title, sub), stage, eqPane), songs);

@@ -9,7 +9,7 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - Only claim tests that were run. Refresh the preview file only when the full suite passes.
 
 ## Next
-1. Look side by side for remaining differences from XP in Media Player (its menus and views), FreeCell, Task Manager and the Control Panel sheets. HyperTerminal or Phone Dialer only if they can do something real
+1. Look side by side for remaining differences from XP in Date and Time (month list, year), User Accounts (Pick a task), Regional Options, Printers and System Properties. HyperTerminal or Phone Dialer only if they can do something real
 2. Keyboard and Phone settings only if they can do something real
 3. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
@@ -80,3 +80,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-26 14:23 Paint has XP's 28 colors and the options box under the tools that changes with each one: brush shapes, spray and eraser sizes, line widths, fill styles, see-through selections and zoom. Ctrl with + or - on the number pad makes sizes bigger or smaller, and thin shapes are sharp. Search has a menu bar. 207 unit and 430 browser tests passed in Chromium, after renewing Paint's comparison picture.
 - 2026-12-26 15:23 Minesweeper is XP's grey with a yellow face, segment counters and XP's number colors. Outlook Express has its start page, Local Folders tree, Sent Items, unread mail, Forward, Print, Find, sorting by column and panes that can be hidden. Notepad always shows its scroll bar. Games mark the card or square under the keyboard only while the keyboard is in use. 207 unit and 432 browser tests passed in Chromium.
 - 2026-12-26 16:23 Help and Support has an Index of keywords, Favorites, History, and Add to Favorites and Print on each topic. Spider Solitaire has Deal! in its menu bar and its score on the table, where a click points out a move. Keyboard focus is XP's thin dotted box everywhere instead of an orange ring. 207 unit and 434 browser tests passed in Chromium, one after its check learned about Deal!.
+- 2026-12-26 17:24 Mouse Properties has Buttons (double-click speed with a test folder, ClickLock) and Wheel pages that really change how the mouse works here. Media Player plays videos from your computer, keeps the frame on pause, has Full Screen, Play Speed, Mute and a Tools menu. New Help topic for the mouse. 207 unit and 439 browser tests passed in Chromium. ClickLock was tried with a simulated mouse only.

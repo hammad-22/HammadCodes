@@ -64,7 +64,8 @@ register({
       { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help', { topic: 'files' }) }] },
     ]);
     win.keys({ F5: refresh });
-    win.on('args', (a) => { if (a.query) { input.value = a.query; form(); run(); } });
+    if (KINDS.some(([k]) => k === args.kind)) pick(args.kind);
+    win.on('args', (a) => { if (KINDS.some(([k]) => k === a.kind)) pick(a.kind); if (a.query) { input.value = a.query; form(); run(); } });
     win.body.append(h('div', { class: 'companion' }, pane, h('div', { class: 'search-side' }, results)), status);
     form(); paintFriend(); run();
   },
