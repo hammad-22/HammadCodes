@@ -6,7 +6,7 @@ import { chooseProgram, setAlways } from './openwith.js';
 import { launch, iconFor, kindOf, getApp, appForFile, openers, FOLDER_PICTURES } from '../core/registry.js';
 import { TRASH, ROOT, isValidTree } from '../core/vfs.js';
 
-const ROOM = 5 * 1024 * 1024; // what browsers usually let one site keep
+export const ROOM = 5 * 1024 * 1024; // what browsers usually let one site keep
 
 export function showProperties(os, id, tab) {
   const { vfs, dialogs } = os, n = vfs.get(id);

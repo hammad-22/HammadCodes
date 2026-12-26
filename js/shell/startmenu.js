@@ -12,7 +12,7 @@ import { pinned, programMenu } from './pins.js';
 const NOTE = { resume: 'Experience and skills', projects: 'Emulsion, RentBack, Foreman', contact: 'LinkedIn, GitHub, X, email' };
 const BESIDE = ['about', 'control', 'browser', 'help', 'search', 'run']; // already in the right column
 const TOP = ['browser', 'mail', 'media', 'messenger', 'moviemaker'];
-const FOLDERS = { access: ['magnifier', 'narrator', 'osk', 'utilman'], fun: ['recorder', 'volume'], system: ['charmap', 'defrag', 'cleanup', 'transfer', 'tasks', 'security', 'msinfo', 'restore'], admin: ['eventvwr', 'perfmon', 'services', 'taskmgr'] };
+const FOLDERS = { access: ['magnifier', 'narrator', 'osk', 'utilman'], fun: ['recorder', 'volume'], system: ['charmap', 'defrag', 'cleanup', 'transfer', 'tasks', 'security', 'msinfo', 'restore'], admin: ['compmgmt', 'eventvwr', 'perfmon', 'services', 'taskmgr'] };
 const FREQUENT = ['orbit', 'pinball', 'media', 'paint', 'solitaire', 'mines'];
 
 export function createStartMenu(os) {
@@ -52,7 +52,7 @@ export function createStartMenu(os) {
 
   function build() {
     const big = (id, sub, recent) => { const a = getApp(id); return h('button', { type: 'button', class: 'sm-item sm-big', dataset: { app: id }, onclick: run(() => launch(id)), oncontextmenu: (e) => { e.preventDefault(); e.stopPropagation(); openMenu(programMenu(os, id, { recent, open: run(() => launch(id)) }), e.clientX ? { x: e.clientX, y: e.clientY } : { anchor: e.currentTarget }, { label: `${a.name} menu` }); } }, icon(a.icon, settings.get('startLarge') ? 32 : 16), h('span', null, sub && settings.get('startLarge') ? h('b', null, a.name) : a.name, sub && settings.get('startLarge') ? h('small', null, sub) : null)); };
-    const place = (label, ic, fn, bold) => h('button', { type: 'button', class: `sm-item${bold ? ' bold' : ''}`, onclick: run(fn) }, icon(ic, 24), h('span', null, label));
+    const place = (label, ic, fn, bold, menu) => h('button', { type: 'button', class: `sm-item${bold ? ' bold' : ''}`, onclick: run(fn), oncontextmenu: menu ? (e) => { e.preventDefault(); e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); openMenu(menu(), e.button === 2 ? { x: e.clientX, y: e.clientY } : { x: r.left + 30, y: r.bottom - 6 }, { label, ignore: document.querySelector('.start-menu') }); } : null }, icon(ic, 24), h('span', null, label));
     const pins = pinned('start'), gone = settings.get('hiddenApps'), recent = [...settings.get('recentApps'), ...FREQUENT].filter((id, i, a) => isInstalled(id) && !pins.includes(id) && !BESIDE.includes(id) && !gone.includes(id) && a.indexOf(id) === i).slice(0, settings.get('startCount'));
     const all = h('button', { type: 'button', class: 'sm-all', 'aria-haspopup': 'menu' }, h('b', null, 'All Programs'), h('span', { class: 'sm-arrow', 'aria-hidden': 'true' }));
     const flies = (b, items, label) => {
@@ -76,7 +76,7 @@ export function createStartMenu(os) {
           settings.get('startDocs') ? recentRow() : null,
           place('My Pictures', 'pictures', () => launch('explorer', { folder: 'pictures' }), true),
           place('My Music', 'music', () => launch('explorer', { folder: 'music' }), true),
-          place('My Computer', 'computer', () => launch('explorer', { folder: 'computer' }), true),
+          place('My Computer', 'computer', () => launch('explorer', { folder: 'computer' }), true, () => [{ label: '&Open', bold: true, action: run(() => launch('explorer', { folder: 'computer' })) }, { label: '&Search...', icon: 'search', action: run(() => launch('search')) }, { label: 'Mana&ge', action: run(() => launch('compmgmt')) }, { sep: true }, { label: 'P&roperties', action: run(() => launch('system')) }]),
           place('My Network Places', 'network', () => launch('explorer', { folder: 'network' }), true), h('hr'),
           place('About Me', 'about', () => launch('about')),
           place('Internet Explorer', 'browser', () => launch('browser')), h('hr'),

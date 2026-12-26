@@ -78,6 +78,7 @@ export function installShortcuts(os) {
     if (e.altKey && e.key === 'F4') { stop(); w ? w.close() : os.shell.powerDialog(); return; }
     if (e.ctrlKey && !e.altKey && e.key === 'Escape') { stop(); os.startMenu.toggle(); return; }
     if (e.ctrlKey && e.altKey && !e.metaKey) {
+      if (e.key === 'Delete' || e.key === 'Backspace') { stop(); os.shell.attention(); return; } // where the computer itself does not keep these keys
       const fn = { q: () => (w ? w.close() : os.shell.powerDialog()), m: () => w && (w.owner ? null : w.minimize()), d: () => wm.toggleDesktop(), s: () => os.startMenu.toggle(), t: () => launch('taskmgr'), r: () => launch('run'), u: () => launch('utilman'), f: () => launch('search') }[letter];
       if (fn) { stop(); fn(); return; }
       if (e.code === 'Space') { stop(); w?.systemMenu({ anchor: w.titlebar, side: 'below' }); return; }

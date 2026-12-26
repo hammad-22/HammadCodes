@@ -15,6 +15,7 @@ import './security.js';
 import './regedit.js';
 import './manage.js';
 import './admin.js';
+import './console.js';
 import './msconfig.js';
 import './transfer.js';
 import './shortcut.js';

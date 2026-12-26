@@ -11,13 +11,14 @@ import { FONT_SIZES, CLASSIC, paintTheme } from '../shell/access.js';
 import { SAVERS, runSaver } from '../shell/screensaver.js';
 import { OPTIONS, setupSaver } from '../shell/saver-options.js';
 
-const ALIASES = { 'msconfig.exe': 'msconfig', 'explorer.exe': 'explorer', 'services.msc': 'services', perfmon: 'perfmon', 'perfmon.exe': 'perfmon', 'perfmon.msc': 'perfmon', 'eventvwr.exe': 'eventvwr', 'eventvwr.msc': 'eventvwr', 'devmgmt.msc': 'devmgr', 'regedit.exe': 'regedit', regedt32: 'regedit', 'regedt32.exe': 'regedit', migwiz: 'transfer', 'migwiz.exe': 'transfer', 'wscui.cpl': 'security', 'notepad.exe': 'notepad', 'cmd.exe': 'cmd', command: 'cmd', prompt: 'cmd', calc: 'calculator', 'calc.exe': 'calculator', winmine: 'mines', minesweeper: 'mines', sol: 'solitaire', 'write.exe': 'wordpad', write: 'wordpad', 'wordpad.exe': 'wordpad', 'charmap.exe': 'charmap', 'appwiz.cpl': 'programs', 'rstrui.exe': 'restore', rstrui: 'restore', sndvol32: 'volume', 'sndvol32.exe': 'volume', defrag: 'defrag', 'dfrg.msc': 'defrag', cleanmgr: 'cleanup', 'cleanmgr.exe': 'cleanup', msinfo32: 'msinfo', 'dxdiag.exe': 'dxdiag', 'msinfo32.exe': 'msinfo', 'winver.exe': 'winver', 'sndrec32.exe': 'recorder', sndrec32: 'recorder', 'mshearts.exe': 'hearts', mshearts: 'hearts', 'osk.exe': 'osk', 'narrator.exe': 'narrator', 'utilman.exe': 'utilman', 'inetcpl.cpl': 'inetopt', 'iexplore.exe': 'browser', magnify: 'magnifier', 'magnify.exe': 'magnifier', 'freecell.exe': 'freecell', 'spider.exe': 'spider', mspaint: 'paint', taskmgr: 'taskmgr', 'desk.cpl': 'display', 'control.exe': 'control', 'mmsys.cpl': 'sounds', 'main.cpl': 'mouse', 'nusrmgr.cpl': 'users', 'timedate.cpl': 'datetime', 'sysdm.cpl': 'system', explorer: 'explorer', iexplore: 'browser', wmplayer: 'media', cv: 'resume' };
+const ALIASES = { 'msconfig.exe': 'msconfig', 'explorer.exe': 'explorer', 'services.msc': 'services', perfmon: 'perfmon', 'perfmon.exe': 'perfmon', 'perfmon.msc': 'perfmon', 'eventvwr.exe': 'eventvwr', 'eventvwr.msc': 'eventvwr', 'devmgmt.msc': 'devmgr', 'compmgmt.msc': 'compmgmt', 'mmc.exe': 'compmgmt', mmc: 'compmgmt', 'regedit.exe': 'regedit', regedt32: 'regedit', 'regedt32.exe': 'regedit', migwiz: 'transfer', 'migwiz.exe': 'transfer', 'wscui.cpl': 'security', 'notepad.exe': 'notepad', 'cmd.exe': 'cmd', command: 'cmd', prompt: 'cmd', calc: 'calculator', 'calc.exe': 'calculator', winmine: 'mines', minesweeper: 'mines', sol: 'solitaire', 'write.exe': 'wordpad', write: 'wordpad', 'wordpad.exe': 'wordpad', 'charmap.exe': 'charmap', 'appwiz.cpl': 'programs', 'rstrui.exe': 'restore', rstrui: 'restore', sndvol32: 'volume', 'sndvol32.exe': 'volume', defrag: 'defrag', 'dfrg.msc': 'defrag', cleanmgr: 'cleanup', 'cleanmgr.exe': 'cleanup', msinfo32: 'msinfo', 'dxdiag.exe': 'dxdiag', 'msinfo32.exe': 'msinfo', 'winver.exe': 'winver', 'sndrec32.exe': 'recorder', sndrec32: 'recorder', 'mshearts.exe': 'hearts', mshearts: 'hearts', 'osk.exe': 'osk', 'narrator.exe': 'narrator', 'utilman.exe': 'utilman', 'inetcpl.cpl': 'inetopt', 'iexplore.exe': 'browser', magnify: 'magnifier', 'magnify.exe': 'magnifier', 'freecell.exe': 'freecell', 'spider.exe': 'spider', mspaint: 'paint', taskmgr: 'taskmgr', 'desk.cpl': 'display', 'control.exe': 'control', 'mmsys.cpl': 'sounds', 'main.cpl': 'mouse', 'nusrmgr.cpl': 'users', 'timedate.cpl': 'datetime', 'sysdm.cpl': 'system', explorer: 'explorer', iexplore: 'browser', wmplayer: 'media', cv: 'resume' };
 
 /** Works out what a typed command means: { app }, { url }, { node }, or null. */
 export function findTarget(os, raw) {
   const text = raw.trim().replace(/^"(.*)"$/, '$1');
   if (!text) return null;
   const key = text.toLowerCase();
+  const pane = { 'diskmgmt.msc': 'disks', 'lusrmgr.msc': 'users' }[key]; if (pane) return { app: getApp('compmgmt'), args: { show: pane } };
   const app = getApp(ALIASES[key]) || getApp(key) || allApps().find((a) => a.name.toLowerCase() === key || a.name.toLowerCase().replace(/\s/g, '') === key.replace(/\s|\.exe$/g, ''));
   if (app) return { app };
   if (/^(https?:\/\/|www\.)\S+$/i.test(text) || /^[a-z0-9-]+(\.[a-z0-9-]+)*\.(com|net|org|nyc|build|codes|dev|io)(\/\S*)?$/i.test(text)) return { url: text };
@@ -27,7 +28,7 @@ export function findTarget(os, raw) {
 export function runCommand(os, raw) {
   const t = findTarget(os, raw);
   if (!t) return false;
-  if (t.app) launch(t.app.id); else if (t.url) launch('browser', { url: t.url }); else os.files.open(t.node);
+  if (t.app) launch(t.app.id, t.args || {}); else if (t.url) launch('browser', { url: t.url }); else os.files.open(t.node);
   return true;
 }
 

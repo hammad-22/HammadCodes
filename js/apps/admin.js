@@ -18,7 +18,7 @@ register({
   id: 'admintools', name: 'Administrative Tools', icon: 'admintools', category: null, width: 480, height: 300, minWidth: 280, minHeight: 200, single: true, keywords: 'manage computer mmc',
   open(win) {
     win.setMenu(() => [{ label: '&File', items: [{ label: '&Close', action: () => win.close() }] }, help]);
-    win.body.append(h('div', { class: 'cp-main' }, h('div', { class: 'cp-icons' }, ['devmgr', 'eventvwr', 'perfmon', 'services', 'msinfo', 'taskmgr'].map((id, i) => h('button', { type: 'button', class: 'cp-applet', onclick: () => launch(id), ...(i ? {} : { 'data-autofocus': '' }) }, icon(getApp(id).icon, 32), h('span', null, getApp(id).name))))));
+    win.body.append(h('div', { class: 'cp-main' }, h('div', { class: 'cp-icons' }, ['compmgmt', 'devmgr', 'eventvwr', 'perfmon', 'services', 'msinfo', 'taskmgr'].map((id, i) => h('button', { type: 'button', class: 'cp-applet', onclick: () => launch(id), ...(i ? {} : { 'data-autofocus': '' }) }, icon(getApp(id).icon, 32), h('span', null, getApp(id).name))))));
   },
 });
 

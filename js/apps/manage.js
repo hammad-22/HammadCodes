@@ -14,7 +14,7 @@ register({
   id: 'eventvwr', name: 'Event Viewer', icon: 'eventvwr', category: 'System', width: 680, height: 420, minWidth: 310, minHeight: 260, single: true, keywords: 'eventvwr log errors history messages',
   open(win, args, os) {
     const LOGS = { application: 'Application', system: 'System' };
-    let log = 'system', pick = 0, shown = [];
+    let log = LOGS[args.log] ? args.log : 'system', pick = 0, shown = [];
     const tree = h('div', { class: 'pick-list scroll', role: 'listbox', tabIndex: 0, 'aria-label': 'Logs' }), grid = h('div', { class: 'reg-values ev', role: 'listbox', tabIndex: 0, 'aria-label': 'Events', 'data-autofocus': '' }), status = h('div', { class: 'statusbar' }, h('span'));
     const mark = (i) => { pick = i; for (const [n, r] of [...grid.querySelectorAll('[role=option]')].entries()) { r.setAttribute('aria-selected', String(n === i)); if (n === i) { grid.setAttribute('aria-activedescendant', r.id); r.scrollIntoView({ block: 'nearest' }); } } };
     function draw() {
@@ -45,11 +45,11 @@ register({
     win.setMenu(() => [
       { label: '&File', items: [{ label: '&Save Log File As...', icon: 'save', disabled: !shown.length, action: save }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
       { label: '&Action', items: [{ label: '&Properties', bold: true, shortcut: 'Enter', disabled: !shown.length, action: open }, { sep: true }, { label: '&Clear all Events', disabled: !shown.length, action: clear }] },
-      { label: '&View', items: [...Object.entries(LOGS).map(([id, name]) => ({ label: `&${name}`, radio: id === log, action: () => choose(id) })), { sep: true }, { label: '&Refresh', shortcut: 'F5', action: draw }] },
+      { label: '&View', items: [...(args.inside ? [] : [...Object.entries(LOGS).map(([id, name]) => ({ label: `&${name}`, radio: id === log, action: () => choose(id) })), { sep: true }]), { label: '&Refresh', shortcut: 'F5', action: draw }] },
       { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }] },
     ]);
     win.keys({ F5: draw }); win.scope.add(events.on('change', draw));
-    win.body.append(h('div', { class: 'info-main' }, tree, grid), status); draw();
+    tree.hidden = !!args.inside; win.body.append(h('div', { class: 'info-main' }, tree, grid), status); draw();
   },
 });
 

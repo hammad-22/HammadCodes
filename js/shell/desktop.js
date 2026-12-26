@@ -116,7 +116,8 @@ export function createDesktop(os, root) {
   const extra = (n) => {
     if (n.id === ROOT) return [
       { label: '&Open', bold: true, action: () => launch('explorer', { folder: 'computer' }) },
-      { label: '&Search...', icon: 'search', action: () => launch('search') }, { sep: true },
+      { label: '&Search...', icon: 'search', action: () => launch('search') },
+      { label: 'Mana&ge', action: () => launch('compmgmt') }, { sep: true },
       { label: 'P&roperties', action: () => launch('system') },
     ];
     if (n.id === TRASH) return [

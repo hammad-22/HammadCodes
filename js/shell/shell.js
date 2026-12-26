@@ -11,6 +11,7 @@ import { person } from '../content.js';
 import { storage } from '../core/storage.js';
 import { services } from '../core/services.js';
 import { events } from '../core/eventlog.js';
+import { dateText, timeText } from '../core/region.js';
 import { advancedMenu } from './bootmenu.js';
 import { noteSession, openSession, readSession } from '../core/session.js';
 
@@ -96,9 +97,23 @@ export function createShell(os) {
     screen.classList.add('classic'); ok.focus({ preventScroll: true });
   }
 
+  let since = Date.now();
+  /** Ctrl+Alt+Delete. With the Welcome screen it opens Task Manager; with the Log On window it opens Windows Security, as in XP. */
+  function attention() {
+    if (state !== 'desktop') return;
+    if (!settings.get('classicLogon')) { launch('taskmgr'); return; }
+    if (os.wm.windows.some((w) => w.el.classList.contains('security'))) return;
+    os.startMenu.close(false);
+    os.dialogs.modal({ title: 'Windows Security', width: 430, className: 'security', build(win, done) {
+      const act = (label, fn, extra = {}) => h('button', { type: 'button', class: 'btn', onclick: () => { done(null); fn?.(); }, ...extra }, label);
+      win.body.append(h('div', { class: 'logon-brand' }, brand(56)), h('div', { class: 'tool-pad' }, h('fieldset', null, h('legend', null, 'Logon Information'), h('p', null, `You are logged on as ${person.name}.`), h('p', null, `Logon Date: ${dateText(since)} ${timeText(since)}`)),
+        h('p', null, 'Use the Task Manager to close an application that is not responding.'), h('div', { class: 'security-keys' }, act('Lock Computer', switchUser, { 'data-autofocus': '' }), act('Log Off...', () => logOffDialog()), act('Shut Down...', () => powerDialog()), act('Change Password...', null, { disabled: true, title: 'This account has no password.' }), act('Task Manager', () => launch('taskmgr')), act('Cancel'))));
+    } });
+  }
+
   async function login({ quiet = false } = {}) {
     if (state !== 'welcome' && !quiet) return;
-    const back = !quiet && running() > 0;
+    const back = !quiet && running() > 0; if (!back) since = Date.now();
     if (!quiet) {
       play('logon');
       const u = screen.querySelector('.login-user, .login-ok');
@@ -256,5 +271,5 @@ export function createShell(os) {
     }
     boot();
   }
-  return { closeAll, begin, boot, welcome, login, logOff, shutDown, restart, standBy, hibernate, switchUser, powerDialog, logOffDialog, crash, get mode() { return mode; }, get state() { return state; } };
+  return { attention, closeAll, begin, boot, welcome, login, logOff, shutDown, restart, standBy, hibernate, switchUser, powerDialog, logOffDialog, crash, get mode() { return mode; }, get state() { return state; } };
 }
