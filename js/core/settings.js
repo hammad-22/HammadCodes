@@ -115,6 +115,8 @@ const SCHEMA = {
   altTabPreview: [false, bool],
   hiddenApplets: [[], ids],
   resizePictures: [{ size: 'small', w: 1200, h: 1024, smaller: true, replace: false }, (v) => record(v) && ['small', 'medium', 'large', 'handheld', 'custom'].includes(v.size) && [v.w, v.h].every((n) => Number.isInteger(n) && n >= 1 && n <= 4000) && bool(v.smaller) && bool(v.replace)],
+  rememberViews: [true, bool],
+  folderViews: [{}, (v) => record(v) && Object.keys(v).length <= 80 && Object.values(v).every((x) => record(x) && (x.view === undefined || ['filmstrip', 'thumbnails', 'tiles', 'icons', 'list', 'details'].includes(x.view)) && (x.sort === undefined || (['name', 'size', 'kind', 'modified', 'created', 'attrs'].includes(x.sort) && [1, -1].includes(x.dir))))],
   explorerView: ['tiles', oneOf('thumbnails', 'tiles', 'icons', 'list', 'details')],
   picturesView: ['', oneOf('', 'filmstrip', 'thumbnails', 'tiles', 'icons', 'list', 'details')],
   showHidden: [false, bool],

@@ -26,7 +26,7 @@ const PLACES = {
   [`${USER}\\Software\\Microsoft\\Paint`]: ['paintView'],
   [`${USER}\\Software\\Microsoft\\Notepad`]: ['notepadWrap', 'notepadFont'],
   [`${USER}\\Printers`]: ['printers', 'pageSetup'],
-  [`${CV}\\Explorer\\Advanced`]: ['explorerView', 'picturesView', 'showHidden', 'singleClick', 'linkLines', 'newWindow', 'pathInTitle', 'pathInAddress', 'hideExt', 'infoTips', 'fontsView', 'restoreFolders', 'fileTypes', 'explorerPane', 'explorerFolders', 'explorerGroups', 'explorerColumns', 'explorerToolbar', 'explorerAddress', 'explorerStatus', 'controlView', 'searchFriend'],
+  [`${CV}\\Explorer\\Advanced`]: ['rememberViews', 'folderViews', 'explorerView', 'picturesView', 'showHidden', 'singleClick', 'linkLines', 'newWindow', 'pathInTitle', 'pathInAddress', 'hideExt', 'infoTips', 'fontsView', 'restoreFolders', 'fileTypes', 'explorerPane', 'explorerFolders', 'explorerGroups', 'explorerColumns', 'explorerToolbar', 'explorerAddress', 'explorerStatus', 'controlView', 'searchFriend'],
   [`${CV}\\Explorer\\Desktop`]: ['iconShadow', 'desktopIcons', 'deskComputer', 'deskDocuments', 'deskNetwork', 'menuEffect', 'menuShadow', 'dragFull', 'hideUnderlines', 'iconPositions', 'autoArrange', 'alignToGrid', 'showVersion', 'shortcutPrefix', 'shortcutMark', 'thumbSize'],
   [`${CV}\\Explorer\\StartMenu`]: ['startStyle', 'startLarge', 'startCount', 'startHover', 'startDocs', 'startPins', 'recentDocs', 'fileDialogView', 'recentApps', 'hiddenApps', 'removedApps'],
   [`${CV}\\Explorer\\Taskbar`]: ['lockTaskbar', 'autoHide', 'groupTaskbar', 'groupAt', 'addressBar', 'magBand', 'magBandLevel', 'altTabPreview', 'balloonTips', 'taskbarRows', 'quickLaunch', 'quickItems', 'showClock', 'trayHide', 'trayRules'],

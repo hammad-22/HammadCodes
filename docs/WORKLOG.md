@@ -9,7 +9,7 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - Only claim tests that were run. Refresh the preview file only when the full suite passes.
 
 ## Next
-1. Look side by side for remaining differences from XP in Printers and Faxes (print queue window, View menu), Scheduled Tasks, Internet Options (Privacy, Programs), and folders that remember their own view. HyperTerminal or Phone Dialer only if they can do something real
+1. Look side by side for remaining differences from XP in Scheduled Tasks (Properties with its tabs, Advanced menu), Internet Options (Privacy, Programs), Search results, and Control Panel's classic view. HyperTerminal or Phone Dialer only if they can do something real
 2. Keyboard and Phone settings only if they can do something real
 3. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
@@ -84,3 +84,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-26 18:24 User Accounts opens on Pick a task and has a Guest account: the Welcome screen offers it, a guest starts with a fresh desktop, and what they change is gone when they log off. Date and Time has a month list and a year box. System Properties can rename the computer, and the Command Prompt uses the name. 207 unit and 442 browser tests passed in Chromium.
 - 2026-12-26 19:23 System Properties has System Restore (keep fewer points, or turn it off after a warning) and Advanced pages. Performance Options turns the visual effects on and off, all at once or one by one. Environment Variables you add are read by the Command Prompt. 207 unit and 445 browser tests passed in Chromium.
 - 2026-12-26 20:24 Folder Options has XP's missing choices: own window for each folder, underlined names with single click, point to select, full path in the title or address bar, hidden file endings, pop-up descriptions, Restore Defaults. Fonts has menus, four views with List Fonts By Similarity, and Print. Card tables are XP's flat green. 207 unit and 449 browser tests passed in Chromium.
+- 2026-12-26 21:23 Printers have a queue window: pause the printer, hold back or cancel a document, documents wait while the Print Spooler is stopped, and a printer shows beside the clock. Each folder remembers its own view and order; Folder Options can apply one to all or reset them. 207 unit tests passed; full run 452 of 453 browser tests (Chromium), the last one passed after a fix, with 13 related tests.

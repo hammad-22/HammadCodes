@@ -26,7 +26,11 @@ register({
     const grouped = () => settings.get('explorerGroups');
     // Folders of pictures keep a view of their own: a filmstrip, or thumbnails where there are folders to show.
     const pictures = () => at !== COMPUTER && vfs.isInside(at, 'pictures');
-    const viewHere = () => (pictures() ? settings.get('picturesView') || (at === 'pictures' ? 'thumbnails' : 'filmstrip') : settings.get('explorerView'));
+    const kept = () => (settings.get('rememberViews') && settings.get('folderViews')[at]) || {};
+    const viewHere = () => (kept().view && (kept().view !== 'filmstrip' || pictures()) ? kept().view : pictures() ? settings.get('picturesView') || (at === 'pictures' ? 'thumbnails' : 'filmstrip') : settings.get('explorerView'));
+    const sortHere = () => (kept().sort ? { key: kept().sort, dir: kept().dir } : { key: 'name', dir: 1 });
+    /** Notes how this folder is shown, and lets go of folders that are gone. */
+    const keep = (part) => { const all = Object.entries(settings.get('folderViews')).filter(([id]) => id !== at && exists(id)).slice(-79); settings.set('folderViews', Object.fromEntries([...all, [at, { ...settings.get('folderViews')[at], ...part }]])); };
     let mode = viewHere();
     const nameOf = (n) => (n.id === ROOT ? 'Local Disk (C:)' : shownName(n));
     /** What the address bar says when nobody is typing in it. */
@@ -94,12 +98,18 @@ register({
       settings.set('explorerColumns', picked);
       if (sort.key !== 'name' && !picked.includes(sort.key) && !['size', 'kind', 'modified'].includes(sort.key)) sortBy('name', 1);
     };
-    function setView(id) { mode = id; settings.set(pictures() ? 'picturesView' : 'explorerView', id); view.setMode(id); paintFilm(); }
-    function sortBy(k, dir) { sort = { key: k, dir: dir ?? (sort.key === k ? -sort.dir : 1) }; view.sortKey = k; view.sortDir = sort.dir; view.render(true); }
+    function setView(id) { mode = id; if (settings.get('rememberViews')) keep({ view: id }); else settings.set(pictures() ? 'picturesView' : 'explorerView', id); view.setMode(id); paintFilm(); }
+    function sortBy(k, dir) { sort = { key: k, dir: dir ?? (sort.key === k ? -sort.dir : 1) }; if (settings.get('rememberViews')) keep({ sort: k, dir: sort.dir }); view.sortKey = k; view.sortDir = sort.dir; view.render(true); }
     const paintGroups = () => { view.group = grouped() ? (n) => groupOf(n, sort.key, { size: (x) => vfs.size(x.id), kind: kindOf }) : null; view.render(true); };
     s.on(settings, 'explorerGroups', paintGroups); s.on(settings, 'explorerColumns', () => view.render(true));
     view.sortKey = 'name';
     view.sortDir = 1;
+    // Folder Options can reset every folder, or give them all the view of one.
+    for (const k of ['folderViews', 'explorerView', 'picturesView']) s.on(settings, k, () => {
+      if (at === COMPUTER || !settings.get('rememberViews')) return;
+      const next = sortHere(), sorted = next.key !== sort.key || next.dir !== sort.dir; if (sorted) { sort = next; view.sortKey = sort.key; view.sortDir = sort.dir; }
+      if (mode !== viewHere()) { mode = viewHere(); view.setMode(mode); paintFilm(); } else if (sorted) view.render(true);
+    });
     if (grouped()) paintGroups();
     const refresh = () => { view.render(true); paint(); };
     const paste = () => files.paste(at).then((ids) => ids.length && view.select(ids));
@@ -116,6 +126,7 @@ register({
       if (was) (id === COMPUTER ? page : view.el).focus();
       page.clear();
       view.clear();
+      if (settings.get('rememberViews')) { sort = sortHere(); view.sortKey = sort.key; view.sortDir = sort.dir; }
       if (mode !== viewHere()) { mode = viewHere(); view.setMode(mode); } else view.render(true);
       view.el.scrollTop = 0;
       paint();
@@ -240,7 +251,7 @@ register({
           { label: 'G&o To', items: [{ label: '&Back', shortcut: 'Alt+Left', disabled: bBack.disabled, action: goBack }, { label: '&Forward', shortcut: 'Alt+Right', disabled: bFwd.disabled, action: goForward }, { label: '&Up One Level', disabled: bUp.disabled, action: goUp }, { sep: true }, ...PLACES.map(([id, label]) => ({ label, icon: placeIcon(id), radio: id === at, action: () => go(id) }))] },
           { label: '&Refresh', shortcut: 'F5', action: refresh }] },
         { label: 'F&avorites', items: ['emulsion', 'rentback', 'foreman'].map((id) => { const n = vfs.get(`url-${id}`); return n ? { label: n.name.replace(/\.url$/, ''), icon: 'link', action: () => files.open(n) } : null; }).concat([{ sep: true }, { label: '&Internet Explorer', icon: 'browser', action: () => launch('browser') }]) },
-        { label: '&Tools', items: [{ label: '&Search...', icon: 'search', action: () => launch('search') }, { label: 'Disk &Cleanup...', icon: 'cleanup', action: () => launch('cleanup') }, { sep: true }, { label: 'Folder &Options...', action: () => launch('folderopts') }] },
+        { label: '&Tools', items: [{ label: '&Search...', icon: 'search', action: () => launch('search') }, { label: 'Disk &Cleanup...', icon: 'cleanup', action: () => launch('cleanup') }, { sep: true }, { label: 'Folder &Options...', action: () => launch('folderopts', at === COMPUTER ? {} : { view: mode }) }] },
         { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }, { sep: true }, { label: '&About Windows', action: () => launch('winver') }] },
       ];
     });
