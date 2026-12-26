@@ -9,6 +9,21 @@ export class Spider {
     this.tab = Array.from({ length: 10 }, (_, i) => cards.splice(0, i < 4 ? 6 : 5));
     this.tab.forEach((p) => { p.at(-1).up = true; });
     this.stock = cards; this.found = Array.from({ length: 8 }, () => []); this.score = 500; this.moves = 0;
+    this.first = this.save();
+  }
+  /** The table as text: every card is its number, plus 104 when it lies face down. */
+  save(secs = 0) { const n = (p) => p.map((c) => c.id + (c.up ? 0 : 104)); return JSON.stringify([this.suits, this.score, this.moves, secs, this.tab.map(n), n(this.stock), this.found.map(n), ...(this.first ? [JSON.parse(this.first)] : [])]); }
+  /** A saved table back again as { game, secs }, or null when it is damaged. */
+  static load(text) {
+    try {
+      const [suits, score, moves, secs, tab, stock, found, first] = JSON.parse(text), all = [...tab.flat(), ...stock, ...found.flat()];
+      const whole = [score, moves, secs].every((x) => Number.isSafeInteger(x) && x >= 0);
+      if (!KINDS[suits] || !whole || tab.length !== 10 || found.length !== 8 || stock.length % 10 || all.length !== 104 || !all.every((x) => Number.isInteger(x) && x >= 0 && x < 208) || new Set(all.map((x) => x % 104)).size !== 104 || found.some((f) => f.length % 13)) return null;
+      const game = new Spider({ suits }), card = (x) => { const id = x % 104; return { s: KINDS[suits][Math.floor(id / 13) % 4], r: (id % 13) + 1, up: x < 104, id }; };
+      Object.assign(game, { score, moves, tab: tab.map((p) => p.map(card)), stock: stock.map(card), found: found.map((p) => p.map(card)) });
+      game.first = first ? JSON.stringify(first) : game.save();
+      return { game, secs };
+    } catch { return null; }
   }
   pile([k, i]) { return k === 'stock' ? this.stock : this[k]?.[i]; }
   get won() { return this.found.every((f) => f.length === 13); }

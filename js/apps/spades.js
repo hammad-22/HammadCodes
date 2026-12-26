@@ -4,7 +4,8 @@ import { h } from '../core/util.js';
 import { play } from '../core/sound.js';
 import { Spades } from '../core/spades.js';
 import { cardName } from './card-art.js';
-import { NAMES, trickTable, count, showRecord, scoreSheet } from './trick-table.js';
+import { NAMES, trickTable, scoreSheet } from './trick-table.js';
+import { started, ended, statistics } from './game-options.js';
 
 const SIDES = ['You and Lease', 'Lens and Level'], bidText = (b) => (b === 0 ? 'nil' : String(b));
 
@@ -25,7 +26,7 @@ register({
     });
     const hand = () => game.hands[0], { say, after } = t;
 
-    function fresh() { t.stop(); game = new Spades(); count('spades', 'played'); begin(); }
+    function fresh() { t.stop(); game = new Spades(); started('spades'); begin(); }
     function begin() { brokenSaid = false; play('card'); t.deal(bids); step(); }
     function bid(n) { if (game.phase !== 'bid' || game.turn !== 0 || !game.bid(n)) return; play('click'); os.announce(`You bid ${bidText(n)}.`); t.table.focus({ preventScroll: true }); step(); }
     function step() {
@@ -52,14 +53,14 @@ register({
     const showScore = (title, note) => scoreSheet(os, win, { title, note, head: SIDES, rows: game.history, sum: game.scores });
     async function tally() {
       t.layout(); const over = game.phase === 'over', won = over && game.leader === 0, mine = game;
-      if (over) { play(won ? 'win' : 'notify'); if (won) count('spades', 'won'); say('Game over.'); }
+      if (over) { play(won ? 'win' : 'notify'); ended('spades', won); say('Game over.'); }
       const side = (k) => { const b = [game.bids[k], game.bids[k + 2]], took = game.tricks[k] + game.tricks[k + 2]; return `${SIDES[k]} bid ${b[0] + b[1]} and took ${took}.`; };
       await showScore(over ? 'Game Over' : 'Score Sheet', over ? (won ? 'You and Lease won.' : 'Lens and Level won.') : `${side(0)} ${side(1)}`);
       if (win.closed || game !== mine) return;
       if (!over && game.next()) begin();
     }
     win.setMenu(() => [
-      { label: '&Game', items: [{ label: '&New Game', shortcut: 'F2', action: fresh }, { sep: true }, { label: '&Score...', shortcut: 'F9', action: () => showScore('Score Sheet') }, { label: 'S&tatistics...', action: () => showRecord(os, win, 'spades', 'Spades') }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
+      { label: '&Game', items: [{ label: '&New Game', shortcut: 'F2', action: fresh }, { sep: true }, { label: '&Score...', shortcut: 'F9', action: () => showScore('Score Sheet') }, { label: 'S&tatistics...', action: () => statistics(os, win, 'spades', 'Spades', () => game.phase !== 'over') }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
       { label: '&Help', items: [{ label: '&How to play', icon: 'help', action: () => os.dialogs.alert({ title: 'Spades', owner: win, text: 'You and Lease, across the table, play against Lens and Level.\n\nEach player says how many tricks they expect to take. Follow the suit that was led if you can. Spades beat every other suit, but nobody can lead one until a spade has been played.\n\nTake at least as many tricks as you both bid and you get 10 points for each, plus 1 for each extra trick. Take fewer and you lose 10 for each one you bid. Every ten extra tricks cost 100 points. Bidding nil means taking none: 100 points if you do it, 100 lost if you do not.\n\nThe first side to reach 500 wins. A side that falls to 200 below zero loses.' }) }, { label: '&All shortcuts', action: () => launch('help') }] },
     ]);
     win.keys({ F2: fresh, F9: () => { showScore('Score Sheet'); } });

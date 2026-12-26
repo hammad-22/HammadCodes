@@ -4,7 +4,7 @@ import { h, svg, reducedMotion } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { play } from '../core/sound.js';
 import { Backgammon, LEVELS, pips } from '../core/backgammon.js';
-import { count, showRecord } from './trick-table.js';
+import { started, ended, statistics } from './game-options.js';
 
 const cap = (t) => t[0].toUpperCase() + t.slice(1), W = 566, H = 420, R = 16, TIP = 158;
 /** Middle of a point as the person counts them: 1 to 24, 25 the bar, 0 the tray. */
@@ -31,7 +31,7 @@ register({
     const starts = () => [...new Set(game.legal().map((m) => m.from))];
     const choices = () => (!mine() ? [] : held ? [...spots.keys()] : starts());
 
-    function fresh() { beat?.dispose(); beat = null; game = new Backgammon(); held = 0; cursor = -1; pieces = []; men.replaceChildren(); count('backgammon', 'played'); play('dice'); draw(); opening(); }
+    function fresh() { beat?.dispose(); beat = null; game = new Backgammon(); held = 0; cursor = -1; pieces = []; men.replaceChildren(); started('backgammon'); play('dice'); draw(); opening(); }
     const opening = () => { const [a, b] = game.dice; say(game.turn ? `You rolled ${a}, red rolled ${b}. Red goes first.` : `You rolled ${a}, red rolled ${b}. You go first.`); os.announce(status.firstChild.textContent); if (game.turn) after(1500, red); else step(true); };
 
     /** Checkers keep their element when they stay put, so only the moved ones slide. */
@@ -107,7 +107,7 @@ register({
     const undo = () => { if (!mine() || !game.past.length) return; game.back(); step(); };
     async function finish() {
       draw(); const won = game.winner === 0, stake = ['', '', ' It was a gammon, which counts double.', ' It was a backgammon, which counts three times.'][game.stake] || '';
-      if (won) count('backgammon', 'won'); play(won ? 'win' : 'notify'); say(won ? 'You win.' : 'Red wins.'); const g = game;
+      ended('backgammon', won); play(won ? 'win' : 'notify'); say(won ? 'You win.' : 'Red wins.'); const g = game;
       if (await os.dialogs.confirm({ title: 'Backgammon', owner: win, icon: 'info', text: `${won ? 'You win!' : 'Red wins.'}${stake}\n\nDo you want to play again?` }) && !win.closed && g === game) fresh();
     }
     /** The place under the mouse, or -1. */
@@ -136,7 +136,7 @@ register({
     });
     for (const t of ['focus', 'blur']) s.on(table, t, () => draw());
     win.setMenu(() => [
-      { label: '&Game', items: [{ label: '&New Game', shortcut: 'F2', action: fresh }, { label: '&Undo', shortcut: 'Ctrl+Z', disabled: !mine() || !game.past.length, action: undo }, { sep: true }, ...LEVELS.map((k) => ({ label: `&${cap(k)}`, radio: settings.get('backgammonLevel') === k, action: () => settings.set('backgammonLevel', k) })), { sep: true }, { label: '&Show legal moves', checked: settings.get('backgammonHints'), action: () => { settings.set('backgammonHints', !settings.get('backgammonHints')); draw(); } }, { label: 'S&tatistics...', action: () => showRecord(os, win, 'backgammon', 'Backgammon') }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
+      { label: '&Game', items: [{ label: '&New Game', shortcut: 'F2', action: fresh }, { label: '&Undo', shortcut: 'Ctrl+Z', disabled: !mine() || !game.past.length, action: undo }, { sep: true }, ...LEVELS.map((k) => ({ label: `&${cap(k)}`, radio: settings.get('backgammonLevel') === k, action: () => settings.set('backgammonLevel', k) })), { sep: true }, { label: '&Show legal moves', checked: settings.get('backgammonHints'), action: () => { settings.set('backgammonHints', !settings.get('backgammonHints')); draw(); } }, { label: 'S&tatistics...', action: () => statistics(os, win, 'backgammon', 'Backgammon', () => !game.over) }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
       { label: '&Help', items: [{ label: '&How to play', icon: 'help', action: () => os.dialogs.alert({ title: 'Backgammon', owner: win, text: 'You are white. Move your checkers from the high points to the low ones, into your home at the lower right, and then off the board. The first side with all fifteen off wins.\n\nEach die moves one checker that many points. The same number twice gives four moves. Drag a checker, or click it and then a lit point.\n\nYou cannot land on a point with two or more red checkers. Land on one alone and it goes to the bar, and has to come in from the far end before red moves anything else. The same goes for yours.\n\nWhen all your checkers are home you may take them off.' }) }, { label: '&All shortcuts', action: () => launch('help', { topic: 'keys' }) }] },
     ]);
     win.keys({ F2: fresh, 'Mod+Z': undo }); win.body.append(table, status); fresh();

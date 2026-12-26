@@ -85,7 +85,7 @@ test('every menu item in every app works or is disabled', { annotation: [{ type:
 
 test('no phone number appears in any portfolio app, the prompt or the printout', async ({ page }) => {
   await desk(page); await arm(page); const number = /\d{3}[-. )]+\d{3}[-. ]+\d{4}/;
-  for (const id of PROGRAMS) { const w = await launch(page, id); expect(await w.innerText(), id).not.toMatch(number); expect(await w.innerHTML(), id).not.toMatch(/tel:/); }
+  for (const id of PROGRAMS) { const w = await launch(page, id); expect(await w.innerText(), id).not.toMatch(number); expect(await w.innerHTML(), id).not.toMatch(/tel:/); await page.evaluate(() => [...XP.os.wm.windows].forEach((x) => x.destroy())); /* a hundred open windows make this slow */ }
   await page.evaluate(() => dispatchEvent(new Event('beforeprint'))); expect(await page.locator('#print-root').textContent()).not.toMatch(number);
 });
 test('Media Player: library, skins, skin mode and equalizer', async ({ page }) => {

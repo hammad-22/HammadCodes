@@ -3,8 +3,9 @@
 export const isRed = (c) => c.s === 1 || c.s === 3;
 
 export class Klondike {
-  constructor({ draw = 1, rng = Math.random, deck } = {}) {
-    this.draw = draw;
+  /** scoring is 'standard', 'vegas' or 'none'. In Vegas a deck costs 52 and `bank` carries over what earlier games left. */
+  constructor({ draw = 1, scoring = 'standard', timed = false, bank = 0, rng = Math.random, deck } = {}) {
+    this.draw = draw; this.scoring = scoring; this.timed = timed && scoring === 'standard';
     const cards = deck ? deck.map((c) => ({ ...c })) : Array.from({ length: 52 }, (_, i) => ({ s: Math.floor(i / 13), r: (i % 13) + 1 }));
     if (!deck) for (let i = 51; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [cards[i], cards[j]] = [cards[j], cards[i]]; }
     cards.forEach((c) => { c.up = false; c.id = c.s * 13 + c.r - 1; });
@@ -13,7 +14,7 @@ export class Klondike {
     this.stock = cards;
     this.waste = [];
     this.found = [[], [], [], []];
-    this.score = 0;
+    this.score = scoring === 'vegas' ? bank - 52 : 0;
     this.moves = 0;
     this.passes = 0;
     this.#undo = [];
@@ -26,13 +27,21 @@ export class Klondike {
   get canFinish() { return !this.won && !this.stock.length && !this.waste.length && this.tab.every((p) => p.every((c) => c.up)); }
   #snap() { this.#undo.push(JSON.stringify([this.tab, this.stock, this.waste, this.found, this.score, this.passes])); if (this.#undo.length > 300) this.#undo.shift(); }
   undo() { const s = this.#undo.pop(); if (!s) return false; [this.tab, this.stock, this.waste, this.found, this.score, this.passes] = JSON.parse(s); this.moves++; return true; }
-  #add(n) { this.score = Math.max(0, this.score + n); }
+  #add(standard, vegas = 0) { if (this.scoring === 'standard') this.score = Math.max(0, this.score + standard); else if (this.scoring === 'vegas') this.score += vegas; }
+  /** Vegas goes through the deck once when drawing one card and three times when drawing three. */
+  get canDeal() { return this.stock.length > 0 || (this.waste.length > 0 && (this.scoring !== 'vegas' || this.passes + 1 < (this.draw === 1 ? 1 : 3))); }
+  /** A timed standard game loses 2 points every 10 seconds. */
+  tick(secs) { if (this.timed && secs % 10 === 0) this.#add(-2); }
+  /** What a timed game that took half a minute or more earns for speed. */
+  bonus(secs) { const n = this.timed && secs >= 30 ? Math.floor(20000 / secs) * 35 : 0; this.#add(n); return n; }
+  /** Ends the game as won. */
+  complete() { this.#undo = []; this.stock = []; this.waste = []; this.tab = this.tab.map(() => []); this.found = [0, 1, 2, 3].map((s) => Array.from({ length: 13 }, (_, i) => ({ s, r: i + 1, up: true, id: s * 13 + i }))); }
 
   deal() {
-    if (!this.stock.length && !this.waste.length) return false;
+    if (!this.canDeal) return false;
     this.#snap();
     if (this.stock.length) { for (let i = 0; i < this.draw && this.stock.length; i++) { const c = this.stock.pop(); c.up = true; this.waste.push(c); } }
-    else { while (this.waste.length) { const c = this.waste.pop(); c.up = false; this.stock.push(c); } this.passes++; if (this.draw === 1) this.#add(-100); }
+    else { while (this.waste.length) { const c = this.waste.pop(); c.up = false; this.stock.push(c); } this.passes++; if (this.draw === 1) this.#add(-100); else if (this.passes >= 3) this.#add(-20); }
     this.moves++;
     return true;
   }
@@ -56,9 +65,9 @@ export class Klondike {
     this.#snap();
     const src = this.pile(from);
     this.pile(to).push(...src.splice(n));
-    if (to[0] === 'found') this.#add(from[0] === 'found' ? 0 : 10);
+    if (to[0] === 'found') this.#add(from[0] === 'found' ? 0 : 10, from[0] === 'found' ? 0 : 5);
     else if (from[0] === 'waste') this.#add(5);
-    else if (from[0] === 'found') this.#add(-15);
+    else if (from[0] === 'found') this.#add(-15, -5);
     if (from[0] === 'tab' && src.length && !src.at(-1).up) { src.at(-1).up = true; this.#add(5); }
     this.moves++;
     return true;
@@ -75,6 +84,6 @@ export class Klondike {
       if (n < 0) continue;
       for (let i = 0; i < 7; i++) if (this.canDrop(f, n, ['tab', i]) && !(p[n].r === 13 && n === 0 && f[0] === 'tab')) return { from: f, n, to: ['tab', i] };
     }
-    return this.stock.length || this.waste.length ? { from: ['stock'], n: -1, to: ['waste'] } : null;
+    return this.canDeal ? { from: ['stock'], n: -1, to: ['waste'] } : null;
   }
 }

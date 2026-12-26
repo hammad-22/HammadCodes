@@ -5,7 +5,9 @@ import { settings } from '../core/settings.js';
 import { cardEl, cardName } from './card-art.js';
 
 // The other players are named after the desktop's three projects' own tools: a lens, a lease and a level.
+// Hearts, Options can give them other names, so the list is filled in from there.
 export const NAMES = ['You', 'Lens', 'Lease', 'Level'];
+const PACE = { slow: 1.7, normal: 1, fast: 0.45 };
 
 /**
  * o.kind and o.label name the table. o.game() is the current game, o.choose(i)
@@ -15,7 +17,9 @@ export const NAMES = ['You', 'Lens', 'Lease', 'Level'];
 export function trickTable(win, o) {
   const s = win.scope, table = h('div', { class: `cards tricks ${o.kind}`, tabIndex: 0, role: 'application', 'data-autofocus': '', 'aria-label': o.label });
   const status = h('div', { class: 'statusbar', role: 'status' }, h('span'), h('span')), els = new Map(), who = NAMES.map((n, p) => h('div', { class: `seat seat-${p}` }, h('b', null, n), h('span')));
-  let W = 80, H = 112, beat = null;
+  let W = 80, H = 112, beat = null, pace = 1;
+  const named = () => { const o2 = settings.get('heartsOptions'); NAMES.splice(1, 3, ...o2.names.map((n) => n.trim())); pace = PACE[o2.speed]; who.forEach((e, p) => { e.firstChild.textContent = NAMES[p]; }); };
+  named(); s.on(settings, 'heartsOptions', named);
   const hand = () => o.game().hands[0];
   const t = {
     table, status, who, els, at: 0, busy: false,
@@ -23,7 +27,7 @@ export function trickTable(win, o) {
     get hand() { return hand(); },
     get myTurn() { const g = o.game(); return g.phase === 'play' && g.turn === 0 && !t.busy; },
     say(text) { if (status.firstChild.textContent !== text) status.firstChild.textContent = text; },
-    after(ms, fn) { beat?.dispose(); beat = s.child('beat'); beat.timeout(() => { beat = null; fn(); }, reducedMotion() ? Math.min(ms, 350) : ms); },
+    after(ms, fn) { beat?.dispose(); beat = s.child('beat'); beat.timeout(() => { beat = null; fn(); }, reducedMotion() ? Math.min(ms, 350) : ms * pace); },
     stop() { beat?.dispose(); beat = null; },
     deal(...extra) { t.at = 0; t.busy = false; els.clear(); for (const c of o.game().hands.flat()) els.set(c.id, cardEl(c)); table.replaceChildren(...who, ...els.values(), ...extra); t.layout(false); },
     /** Moves the cursor onto a card that may be played, and says which. */
@@ -59,10 +63,6 @@ export function trickTable(win, o) {
   return t;
 }
 
-/** Games started and won, kept with the other card games. */
-export const record = (id) => settings.get('cardStats')[id] || { played: 0, won: 0 };
-export const count = (id, key) => settings.set('cardStats', { ...settings.get('cardStats'), [id]: { ...record(id), [key]: record(id)[key] + 1 } });
-export const showRecord = (os, win, id, name) => { const a = record(id); return os.dialogs.alert({ title: `${name} Statistics`, owner: win, text: `Games started: ${a.played}\nGames won: ${a.won}` }); };
 /** The score sheet: a head, one row a hand, and the sum. */
 export const scoreSheet = (os, win, { title, note, ok = 'OK', head, rows, sum }) => {
   const row = (l, cls) => h('tr', { class: cls }, l.map((v) => h('td', null, String(v))));

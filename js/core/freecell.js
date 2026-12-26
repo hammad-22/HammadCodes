@@ -43,6 +43,15 @@ export class FreeCell {
     if (to[0] === 'found') return count === 1 && (top ? top.s === c.s && c.r === top.r + 1 : c.r === 1);
     return count <= this.reach(to) && (!top || (isRed(top) !== isRed(c) && c.r === top.r - 1));
   }
+  /** Why a move is refused, in the words the game shows. */
+  whyNot(from, n, to) {
+    const p = this.pile(from), count = p ? p.length - n : 0;
+    if (count > 1 && from[0] === 'tab' && p.slice(n + 1).every((c, i) => c.r === p[n + i].r - 1 && isRed(c) !== isRed(p[n + i]))) {
+      const most = this.reach(to), top = to && this.pile(to)?.at(-1);
+      if (count > most && (!to || (to[0] === 'tab' && (!top || (isRed(top) !== isRed(p[n]) && p[n].r === top.r - 1))))) return `That move requires moving ${count} cards. You only have enough free space to move ${most} card${most === 1 ? '' : 's'}.`;
+    }
+    return 'That move is not allowed.';
+  }
   #put(from, n, to) { this.pile(to).push(...this.pile(from).splice(n)); }
   move(from, n, to) {
     if (!this.canDrop(from, n, to)) return false;
@@ -58,6 +67,7 @@ export class FreeCell {
   }
   sources() { return [...this.cell.map((_, i) => ['cell', i]), ...this.tab.map((_, i) => ['tab', i])]; }
   foundationFor(from) { const p = this.pile(from); for (let i = 0; i < 4; i++) if (p?.length && this.canDrop(from, p.length - 1, ['found', i])) return ['found', i]; return null; }
+  freeCell(from) { const i = from[0] === 'tab' && this.pile(from).length ? this.cell.findIndex((c) => !c.length) : -1; return i < 0 ? null : ['cell', i]; }
   autoStep() { for (const from of this.sources()) { const to = this.foundationFor(from); if (to) { this.move(from, this.pile(from).length - 1, to); return { from, to }; } } return null; }
   hint() {
     const from = this.sources(), runs = this.tab.map((p) => { let n = p.length - 1; while (n > 0 && p[n].r === p[n - 1].r - 1 && isRed(p[n]) !== isRed(p[n - 1])) n--; return n; });

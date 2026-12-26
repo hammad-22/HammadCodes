@@ -26,9 +26,9 @@ const PLACES = {
   [`${CV}\\Explorer\\StartMenu`]: ['startStyle', 'startLarge', 'startCount', 'startHover', 'startDocs', 'startPins', 'recentDocs', 'recentApps', 'hiddenApps', 'removedApps'],
   [`${CV}\\Explorer\\Taskbar`]: ['lockTaskbar', 'autoHide', 'groupTaskbar', 'taskbarRows', 'quickLaunch', 'quickItems', 'showClock', 'trayHide', 'trayRules'],
   [`${USER}\\Software\\Games\\Backgammon`]: ['backgammonLevel', 'backgammonHints'],
-  [`${USER}\\Software\\Games\\Cards`]: ['solitaireDraw', 'spiderSuits', 'cardStats'],
+  [`${USER}\\Software\\Games\\Cards`]: ['solitaireDraw', 'solitaireOptions', 'solitaireBank', 'cardBack', 'freecellOptions', 'spiderSuits', 'spiderOptions', 'spiderSaved', 'heartsOptions', 'cardStats'],
   [`${USER}\\Software\\Games\\Checkers`]: ['checkersLevel', 'checkersHints'],
-  [`${USER}\\Software\\Games\\Minesweeper`]: ['minesLevel', 'minesMarks', 'minesBest'],
+  [`${USER}\\Software\\Games\\Minesweeper`]: ['minesLevel', 'minesCustom', 'minesMarks', 'minesColor', 'minesSound', 'minesBest'],
   [`${USER}\\Software\\Games\\Pinball`]: ['pinballKeys', 'pinballSound', 'pinballScores', 'orbitScores'],
   [`${USER}\\Software\\Games\\Reversi`]: ['reversiLevel', 'reversiHints'],
 };

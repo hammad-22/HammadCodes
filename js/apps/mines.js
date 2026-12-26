@@ -2,7 +2,11 @@ import { register, launch } from '../core/registry.js';
 import { h, svg } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { Mines, LEVELS } from '../core/mines-engine.js';
-import { play } from '../core/sound.js';
+import { play as sound } from '../core/sound.js';
+import { customField } from './game-options.js';
+
+const play = (name) => { if (settings.get('minesSound')) sound(name); };
+const size = (level) => (level === 'custom' ? settings.get('minesCustom') : LEVELS[level]);
 
 const FLAG = '<svg viewBox="0 0 20 20" class="mine-art" aria-hidden="true"><path d="M7 3v14M4 17h8" stroke="#28303f" stroke-width="2" stroke-linecap="round"/><path d="M7.500 3.500c3-1.500 4 1.500 8.500 0v7c-4.500 1.500-5.500-1.500-8.500 0z" fill="url(#g-red)" stroke="#8f1a0f" stroke-width=".8"/></svg>';
 const MINE = '<svg viewBox="0 0 20 20" class="mine-art" aria-hidden="true"><path d="M10 1.500v17M1.500 10h17M4 4l12 12M16 4L4 16" stroke="#1a2030" stroke-width="1.800" stroke-linecap="round"/><circle cx="10" cy="10" r="5.600" fill="url(#g-dark)"/><circle cx="8.200" cy="8" r="1.600" fill="#fff" opacity=".85"/><circle cx="10.300" cy="10.500" r="1.500" fill="#ff5136"/></svg>';
@@ -45,7 +49,7 @@ register({
     }
     function fresh(next = level) {
       if (next !== level) { level = next; settings.set('minesLevel', next); }
-      game = new Mines(LEVELS[level]);
+      game = new Mines(size(level));
       stopClock?.(); stopClock = null; secs = 0;
       cursor = 0;
       grid.style.setProperty('--cols', game.w);
@@ -69,12 +73,17 @@ register({
     async function record() {
       const best = settings.get('minesBest'), t = Math.max(1, secs), old = best[level]?.time ?? 1000;
       os.announce(`You cleared the field in ${t} seconds.`);
-      if (t >= old) return;
+      if (t >= old || level === 'custom') return;
       const name = await os.dialogs.prompt({ title: 'New best time', owner: win, icon: 'star', text: `You have the fastest time for ${level}: ${t} seconds.\nType your name.`, value: 'Anonymous' });
       settings.set('minesBest', { ...settings.get('minesBest'), [level]: { time: t, name: (name?.trim() || 'Anonymous').slice(0, 30) } });
       bestTimes();
     }
-    const bestTimes = () => { const b = settings.get('minesBest'); os.dialogs.alert({ title: 'Best Times', icon: 'star', owner: win, text: Object.keys(LEVELS).map((k) => { const r = b[k]; return `${k[0].toUpperCase()}${k.slice(1)}:  ${Number.isFinite(r?.time) ? `${r.time} seconds, ${String(r.name).slice(0, 30)}` : 'no time yet'}`; }).join('\n') }); };
+    const bestTimes = () => os.dialogs.modal({ title: 'Fastest Mine Sweepers', owner: win, width: 330, build(w, done) {
+      const list = h('dl', null), draw = () => { const b = settings.get('minesBest'); list.replaceChildren(...Object.keys(LEVELS).map((k) => { const r = b[k], on = Number.isFinite(r?.time); return h('div', null, h('dt', null, `${k[0].toUpperCase()}${k.slice(1)}:`), h('dd', null, `${on ? r.time : 999} seconds`), h('dd', null, on ? String(r.name) : 'Anonymous')); })); };
+      draw(); w.body.append(h('div', { class: 'tool-pad mine-best' }, list), h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn', onclick: () => { settings.set('minesBest', {}); draw(); } }, 'Reset Scores'), h('button', { type: 'button', class: 'btn', 'data-autofocus': '', onclick: () => done(true) }, 'OK')));
+    } });
+    const customize = async () => { const v = await customField(os, win, { w: game.w, h: game.h, mines: game.mines }); if (!v || win.closed) return; settings.set('minesCustom', v); fresh('custom'); };
+    const tint = () => frame.classList.toggle('mono', !settings.get('minesColor'));
     const move = (i) => { const old = cursor; cursor = i; paint(old); paint(i); grid.setAttribute('aria-activedescendant', els[i].id); els[i].scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
     const dig = (i) => { move(i); after(game.cells[i].open ? game.chord(i) : game.open(i)); };
     const flag = (i) => { move(i); if (game.mark(i, settings.get('minesMarks'))) { paint(i); head(); play('click'); } };
@@ -98,6 +107,14 @@ register({
     s.on(window, 'pointercancel', cancel);
     s.on(window, 'blur', cancel);
     s.on(grid, 'contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); });
+    // The old secret: type xyzzy, then Shift+Enter, and the pixel in the corner of the screen shows what a square hides.
+    let typed = '', pixel = null;
+    s.on(win.el, 'keydown', (e) => {
+      if (e.key.length === 1) typed = (typed + e.key.toLowerCase()).slice(-5);
+      if (e.key !== 'Enter' || !e.shiftKey || typed !== 'xyzzy' || pixel) return;
+      e.preventDefault(); e.stopPropagation(); pixel = h('i', { class: 'mine-pixel', 'aria-hidden': 'true' }); document.body.append(pixel); s.add(() => pixel.remove());
+      s.on(grid, 'pointermove', (ev) => { const el = ev.target.closest('.mine'); if (el) pixel.classList.toggle('mined', game.cells[+el.dataset.i].mine); });
+    }, true);
     s.on(grid, 'keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const x = cursor % game.w, y = Math.floor(cursor / game.w);
@@ -107,13 +124,14 @@ register({
     });
     const custom = Object.keys(LEVELS).map((k) => [k, `${k[0].toUpperCase()}${k.slice(1)}`]);
     win.setMenu(() => [
-      { label: '&Game', items: [{ label: '&New', shortcut: 'F2', action: () => fresh() }, { sep: true }, ...custom.map(([k, t]) => ({ label: `&${t}`, radio: level === k, action: () => fresh(k) })), { sep: true }, { label: '&Marks (?)', checked: settings.get('minesMarks'), action: () => settings.set('minesMarks', !settings.get('minesMarks')) }, { label: 'Best &Times...', action: bestTimes }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
+      { label: '&Game', items: [{ label: '&New', shortcut: 'F2', action: () => fresh() }, { sep: true }, ...custom.map(([k, t]) => ({ label: `&${t}`, radio: level === k, action: () => fresh(k) })), { label: '&Custom...', radio: level === 'custom', action: customize }, { sep: true }, { label: '&Marks (?)', checked: settings.get('minesMarks'), action: () => settings.set('minesMarks', !settings.get('minesMarks')) }, { label: 'Co&lor', checked: settings.get('minesColor'), action: () => settings.set('minesColor', !settings.get('minesColor')) }, { label: '&Sound', checked: settings.get('minesSound'), action: () => settings.set('minesSound', !settings.get('minesSound')) }, { sep: true }, { label: 'Best &Times...', action: bestTimes }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
       { label: '&Help', items: [{ label: '&How to play', icon: 'help', action: () => os.dialogs.alert({ title: 'Minesweeper', owner: win, text: 'Open every square that does not hide a mine. A number tells you how many mines touch that square.\n\nMouse: click to open, right-click to flag, click a number to open around it once its flags are placed.\nTouch: tap to open, press and hold to flag.\nKeyboard: arrows to move, Space to open, F to flag, F2 for a new game.' }) }, { label: '&All shortcuts', action: () => launch('help') }] },
     ]);
     win.keys({ F2: () => fresh() });
     win.on('minimize', () => { stopClock?.(); stopClock = null; });
     win.on('restore', startClock);
-    win.body.append(h('div', { class: 'mines' }, h('div', { class: 'mine-head' }, count, face, clock), wrap, mode));
+    const frame = h('div', { class: 'mines' }, h('div', { class: 'mine-head' }, count, face, clock), wrap, mode); win.body.append(frame);
+    s.on(settings, 'minesColor', tint); tint();
     fresh();
   },
 });

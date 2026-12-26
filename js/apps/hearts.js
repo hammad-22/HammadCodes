@@ -1,10 +1,12 @@
 // Hearts, against three computer players.
 import { register, launch } from '../core/registry.js';
 import { h } from '../core/util.js';
+import { settings } from '../core/settings.js';
 import { play } from '../core/sound.js';
 import { Hearts, points } from '../core/hearts.js';
 import { cardName } from './card-art.js';
-import { NAMES, trickTable, count, showRecord, scoreSheet } from './trick-table.js';
+import { NAMES, trickTable, scoreSheet } from './trick-table.js';
+import { started, ended, statistics, heartsOptions } from './game-options.js';
 
 const ARROW = { left: 'left', right: 'right', across: 'across the table' };
 
@@ -25,7 +27,7 @@ register({
     });
     const hand = () => game.hands[0], { say, after } = t;
 
-    function fresh() { t.stop(); game = new Hearts(); count('hearts', 'played'); begin(); }
+    function fresh() { t.stop(); game = new Hearts(); started('hearts'); begin(); }
     function begin() { picks = new Set(); play('card'); t.deal(pass); step(); }
     /** Moves the game along whenever it is not waiting for the person. */
     function step() {
@@ -52,18 +54,19 @@ register({
     const showScore = (title, note) => scoreSheet(os, win, { title, note, head: NAMES, rows: game.history, sum: game.scores });
     async function tally() {
       t.layout(); const over = game.phase === 'over', lead = game.leaders, won = over && lead.includes(0);
-      if (over) { play(won ? 'win' : 'notify'); if (won) count('hearts', 'won'); say('Game over.'); }
+      if (over) { play(won ? 'win' : 'notify'); ended('hearts', won); say('Game over.'); }
       const moon = game.moon >= 0 ? `${game.moon ? `${NAMES[game.moon]} took` : 'You took'} every point, so everyone else gets 26. ` : '';
       const mine = game;
       await showScore(over ? 'Game Over' : 'Score Sheet', over ? `${moon}${won ? (lead.length > 1 ? 'You tied for first place.' : 'You won.') : `${lead.map((p) => NAMES[p]).join(' and ')} won.`}` : moon || null);
       if (win.closed || game !== mine) return;
       if (!over && game.next()) begin();
     }
+    const options = async () => { const o = await heartsOptions(os, win); if (o) settings.set('heartsOptions', o); };
     win.setMenu(() => [
-      { label: '&Game', items: [{ label: '&New Game', shortcut: 'F2', action: fresh }, { sep: true }, { label: '&Score...', shortcut: 'F9', action: () => showScore('Score Sheet') }, { label: 'S&tatistics...', action: () => showRecord(os, win, 'hearts', 'Hearts') }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
+      { label: '&Game', items: [{ label: '&New Game', shortcut: 'F2', action: fresh }, { sep: true }, { label: '&Score...', shortcut: 'F9', action: () => showScore('Score Sheet') }, { label: 'S&tatistics...', action: () => statistics(os, win, 'hearts', 'Hearts', () => game.phase !== 'over') }, { label: '&Options...', shortcut: 'F5', action: options }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
       { label: '&Help', items: [{ label: '&How to play', icon: 'help', action: () => os.dialogs.alert({ title: 'Hearts', owner: win, text: 'Try to take as few points as you can. Each heart is worth 1 point and the queen of spades is worth 13.\n\nFirst pass three cards. Whoever holds the two of clubs leads it. Follow the suit that was led if you can; the highest card of that suit takes the trick and leads next. Hearts cannot be led until one has been played.\n\nIf you take every point in a hand, everyone else gets 26 instead. When someone reaches 100, the lowest score wins.' }) }, { label: '&All shortcuts', action: () => launch('help') }] },
     ]);
-    win.keys({ F2: fresh, F9: () => { showScore('Score Sheet'); } });
+    win.keys({ F2: fresh, F5: () => { options(); }, F9: () => { showScore('Score Sheet'); } });
     fresh();
     win.debug = { get game() { return game; }, step };
   },

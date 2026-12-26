@@ -5,13 +5,15 @@ import { h, formatTime, reducedMotion } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { cardEl, cardName, INK, PIP, RANK } from './card-art.js';
 import { play } from '../core/sound.js';
+import { started as noteStart, ended, statistics } from './game-options.js';
 
 /**
  * @param t {
  *   id, name, icon, width, height, keywords, help,
  *   piles: [['tab', 0], ...], cols, col(pile): column it sits in, bottom: other piles sit under the columns,
  *   deal(settings, choice): a new game, status(game): text, options({ game, fresh, os, win, settings }): menu items,
- *   stuck: what to say when there is no hint, blocked(game): why the stock will not deal
+ *   blocked: why the stock will not deal, tick(game, secs): every second, over(game, secs): the score once won,
+ *   look(settings): { bar, clock, outline, still, dealing, suit, resign, double, messages }, keys(ctx), startup(settings), leave(game, secs)
  * }
  */
 export const registerCards = (t) => register({
@@ -27,15 +29,23 @@ export const registerCards = (t) => register({
     const slots = PILES.map((p) => { const e = h('div', { class: `slot slot-${p[0]}`, dataset: { pile: key(p) } }); return e; });
     const find = (k) => PILES.find((p) => key(p) === k);
 
-    const stats = () => settings.get('cardStats')[t.id] || { played: 0, won: 0 };
-    const record = (k) => { const all = settings.get('cardStats'), a = stats(); settings.set('cardStats', { ...all, [t.id]: { ...a, [k]: a[k] + 1 } }); };
+    const look = () => ({ bar: true, clock: true, dealing: true, suit: true, ...t.look?.(settings) });
+    let savedAt = -1, noted = false, runsWere = 0; // the move a game was saved at, and whether its end is in the statistics
+    const live = () => started && !game.won && !noted;
+    const lose = () => { if (live() && savedAt !== game.moves) ended(t.id, false); noted = true; if (started) t.ends?.(game, settings); };
+    /** A new game that first asks, where the game does, and counts the old one as lost. */
+    async function renew(choice) {
+      if (live() && look().resign && !(await os.dialogs.confirm({ title: t.name, owner: win, icon: 'question', text: 'Do you want to resign this game?' }))) return;
+      if (!win.closed) fresh(choice);
+    }
     function fresh(choice) {
+      lose(); noted = false; savedAt = -1;
       stopParty();
       finishing = false;
       held = null;
       game = t.deal(settings, choice);
       win.setTitle(t.title?.(game) || t.name);
-      secs = 0; started = false;
+      secs = choice?.secs || 0; started = !!choice?.game?.moves; runsWere = runs(); // a saved game goes on, and was counted when it began
       els.clear();
       for (const p of PILES) for (const c of game.pile(p)) els.set(c.id, cardEl(c));
       table.replaceChildren(...slots, ...els.values());
@@ -60,7 +70,7 @@ export const registerCards = (t) => register({
       H = W * 1.400;
       table.style.setProperty('--cw', `${W}px`);
       table.style.setProperty('--ch', `${H}px`);
-      table.classList.toggle('still', !animate || reducedMotion());
+      table.classList.toggle('still', !animate || reducedMotion() || !!look().still);
       PILES.forEach((p, i) => {
         const b = pos(p);
         Object.assign(slots[i].style, { transform: `translate(${b.x}px, ${b.y}px)` });
@@ -74,11 +84,13 @@ export const registerCards = (t) => register({
           e.setAttribute('aria-label', c.up ? cardName(c) : 'Face-down card');
         });
       });
-      slots[PILES.findIndex((p) => p[0] === 'stock')]?.classList.toggle('spent', !game.stock.length && !game.waste?.length);
+      slots[PILES.findIndex((p) => p[0] === 'stock')]?.classList.toggle('spent', !(game.canDeal ?? game.stock.length) && !game.stock.length);
       mark();
       status.firstChild.textContent = game.won ? 'You won!' : t.status(game);
-      status.lastChild.textContent = `Time: ${formatTime(secs)}   Moves: ${game.moves}`;
+      bar();
     }
+    const bar = () => { const l = look(); status.hidden = !l.bar; status.lastChild.textContent = `${l.clock ? `Time: ${formatTime(secs)}   ` : ''}Moves: ${game.moves}`; };
+    const runs = () => game.found.filter((f) => f.length === 13).length;
     const mark = () => {
       table.querySelectorAll('.cursor,.held').forEach((e) => e.classList.remove('cursor', 'held'));
       if (held) game.pile(held.p).slice(held.n).forEach((c) => els.get(c.id).classList.add('held'));
@@ -86,16 +98,19 @@ export const registerCards = (t) => register({
       const p = PILES[focusAt.p], pile = game.pile(p), n = Math.min(pile.length - 1, focusAt.n < 0 ? pile.length - 1 : focusAt.n);
       (n >= 0 ? els.get(pile[n].id) : slots[focusAt.p]).classList.add('cursor');
     };
-    function did(ok, sound = 'card') {
-      if (ok) { if (!started) record('played'); started = true; play(sound); }
+    function did(ok, sound = 'card', animate = true) {
+      if (ok) { if (!started) noteStart(t.id); started = true; play(sound); }
       held = null;
-      layout();
+      const more = runs() > runsWere; runsWere = runs();
+      layout(animate && !(more && !look().suit));
       if (ok && game.won) win_();
       return ok;
     }
-    const auto = (p) => { const to = game.foundationFor(p); return to ? did(game.move(p, game.pile(p).length - 1, to)) : false; };
+    const auto = (p) => { const to = game.foundationFor(p) || (look().double && game.freeCell?.(p)); return to ? did(game.move(p, game.pile(p).length - 1, to)) : false; };
     function finish() { if (finishing || !game.canFinish) return; finishing = true; const step = () => { if (!finishing) return; if (!game.autoStep()) { finishing = false; return; } did(true); if (!game.won) s.timeout(step, 90); else finishing = false; }; step(); }
-    function win_() { play('win'); record('won'); os.announce('You won.'); party(); }
+    function win_() { if (!noted) { const score = t.over?.(game, secs); noted = true; ended(t.id, true, score); t.ends?.(game, settings); layout(false); } play('win'); os.announce('You won.'); party(); }
+    /** The old shortcut that wins at once. It never counts as a win. */
+    function cheat() { if (!game.complete || game.won || finishing) return; if (!started) noteStart(t.id); started = true; lose(); game.complete(); held = null; layout(false); win_(); }
     function party() { // cards tumble off the foundations
       if (reducedMotion()) return;
       const cv = h('canvas', { class: 'party', 'aria-hidden': 'true' });
@@ -120,7 +135,7 @@ export const registerCards = (t) => register({
     }
     const stopParty = () => cele?.();
 
-    function deal() { if (!game.deal) return; if (!did(game.deal()) && game.stock.length && t.blocked) os.dialogs.alert({ title: t.name, owner: win, text: t.blocked }); }
+    function deal() { if (!game.deal) return; if (!did(game.deal(), 'card', look().dealing) && game.stock.length && t.blocked) os.dialogs.alert({ title: t.name, owner: win, text: t.blocked }); }
 
     // ---- Pointer ----
     const hit = (e) => { const c = e.target.closest('.card'); if (c) return { p: c._pile, n: c._n }; const sl = e.target.closest('.slot'); return sl ? { p: find(sl.dataset.pile), n: -1 } : null; };
@@ -133,41 +148,51 @@ export const registerCards = (t) => register({
       e.preventDefault();
       table.focus({ preventScroll: true });
       if (at.p[0] === 'stock') { deal(); return; }
-      if (!game.canLift(at.p, at.n)) return;
+      if (!game.canLift(at.p, at.n)) { // dragging a run that is too long says why
+        const say = game.whyNot && look().messages && at.n >= 0 && at.n < game.pile(at.p).length - 1 && game.whyNot(at.p, at.n);
+        if (say) { const d = s.child('card-drag'); d.on(window, 'pointermove', (ev) => { if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) > 8) { d.dispose(); refuse(say); } }); for (const n of ['pointerup', 'pointercancel']) d.on(window, n, () => d.dispose()); }
+        return;
+      }
       const cards = game.pile(at.p).slice(at.n), nodes = cards.map((c) => els.get(c.id));
       const id = cards[0].id, again = lastTap.id === id && performance.now() - lastTap.t < 420;
       const d = s.child('card-drag'), base = spread(at.p).slice(at.n), sx = e.clientX, sy = e.clientY;
-      let moved = false;
+      let moved = false, ghost = null;
       d.on(window, 'pointermove', (ev) => {
         if (ev.pointerId !== e.pointerId) return;
         if (ev.pointerType === 'mouse' && !ev.buttons) { d.dispose(); layout(); return; }
         const dx = ev.clientX - sx, dy = ev.clientY - sy;
         if (!moved && Math.hypot(dx, dy) < 5) return;
         moved = true;
+        if (look().outline) { // only a frame follows the pointer until the cards are let go
+          if (!ghost) { ghost = h('div', { class: 'card-ghost', style: { height: `${H + base.at(-1).y - base[0].y}px` } }); table.append(ghost); }
+          ghost.style.transform = `translate(${base[0].x + dx}px, ${base[0].y + dy}px)`; return;
+        }
         nodes.forEach((n, i) => { n.classList.add('dragging'); n.style.zIndex = 500 + i; n.style.transform = `translate(${base[i].x + dx}px, ${base[i].y + dy}px)`; });
       });
       d.add(() => nodes.forEach((n) => n.classList.remove('dragging')));
       const end = (ev, drop) => {
         if (ev.pointerId !== undefined && ev.pointerId !== e.pointerId) return;
-        d.dispose();
+        d.dispose(); const at0 = (ghost || nodes[0]).getBoundingClientRect(); ghost?.remove();
         if (!moved) {
           lastTap = { id, t: performance.now() };
           if (drop && again && at.n === game.pile(at.p).length - 1) { lastTap.id = null; auto(at.p); }
           return;
         }
-        const to = drop && best(nodes[0], at);
+        const to = drop && best(at0, at), over = drop && !to && look().messages && game.whyNot && best(at0, at, true);
         did(!!to && game.move(at.p, at.n, to));
+        if (over) refuse(game.whyNot(at.p, at.n, over));
       };
       d.on(window, 'pointerup', (ev) => end(ev, true));
       d.on(window, 'pointercancel', (ev) => end(ev, false));
       d.on(window, 'blur', () => end({}, false));
     });
-    /** The legal pile the dragged card overlaps most. */
-    function best(node, at) {
-      const r = node.getBoundingClientRect(), t = table.getBoundingClientRect(), x = r.left - t.left, y = r.top - t.top;
+    const refuse = (text) => os.dialogs.alert({ title: t.name, owner: win, text });
+    /** The legal pile the dragged card overlaps most, or with `any`, the pile it lies on whether legal or not. */
+    function best(r, at, any) {
+      const t = table.getBoundingClientRect(), x = r.left - t.left, y = r.top - t.top;
       let win1 = null, area = 0;
       for (const p of PILES) {
-        if (!game.canDrop(at.p, at.n, p)) continue;
+        if (any ? p === at.p || p[0] === 'stock' : !game.canDrop(at.p, at.n, p)) continue;
         // Anywhere along a column counts, not just its last card.
         const sp = spread(p), b = sp.at(-1) || pos(p), off = Math.max(0, pos(p).y - y, y - b.y);
         const a = Math.max(0, W - Math.abs(b.x - x)) * Math.max(0, H - off);
@@ -179,6 +204,7 @@ export const registerCards = (t) => register({
 
     // ---- Keyboard: Space picks up, arrows aim, Space puts down ----
     s.on(table, 'keydown', (e) => {
+      if (e.altKey && e.shiftKey && e.code === 'Digit2') { e.preventDefault(); cheat(); return; }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const p = PILES[focusAt.p], pile = game.pile(p);
       const k = e.key;
@@ -192,11 +218,11 @@ export const registerCards = (t) => register({
       else if (k === 'ArrowUp') { if (!inTab) { if (t.bottom) enter(); } else if (!held && n0 > 0 && pile[n0 - 1].up) focusAt.n = n0 - 1; else if (!t.bottom) across(); say(); }
       else if (k === 'Escape' && held) held = null;
       else if (k === ' ' || k === 'Enter') {
-        if (held) { const h0 = held; if (h0.p === p) held = null; else if (did(game.move(h0.p, h0.n, p))) focusAt.n = -1; else play('error'); }
+        if (held) { const h0 = held; if (h0.p === p) held = null; else if (did(game.move(h0.p, h0.n, p))) focusAt.n = -1; else { play('error'); if (look().messages && game.whyNot) refuse(game.whyNot(h0.p, h0.n, p)); } }
         else if (p[0] === 'stock') deal();
         else { const n = focusAt.n < 0 ? pile.length - 1 : focusAt.n; if (k === 'Enter' && auto(p)) focusAt.n = -1; else if (game.canLift(p, n)) { held = { p, n }; os.announce(`Picked up ${cardName(pile[n])}`); } }
       } else if (k.toLowerCase() === 'd') deal();
-      else if (k.toLowerCase() === 'h') hint();
+      else if (['h', 'm'].includes(k.toLowerCase())) hint();
       else return;
       e.preventDefault();
       layout();
@@ -204,18 +230,20 @@ export const registerCards = (t) => register({
     for (const t of ['focus', 'blur']) s.on(table, t, mark);
     function hint() { const m = game.hint(); if (!m) { os.dialogs.alert({ title: t.name, owner: win, text: 'There are no more moves to suggest. You could undo a few steps or deal a new game.' }); return; } const p = game.pile(m.from), e = m.n < 0 ? slots[PILES.findIndex((q) => q[0] === m.from[0])] : els.get(p[m.n].id); const top = m.n < 0 && p.length ? els.get(p.at(-1).id) : e; top.classList.add('hint'); s.timeout(() => top.classList.remove('hint'), 1100); os.announce(m.n < 0 ? 'Hint: deal from the stock.' : `Hint: move ${cardName(p[m.n])}.`); }
     const undo = () => { if (finishing) return; stopParty(); if (game.undo()) { held = null; play('card'); layout(); } };
-    const showStats = async () => { const a = stats(); if (await os.dialogs.confirm({ title: `${t.name} Statistics`, owner: win, icon: 'info', text: `Games played: ${a.played}\nGames won: ${a.won}\nWin rate: ${a.played ? Math.round(a.won / a.played * 100) : 0}%`, buttons: [{ label: '&Clear', value: true }, { label: 'OK', value: false }] })) settings.set('cardStats', { ...settings.get('cardStats'), [t.id]: { played: 0, won: 0 } }); };
+    const showStats = () => statistics(os, win, t.id, t.name, live);
+    const ctx = { game: () => game, fresh: renew, restart: fresh, layout, os, win, settings, secs: () => secs, saved: () => { savedAt = game.moves; } };
     win.setMenu(() => [
-      { label: '&Game', items: [{ label: t.newLabel || '&Deal', shortcut: 'F2', action: () => fresh() }, { sep: true }, { label: '&Undo', shortcut: 'Ctrl+Z', disabled: !game.canUndo || finishing, action: undo }, { label: '&Hint', shortcut: 'H', disabled: game.won, action: hint }, { label: '&Finish Game', disabled: !game.canFinish, action: finish }, { sep: true }, ...t.options({ game, fresh, os, win, settings }), { label: 'S&tatistics...', action: showStats }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
+      { label: '&Game', items: [{ label: t.newLabel || '&Deal', shortcut: 'F2', action: () => renew() }, { sep: true }, { label: '&Undo', shortcut: 'Ctrl+Z', disabled: !game.canUndo || finishing, action: undo }, { label: '&Hint', shortcut: 'H', disabled: game.won, action: hint }, { label: '&Finish Game', disabled: !game.canFinish, action: finish }, { sep: true }, ...t.options(ctx), { label: 'S&tatistics...', shortcut: 'F4', action: showStats }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
       { label: '&Help', items: [{ label: '&How to play', icon: 'help', action: () => os.dialogs.alert({ title: t.name, owner: win, text: t.help }) }, { label: '&All shortcuts', action: () => launch('help') }] },
     ]);
-    win.keys({ ...t.keys?.({ game: () => game, fresh, os, win }), F2: () => fresh(), 'Mod+Z': undo });
-    s.interval(() => { if (started && !game.won && !win.minimized && !document.hidden) { secs++; status.lastChild.textContent = `Time: ${formatTime(secs)}   Moves: ${game.moves}`; } }, 1000);
+    win.keys({ ...t.keys?.(ctx), F2: () => renew(), F4: showStats, 'Mod+Z': undo });
+    s.interval(() => { if (started && !game.won && !win.minimized && !document.hidden) { secs++; bar(); if (t.tick) { t.tick(game, secs); status.firstChild.textContent = t.status(game); } } }, 1000);
     win.body.append(table, status);
     const ro = new ResizeObserver(() => { if (game) layout(false); });
     ro.observe(table);
     s.add(() => ro.disconnect());
-    fresh();
-    win.debug = { get game() { return game; }, layout, did };
+    fresh(t.startup?.(settings));
+    s.add(() => { if (live()) t.leave?.(ctx); lose(); });
+    win.debug = { get game() { return game; }, layout, did, deal };
   },
 });
