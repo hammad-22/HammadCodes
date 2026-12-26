@@ -19,7 +19,7 @@ test('every Control Panel task opens a window', async ({ page }) => {
 });
 test('Sounds: Apply waits, No Sounds silences, a file of your own is kept, Default clears it', async ({ page }) => {
   await desk(page); await launch(page, 'sounds'); const w = active(page), apply = w.getByRole('button', { name: 'Apply' });
-  await expect(apply).toBeDisabled(); await w.getByLabel('Sound scheme:').selectOption('none'); expect(await get(page, 'silentSounds')).toEqual([]); await apply.click(); expect((await get(page, 'silentSounds')).length).toBe(15);
+  await expect(apply).toBeDisabled(); await w.getByLabel('Sound scheme:').selectOption('none'); expect(await get(page, 'silentSounds')).toEqual([]); await apply.click(); expect((await get(page, 'silentSounds')).length).toBe(17);
   expect(await page.evaluate(() => XP.os.play('error'))).toBe(false); await w.getByLabel('Sound scheme:').selectOption('default'); await apply.click(); expect(await page.evaluate(() => XP.os.play('error'))).toBe(true);
   await w.getByRole('option', { name: 'Default Beep' }).click(); const pick = page.waitForEvent('filechooser'); await w.getByRole('button', { name: 'Browse...' }).click(); await (await pick).setFiles({ name: 'my beep.wav', mimeType: 'audio/wav', buffer: wav() }); await expect(w.locator('.cp-sound')).toContainText('my beep.wav');
   await page.goto('/?boot=skip'); await expect(page.locator('html')).toHaveAttribute('data-state', 'desktop'); await launch(page, 'sounds'); await active(page).getByRole('option', { name: 'Default Beep' }).click(); await expect(active(page).locator('.cp-sound')).toContainText('my beep.wav');

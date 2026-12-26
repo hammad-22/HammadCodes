@@ -177,7 +177,11 @@ register({
       const [f] = await pickFiles('image/*'); if (!f || win.closed) return;
       try { const kept = storage.write('picture', await squarePicture(f)); pick = 'own'; settings.set('userPicture', 'own'); settings.emit('userPicture', 'own'); draw(); if (!kept) os.dialogs.alert({ title: 'User Accounts', owner: win, text: 'Your picture is in use, but this browser could not save it for your next visit.' }); } catch { os.dialogs.error(`"${f.name}" is not a picture Windows can use. Try a JPEG or PNG file.`, 'User Accounts', win); }
     };
-    win.body.classList.add('users'); win.body.append(h('header', null, now, h('div', null, h('h2', null, 'Pick a new picture for your account'), h('p', null, 'It appears on the Welcome screen and the Start menu.'))), grid, h('button', { type: 'button', class: 'inline-link', onclick: browse }, 'Browse for more pictures'), h('div', { class: 'button-row' }, ok, btn('Close', () => win.close())));
+    const logon = () => os.dialogs.modal({ title: 'Select logon and logoff options', owner: win, width: 380, build(w, done) {
+      const c = h('input', { type: 'checkbox', checked: !settings.get('classicLogon'), 'data-autofocus': '' });
+      w.body.append(h('div', { class: 'tool-pad' }, h('label', { class: 'check-row' }, c, ' Use the Welcome screen'), h('p', null, 'With the Welcome screen, you click your name to sign in. If you turn it off, the classic Log On window appears instead.')), h('div', { class: 'button-row' }, btn('Apply Options', () => { settings.set('classicLogon', !c.checked); done(true); }), btn('Cancel', () => done(null))));
+    } });
+    win.body.classList.add('users'); win.body.append(h('header', null, now, h('div', null, h('h2', null, 'Pick a new picture for your account'), h('p', null, 'It appears on the Welcome screen and the Start menu.'))), grid, h('button', { type: 'button', class: 'inline-link', onclick: browse }, 'Browse for more pictures'), h('button', { type: 'button', class: 'inline-link', onclick: logon }, 'Change the way users log on or off'), h('div', { class: 'button-row' }, ok, btn('Close', () => win.close())));
     draw();
   },
 });

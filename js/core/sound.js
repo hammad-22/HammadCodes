@@ -158,6 +158,8 @@ const SOUNDS = {
   question: (out) => { const o = room(out, 0.3); keys(o, D.A4, 0, 0.5, 0.12); keys(o, D.D5, 0.1, 0.8, 0.12); },
   ding: (out) => { const o = room(out, 0.25); keys(o, D.Cs5, 0, 0.7, 0.15); keys(o, D.Fs5, 0.004, 0.55, 0.07); },
   notify: (out) => { const o = room(out, 0.25); tone(o, { f: 520, to: 1180, d: 0.07, v: 0.16 }); keys(o, D.D6, 0.045, 0.35, 0.11); },
+  message: (out) => { const o = room(out, 0.22); keys(o, D.G4, 0, 0.3, 0.12, -0.2); keys(o, D.D5, 0.09, 0.3, 0.12); keys(o, D.B5, 0.18, 0.6, 0.1, 0.2); },
+  nudge: (o) => [0, 0.09, 0.18, 0.27, 0.36].forEach((t, i) => { tone(o, { f: 150 - i * 6, t, d: 0.07, v: 0.2, type: 'triangle' }); noise(o, { t, d: 0.05, v: 0.16, f: 500, q: 1.4 }); }),
   connect: (out) => { const o = room(out, 0.2); keys(o, D.D4, 0, 0.28, 0.14); keys(o, D.A4, 0.13, 0.5, 0.14); },
   disconnect: (out) => { const o = room(out, 0.2); keys(o, D.A4, 0, 0.28, 0.14); keys(o, D.D4, 0.13, 0.5, 0.14); },
   click: (o) => { noise(o, { d: 0.018, v: 0.2, f: 2100, q: 1.2 }); tone(o, { f: 620, to: 300, d: 0.022, v: 0.07 }); },
@@ -177,7 +179,7 @@ export const SOUND_NAMES = Object.keys(SOUNDS);
 /** The events in Sounds and Audio Devices. `file` spots the matching file among the ones a visitor picks. */
 export const SOUND_EVENTS = [
   ['error', 'Critical Stop', /critical/i], ['ding', 'Default Beep', /\bding|default/i], ['disconnect', 'Device Disconnect', /hardware remove|disconnect/i], ['connect', 'Device Connect', /hardware insert|connect/i], ['recycle', 'Empty Recycle Bin', /recycle/i], ['warning', 'Exclamation', /exclamation/i], ['shutdown', 'Exit Windows', /shut ?down/i],
-  ['minimize', 'Minimize', /minimize/i], ['question', 'Question', /question/i], ['restore', 'Restore', /restore/i], ['click', 'Start Navigation', /navigation|\bstart\.|\bclick/i], ['startup', 'Start Windows', /start ?up/i], ['notify', 'System Notification', /balloon|notif/i], ['logoff', 'Windows Logoff', /log ?off/i], ['logon', 'Windows Logon', /log ?on/i],
+  ['minimize', 'Minimize', /minimize/i], ['message', 'Messenger: Message Arrives', /type\.|message/i], ['nudge', 'Messenger: Nudge', /nudge/i], ['question', 'Question', /question/i], ['restore', 'Restore', /restore/i], ['click', 'Start Navigation', /navigation|\bstart\.|\bclick/i], ['startup', 'Start Windows', /start ?up/i], ['notify', 'System Notification', /balloon|notif/i], ['logoff', 'Windows Logoff', /log ?off/i], ['logon', 'Windows Logon', /log ?on/i],
 ].map(([id, name, file]) => ({ id, name, file }));
 
 // A visitor's own file for an event, decoded on first use.

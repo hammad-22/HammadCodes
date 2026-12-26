@@ -79,6 +79,7 @@ export function createShell(os) {
     const n = running();
     const user = h('button', { type: 'button', class: 'login-user', onclick: () => login() }, avatar(48), h('span', null, h('strong', null, person.name), h('small', null, n ? `${n} program${n === 1 ? '' : 's'} running` : 'Click to sign in')));
     os.wallpaper.preload();
+    if (settings.get('classicLogon')) { classicLogon(n); return; }
     enter('welcome',
       h('div', { class: 'welcome-top' }),
       h('main', { class: 'welcome-mid' }, h('div', { class: 'welcome-left' }, brand(72), h('p', null, 'To begin, click your user name')), h('div', { class: 'welcome-rule', 'aria-hidden': 'true' }), h('div', { class: 'welcome-right' }, user)),
@@ -86,15 +87,24 @@ export function createShell(os) {
     user.focus({ preventScroll: true });
   }
 
+  /** The Log On window of Windows 2000, for those who turned the Welcome screen off. */
+  function classicLogon(n) {
+    const say = h('p', { class: 'logon-say', role: 'status' }, n ? `${n} program${n === 1 ? ' is' : 's are'} running.` : 'No password is needed. Press OK to sign in.'), user = h('input', { class: 'field', type: 'text', id: 'logon-user', value: person.name, readOnly: true });
+    const ok = h('button', { type: 'submit', class: 'btn login-ok' }, 'OK');
+    enter('welcome', h('form', { class: 'logon', role: 'dialog', 'aria-label': 'Log On to Windows', onsubmit: (e) => { e.preventDefault(); login(); } }, h('div', { class: 'logon-title' }, 'Log On to Windows'), h('div', { class: 'logon-brand' }, brand(56)),
+      h('div', { class: 'logon-body' }, h('div', { class: 'logon-row' }, h('label', { for: user.id }, 'User name:'), user), say, h('div', { class: 'button-row' }, ok, h('button', { type: 'button', class: 'btn', onclick: () => shutDown() }, 'Shut Down...')))));
+    screen.classList.add('classic'); ok.focus({ preventScroll: true });
+  }
+
   async function login({ quiet = false } = {}) {
     if (state !== 'welcome' && !quiet) return;
     const back = !quiet && running() > 0;
     if (!quiet) {
       play('logon');
-      const u = screen.querySelector('.login-user');
+      const u = screen.querySelector('.login-user, .login-ok');
       u.disabled = true;
       u.classList.add('busy');
-      u.querySelector('small').textContent = 'Loading your personal settings...';
+      (u.querySelector('small') || screen.querySelector('.logon-say')).textContent = 'Loading your personal settings...';
       await Promise.all([wait(850), os.ready]);
       if (state !== 'welcome') return;
     }
