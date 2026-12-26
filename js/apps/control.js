@@ -323,14 +323,23 @@ function fileTypes(os, win, s) {
   return h('div', { class: 'display-tab' }, h('div', { class: 'ft-head', 'aria-hidden': 'true' }, h('span', null, 'Extensions'), h('span', null, 'File Types')), list, h('fieldset', null, name, h('p', { class: 'ft-opens' }, 'Opens with:', pic, opens), h('div', { class: 'button-row' }, change, restore)));
 }
 register({
-  id: 'folderopts', name: 'Folder Options', icon: 'folder-open', category: null, width: 410, height: 430, minWidth: 300, minHeight: 340, resizable: false, sheet: true, single: true, keywords: 'hidden files single click tasks view',
+  id: 'folderopts', name: 'Folder Options', icon: 'folder-open', category: null, width: 440, height: 500, minWidth: 300, minHeight: 340, resizable: false, sheet: true, single: true, keywords: 'extension hidden files single click tasks view',
   open(win, args, os) {
     const choice = (s, k, options) => options.map(([v, t]) => { const r = h('input', { type: 'radio', name: `${k}-${win.id}`, checked: s.draft[k] === v }); r.addEventListener('change', () => s.set(k, v)); return h('label', { class: 'check-row' }, r, ` ${t}`); });
-    const t = sheet(win, ['explorerPane', 'singleClick', 'showHidden', 'restoreFolders', 'fileTypes'], (s) => [
-      { id: 'general', label: 'General', build: () => h('div', { class: 'display-tab' }, group('Tasks', ...choice(s, 'explorerPane', [[true, 'Show common tasks in folders'], [false, 'Use Windows classic folders']])), group('Click items as follows', ...choice(s, 'singleClick', [[true, 'Single-click to open an item (point to select)'], [false, 'Double-click to open an item (single-click to select)']]))) },
-      { id: 'view', label: 'View', build: () => h('div', { class: 'display-tab' }, group('Hidden files and folders', ...choice(s, 'showHidden', [[false, 'Do not show hidden files and folders'], [true, 'Show hidden files and folders']])), group('Folder windows', s.check('restoreFolders', 'Restore previous folder windows at logon')), h('p', null, 'You can hide a file or folder in its Properties.')) },
+    const GENERAL = ['explorerPane', 'newWindow', 'singleClick', 'linkLines'], VIEW = ['pathInAddress', 'pathInTitle', 'showHidden', 'hideExt', 'restoreFolders', 'infoTips'];
+    const t = sheet(win, [...GENERAL, ...VIEW, 'fileTypes'], (s) => {
+      const defaults = (keys) => h('div', { class: 'button-row' }, btn('Restore Defaults', () => { for (const k of keys) s.set(k, settings.default(k)); t.renew(); }));
+      const pic = (name, ...kids) => h('div', { class: 'opt-row' }, icon(name, 32), h('div', null, ...kids));
+      return [
+      { id: 'general', label: 'General', build: () => {
+        const lines = h('div', { class: 'sub-options', role: 'group', 'aria-label': 'Underline icon titles' }, choice(s, 'linkLines', [['always', 'Underline icon titles all the time'], ['hover', 'Underline icon titles only when I point at them']])), one = choice(s, 'singleClick', [[true, 'Single-click to open an item (point to select)'], [false, 'Double-click to open an item (single-click to select)']]);
+        const sync = () => { for (const r of lines.querySelectorAll('input')) r.disabled = !s.draft.singleClick; }; for (const o of one) o.addEventListener('change', sync); sync();
+        return h('div', { class: 'display-tab' }, group('Tasks', pic('folder-open', ...choice(s, 'explorerPane', [[true, 'Show common tasks in folders'], [false, 'Use Windows classic folders']]))), group('Browse folders', pic('folder', ...choice(s, 'newWindow', [[false, 'Open each folder in the same window'], [true, 'Open each folder in its own window']]))), group('Click items as follows', pic('mouse', one[0], lines, one[1])), defaults(GENERAL));
+      } },
+      { id: 'view', label: 'View', build: () => h('div', { class: 'display-tab' }, h('p', null, 'Advanced settings:'), h('div', { class: 'effect-list scroll view-list', role: 'group', 'aria-label': 'Advanced settings' }, h('p', null, icon('folder', 16), ' Files and Folders'), s.check('pathInAddress', 'Display the full path in the address bar'), s.check('pathInTitle', 'Display the full path in the title bar'), h('p', null, icon('folder', 16), ' Hidden files and folders'), h('div', { class: 'sub-options' }, choice(s, 'showHidden', [[false, 'Do not show hidden files and folders'], [true, 'Show hidden files and folders']])), s.check('hideExt', 'Hide extensions for known file types'), s.check('restoreFolders', 'Restore previous folder windows at logon'), s.check('infoTips', 'Show pop-up description for folder and desktop items')), defaults(VIEW), h('p', null, 'You can hide a file or folder in its Properties.')) },
       { id: 'types', label: 'File Types', build: () => fileTypes(os, win, s) },
-    ]);
+      ];
+    });
     if (args.tab) t.show(args.tab); win.on('args', (a) => a.tab && t.show(a.tab));
   },
 });

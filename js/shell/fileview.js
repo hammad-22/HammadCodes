@@ -5,7 +5,7 @@ import { isText, pictureSrc } from '../core/pictures.js';
 import { h, Emitter, modKey, isMac } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
-import { iconFor, kindOf, isShown, isZip } from '../core/registry.js';
+import { iconFor, kindOf, shownName, isShown, isZip } from '../core/registry.js';
 import { openMenu } from '../core/menu.js';
 import { TRASH, splitName } from '../core/vfs.js';
 import { formatBytes, formatDate } from '../core/util.js';
@@ -13,9 +13,10 @@ import { play } from '../core/sound.js';
 
 /** What the yellow tip says about an item. */
 function infoTip(vfs, n) {
+  if (!settings.get('infoTips')) return null;
   if (n.computer) return 'Shows the drives and files on this computer';
   if (n.id === TRASH) return 'Holds the files and folders you deleted';
-  const long = [...n.name].length > 22 ? `${n.name}\n` : '';
+  const full = shownName(n), long = [...full].length > 22 ? `${full}\n` : '';
   if (n.type === 'folder') { const c = vfs.children(n.id).length; return `${long}${c ? `Contains: ${c} item${c === 1 ? '' : 's'}` : 'Empty folder'}`; }
   return n.link ? `${long}Shortcut` : `${long}Type: ${kindOf(n)}\nDate Modified: ${formatDate(n.modified)}\nSize: ${formatBytes(vfs.size(n.id))}`;
 }
@@ -43,6 +44,14 @@ export class FileView extends Emitter {
     this.el = h('div', { class: `fileview mode-${this.mode}`, role: 'listbox', 'aria-multiselectable': 'true', 'aria-label': this.label, tabIndex: 0 });
     const s = this.scope;
     s.on(this.el, 'pointerdown', (e) => this.#down(e));
+    // With single-click on, resting the mouse on an item selects it.
+    let rest = null; const forget = () => { rest?.(); rest = null; };
+    s.on(this.el, 'pointerover', (e) => {
+      forget(); if (e.pointerType !== 'mouse' || e.buttons || modKey(e) || e.shiftKey || this.editing || !settings.get('singleClick')) return;
+      const n = this.#nodeAt(e.target); if (n) rest = s.timeout(() => { if (!this.editing && !document.querySelector('.menu')) this.select([n.id]); }, 350);
+    });
+    s.on(this.el, 'pointerleave', forget); s.on(this.el, 'pointerdown', forget);
+    for (const k of ['hideExt', 'infoTips']) s.on(settings, k, () => this.render(true));
     s.on(this.el, 'dblclick', (e) => { const n = this.#nodeAt(e.target); if (n && !this.editing && !modKey(e) && !settings.get('singleClick')) this.openSelection(n); });
     s.on(this.el, 'keydown', (e) => this.#key(e));
     s.on(this.el, 'contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); if (this.#holdMenu) return; if (this.#suppressMenu) { this.#suppressMenu = false; return; } this.menuAt(this.#nodeAt(e.target), e.clientX, e.clientY); });
@@ -99,7 +108,7 @@ export class FileView extends Emitter {
     const special = n.computer ? 'computer' : n.binFull !== undefined ? (n.binFull ? 'recycle-full' : 'recycle') : iconFor(n);
     const isImage = ['thumbnails', 'filmstrip'].includes(this.mode) && n.type === 'file' && !!pictureSrc(n.content);
     const pic = h('span', { class: 'fv-icon' }, isImage ? h('img', { src: pictureSrc(n.content), alt: '', class: 'fv-thumb', draggable: false }) : icon(special, size), this.mode === 'thumbnails' && n.type === 'folder' ? h('span', { class: 'fv-peek' }, this.#inside(n).map((k) => h('img', { src: pictureSrc(k.content), alt: '', draggable: false }))) : null, n.link ? h('span', { class: 'fv-shortcut' }, icon('shortcut', size > 20 ? 12 : 8)) : null);
-    const name = h('span', { class: 'fv-name' }, n.name);
+    const name = h('span', { class: 'fv-name' }, shownName(n));
     const el = h('div', { class: 'fv-item', role: 'option', id: `${this.el.id || (this.el.id = `fv${Math.random().toString(36).slice(2, 8)}`)}-${n.id}`, 'aria-selected': 'false', dataset: { id: n.id }, title: infoTip(this.os.vfs, n) }, pic,
       this.mode === 'tiles' ? h('span', { class: 'fv-text' }, name, h('span', { class: 'fv-sub' }, kindOf(n)), n.type === 'file' && !n.link ? h('span', { class: 'fv-sub' }, formatBytes(this.os.vfs.size(n.id))) : null) : name);
     if (this.mode === 'details') el.append(...this.#columns().map(([id, , , num]) => h('span', { class: `fv-cell${num ? ' num' : ''}` }, this.#cell(n, id))));
@@ -285,7 +294,7 @@ export class FileView extends Emitter {
   menuAt(node, x, y) {
     if (node && !this.selection.has(node.id)) this.select([node.id]);
     if (!node) this.clear();
-    openMenu(node ? this.itemMenu(node) : this.background(), { x, y }, { label: node ? node.name : `${this.label} menu`, opener: this.el });
+    openMenu(node ? this.itemMenu(node) : this.background(), { x, y }, { label: node ? shownName(node) : `${this.label} menu`, opener: this.el });
   }
   itemMenu(node) {
     const { files, vfs } = this.os;
@@ -335,7 +344,8 @@ export class FileView extends Emitter {
     this.select([id]);
     const label = el.querySelector('.fv-name');
     const input = h('textarea', { class: 'fv-rename', rows: 1, spellcheck: false, 'aria-label': `New name for ${node.name}` });
-    input.value = node.name;
+    // With endings hidden, only the shown part is typed, and the ending stays as it was.
+    const shown = shownName(node), tail = node.name.slice(shown.length); input.value = shown;
     label.hidden = true;
     label.after(input);
     this.editing = input;
@@ -345,10 +355,10 @@ export class FileView extends Emitter {
     const commit = async (keepFocus) => {
       if (finished) return;
       const value = input.value.replace(/[\r\n]+/g, ' ');
-      if (value.trim() === node.name || !this.os.vfs.has(id)) { finish(); if (keepFocus) this.el.focus({ preventScroll: true }); return; }
+      if (value.trim() === shown || !this.os.vfs.has(id)) { finish(); if (keepFocus) this.el.focus({ preventScroll: true }); return; }
       finished = true;
       this.editing = null;
-      const err = this.os.files.rename(id, value);
+      const err = this.os.files.rename(id, value.trim() && tail ? value.trim() + tail : value);
       this.editing = input;
       if (!err) { finish(); this.render(); if (keepFocus) this.el.focus({ preventScroll: true }); return; }
       await this.os.dialogs.error(err, 'Error Renaming File or Folder');
@@ -369,7 +379,7 @@ export class FileView extends Emitter {
     for (const t of ['pointerdown', 'dblclick', 'contextmenu']) input.addEventListener(t, (e) => e.stopPropagation());
     input.focus();
     const [base, ext] = splitName(node.name);
-    input.setSelectionRange(0, node.type === 'file' && ext ? base.length : node.name.length);
+    input.setSelectionRange(0, node.type === 'file' && ext ? base.length : shown.length);
     fit();
   }
 

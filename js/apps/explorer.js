@@ -1,5 +1,5 @@
 import { pictureSrc } from '../core/pictures.js';
-import { register, launch, iconFor, isShown, isZip } from '../core/registry.js';
+import { register, launch, iconFor, isShown, isZip, shownName } from '../core/registry.js';
 import { h, formatBytes, formatDate } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
@@ -28,7 +28,9 @@ register({
     const pictures = () => at !== COMPUTER && vfs.isInside(at, 'pictures');
     const viewHere = () => (pictures() ? settings.get('picturesView') || (at === 'pictures' ? 'thumbnails' : 'filmstrip') : settings.get('explorerView'));
     let mode = viewHere();
-    const nameOf = (n) => (n.id === ROOT ? 'Local Disk (C:)' : n.name);
+    const nameOf = (n) => (n.id === ROOT ? 'Local Disk (C:)' : shownName(n));
+    /** What the address bar says when nobody is typing in it. */
+    const addressOf = (id) => (settings.get('pathInAddress') ? pathOf(id) : nameOf(nodeAt(id)));
 
     const tool = (label, ic, fn, text) => h('button', { type: 'button', class: 'tool-btn', 'aria-label': label, title: label, onclick: fn }, icon(ic, 24), text ? h('span', null, text) : null);
     const bBack = tool('Back', 'back', () => goBack(), 'Back'), bFwd = tool('Forward', 'forward', () => goForward()), bUp = tool('Up one level', 'up', () => goUp());
@@ -65,7 +67,7 @@ register({
       os, scope: s, mode, label: 'Folder contents', folder: () => at, nodes: listing,
       emptyText: ' ',
       compare: (a, b) => (a.type !== b.type && !(grouped() && ['name', 'modified', 'created', 'attrs'].includes(sort.key)) ? (a.type === 'folder' ? -1 : 1) : (COMPARE[sort.key](a, b) || COMPARE.name(a, b)) * sort.dir),
-      onOpen: (n) => files.open(n, { navigate: (id) => go(id) }),
+      onOpen: (n) => files.open(n, settings.get('newWindow') ? {} : { navigate: (id) => go(id) }),
       background: () => [
         { label: '&View', items: viewItems }, { label: 'Arrange &Icons By', items: sortItems }, { label: 'R&efresh', shortcut: 'F5', action: refresh }, { sep: true },
         { label: '&Paste', icon: 'paste', shortcut: 'Ctrl+V', disabled: !files.canPaste(at), action: paste }, { label: files.undoLabel, shortcut: 'Ctrl+Z', disabled: !files.canUndo(), action: () => files.undo() },
@@ -125,9 +127,9 @@ register({
 
     function paint() {
       const n = nodeAt(at);
-      win.setTitle(nameOf(n));
+      win.setTitle(settings.get('pathInTitle') && at !== COMPUTER && !inBin() ? pathOf(at) : nameOf(n));
       win.setIcon((at === COMPUTER ? 'computer' : iconFor(n)));
-      addr.value = pathOf(at);
+      addr.value = addressOf(at);
       addrIcon.replaceChildren(icon((at === COMPUTER ? 'computer' : iconFor(n)), 16));
       bBack.disabled = !back.some((id) => exists(id));
       bFwd.disabled = !ahead.some((id) => exists(id));
@@ -156,7 +158,7 @@ register({
       const n = filmNode(), many = filmPics().length > 1, btn = (ic, label, fn, off) => h('button', { type: 'button', class: 'tool-btn', 'aria-label': label, title: label, disabled: off, onclick: fn }, icon(ic, 20));
       if (film.dataset.id === (n?.id || '-') && film.childElementCount) return;
       film.dataset.id = n?.id || '-';
-      film.replaceChildren(h('div', { class: 'film-view' }, n ? h('img', { src: pictureSrc(n.content), alt: n.name, draggable: false, ondblclick: () => files.open(n) }) : h('p', null, 'No picture selected.')), h('p', { class: 'film-name' }, n?.name || ''),
+      film.replaceChildren(h('div', { class: 'film-view' }, n ? h('img', { src: pictureSrc(n.content), alt: n.name, draggable: false, ondblclick: () => files.open(n) }) : h('p', null, 'No picture selected.')), h('p', { class: 'film-name' }, n ? shownName(n) : ''),
         h('div', { class: 'film-tools' }, btn('back', 'Previous Image', () => filmStep(-1), !many), btn('forward', 'Next Image', () => filmStep(1), !many), btn('viewer', 'Open in the picture viewer', () => files.open(n), !n)));
     }
     function paintPane() {
@@ -202,18 +204,18 @@ register({
     }
 
     addr.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { addr.value = pathOf(at); addr.select(); }
+      if (e.key === 'Escape') { addr.value = addressOf(at); addr.select(); }
       if (e.key !== 'Enter') return;
       e.preventDefault(); // or this same key press would also press OK on an error it opens
       visit();
     });
     function visit() {
-      const v = addr.value.trim();
-      if (/^(https?:\/\/|www\.)/i.test(v)) { launch('browser', { url: v }); addr.value = pathOf(at); return; }
-      if (/^control panel$/i.test(v)) { launch('control'); addr.value = pathOf(at); return; }
+      const v = addr.value.trim(); if (v === addressOf(at)) { (at === COMPUTER ? page : view.el).focus(); return; }
+      if (/^(https?:\/\/|www\.)/i.test(v)) { launch('browser', { url: v }); addr.value = addressOf(at); return; }
+      if (/^control panel$/i.test(v)) { launch('control'); addr.value = addressOf(at); return; }
       const n = /^my computer$/i.test(v) ? computerNode : /^recycle bin$/i.test(v) ? vfs.get(TRASH) : vfs.resolve(v, at === COMPUTER ? ROOT : at);
       if (!n) { os.dialogs.error(`Windows cannot find "${v}". Check the spelling and try again.`, 'Address Bar', win); return; }
-      if (n.type === 'folder') { go(n.id); (at === COMPUTER ? page : view.el).focus(); } else { files.open(n); addr.value = pathOf(at); }
+      if (n.type === 'folder') { go(n.id); (at === COMPUTER ? page : view.el).focus(); } else { files.open(n); addr.value = addressOf(at); }
     }
     addr.addEventListener('focus', () => addr.select());
 
@@ -246,7 +248,7 @@ register({
       Backspace: (e) => { if (e.target !== view.el && !page.el.contains(e.target) && !tree.el.contains(e.target)) return false; goUp(); }, 'Alt+ArrowLeft': goBack, 'Alt+ArrowRight': goForward, 'Alt+ArrowUp': goUp, F5: refresh,
       'Alt+D': () => addr.focus(), F3: () => launch('search'), F4: () => (addrBar.hidden ? false : addrDrop.click()),
     });
-    s.on(settings, 'explorerPane', paintPane); s.on(settings, 'showHidden', refresh); s.on(settings, 'explorerFolders', paintPane);
+    s.on(settings, 'explorerPane', paintPane); s.on(settings, 'showHidden', refresh); for (const k of ['pathInTitle', 'pathInAddress', 'hideExt']) s.on(settings, k, () => { delete film.dataset.id; paint(); }); s.on(settings, 'explorerFolders', paintPane);
     s.on(window, 'resize', () => { if (pane.hidden === paneShown()) paintPane(); });
     s.on(os.bus, 'clipboard', paintPane);
     s.on(vfs, 'change', () => { if (treeShown()) tree.render(); if (!exists(at)) show(vfs.has('documents') ? 'documents' : ROOT); else paint(); });

@@ -12,6 +12,8 @@ export function installTweaks(os) {
   const follow = (k, fn) => { settings.on(k, () => fn(settings.get(k))); fn(settings.get(k)); };
   follow('winMotion', (v) => { wm.motion = v; });
   follow('dragFull', (v) => { wm.dragFull = v; });
+  const links = () => { if (settings.get('singleClick')) root.dataset.oneClick = settings.get('linkLines'); else delete root.dataset.oneClick; };
+  follow('singleClick', links); follow('linkLines', links);
   follow('iconShadow', (v) => root.toggleAttribute('data-flat-labels', !v));
   follow('menuEffect', (v) => { root.dataset.menus = v; });
   follow('menuShadow', (v) => root.toggleAttribute('data-flat-menus', !v));

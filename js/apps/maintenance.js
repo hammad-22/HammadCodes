@@ -70,17 +70,44 @@ register({
 
 // ---- Fonts ----
 const FONTS = ['Tahoma', 'Verdana', 'Trebuchet MS', 'Franklin Gothic Medium', 'Arial', 'Arial Black', 'Comic Sans MS', 'Courier New', 'Georgia', 'Impact', 'Lucida Console', 'Microsoft Sans Serif', 'Palatino Linotype', 'Sylfaen', 'Times New Roman', 'Helvetica', 'Helvetica Neue', 'Menlo', 'Monaco', 'Geneva', 'Lucida Grande', 'Futura', 'Gill Sans', 'Optima', 'Didot', 'Baskerville', 'Segoe UI', 'Calibri', 'Cambria', 'Consolas', 'DejaVu Sans', 'DejaVu Serif', 'DejaVu Sans Mono', 'Liberation Sans', 'Liberation Serif', 'Roboto', 'Noto Sans', 'Ubuntu'];
+/** The width of each letter in a font, at one size. */
+function letterWidths(f) { const g = document.createElement('canvas').getContext('2d'); g.font = `100px "${f}"`; return [...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'].map((c) => g.measureText(c).width); }
 /** A font is here if text set in it measures differently from every plain fallback. */
 function installed() { const g = document.createElement('canvas').getContext('2d'), text = 'mmwwWQli10@&', size = (f) => { g.font = `72px ${f}`; return g.measureText(text).width; }, base = ['monospace', 'serif', 'sans-serif'].map((f) => [f, size(f)]); return FONTS.filter((n) => base.some(([f, w]) => size(`"${n}", ${f}`) !== w)); }
 register({
   id: 'fonts', name: 'Fonts', icon: 'fonts', category: null, width: 580, height: 400, minWidth: 300, minHeight: 260, keywords: 'typeface text letters',
-  open(win, args) {
+  open(win, args, os) {
     if (args.font) {
       const f = args.font; win.setTitle(`${f} (Font sample)`); const line = (n) => h('p', { style: { font: `${n}px "${f}"` } }, h('small', { 'aria-hidden': 'true' }, n), 'The quick brown fox jumps over the lazy dog. 1234567890');
-      win.body.append(h('div', { class: 'font-sheet scroll', tabIndex: 0, 'data-autofocus': '' }, h('h2', { style: { fontFamily: `"${f}"` } }, f), h('p', { class: 'font-set', style: { fontFamily: `"${f}"` } }, 'abcdefghijklmnopqrstuvwxyz', h('br'), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', h('br'), '1234567890.:,;(\'"*!?\')'), [12, 18, 24, 36, 48, 60, 72].map(line)), h('div', { class: 'button-row' }, btn('Done', () => win.close()))); win.keys({ Escape: () => { win.close(); } }); return;
+      win.body.append(h('div', { class: 'font-sheet scroll', tabIndex: 0, 'data-autofocus': '' }, h('h2', { style: { fontFamily: `"${f}"` } }, f), h('p', { class: 'font-set', style: { fontFamily: `"${f}"` } }, 'abcdefghijklmnopqrstuvwxyz', h('br'), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', h('br'), '1234567890.:,;(\'"*!?\')'), [12, 18, 24, 36, 48, 60, 72].map(line)), h('div', { class: 'button-row' }, btn('Print', () => os.print(h('article', { class: 'print-text' }, win.body.querySelector('.font-sheet').cloneNode(true)), `${f} font sample`)), btn('Done', () => win.close()))); win.keys({ Escape: () => { win.close(); } }); return;
     }
-    const all = installed(), find = h('input', { type: 'search', class: 'field', 'aria-label': 'Find a font', placeholder: 'Find a font', 'data-autofocus': '' }), grid = h('div', { class: 'font-grid scroll' }), status = h('div', { class: 'statusbar', role: 'status' }, h('span'));
-    const draw = () => { const l = all.filter((f) => f.toLowerCase().includes(find.value.trim().toLowerCase())); grid.replaceChildren(...l.map((f) => h('button', { type: 'button', class: 'font-card', onclick: () => launch('fonts', { font: f }) }, h('span', { 'aria-hidden': 'true', style: { fontFamily: `"${f}"` } }, 'Aa'), f))); if (!l.length) grid.append(h('p', { class: 'empty-note' }, 'No font has that name.')); status.firstChild.textContent = `${l.length} font${l.length === 1 ? '' : 's'}`; };
-    find.addEventListener('input', draw); win.body.append(h('div', { class: 'toolbar' }, find), grid, status); draw();
+    const all = installed().sort((a, b) => a.localeCompare(b)), s = win.scope, find = h('input', { type: 'search', class: 'field', 'aria-label': 'Find a font', placeholder: 'Find a font' }), grid = h('div', { role: 'listbox', tabIndex: 0, 'aria-label': 'Fonts', 'data-autofocus': '' }), status = h('div', { class: 'statusbar', role: 'status' }, h('span'));
+    const like = h('select', { class: 'field', 'aria-label': 'List fonts by similarity to' }, all.map((f) => h('option', { value: f }, f))), likeRow = h('div', { class: 'font-like' }, h('span', { 'aria-hidden': 'true' }, 'List fonts by similarity to:'), like), shapes = new Map();
+    let sel = all[0], shown = all; const view = () => settings.get('fontsView'), open = () => sel && launch('fonts', { font: sel });
+    /** How far apart two fonts are: the mean difference between the widths of their letters. */
+    const apart = (a, b) => { const x = shapeOf(a), y = shapeOf(b); return x.reduce((t, w, i) => t + Math.abs(w - y[i]), 0) / x.length; }, shapeOf = (f) => { if (!shapes.has(f)) shapes.set(f, letterWidths(f)); return shapes.get(f); };
+    const words = (d) => (d < 1.5 ? 'Very similar' : d < 6 ? 'Fairly similar' : 'Not similar');
+    const mark = (scroll) => { for (const o of grid.querySelectorAll('[role="option"]')) { const on = o.dataset.font === sel; o.setAttribute('aria-selected', String(on)); if (on) { grid.setAttribute('aria-activedescendant', o.id); if (scroll) o.scrollIntoView({ block: 'nearest' }); } } if (!sel) grid.removeAttribute('aria-activedescendant'); };
+    const draw = () => {
+      const v = view(), near = v === 'similar'; likeRow.hidden = !near; grid.className = `font-grid scroll ${v}`; shown = all.filter((f) => f.toLowerCase().includes(find.value.trim().toLowerCase())); if (near) shown.sort((a, b) => (b === like.value) - (a === like.value) || apart(a, like.value) - apart(b, like.value)); if (!shown.includes(sel)) sel = shown[0] || null;
+      grid.replaceChildren(...shown.map((f) => h('div', { class: 'font-card', role: 'option', id: `fn${win.id}-${all.indexOf(f)}`, 'aria-selected': 'false', dataset: { font: f } }, h('span', { class: 'aa', 'aria-hidden': 'true', style: { fontFamily: `"${f}"` } }, 'Aa'), h('b', null, f), near ? h('small', null, words(apart(f, like.value))) : h('small', { 'aria-hidden': 'true', style: { fontFamily: `"${f}"` } }, 'The quick brown fox jumps over the lazy dog'))));
+      if (!shown.length) grid.append(h('p', { class: 'empty-note' }, 'No font has that name.')); status.firstChild.textContent = `${shown.length} font${shown.length === 1 ? '' : 's'}`; mark();
+    };
+    const pick = (e) => { const o = e.target.closest('[role="option"]'); if (o) { sel = o.dataset.font; mark(); } return o; };
+    s.on(grid, 'click', (e) => { if (pick(e) && (os.wm.compact || settings.get('singleClick'))) open(); }); s.on(grid, 'dblclick', (e) => { if (pick(e) && !os.wm.compact && !settings.get('singleClick')) open(); });
+    s.on(grid, 'contextmenu', (e) => { if (!pick(e)) return; e.preventDefault(); e.stopPropagation(); os.menu([{ label: '&Open', bold: true, action: open }], { x: e.clientX, y: e.clientY }, { label: sel }); });
+    s.on(grid, 'keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); open(); return; } if (!shown.length) return;
+      const tiles = [...grid.querySelectorAll('[role="option"]')], row = Math.max(1, tiles.filter((o) => o.offsetTop === tiles[0].offsetTop).length), i = shown.indexOf(sel), to = { ArrowRight: i + 1, ArrowLeft: i - 1, ArrowDown: i + row, ArrowUp: i - row, Home: 0, End: shown.length - 1 }[e.key];
+      if (to !== undefined) { e.preventDefault(); if (shown[to]) { sel = shown[to]; mark(true); } } else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) { const next = [...shown.slice(i + 1), ...shown.slice(0, i + 1)].find((f) => f.toLowerCase().startsWith(e.key.toLowerCase())); if (next) { sel = next; mark(true); } }
+    });
+    win.setMenu(() => [
+      { label: '&File', items: [{ label: '&Open', disabled: !sel, action: open }, { sep: true }, { label: '&Close', action: () => win.close() }] },
+      { label: '&View', items: [['icons', 'Lar&ge Icons'], ['list', '&List'], ['similar', 'List Fonts By &Similarity'], ['details', '&Details']].map(([id, label]) => ({ label, radio: view() === id, action: () => settings.set('fontsView', id) })) },
+      { label: '&Tools', items: [{ label: 'Folder &Options...', action: () => launch('folderopts') }] },
+      { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }] },
+    ]);
+    s.on(settings, 'fontsView', draw); like.addEventListener('change', draw);
+    find.addEventListener('input', draw); win.body.append(h('div', { class: 'toolbar' }, find), likeRow, grid, status); draw();
   },
 });

@@ -2,7 +2,7 @@
 // only ever talk to this description, never to a particular app.
 import { isText } from './pictures.js';
 import { settings } from './settings.js';
-import { extOf } from './vfs.js';
+import { extOf, splitName } from './vfs.js';
 
 const apps = new Map();
 let host = null; // { wm, os }, supplied by main.js
@@ -110,6 +110,12 @@ export function iconFor(node) {
   if (node.type === 'folder') return FOLDER_ICONS[node.id] || 'folder';
   if (node.app) return apps.get(node.app.id)?.icon || 'file';
   return KIND_ICONS[extOf(node.name)] || 'file';
+}
+/** The name to show for a file: without its ending when Folder Options hides the known ones. */
+export function shownName(node) {
+  if (!settings.get('hideExt') || node.type !== 'file' || node.app || node.link) return node.name;
+  const [base, ext] = splitName(node.name);
+  return base && KIND_NAMES[ext.slice(1).toLowerCase()] ? base : node.name;
 }
 export function kindOf(node) {
   if (node.type === 'folder') return node.id === 'root' ? 'Local Disk' : 'File Folder';
