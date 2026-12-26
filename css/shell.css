@@ -264,3 +264,4 @@ html.auto-hide:not(.compact) #taskbar { position: absolute; left: 0; right: 0; b
 .desk-version { position: absolute; right: 10px; bottom: 8px; color: #fff; text-align: right; text-shadow: 0 1px 2px #000; line-height: 1.350; }
 [data-mark="none"] .fv-shortcut { display: none; } [data-mark="light"] .fv-shortcut { opacity: .45; }
 .compact .desk-version { font-size: 11px; }
+@media (max-width: 340px) { .compact .quick-bar { display: none; } }

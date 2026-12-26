@@ -7,7 +7,7 @@ const link = (l) => h('a', { href: l.url, target: l.url.startsWith('mailto') ? n
 export function resumeDocument() {
   return h('article', { class: 'resume' },
     h('header', null, h('h1', null, person.name),
-      h('p', null, h('a', { href: `mailto:${person.email}` }, person.email), links.filter((l) => l.id !== 'email').map((l) => [' | ', l.id === 'x' ? link({ ...l, text: `x.com/${l.text.slice(1)}` }) : link(l)]))),
+      h('p', null, h('a', { href: `mailto:${person.email}` }, person.email), links.filter((l) => l.id !== 'email').map((l) => [h('span', { class: 'sep' }, ' | '), l.id === 'x' ? link({ ...l, text: `x.com/${l.text.slice(1)}` }) : link(l)]))),
     h('section', null, h('h2', null, 'Experience'), experience.map((j) => h('div', { class: 'job' },
       h('div', { class: 'job-head' }, h('h3', null, h('strong', null, j.company), ` — ${j.role}`), h('span', null, [j.place, j.dates].filter(Boolean).join(' | '))),
       j.bullets.length ? h('ul', null, j.bullets.map((b) => h('li', null, b))) : null))),

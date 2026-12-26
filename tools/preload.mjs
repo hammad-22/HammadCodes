@@ -18,7 +18,7 @@ export async function modules(entries = ['js/main.js']) {
   return [...seen];
 }
 /** What the boot and sign-in screens need first, then the programs, which can wait their turn. */
-export async function plan() { const first = await modules(), all = await modules([...first, 'js/apps/index.js']); return { first, later: all.slice(first.length) }; }
+export async function plan() { const first = await modules(), all = await modules([...first, 'js/shell/desk.js']); return { first, later: all.slice(first.length) }; }
 const tag = (f, low) => `  <link rel="modulepreload" href="${f}"${low ? ' fetchpriority="low"' : ''}>\n`;
 export const tags = ({ first, later }) => START + first.map((f) => tag(f)).join('') + later.map((f) => tag(f, true)).join('') + END;
 

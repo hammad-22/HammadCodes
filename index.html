@@ -66,22 +66,12 @@
   <link rel="modulepreload" href="js/core/scope.js">
   <link rel="modulepreload" href="js/core/sound.js">
   <link rel="modulepreload" href="js/core/user-sounds.js">
-  <link rel="modulepreload" href="js/shell/fileops.js">
-  <link rel="modulepreload" href="js/shell/desktop.js">
-  <link rel="modulepreload" href="js/shell/taskbar.js">
-  <link rel="modulepreload" href="js/shell/startmenu.js">
   <link rel="modulepreload" href="js/shell/balloons.js">
   <link rel="modulepreload" href="js/shell/wallpaper.js">
-  <link rel="modulepreload" href="js/shell/screensaver.js">
-  <link rel="modulepreload" href="js/shell/desks.js">
   <link rel="modulepreload" href="js/shell/shell.js">
   <link rel="modulepreload" href="js/core/restore.js">
-  <link rel="modulepreload" href="js/shell/shortcuts.js">
-  <link rel="modulepreload" href="js/shell/pointer.js">
   <link rel="modulepreload" href="js/core/services.js">
   <link rel="modulepreload" href="js/core/eventlog.js">
-  <link rel="modulepreload" href="js/shell/tooltips.js">
-  <link rel="modulepreload" href="js/shell/printing.js">
   <link rel="modulepreload" href="js/core/power.js">
   <link rel="modulepreload" href="js/core/paper.js">
   <link rel="modulepreload" href="js/core/web-address.js">
@@ -90,26 +80,24 @@
   <link rel="modulepreload" href="js/core/themes.js">
   <link rel="modulepreload" href="js/core/pictures.js">
   <link rel="modulepreload" href="js/content.js">
-  <link rel="modulepreload" href="js/core/whatsthis.js">
-  <link rel="modulepreload" href="js/shell/properties.js">
-  <link rel="modulepreload" href="js/shell/openwith.js">
-  <link rel="modulepreload" href="js/core/zip-files.js">
-  <link rel="modulepreload" href="js/apps/explorer-parts.js">
-  <link rel="modulepreload" href="js/shell/fileview.js">
-  <link rel="modulepreload" href="js/shell/pins.js">
   <link rel="modulepreload" href="js/core/avatars.js">
-  <link rel="modulepreload" href="js/shell/savers.js">
-  <link rel="modulepreload" href="js/shell/snapshot.js">
   <link rel="modulepreload" href="js/shell/bootmenu.js">
   <link rel="modulepreload" href="js/core/session.js">
-  <link rel="modulepreload" href="js/shell/dropfiles.js">
-  <link rel="modulepreload" href="js/apps/resume-view.js">
   <link rel="modulepreload" href="js/core/folder-view.js">
-  <link rel="modulepreload" href="js/core/tabs.js">
-  <link rel="modulepreload" href="js/core/wav.js">
-  <link rel="modulepreload" href="js/core/zip.js">
-  <link rel="modulepreload" href="js/shell/saver-options.js">
+  <link rel="modulepreload" href="js/shell/desk.js" fetchpriority="low">
   <link rel="modulepreload" href="js/apps/index.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/core/whatsthis.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/shell/fileops.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/shell/taskbar.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/shell/startmenu.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/shell/desktop.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/shell/desks.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/shell/screensaver.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/shell/tweaks.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/shell/shortcuts.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/shell/printing.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/shell/pointer.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/shell/tooltips.js" fetchpriority="low">
   <link rel="modulepreload" href="js/apps/explorer.js" fetchpriority="low">
   <link rel="modulepreload" href="js/apps/portfolio.js" fetchpriority="low">
   <link rel="modulepreload" href="js/apps/system.js" fetchpriority="low">
@@ -165,7 +153,19 @@
   <link rel="modulepreload" href="js/apps/backgammon.js" fetchpriority="low">
   <link rel="modulepreload" href="js/apps/pinball.js" fetchpriority="low">
   <link rel="modulepreload" href="js/apps/orbit-pinball.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/shell/properties.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/shell/openwith.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/core/zip-files.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/apps/explorer-parts.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/shell/pins.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/shell/fileview.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/shell/snapshot.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/shell/savers.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/shell/dropfiles.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/apps/resume-view.js" fetchpriority="low">
   <link rel="modulepreload" href="js/shell/paper.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/core/tabs.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/shell/saver-options.js" fetchpriority="low">
   <link rel="modulepreload" href="js/core/wizard.js" fetchpriority="low">
   <link rel="modulepreload" href="js/core/photo-layouts.js" fetchpriority="low">
   <link rel="modulepreload" href="js/core/regkeys.js" fetchpriority="low">
@@ -175,6 +175,7 @@
   <link rel="modulepreload" href="js/core/formula.js" fetchpriority="low">
   <link rel="modulepreload" href="js/core/rtf.js" fetchpriority="low">
   <link rel="modulepreload" href="js/core/describe.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/core/zip.js" fetchpriority="low">
   <link rel="modulepreload" href="js/core/console-lang.js" fetchpriority="low">
   <link rel="modulepreload" href="js/core/shell-script.js" fetchpriority="low">
   <link rel="modulepreload" href="js/core/calc-engine.js" fetchpriority="low">
@@ -185,6 +186,7 @@
   <link rel="modulepreload" href="js/apps/paint-extra.js" fetchpriority="low">
   <link rel="modulepreload" href="js/core/tracks.js" fetchpriority="low">
   <link rel="modulepreload" href="js/core/playlist.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/core/wav.js" fetchpriority="low">
   <link rel="modulepreload" href="js/core/movie.js" fetchpriority="low">
   <link rel="modulepreload" href="js/core/mines-engine.js" fetchpriority="low">
   <link rel="modulepreload" href="js/apps/game-options.js" fetchpriority="low">

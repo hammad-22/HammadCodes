@@ -1,7 +1,6 @@
 // App registry. Apps describe themselves here; the shell and window manager
 // only ever talk to this description, never to a particular app.
 import { isText } from './pictures.js';
-import { whatsThis } from './whatsthis.js';
 import { settings } from './settings.js';
 import { extOf } from './vfs.js';
 
@@ -28,6 +27,8 @@ export const isRemovable = (a) => ['Games', 'Accessories'].includes(a.category) 
 export const isInstalled = (id) => { const a = apps.get(id); return !!a && !(isRemovable(a) && settings.get('removedApps').includes(id)); };
 export const allApps = () => everyApp().filter((a) => isInstalled(a.id));
 export const appsIn = (category) => allApps().filter((a) => a.category === category).sort((a, b) => a.name.localeCompare(b.name));
+/** `sheet` adds the ? button to a property sheet. js/shell/desk.js fills it in. */
+export const hooks = {};
 export const connect = (h) => { host = h; };
 
 export function launch(id, args = {}, { force = false } = {}) {
@@ -66,7 +67,7 @@ export function launch(id, args = {}, { force = false } = {}) {
     host.os.dialogs.alert({ title: app.name, icon: 'error', text: `${app.name} could not start.` });
     return null;
   }
-  if (app.sheet) whatsThis(win);
+  if (app.sheet) hooks.sheet?.(win);
   if (win.auto) { // the content now exists, so the window can take its size, and must still fit on the desktop
     win.refit();
     const room = Math.max(0, host.wm.area().h - win.rect.h);

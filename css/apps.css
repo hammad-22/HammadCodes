@@ -502,3 +502,4 @@ select.field[size], [data-theme] select.field[size] { background: var(--field); 
 .pc-entry { grid-column: 1 / -1; display: flex; gap: 6px; } .pc-entry .field { flex: 1; min-width: 0; font-family: "Lucida Console", Consolas, monospace; }
 .pc-row { display: grid; grid-template-columns: 60px 1fr; align-items: center; gap: 6px; margin-top: 8px; } .pc-converted { display: block; margin-top: 10px; font-weight: bold; }
 .compact .powercalc { grid-template: minmax(0, 1fr) 132px 90px auto / minmax(0, 1fr); } .compact .pc-side { flex-direction: row; flex-wrap: wrap; } .compact .pc-side h3 { display: none; } .compact .pc-list { min-width: 0; } .compact :is(.pc-pick, .pc-remove) { min-height: 40px; min-width: 40px; }
+@media screen { .compact .resume header p { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 16px; } .compact .resume .sep { display: none; } }

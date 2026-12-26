@@ -15,22 +15,12 @@ import { openMenu } from './core/menu.js';
 import { live } from './core/scope.js';
 import { play, soundState } from './core/sound.js';
 import { userSounds } from './core/user-sounds.js';
-import { createFileOps } from './shell/fileops.js';
-import { createDesktop } from './shell/desktop.js';
-import { createTaskbar } from './shell/taskbar.js';
-import { createStartMenu } from './shell/startmenu.js';
 import { createBalloons } from './shell/balloons.js';
 import { createWallpaper } from './shell/wallpaper.js';
-import { createScreensaver } from './shell/screensaver.js';
-import { createDesks } from './shell/desks.js';
 import { createShell } from './shell/shell.js';
 import { checkpoint } from './core/restore.js';
-import { installShortcuts } from './shell/shortcuts.js';
-import { installPointer } from './shell/pointer.js';
 import { services } from './core/services.js';
 import { watchEvents } from './core/eventlog.js';
-import { installTooltips } from './shell/tooltips.js';
-import { installPrinting } from './shell/printing.js';
 
 const $ = (id) => document.getElementById(id);
 installIconDefs();
@@ -73,14 +63,12 @@ os.wm = new WindowManager($('windows'));
 os.wm.on('announce', os.announce);
 os.dialogs = createDialogs(os);
 watchEvents(os);
-os.files = createFileOps(os);
 connect({ wm: os.wm, os });
 const balloons = createBalloons(() => $('tray-volume') || $('taskbar'));
 os.balloons = balloons;
 os.notify = (o) => { if (os.shell?.state === 'desktop') balloons.show(o); };
 os.wallpaper = createWallpaper($('wallpaper'), os);
 os.shell = createShell(os);
-os.saver = createScreensaver(os);
 /** Restarts after System Restore. */
 os.reload = (point) => { try { sessionStorage.setItem('xp.restored', point); } catch { /* the message is skipped */ } location.reload(); };
 try { os.restored = sessionStorage.getItem('xp.restored'); sessionStorage.removeItem('xp.restored'); } catch { /* storage is blocked */ }
@@ -98,17 +86,7 @@ window.XP = { os, live, soundState, launch, version: '1.0.0' };
  * waits for this.
  */
 async function prepare() {
-  const [{ startTasks }, { installTweaks }] = await Promise.all([import('./apps/index.js'), import('./shell/tweaks.js')]);
-  os.taskbar = createTaskbar(os, $('taskbar'));
-  os.startMenu = createStartMenu(os);
-  os.desktop = createDesktop(os, $('icons'));
-  os.desks = createDesks(os);
-  installTweaks(os);
-  installShortcuts(os);
-  installPrinting(os);
-  startTasks(os);
-  installPointer();
-  installTooltips();
+  (await import('./shell/desk.js')).buildDesk(os);
   try { sessionStorage.removeItem('xp.recover'); } catch { /* storage blocked */ }
 }
 os.ready = prepare();

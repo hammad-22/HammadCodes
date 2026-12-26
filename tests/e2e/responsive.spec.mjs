@@ -26,6 +26,15 @@ test.describe('phone', () => {
     await page.locator('.window.active').getByRole('button', { name: 'Close' }).tap(); const b = await page.locator('#icons .fv-item', { hasText: 'Paint' }).boundingBox();
     await page.evaluate(([x, y]) => { const el = document.elementFromPoint(x, y); el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7, pointerType: 'touch', clientX: x, clientY: y, button: 0, buttons: 1 })); }, [b.x + 30, b.y + 20]); await expect(page.locator('.menu .menu-item', { hasText: 'Open' })).toBeVisible();
   });
+  test('the resume opens with its links in a tidy block, and a small phone still names its open window', async ({ page }) => {
+    await desk(page); await launch(page, 'resume'); const links = page.locator('.resume header a'), boxes = async () => Promise.all((await links.all()).map((l) => l.boundingBox()));
+    for (const w of [375, 320]) {
+      await page.setViewportSize({ width: w, height: 568 }); const all = await boxes(), mid = (b) => b.x + b.width / 2, paper = await page.locator('.resume').boundingBox(), rows = Object.values(Object.groupBy(all, (b) => Math.round(b.y)));
+      for (const r of rows) expect(Math.abs((mid(r[0]) - r[0].width / 2 + r.at(-1).x + r.at(-1).width) / 2 - paper.x - paper.width / 2), `${w}: a row of links is off center`).toBeLessThan(3);
+      await expect(page.locator('.resume header .sep').first()).toBeHidden();
+    }
+    expect((await page.locator('.task').first().boundingBox()).width).toBeGreaterThan(60);
+  });
   test('rotation keeps windows on screen', async ({ page }) => { await desk(page); await launch(page, 'calculator'); await launch(page, 'notepad'); await page.setViewportSize({ width: 667, height: 375 }); await page.waitForTimeout(150); for (const w of await page.locator('.window').all()) { const b = await w.boundingBox(); expect(b.x + b.width).toBeLessThanOrEqual(668); expect(b.y).toBeGreaterThanOrEqual(0); } await page.setViewportSize({ width: 375, height: 667 }); const b = await page.locator('.window.active').boundingBox(); expect(Math.round(b.width)).toBe(375); });
   test('pinball by touch: hold the right side to launch, left side flips', async ({ page }) => {
     await desk(page); await launch(page, 'pinball'); await page.locator('.pb-cover .btn').tap(); const g = (f) => page.evaluate((s) => new Function('g', `return ${s}`)(XP.os.wm.active.debug.game), f); await expect.poll(() => g('g.waiting')).toBe(true); const b = await page.locator('.pb-canvas').boundingBox();
