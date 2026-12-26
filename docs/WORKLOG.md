@@ -9,7 +9,7 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - Only claim tests that were run. Refresh the preview file only when the full suite passes.
 
 ## Next
-1. Look side by side for remaining differences from XP in Start menu Properties, Media Player and the file dialogs. HyperTerminal or Phone Dialer only if they can do something real
+1. Look side by side for remaining differences from XP in Search, Outlook Express, WordPad and Paint. HyperTerminal or Phone Dialer only if they can do something real
 2. Keyboard and Phone settings only if they can do something real
 3. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
@@ -76,3 +76,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-26 10:23 StickyKeys (Shift five times, lights beside the clock, works for typing, shortcuts and clicks) and FilterKeys (Right Shift for 8 seconds) with their Settings boxes in Accessibility Options; high and low ToggleKeys tones. Folder tree: *, +, - and letters. F3, Ctrl+Alt+E and Ctrl+Alt+L. New PowerToy: Taskbar Magnifier. All 417 browser (Chromium) and 207 unit tests passed.
 - 2026-12-26 11:22 MouseKeys: the number pad moves a pointer, clicks, double-clicks, right-clicks and drags; left Alt+left Shift+Num Lock offers it; Settings box with speed and acceleration. Property sheets now follow a setting changed elsewhere while they are open, and OK no longer undoes it. All 421 browser (Chromium) and 207 unit tests passed.
 - 2026-12-26 12:25 Side by side check. The Windows flag at the end of the menu bar (waves while a page opens), toolbar and Address bar in Control Panel, faint picture in My Pictures and My Music. Display Properties: Effects (menu fade or scroll, menu shadows, outline dragging, underlined letters hidden until Alt) and Customize Desktop. All 425 browser (Chromium) and 207 unit tests passed.
+- 2026-12-26 13:22 Open and Save As with XP's places bar (My Recent Documents, Desktop, My Documents, My Computer, My Network Places), Back, icons, list and details views, rename, delete and a right-click menu in the list; the ending of a file name may be left out. Taskbar Properties shows its Customize button without scrolling. All 428 browser (Chromium) and 207 unit tests passed.

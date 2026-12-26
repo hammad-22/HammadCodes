@@ -304,7 +304,7 @@ register({
 
 // ---- Taskbar and Start Menu ----
 register({
-  id: 'taskbar', name: 'Taskbar and Start Menu', icon: 'taskbar', category: null, width: 410, height: 430, minWidth: 300, minHeight: 340, resizable: false, sheet: true, single: true, keywords: 'clock quick launch group buttons tray icons',
+  id: 'taskbar', name: 'Taskbar and Start Menu', icon: 'taskbar', category: null, width: 410, height: 470, minWidth: 300, minHeight: 340, resizable: false, sheet: true, single: true, keywords: 'clock quick launch group buttons tray icons',
   open(win, args, os) {
     win.setTitle('Taskbar and Start Menu Properties');
     async function customize(draft, set) {

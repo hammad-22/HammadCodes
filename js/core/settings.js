@@ -60,6 +60,7 @@ const SCHEMA = {
   startCount: [5, (v) => Number.isInteger(v) && v >= 0 && v <= 9],
   startHover: [true, bool],
   startDocs: [true, bool],
+  fileDialogView: ['list', oneOf('icons', 'list', 'details')],
   recentDocs: [[], (v) => Array.isArray(v) && v.length <= 15 && v.every((s) => typeof s === 'string')],
   savedThemes: [[], (v) => Array.isArray(v) && v.length <= 12 && v.every(isTheme)],
   calcView: ['standard', oneOf('standard', 'scientific')],
