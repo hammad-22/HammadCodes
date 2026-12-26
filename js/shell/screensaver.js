@@ -6,9 +6,9 @@ import { Scope } from '../core/scope.js';
 import { settings } from '../core/settings.js';
 import { icon } from '../core/icons.js';
 import { pictureSrc } from '../core/pictures.js';
-import { EXTRA } from './savers.js';
+import { extraSaver } from './savers.js';
 
-export const SAVERS = [['none', '(None)'], ['flowerbox', '3D FlowerBox'], ['pipes', '3D Pipes'], ['text3d', '3D Text'], ['beziers', 'Beziers'], ['blank', 'Blank'], ['bokeh', 'Bokeh'], ['stars', 'Long Exposure'], ['marquee', 'Marquee'], ['pictures', 'My Pictures Slideshow'], ['mystify', 'Mystify'], ['starfield', 'Starfield'], ['logo', 'Windows XP']].map(([id, name]) => ({ id, name }));
+export const SAVERS = [['none', '(None)'], ['flowerbox', '3D FlowerBox'], ['flying', '3D Flying Objects'], ['pipes', '3D Pipes'], ['text3d', '3D Text'], ['beziers', 'Beziers'], ['blank', 'Blank'], ['bokeh', 'Bokeh'], ['stars', 'Long Exposure'], ['marquee', 'Marquee'], ['pictures', 'My Pictures Slideshow'], ['mystify', 'Mystify'], ['starfield', 'Starfield'], ['logo', 'Windows XP']].map(([id, name]) => ({ id, name }));
 
 let logoImage = null;
 function logo() {
@@ -22,7 +22,7 @@ function logo() {
 }
 
 /** Pictures for the slideshow: everything in My Pictures that can be shown. */
-const photos = (vfs) => (vfs?.has('pictures') ? vfs.search('*', { from: 'pictures' }).filter((n) => n.type === 'file').map((n) => pictureSrc(n.content)).filter(Boolean) : []);
+const photos = (vfs) => (vfs?.has('pictures') ? vfs.search('*', { from: 'pictures' }).filter((n) => n.type === 'file').map((n) => ({ src: pictureSrc(n.content), name: n.name })).filter((n) => n.src) : []);
 
 export function runSaver(id, canvas, scope, vfs) {
   const x = canvas.getContext('2d');
@@ -35,7 +35,7 @@ export function runSaver(id, canvas, scope, vfs) {
   const rnd = (a, b) => a + Math.random() * (b - a);
   const blobs = Array.from({ length: 26 }, () => ({ x: Math.random(), y: Math.random(), r: rnd(0.04, 0.16), s: rnd(0.01, 0.035), p: rnd(0, 7), c: ['255,190,90', '255,110,60', '120,190,255', '255,225,170', '190,120,255'][Math.floor(rnd(0, 5))] }));
   const stars = Array.from({ length: 170 }, () => ({ r: Math.sqrt(Math.random()) * 1.25, a: rnd(0, 7), w: rnd(0.4, 1.8), c: ['#fff', '#cfe1ff', '#ffe6c4'][Math.floor(rnd(0, 3))] }));
-  const extra = EXTRA[id]?.(photos(vfs));
+  const extra = extraSaver(id, id === 'pictures' ? photos(vfs) : []);
   let last = 0, t = 0, px = Math.random(), py = Math.random(), dx = 0.05, dy = 0.037;
   scope.loop((now) => {
     const dt = last ? Math.min(0.1, (now - last) / 1000) * slow : 0;
@@ -82,7 +82,7 @@ export function createScreensaver(os) {
   let scope = null, lastInput = performance.now(), hold = 0, dark = false;
   const poke = () => { lastInput = performance.now(); };
   for (const t of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(t, poke, { capture: true, passive: true });
-  function start(id = settings.get('screensaver')) {
+  function start(id = settings.get('screensaver'), lock = false) {
     if (scope || id === 'none') return;
     const back = document.activeElement;
     scope = new Scope('screensaver');
@@ -94,7 +94,7 @@ export function createScreensaver(os) {
     let origin = null;
     const s = scope;
     const stop = (e) => { e?.preventDefault?.(); e?.stopPropagation?.(); s.dispose(); };
-    s.add(() => { el.remove(); scope = null; poke(); back?.isConnected && back.focus?.({ preventScroll: true }); });
+    s.add(() => { el.remove(); scope = null; poke(); back?.isConnected && back.focus?.({ preventScroll: true }); if (lock && os.shell.state === 'desktop') os.shell.switchUser(); });
     s.on(window, 'keydown', stop, true);
     s.on(el, 'pointerdown', stop);
     s.on(el, 'pointermove', (e) => { origin ??= [e.clientX, e.clientY]; if (Math.hypot(e.clientX - origin[0], e.clientY - origin[1]) > 12) stop(); });
@@ -109,6 +109,6 @@ export function createScreensaver(os) {
     start('blank'); dark = true; scope.add(() => { dark = false; }); lastInput = performance.now() - idle; // still idle, so standby can follow
   }
   setInterval(rest, 5000);
-  setInterval(() => { if (!document.hidden && !hold && os.shell.state === 'desktop' && performance.now() - lastInput > settings.get('screensaverWait') * 60000) start(); }, 5000);
+  setInterval(() => { if (!document.hidden && !hold && os.shell.state === 'desktop' && performance.now() - lastInput > settings.get('screensaverWait') * 60000) start(undefined, settings.get('screensaverLock')); }, 5000);
   return { start, stop: () => scope?.dispose(), poke, rest, /** Apps that play or run a game keep the saver away. */ hold(s) { hold++; s.add(() => { hold--; poke(); }); }, get running() { return !!scope; } };
 }

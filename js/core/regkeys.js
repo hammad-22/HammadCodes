@@ -5,7 +5,7 @@ const USER = 'HKEY_CURRENT_USER', CV = `${USER}\\Software\\Microsoft\\Windows\\C
 const PLACES = {
   [`${USER}\\Control Panel\\Accessibility`]: ['calm', 'toggleKeys', 'soundSentry'],
   [`${USER}\\Control Panel\\Appearance`]: ['theme', 'fontSize', 'savedThemes'],
-  [`${USER}\\Control Panel\\Desktop`]: ['wallpaper', 'wallpaperFit', 'desktopColor', 'screensaver', 'screensaverWait', 'marqueeText', 'text3d', 'text3dClock'],
+  [`${USER}\\Control Panel\\Desktop`]: ['wallpaper', 'wallpaperFit', 'desktopColor', 'screensaver', 'screensaverWait', 'screensaverLock', 'saverOptions', 'marqueeText', 'text3d', 'text3dClock'],
   [`${USER}\\Control Panel\\International`]: ['timeZone', 'region', 'clock', 'weekStart'],
   [`${CV}\\Explorer\\BitBucket`]: ['confirmDelete', 'binBypass'],
   [`${USER}\\Control Panel\\PowerCfg`]: ['powerScheme', 'powerMonitor', 'powerStandby', 'powerTray'],
@@ -18,6 +18,7 @@ const PLACES = {
   [`${USER}\\Software\\Microsoft\\Magnify`]: ['magLevel', 'magHeight', 'magMouse', 'magFocus', 'magText', 'magInvert'],
   [`${USER}\\Software\\Microsoft\\Internet Explorer\\Main`]: ['webHome', 'webHistory', 'webFavorites', 'webDays', 'webBar', 'webStatus', 'webNote', 'webGo', 'webClick'],
   [`${USER}\\Software\\Microsoft\\MessengerService`]: ['msgName', 'msgStatus'],
+  [`${CV}\\TaskManager`]: ['taskView', 'taskHide'],
   [`${USER}\\Software\\Microsoft\\Paint`]: ['paintView'],
   [`${USER}\\Software\\Microsoft\\Notepad`]: ['notepadWrap', 'notepadFont'],
   [`${USER}\\Printers`]: ['printers', 'pageSetup'],

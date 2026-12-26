@@ -24,7 +24,11 @@ export function wizard(win, steps, finish) {
   }
   page.addEventListener('submit', async (e) => {
     e.preventDefault(); if (busy) return; busy = true;
-    try { if (step.ok && (await step.ok()) === false) return; if (at < steps.length - 1) { at++; draw(); } else { win.close(); finish(); } } finally { busy = false; }
+    try {
+      const said = step.ok?.(); let go = said;
+      if (said?.then) { next.disabled = true; try { go = await said; } finally { next.disabled = false; if (document.activeElement === document.body) next.focus(); } } // a press while a page is still working would be lost
+      if (go === false) return;
+      if (at < steps.length - 1) { at++; draw(); } else { win.close(); finish(); } } finally { busy = false; }
   });
   win.keys({ Escape: () => win.close() });
   win.body.append(page, h('div', { class: 'button-row' }, back, next, cancel)); draw();

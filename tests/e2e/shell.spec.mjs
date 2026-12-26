@@ -125,7 +125,7 @@ test('core.sys crashes the system and it always recovers', async ({ page }) => {
 });
 test('screen saver starts from Display Properties and any key ends it', async ({ page }) => {
   await desk(page);
-  for (const id of ['logo', 'bokeh', 'stars', 'pipes', 'blank', 'marquee', 'pictures', 'mystify', 'starfield', 'flowerbox', 'text3d', 'beziers']) { await page.evaluate((i) => XP.os.saver.start(i), id); await expect(page.locator('#screensaver')).toBeVisible(); await page.waitForTimeout(700); await page.keyboard.press('a'); await expect(page.locator('#screensaver')).toHaveCount(0); }
+  for (const id of ['logo', 'bokeh', 'stars', 'pipes', 'blank', 'marquee', 'pictures', 'mystify', 'starfield', 'flowerbox', 'flying', 'text3d', 'beziers']) { await page.evaluate((i) => XP.os.saver.start(i), id); await expect(page.locator('#screensaver')).toBeVisible(); await page.waitForTimeout(700); await page.keyboard.press('a'); await expect(page.locator('#screensaver')).toHaveCount(0); }
 });
 test('theme, wallpaper and reset', async ({ page }) => {
   await desk(page);

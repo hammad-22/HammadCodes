@@ -21,6 +21,7 @@ export const NOTES = {
   'Screen saver': 'Lists the screen savers. One starts when nobody has used the mouse or keyboard for a while.',
   Settings: 'Shows the options of the screen saver you picked.',
   Preview: 'Shows the screen saver on the whole screen now. Move the mouse or press a key to stop it.',
+  'On resume, display Welcome screen': 'Goes to the Welcome screen when the screen saver stops. Your programs stay open.',
   Wait: 'Says how many minutes must pass without any input before the screen saver starts.',
   'Windows and buttons': 'Switches between the Windows XP look and the square look of earlier versions.',
   'Color scheme': 'Changes the colors of windows, menus and the taskbar.',

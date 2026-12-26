@@ -152,7 +152,7 @@ export class Win extends Emitter {
   constructor(wm, id, o) {
     super();
     Object.assign(this, { wm, id, appId: o.appId || null, title: o.title || '', iconName: o.icon || 'file', group: o.group || o.title, owner: o.owner || null, modal: !!o.modal, topmost: !!o.topmost, toolWindow: !!o.toolWindow });
-    this.resizable = o.resizable !== false;
+    this.resizable = o.resizable !== false; this.born = Date.now();
     this.maximizable = o.maximizable ?? this.resizable;
     this.minimizable = o.minimizable ?? !this.modal;
     this.min = { w: o.minWidth || 160, h: o.minHeight || 80 };

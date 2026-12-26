@@ -1,6 +1,7 @@
 import './explorer.js';
 import './portfolio.js';
 import './system.js';
+import './taskmgr.js';
 import './search.js';
 import './tour.js';
 import './help.js';
