@@ -17,6 +17,7 @@ export async function check({ protocol = location.protocol, get = fetch, wait = 
 
 /** What was added, newest first. */
 export const HISTORY = [
+  ['2026-12-27', 'Scanner and Camera Wizard', 'Takes pictures with your own camera, or copies them from a phone. Search and Printers have the standard buttons and an Address bar.'],
   ['2026-12-27', 'Alarm Clock and CD Label Maker', 'Alarms, a timer and a stopwatch, and covers and disc labels to print. Sounds can test the left and right speaker.'],
   ['2026-12-27', 'Dancer and Wallpaper Changer', 'Somebody small who dances to Media Player, and a slide show for the desktop. Display Properties has Color quality, and Task Manager has its Performance gauges.'],
   ['2026-12-27', 'Light Leak', 'A game: pull curtains across a darkroom until the print develops. Ten rooms, four kinds of light.'],

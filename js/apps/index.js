@@ -14,6 +14,7 @@ import './wupdate.js';
 import './eudcedit.js';
 import './clipbrd.js';
 import './photoprint.js';
+import './camera.js';
 export { startTasks } from './tasks.js';
 import './security.js';
 import './regedit.js';

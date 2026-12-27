@@ -7,7 +7,7 @@ import { h, loadImage } from '../core/util.js';
 const EACH = 2_000_000, ALL = 3_000_000, COUNT = 200, SIDE = 1600;
 
 /** A photo that is too big to keep is made smaller, as a JPEG. */
-async function shrink(file) {
+export async function shrink(file) {
   const url = URL.createObjectURL(file);
   try {
     const img = await loadImage(url), k = Math.min(1, SIDE / Math.max(img.naturalWidth, img.naturalHeight)), c = h('canvas', { width: Math.max(1, Math.round(img.naturalWidth * k)), height: Math.max(1, Math.round(img.naturalHeight * k)) }), g = c.getContext('2d');

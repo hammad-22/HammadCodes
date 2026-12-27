@@ -1,4 +1,5 @@
 // System Restore, Add or Remove Programs, and Fonts.
+import { panelBars } from '../shell/navbars.js';
 import { register, launch, everyApp, isRemovable } from '../core/registry.js';
 import { h, formatDate } from '../core/util.js';
 import { icon } from '../core/icons.js';
@@ -101,7 +102,7 @@ function letterWidths(f) { const g = document.createElement('canvas').getContext
 /** A font is here if text set in it measures differently from every plain fallback. */
 function installed() { const g = document.createElement('canvas').getContext('2d'), text = 'mmwwWQli10@&', size = (f) => { g.font = `72px ${f}`; return g.measureText(text).width; }, base = ['monospace', 'serif', 'sans-serif'].map((f) => [f, size(f)]); return FONTS.filter((n) => base.some(([f, w]) => size(`"${n}", ${f}`) !== w)); }
 register({
-  id: 'fonts', name: 'Fonts', icon: 'fonts', category: null, width: 580, height: 400, minWidth: 300, minHeight: 260, keywords: 'typeface text letters',
+  id: 'fonts', name: 'Fonts', icon: 'fonts', category: null, width: 600, height: 470, minWidth: 300, minHeight: 260, keywords: 'typeface text letters',
   open(win, args, os) {
     if (args.font) {
       const f = args.font; win.setTitle(`${f} (Font sample)`); const line = (n) => h('p', { style: { font: `${n}px "${f}"` } }, h('small', { 'aria-hidden': 'true' }, n), 'The quick brown fox jumps over the lazy dog. 1234567890');
@@ -127,13 +128,15 @@ register({
       const tiles = [...grid.querySelectorAll('[role="option"]')], row = Math.max(1, tiles.filter((o) => o.offsetTop === tiles[0].offsetTop).length), i = shown.indexOf(sel), to = { ArrowRight: i + 1, ArrowLeft: i - 1, ArrowDown: i + row, ArrowUp: i - row, Home: 0, End: shown.length - 1 }[e.key];
       if (to !== undefined) { e.preventDefault(); if (shown[to]) { sel = shown[to]; mark(true); } } else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) { const next = [...shown.slice(i + 1), ...shown.slice(0, i + 1)].find((f) => f.toLowerCase().startsWith(e.key.toLowerCase())); if (next) { sel = next; mark(true); } }
     });
+    const viewItems = () => [['icons', 'Lar&ge Icons'], ['list', '&List'], ['similar', 'List Fonts By &Similarity'], ['details', '&Details']].map(([id, label]) => ({ label, radio: view() === id, action: () => settings.set('fontsView', id) }));
+    win.branded = true;
     win.setMenu(() => [
       { label: '&File', items: [{ label: '&Open', disabled: !sel, action: open }, { sep: true }, { label: '&Close', action: () => win.close() }] },
-      { label: '&View', items: [['icons', 'Lar&ge Icons'], ['list', '&List'], ['similar', 'List Fonts By &Similarity'], ['details', '&Details']].map(([id, label]) => ({ label, radio: view() === id, action: () => settings.set('fontsView', id) })) },
+      { label: '&View', items: viewItems() },
       { label: '&Tools', items: [{ label: 'Folder &Options...', action: () => launch('folderopts') }] },
       { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }] },
     ]);
     s.on(settings, 'fontsView', draw); like.addEventListener('change', draw);
-    find.addEventListener('input', draw); win.body.append(h('div', { class: 'toolbar' }, find), likeRow, grid, status); draw();
+    find.addEventListener('input', draw); win.body.append(...panelBars(os, win, viewItems), h('div', { class: 'toolbar' }, find), likeRow, grid, status); draw();
   },
 });

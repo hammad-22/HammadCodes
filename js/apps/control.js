@@ -15,7 +15,7 @@ import { FONT_SIZES } from '../shell/access.js';
 import { TRAY } from '../shell/taskbar.js';
 import { SCHEMES, pointerPicture } from '../shell/pointer.js';
 import { person } from '../content.js';
-import { runCommand } from './system.js';
+import { addressBar } from '../shell/navbars.js';
 import { fullName, isGuest } from '../core/account.js';
 import { points } from '../core/restore.js';
 import { environmentVariables, performanceOptions } from './sysprops.js';
@@ -53,12 +53,12 @@ const CATEGORIES = [
   { id: 'users', name: 'User Accounts', icon: 'users', tasks: [['Change an account', 'users'], ['Change your picture', 'users', { page: 'picture' }]], applets: ['users'] },
   { id: 'access', name: 'Accessibility Options', icon: 'access', tasks: [['Make the text on the screen larger', 'access', { tab: 'display' }], ['See a flash when Windows plays a sound', 'access', { tab: 'sound' }], ['Type with the mouse', 'osk'], ['Enlarge part of the screen', 'magnifier'], ['Have the screen read aloud', 'narrator']], applets: ['access'] },
   { id: 'date', name: 'Date, Time, Language, and Regional Options', icon: 'datetime', tasks: [['Look at the date and time', 'datetime'], ['Change the format of numbers, dates, and times', 'region'], ['Change the time zone of the clock', 'datetime', { tab: 'zone' }]], applets: ['region', 'datetime'] },
-  { id: 'hardware', name: 'Printers and Other Hardware', icon: 'print', tasks: [['View installed printers', 'printers'], ['Add a printer', 'addprinter'], ['Change how the pointer looks', 'mouse', { tab: 'pointers' }], ['Change how the mouse buttons and wheel work', 'mouse', { tab: 'buttons' }]], applets: ['printers', 'mouse'] },
+  { id: 'hardware', name: 'Printers and Other Hardware', icon: 'print', tasks: [['View installed printers', 'printers'], ['Add a printer', 'addprinter'], ['Copy pictures from a camera', 'camera'], ['Change how the pointer looks', 'mouse', { tab: 'pointers' }], ['Change how the mouse buttons and wheel work', 'mouse', { tab: 'buttons' }]], applets: ['printers', 'camera', 'mouse'] },
   { id: 'security', name: 'Security Center', icon: 'shield', tasks: [['Check how your visit is protected', 'security']], applets: ['security'] },
   { id: 'network', name: 'Network and Internet Connections', icon: 'network', tasks: [['See the status of your connection', 'netstatus'], ['Set up or repair a connection', 'netconn'], ['Add a network place', 'addplace'], ['Set up or change your Internet Options', 'inetopt'], ['Look at your network places', 'explorer', { folder: 'network' }]], applets: ['netconn', 'inetopt'] },
   { id: 'system', name: 'Performance and Maintenance', icon: 'system', tasks: [['See basic information about your computer', 'system'], ['See what is running', 'taskmgr'], ['See what happened on this computer', 'eventvwr'], ['Move files and settings to another computer', 'transfer'], ['Choose when the monitor turns off', 'power'], ['Free up space on your hard disk', 'cleanup'], ['Rearrange items on your hard disk', 'defrag'], ['Put your computer back to an earlier time', 'restore'], ['Open a program at a set time', 'tasks'], ['Reset Windows', 'display', { tab: 'settings' }]], applets: ['admintools', 'tasks', 'system', 'taskmgr'] },
 ];
-export const APPLETS = ['access', 'programs', 'admintools', 'datetime', 'display', 'folderopts', 'fonts', 'inetopt', 'mouse', 'netconn', 'power', 'printers', 'region', 'tasks', 'security', 'sounds', 'system', 'taskbar', 'users'];
+export const APPLETS = ['access', 'programs', 'admintools', 'datetime', 'display', 'folderopts', 'fonts', 'inetopt', 'mouse', 'netconn', 'power', 'printers', 'region', 'camera', 'tasks', 'security', 'sounds', 'system', 'taskbar', 'users'];
 register({
   id: 'control', name: 'Control Panel', icon: 'control', category: 'System', width: 680, height: 540, minWidth: 300, minHeight: 280, single: true, keywords: 'settings options preferences',
   open(win, args, os) {
@@ -69,15 +69,9 @@ register({
     const tool = (label, ic, fn, text) => h('button', { type: 'button', class: 'tool-btn', 'aria-label': label, title: label, onclick: fn }, icon(ic, 24), text ? h('span', null, text) : null);
     const up = () => { if (at) go({ view, at: null }); else launch('explorer', { folder: 'computer' }); };
     const bBack = tool('Back', 'back', () => step(back, ahead), 'Back'), bFwd = tool('Forward', 'forward', () => step(ahead, back));
-    const addr = h('input', { class: 'field', type: 'text', 'aria-label': 'Address', autocomplete: 'off', spellcheck: false }), addrIcon = h('span', { class: 'addr-icon' });
-    const visit = () => {
-      const v = addr.value.trim(), c = CATEGORIES.find((x) => x.name.toLowerCase() === v.toLowerCase());
-      if (c) go({ view: 'category', at: c.id }); else if (/^control panel$/i.test(v)) go({ view, at: null }); else if (v && !runCommand(os, v)) os.dialogs.error(`Windows cannot find "${v}". Check the spelling and try again.`, 'Address Bar', win);
-      label();
-    };
-    addr.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); visit(); } else if (e.key === 'Escape') { e.stopPropagation(); label(); } }); addr.addEventListener('focus', () => addr.select());
-    const drop = h('button', { type: 'button', class: 'addr-drop', 'aria-label': 'Categories', 'aria-haspopup': 'menu', onclick: () => os.menu(() => [{ label: 'Control Panel', icon: 'control', radio: !at, action: () => go({ view, at: null }) }, ...CATEGORIES.map((c) => ({ label: c.name, icon: c.icon, radio: at === c.id, action: () => go({ view: 'category', at: c.id }) }))], { anchor: addr, side: 'below' }, { label: 'Categories' }) });
-    const label = () => { const cat = CATEGORIES.find((c) => c.id === at); win.setTitle(cat ? cat.name : 'Control Panel'); addr.value = win.title; addrIcon.replaceChildren(icon(cat ? cat.icon : 'control', 16)); bBack.disabled = !back.length; bFwd.disabled = !ahead.length; };
+    const take = (v) => { const c = CATEGORIES.find((x) => x.name.toLowerCase() === v.toLowerCase()), home = /^control panel$/i.test(v); if (c) go({ view: 'category', at: c.id }); else if (home) go({ view, at: null }); return !!c || home; };
+    const addr = addressBar(os, win, { take, menuLabel: 'Categories', menu: () => [{ label: 'Control Panel', icon: 'control', radio: !at, action: () => go({ view, at: null }) }, ...CATEGORIES.map((c) => ({ label: c.name, icon: c.icon, radio: at === c.id, action: () => go({ view: 'category', at: c.id }) }))] });
+    const label = () => { const cat = CATEGORIES.find((c) => c.id === at); win.setTitle(cat ? cat.name : 'Control Panel'); addr.set(win.title, cat ? cat.icon : 'control'); bBack.disabled = !back.length; bFwd.disabled = !ahead.length; };
     const pane = h('nav', { class: 'task-pane', 'aria-label': 'Task pane' }), main = h('div', { class: 'cp-main', tabIndex: -1, 'data-autofocus': '' });
     const box = (title, ...links) => { const d = h('details', { class: 'pane-box', open: true }, h('summary', null, title), h('div', null, links)); return d; };
     const link = (label, ic, fn) => h('button', { type: 'button', class: 'pane-link', onclick: fn }, icon(ic, 16), h('span', null, label));
@@ -102,10 +96,10 @@ register({
       { label: '&Tools', items: [{ label: '&Search...', icon: 'search', action: () => launch('search') }, { sep: true }, { label: 'Folder &Options...', action: () => launch('folderopts') }] },
       { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }] },
     ]);
-    win.keys({ Backspace: (e) => { if (e.target === addr) return false; up(); }, 'Alt+ArrowLeft': () => step(back, ahead), 'Alt+ArrowRight': () => step(ahead, back), 'Alt+ArrowUp': up, 'Alt+D': () => addr.focus() });
+    win.keys({ Backspace: (e) => { if (e.target === addr.field) return false; up(); }, 'Alt+ArrowLeft': () => step(back, ahead), 'Alt+ArrowRight': () => step(ahead, back), 'Alt+ArrowUp': up });
     win.body.classList.add('control'); win.body.append(
       h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Navigation' }, bBack, bFwd, tool('Up', 'up', up), h('span', { class: 'tool-sep' }), tool('Search', 'search', () => launch('search'), 'Search')),
-      h('div', { class: 'addressbar' }, h('span', { 'aria-hidden': 'true' }, 'Address'), h('div', { class: 'addr-box' }, addrIcon, addr, drop), h('button', { type: 'button', class: 'tool-btn go-btn', onclick: visit }, icon('go', 18), h('span', null, 'Go'))),
+      addr.el,
       h('div', { class: 'explorer-main' }, pane, main));
     draw();
   },

@@ -5,6 +5,7 @@ import { dateTimeText } from '../core/region.js';
 import { register, launch } from '../core/registry.js';
 import { h, formatBytes } from '../core/util.js';
 import { pageSetup } from '../shell/paper.js';
+import { panelBars } from '../shell/navbars.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
 import { wizard, radio } from '../core/wizard.js';
@@ -13,9 +14,10 @@ const get = () => settings.get('printers'), put = (part) => settings.set('printe
 const test = (os, name) => h('article', { class: 'print-text' }, h('h1', null, 'Windows XP Printer Test Page'), h('p', null, 'If you can read this, the printer works.'), h('p', null, `Printer: ${name}`), h('p', null, `Printed: ${dateTimeText(Date.now())}`));
 
 register({
-  id: 'printers', name: 'Printers and Faxes', icon: 'print', category: 'System', width: 560, height: 380, minWidth: 300, minHeight: 280, single: true, keywords: 'print paper pdf',
+  id: 'printers', name: 'Printers and Faxes', icon: 'print', category: 'System', width: 640, height: 460, minWidth: 300, minHeight: 280, single: true, keywords: 'print paper pdf',
   open(win, args, os) {
-    let sel = get().def;
+    let sel = get().def, view = 'tiles'; win.branded = true;
+    const viewItems = () => [['tiles', 'Tile&s'], ['icons', 'Ico&ns']].map(([k, label]) => ({ label, radio: view === k, action: () => { view = k; draw(); } }));
     const pane = h('nav', { class: 'task-pane', 'aria-label': 'Task pane' }), list = h('div', { class: 'drives', role: 'listbox', 'aria-label': 'Printers', tabIndex: 0, 'data-autofocus': '' });
     const all = () => [{ id: 'web', name: 'Your printer', port: 'Opens the print window of your browser' }, ...(get().text ? [{ id: 'text', name: get().text, port: 'Saves a text file in My Documents' }] : [])];
     const one = () => all().find((p) => p.id === sel) || all()[0];
@@ -30,7 +32,7 @@ register({
     function draw() {
       sel = one().id; const p = one(), def = get().def;
       list.replaceChildren(h('section', null, h('div', null, all().map((x) => h('div', { class: 'drive', role: 'option', id: `pr${win.id}-${x.id}`, 'aria-selected': String(x.id === sel), dataset: { id: x.id } }, h('span', { class: 'printer-icon' }, icon('print', 48), x.id === def ? icon('success', 16) : ''), h('span', null, h('b', null, x.name), h('small', null, state(x.id))))))));
-      list.setAttribute('aria-activedescendant', `pr${win.id}-${sel}`);
+      list.setAttribute('aria-activedescendant', `pr${win.id}-${sel}`); list.dataset.view = view; status.firstChild.textContent = `${all().length} object${all().length === 1 ? '' : 's'}`;
       pane.replaceChildren(box('Printer Tasks', link('Add a printer', 'print', () => launch('addprinter')), def === sel ? null : link('Set as default printer', 'success', setDefault), link('See what\'s printing', 'print', open), link(held() ? 'Resume printing' : 'Pause printing', 'print', () => queue.pause(one().id)), link('Print a test page', 'text', testPage), sel === 'web' ? null : [link('Rename this printer', 'text', rename), link('Delete this printer', 'delete', remove)]), box('See Also', link('Control Panel', 'control', () => launch('control'))), box('Details', h('p', { class: 'pane-info' }, h('b', null, p.name), h('br'), p.port)));
     }
     list.addEventListener('pointerdown', (e) => { const o = e.target.closest('.drive'); if (o && o.dataset.id !== sel) { sel = o.dataset.id; draw(); } });
@@ -39,9 +41,14 @@ register({
     list.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); open(); return; } if (e.key === 'Delete' && sel === 'text') { e.preventDefault(); remove(); return; } if (!e.key.startsWith('Arrow') && !['Home', 'End'].includes(e.key)) return; e.preventDefault(); const l = all(), first = ['ArrowUp', 'ArrowLeft', 'Home'].includes(e.key); sel = (first ? l[0] : l.at(-1)).id; draw(); });
     win.setMenu(() => [
       { label: '&File', items: [{ label: '&Add Printer...', action: () => launch('addprinter') }, { sep: true }, ...items(), { sep: true }, { label: '&Close', action: () => win.close() }] },
-      { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }] },
+      { label: '&View', items: [...viewItems(), { sep: true }, { label: '&Refresh', shortcut: 'F5', action: draw }] },
+      { label: '&Tools', items: [{ label: '&Search...', icon: 'search', action: () => launch('search') }, { sep: true }, { label: 'Folder &Options...', action: () => launch('folderopts') }] },
+      { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help', { topic: 'print' }) }] },
     ]);
-    win.scope.add(settings.on('printers', draw)); win.scope.on(queue, 'change', draw); win.body.append(h('div', { class: 'explorer-main' }, pane, list)); draw();
+    const status = h('div', { class: 'statusbar', role: 'status' }, h('span')), bars = panelBars(os, win, viewItems);
+    win.keys({ Backspace: (e) => { if (e.target !== list) return false; launch('control'); }, F5: draw });
+    win.scope.add(settings.on('printers', draw)); win.scope.on(queue, 'change', draw);
+    win.body.append(...bars, h('div', { class: 'explorer-main' }, pane, list), status); draw();
   },
 });
 
