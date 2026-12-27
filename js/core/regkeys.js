@@ -13,6 +13,8 @@ const PLACES = {
   [`${USER}\\Control Panel\\Sound`]: ['volume', 'muted', 'mixer', 'silentSounds', 'soundMap', 'soundSchemes', 'trayVolume'],
   [`${USER}\\Software\\Microsoft\\Calc`]: ['calcView', 'calcGroup'],
   [`${USER}\\Software\\Microsoft\\CharMap`]: ['charmapAdvanced'],
+  [`${USER}\\EUDC`]: ['eudc'],
+  [`${USER}\\Software\\Microsoft\\Windows NT\\CurrentVersion\\AppCompatFlags\\Layers`]: ['compat'],
   [`${USER}\\Software\\Microsoft\\Narrator`]: ['narratorVoice', 'narratorRate', 'narratorPitch', 'narratorVolume', 'narratorEvents', 'narratorKeys'],
   [`${USER}\\Software\\Microsoft\\Utility Manager`]: ['autoTools'],
   [`${USER}\\Software\\Microsoft\\Magnify`]: ['magLevel', 'magHeight', 'magMouse', 'magFocus', 'magText', 'magInvert'],

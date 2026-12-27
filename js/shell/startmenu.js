@@ -12,7 +12,7 @@ import { fullName } from '../core/account.js';
 const NOTE = { resume: 'Experience and skills', projects: 'Emulsion, RentBack, Foreman', contact: 'LinkedIn, GitHub, X, email' };
 const BESIDE = ['about', 'control', 'browser', 'help', 'search', 'run']; // already in the right column
 const TOP = ['browser', 'mail', 'media', 'messenger', 'moviemaker'];
-const FOLDERS = { comm: ['hyperterm', 'netconn'], access: ['magnifier', 'narrator', 'osk', 'utilman'], fun: ['recorder', 'volume'], system: ['backup', 'charmap', 'defrag', 'cleanup', 'transfer', 'tasks', 'security', 'msinfo', 'restore'], admin: ['compmgmt', 'eventvwr', 'perfmon', 'services', 'taskmgr'] };
+const FOLDERS = { comm: ['hyperterm', 'netconn'], access: ['magnifier', 'narrator', 'osk', 'utilman'], fun: ['recorder', 'volume'], system: ['backup', 'charmap', 'eudcedit', 'clipbrd', 'defrag', 'cleanup', 'transfer', 'tasks', 'security', 'msinfo', 'restore'], admin: ['compmgmt', 'eventvwr', 'perfmon', 'services', 'taskmgr'] };
 const FREQUENT = ['orbit', 'pinball', 'media', 'paint', 'solitaire', 'mines'];
 
 export function createStartMenu(os) {

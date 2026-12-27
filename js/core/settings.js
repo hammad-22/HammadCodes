@@ -12,6 +12,7 @@ import { storage } from './storage.js';
 import { isTask } from './schedule.js';
 import { isContacts } from './contacts.js';
 import { isMemory } from './bbs.js';
+import { isChars } from './eudc.js';
 import { isTheme } from './themes.js';
 
 const KEY = 'settings';
@@ -222,6 +223,8 @@ const SCHEMA = {
   narratorKeys: [true, bool],
   autoTools: [[], (v) => Array.isArray(v) && v.length <= 3 && new Set(v).size === v.length && v.every(oneOf('magnifier', 'narrator', 'osk'))],
   osk: [{ enhanced: true, block: false, mode: 'click', wait: 1000, scanKey: 'Space', click: false, top: true, size: 'normal' }, (v) => record(v) && [v.enhanced, v.block, v.click, v.top].every(bool) && ['click', 'hover', 'scan'].includes(v.mode) && num(300, 5000)(v.wait) && ['Space', 'Enter', 'F12'].includes(v.scanKey) && ['small', 'normal', 'large'].includes(v.size)],
+  eudc: [{}, isChars],
+  compat: [{}, (v) => record(v) && Object.values(v).every((o) => record(o) && Object.entries(o).every(([k, b]) => ['colors', 'small'].includes(k) && b === true))],
   charmapAdvanced: [true, bool],
   magLevel: [2, oneOf(1, 2, 3, 4, 5, 6, 7, 8, 9)],
   magHeight: [150, (v) => Number.isInteger(v) && v >= 60 && v <= 4000],

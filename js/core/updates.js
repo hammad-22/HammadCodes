@@ -17,6 +17,7 @@ export async function check({ protocol = location.protocol, get = fetch, wait = 
 
 /** What was added, newest first. */
 export const HISTORY = [
+  ['2026-12-27', 'Private Character Editor, ClipBook Viewer and compatibility settings', 'Draw characters of your own, look at the Clipboard, and run a program in 256 colors.'],
   ['2026-12-27', 'Windows Update, Shared Documents and taskbar toolbars', 'Checks for a newer copy of this site, and adds Links, Desktop and folder toolbars.'],
   ['2026-12-27', 'Movie Maker timeline and Edit Colors', 'Trim, split and combine clips. Mix any color in Paint.'],
   ['2026-12-27', 'Network Connections and WordPad pictures', 'Repair the connection, and put pictures in a document.'],

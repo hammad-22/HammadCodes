@@ -21,7 +21,7 @@ register({
     win.unsaved = dirty;
     const title = () => { const t = `${name} - Notepad`; if (win.title !== t) win.setTitle(t); };
     const FAMILIES = ['Arial', 'Comic Sans MS', 'Courier New', 'Georgia', 'Lucida Console', 'Tahoma', 'Times New Roman', 'Trebuchet MS', 'Verdana'];
-    const fontCss = () => { const f = settings.get('notepadFont'); return `${f.italic ? 'italic ' : ''}${f.bold ? 700 : 400} ${f.points}pt/1.4 "${f.family}", ${/Console|Courier/.test(f.family) ? 'var(--font-mono)' : 'sans-serif'}`; };
+    const fontCss = () => { const f = settings.get('notepadFont'); return `${f.italic ? 'italic ' : ''}${f.bold ? 700 : 400} ${f.points}pt/1.4 "${f.family}", "XP Private", ${/Console|Courier/.test(f.family) ? 'var(--font-mono)' : 'sans-serif'}`; };
     const dress = () => { area.style.font = fontCss(); };
     const print = () => os.print(h('article', { class: 'print-text' }, h('pre', { style: { font: fontCss() } }, area.value)), name);
     const fonts = async () => { const f = await chooseFont(os, win, settings.get('notepadFont'), FAMILIES); if (f) settings.set('notepadFont', f); };

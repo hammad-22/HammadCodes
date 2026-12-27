@@ -1,8 +1,8 @@
 /* Shared design values. Colors, sizes, timing and layers all live here. */
 :root {
-  --font-ui: Tahoma, Verdana, "DejaVu Sans", Geneva, "Segoe UI", sans-serif;
-  --font-title: "Trebuchet MS", Tahoma, Verdana, "DejaVu Sans", sans-serif;
-  --font-mono: "Lucida Console", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --font-ui: Tahoma, "XP Private", Verdana, "DejaVu Sans", Geneva, "Segoe UI", sans-serif;
+  --font-title: "Trebuchet MS", "XP Private", Tahoma, Verdana, "DejaVu Sans", sans-serif;
+  --font-mono: "Lucida Console", "XP Private", Menlo, Consolas, "DejaVu Sans Mono", monospace;
   --font-doc: "Times New Roman", Times, "Liberation Serif", serif;
   --text: 11px;
   --text-sm: 11px;

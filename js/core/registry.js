@@ -67,7 +67,7 @@ export function launch(id, args = {}, { force = false } = {}) {
     host.os.dialogs.alert({ title: app.name, icon: 'error', text: `${app.name} could not start.` });
     return null;
   }
-  if (app.sheet) hooks.sheet?.(win);
+  if (app.sheet) hooks.sheet?.(win); hooks.compat?.(win);
   if (win.auto) { // the content now exists, so the window can take its size, and must still fit on the desktop
     win.refit();
     const room = Math.max(0, host.wm.area().h - win.rect.h);

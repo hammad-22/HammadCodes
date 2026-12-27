@@ -3,6 +3,7 @@ import { register } from '../core/registry.js';
 import { h } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { FONTS } from '../core/rtf.js';
+import { FALLBACK, FIRST, COUNT } from '../core/eudc.js';
 
 const RANGES = [[0x21, 0x7e], [0xa1, 0x17f], [0x192, 0x192], [0x2c6, 0x2dd], [0x384, 0x386], [0x388, 0x38a], [0x38c, 0x38c], [0x38e, 0x3a1], [0x3a3, 0x3ce], [0x401, 0x45f], [0x2013, 0x2026], [0x2030, 0x2030], [0x2032, 0x2033], [0x2039, 0x203a], [0x20ac, 0x20ac], [0x2116, 0x2122], [0x215b, 0x215e], [0x2190, 0x2195], [0x2200, 0x2212], [0x2219, 0x221f], [0x2227, 0x222b], [0x2248, 0x2248], [0x2260, 0x2265], [0x2500, 0x2502], [0x2550, 0x256c], [0x2580, 0x2593], [0x25a0, 0x25cf], [0x263a, 0x263c], [0x2640, 0x2642], [0x2660, 0x2666], [0x266a, 0x266b]];
 const CHARS = RANGES.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i)).filter((c) => c !== 0xad);
@@ -27,7 +28,7 @@ export function charName(ch) {
 const ANSI = new TextDecoder('windows-1252').decode(Uint8Array.from({ length: 128 }, (_, i) => i + 128));
 
 register({
-  id: 'charmap', name: 'Character Map', icon: 'charmap', category: 'Accessories', width: 500, height: 440, minWidth: 300, minHeight: 320, keywords: 'symbols accents special characters unicode copy',
+  id: 'charmap', name: 'Character Map', icon: 'charmap', category: 'Accessories', width: 500, height: 440, minWidth: 300, minHeight: 320, single: false, keywords: 'symbols accents special characters unicode copy',
   open(win, args, os) {
     const s = win.scope; let at = 0, list = CHARS, cols = 20, zoomed = false;
     const font = h('select', { class: 'field', 'aria-label': 'Font', onchange: () => { look(); } }, FONTS.map((f) => h('option', { value: f }, f))); font.value = 'Arial';
@@ -38,15 +39,15 @@ register({
     const copy = h('button', { type: 'button', class: 'btn', disabled: true, onclick: doCopy }, 'Copy');
     const status = h('div', { class: 'statusbar' }, h('span'), h('span'));
     const ch = () => String.fromCodePoint(list[at]);
-    const look = () => { for (const e of [grid, out, big]) e.style.fontFamily = `"${font.value}", sans-serif`; };
+    const look = () => { for (const e of [grid, out, big]) e.style.fontFamily = `"${font.value}", ${FALLBACK}, sans-serif`; };
     const count = () => { copy.disabled = !out.value; };
     function mark(scroll = true) {
       grid.querySelector('.on')?.classList.remove('on');
       const e = grid.children[at];
-      if (!e) { status.firstChild.textContent = 'No characters match.'; status.lastChild.textContent = ''; grid.removeAttribute('aria-activedescendant'); big.hidden = true; return; }
+      if (!e) { status.firstChild.textContent = group.value === 'private' && !find.value ? 'Draw some in Private Character Editor first.' : 'No characters match.'; status.lastChild.textContent = ''; grid.removeAttribute('aria-activedescendant'); big.hidden = true; return; }
       e.classList.add('on'); grid.setAttribute('aria-activedescendant', e.id); for (const o of grid.querySelectorAll('[aria-selected]')) o.removeAttribute('aria-selected'); e.setAttribute('aria-selected', 'true');
       if (scroll) { if (e.offsetTop < grid.scrollTop + grid.offsetTop) grid.scrollTop = e.offsetTop - grid.offsetTop; else if (e.offsetTop + e.offsetHeight > grid.scrollTop + grid.offsetTop + grid.clientHeight) grid.scrollTop = e.offsetTop + e.offsetHeight - grid.offsetTop - grid.clientHeight; }
-      const name = charName(ch()); status.firstChild.textContent = `U+${list[at].toString(16).toUpperCase().padStart(4, '0')}${name ? `: ${name}` : ''}`; const key = ANSI.indexOf(ch()); status.lastChild.textContent = key >= 0 ? `Keystroke: Alt+0${key + 128}` : '';
+      const name = charName(ch()) || (list[at] >= FIRST && list[at] < FIRST + COUNT ? 'Private Character' : ''); status.firstChild.textContent = `U+${list[at].toString(16).toUpperCase().padStart(4, '0')}${name ? `: ${name}` : ''}`; const key = ANSI.indexOf(ch()); status.lastChild.textContent = key >= 0 ? `Keystroke: Alt+0${key + 128}` : '';
       big.hidden = !zoomed;
       if (zoomed) { const r = e.getBoundingClientRect(), b = win.body.getBoundingClientRect(); big.textContent = ch(); big.style.left = `${Math.max(2, Math.min(b.width - 62, r.left - b.left + r.width / 2 - 29))}px`; big.style.top = `${Math.max(2, Math.min(b.height - 62, r.top - b.top + r.height / 2 - 29))}px`; }
     }
@@ -71,17 +72,18 @@ register({
       else if (e.key === 'Enter') { e.preventDefault(); add(); }
       else if (e.key === ' ') { e.preventDefault(); zoomed = !zoomed; mark(); }
     });
-    const group = h('select', { class: 'field', 'aria-label': 'Group by' }, h('option', { value: '' }, 'All'), BLOCKS.map((b) => h('option', { value: b[0] }, b[0])));
+    const group = h('select', { class: 'field', 'aria-label': 'Group by' }, h('option', { value: '' }, 'All'), BLOCKS.map((b) => h('option', { value: b[0] }, b[0])), h('option', { value: 'private' }, 'Private Characters')), drawn = () => Object.keys(settings.get('eudc')).map((k) => parseInt(k, 16)).sort((a, b) => a - b);
     const extra = h('div', { class: 'cm-extra' }, h('label', { class: 'cm-row' }, h('span', null, 'Group by:'), group), h('div', { class: 'cm-row' }, find));
     const more = h('input', { type: 'checkbox', checked: settings.get('charmapAdvanced') });
     const advanced = () => { extra.hidden = !more.checked; if (!more.checked && (find.value || group.value)) { find.value = ''; group.value = ''; seek(); } };
     s.on(more, 'change', () => { settings.set('charmapAdvanced', more.checked); advanced(); });
-    function seek() { const q = find.value.trim().toLowerCase(), hex = /^(?:u\+)?([0-9a-f]{4})$/.exec(q)?.[1]; const from = inBlock(group.value); list = !q ? from : from.filter((c) => { const t = String.fromCodePoint(c); return t === find.value.trim() || c === parseInt(hex, 16) || charName(t).toLowerCase().includes(q); }); at = 0; zoomed = false; fill(); }
+    function seek() { const q = find.value.trim().toLowerCase(), hex = /^(?:u\+)?([0-9a-f]{4})$/.exec(q)?.[1]; const from = group.value === 'private' ? drawn() : inBlock(group.value); list = !q ? from : from.filter((c) => { const t = String.fromCodePoint(c); return t === find.value.trim() || c === parseInt(hex, 16) || charName(t).toLowerCase().includes(q); }); at = 0; zoomed = false; fill(); }
     s.on(find, 'input', seek); s.on(group, 'change', seek);
     s.on(out, 'input', count);
     win.body.append(h('div', { class: 'cm' }, h('label', { class: 'cm-row' }, h('span', null, 'Font:'), font), grid,
       h('div', { class: 'cm-row' }, h('span', { 'aria-hidden': 'true' }, 'Characters to copy:'), out, h('button', { type: 'button', class: 'btn', onclick: add }, 'Select'), copy), h('label', { class: 'check-row' }, more, ' Advanced view'), extra), big, status);
-    advanced(); look(); fill();
+    const start = (a) => { if (a.group !== 'private') return; more.checked = true; extra.hidden = false; group.value = 'private'; seek(); }; s.on(settings, 'eudc', () => { if (group.value === 'private') seek(); }); win.on('args', start);
+    advanced(); look(); fill(); start(args);
     const ro = new ResizeObserver(() => { if ((win.body.clientWidth < 420 ? 8 : 20) !== cols) fill(); }); ro.observe(win.body); s.add(() => ro.disconnect());
   },
 });

@@ -24,7 +24,7 @@ export function toNodes(doc) {
   for (const p of doc) {
     const el = h(p.bullet ? 'li' : 'p', { style: { textAlign: p.align === 'left' ? '' : p.align, ...(p.bullet ? {} : indentStyle(p)) } });
     if (p.tabs.length && !p.bullet) el.dataset.tabs = p.tabs.join(' ');
-    for (const r of p.runs) el.append(r.pic ? pictureNode(r.pic) : h('span', { style: { fontFamily: r.font === PLAIN.font ? '' : `"${r.font.replace(/["\\]/g, '')}"`, fontSize: r.size === PLAIN.size ? '' : SIZES.find((s) => s[0] === r.size)?.[1] || `${r.size}pt`, fontWeight: r.b ? 'bold' : '', fontStyle: r.i ? 'italic' : '', textDecoration: [r.u && 'underline', r.s && 'line-through'].filter(Boolean).join(' '), color: r.color === PLAIN.color ? '' : r.color } }, r.text));
+    for (const r of p.runs) el.append(r.pic ? pictureNode(r.pic) : h('span', { style: { fontFamily: r.font === PLAIN.font ? '' : `"${r.font.replace(/["\\]/g, '')}", "XP Private"`, fontSize: r.size === PLAIN.size ? '' : SIZES.find((s) => s[0] === r.size)?.[1] || `${r.size}pt`, fontWeight: r.b ? 'bold' : '', fontStyle: r.i ? 'italic' : '', textDecoration: [r.u && 'underline', r.s && 'line-through'].filter(Boolean).join(' '), color: r.color === PLAIN.color ? '' : r.color } }, r.text));
     if (!p.runs.length) el.append(h('br'));
     if (p.bullet) { if (!ul) out.push(ul = h('ul')); ul.append(el); } else { ul = null; out.push(el); }
   }

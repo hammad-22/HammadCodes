@@ -9,7 +9,7 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - Only claim tests that were run. Refresh the preview file only when the full suite passes.
 
 ## Next
-1. New parts of XP that are still missing: Private Character Editor, Program Compatibility Wizard, a Clipboard Viewer. Then look side by side at Media Player and the games again. Phone Dialer only if it can do something real
+1. Look side by side at Media Player and the games again, and polish what is off. Then more missing parts: Phone Dialer only if it can do something real
 2. Keyboard and Phone settings only if they can do something real
 3. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
@@ -94,3 +94,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-27 04:26 Network Connections, in Control Panel and under Communications: this connection's status, a Repair that asks the site for its page again, saved HyperTerminal sessions, and a New Connection Wizard. WordPad holds pictures: insert from My Pictures or the computer, paste, resize by the handles or in Object Properties, saved inside the .rtf file. 227 unit and 493 browser tests passed in Chromium.
 - 2026-12-27 05:26 Movie Maker has a timeline (clips as long as they last, drag an edge to trim, click the ruler to seek, zoom), Split and Combine, clip cut, copy and paste, and Take Picture from Preview. Paint has the Edit Colors box with custom colors, Copy To and Paste From. Disk Cleanup has View Files, browser history and a More Options page. Windows Components Wizard. 228 unit and 500 browser tests passed in Chromium.
 - 2026-12-27 06:25 Windows Update, which asks this site for a small version file and installs a newer copy with a restart, with Automatic Updates in System Properties and Security Center (npm run preload stamps the version). Shared Documents. Links, Desktop and folder toolbars on the taskbar. The crash screen is XP's blue, has XP's crash keys (off until crashKeys is 1 in the registry), and there is a Blue Screen saver. 229 unit tests passed. 504 of 507 browser tests passed on the full run in Chromium; two expected the old My Computer and one typed before its box was open, and all three passed after their fixes.
+- 2026-12-27 07:26 Private Character Editor (50 by 50 grid, saved characters become a real font used in every program and Character Map), ClipBook Viewer, Program Compatibility Wizard with 256 colors and 640 x 480, and a Compatibility tab in Properties. 232 unit tests passed. 512 of 515 browser tests passed in Chromium on the full run; the other three (tools too wide on small touch screens) passed after a fix.

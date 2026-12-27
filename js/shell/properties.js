@@ -2,6 +2,7 @@
 import { h, formatBytes, formatDate } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { tabs } from '../core/tabs.js';
+import { compatOf, compatChecks, setCompat } from './compat.js';
 import { chooseProgram, setAlways } from './openwith.js';
 import { launch, iconFor, kindOf, getApp, appForFile, openers, FOLDER_PICTURES } from '../core/registry.js';
 import { TRASH, ROOT, isValidTree } from '../core/vfs.js';
@@ -18,11 +19,12 @@ export function showProperties(os, id, tab) {
     title: `${id === ROOT ? 'Local Disk (C:)' : n.name} Properties`, width: 372, height: 0, owner: null,
     build(win, done) {
       const draft = { name: n.name, readOnly: !!n.readOnly, hidden: !!n.hidden, icon: n.icon || '', app: opens?.id };
-      let kept = draft.app;
-      const dirty = () => { const now = vfs.get(id); return !!now && (draft.name.trim() !== now.name || draft.readOnly !== !!now.readOnly || draft.hidden !== !!now.hidden || draft.icon !== (now.icon || '') || draft.app !== kept); };
+      let kept = draft.app; const runs = n.app && !vfs.isInside(id, TRASH) && !getApp(n.app.id)?.sheet, look = { ...compatOf(n.app?.id) }, looks = (o) => `${!!o.colors} ${!!o.small}`, relook = () => runs && looks(look) !== looks(compatOf(n.app.id));
+      const dirty = () => { if (relook()) return true; const now = vfs.get(id); return !!now && (draft.name.trim() !== now.name || draft.readOnly !== !!now.readOnly || draft.hidden !== !!now.hidden || draft.icon !== (now.icon || '') || draft.app !== kept); };
       const apply = h('button', { type: 'button', class: 'btn', disabled: true, onclick: () => commit() }, 'Apply'), changed = () => { apply.disabled = !dirty(); };
       async function commit() {
         if (!dirty()) return true;
+        if (relook()) { setCompat(n.app.id, look); changed(); if (!dirty()) return true; }
         try { if (draft.name.trim() !== vfs.get(id).name) vfs.rename(id, draft.name); vfs.setAttrs(id, draft); if (draft.app !== kept) { setAlways(n.name, draft.app); kept = draft.app; } changed(); return true; } catch (err) { if (err.name !== 'VfsError') throw err; await dialogs.error(err.message, 'Properties', win); return false; }
       }
       const pic = h('span', { class: 'prop-icon' }), paintPic = () => pic.replaceChildren(icon(draft.icon && folder ? draft.icon : iconFor({ ...n, icon: draft.icon }), 32)); paintPic();
@@ -59,10 +61,10 @@ export function showProperties(os, id, tab) {
         const grid = h('div', { class: 'prop-icons', role: 'radiogroup', 'aria-label': 'Folder icon' }, ['', ...FOLDER_PICTURES].map((v) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(draft.icon === v), 'aria-label': v || 'Usual icon', title: v || 'Usual icon', dataset: { icon: v }, onclick: () => pick(v) }, icon(v || iconFor({ ...n, icon: '' }), 32))));
         return h('div', { class: 'prop-sheet' }, h('fieldset', null, h('legend', null, 'Folder icons'), h('p', null, 'Choose the picture this folder shows. The first one puts the usual icon back.'), grid));
       };
-      const defs = [{ id: 'general', label: 'General', build: id === ROOT ? disk : general }]; if (id === ROOT) defs.push({ id: 'tools', label: 'Tools', build: tools }); if (folder && !fixed) defs.push({ id: 'custom', label: 'Customize', build: custom });
+      const defs = [{ id: 'general', label: 'General', build: id === ROOT ? disk : general }]; if (id === ROOT) defs.push({ id: 'tools', label: 'Tools', build: tools }); if (runs) defs.push({ id: 'compat', label: 'Compatibility', build: () => h('div', { class: 'prop-sheet' }, h('p', null, 'If you have problems with this program, try the settings it had on an older computer.'), h('fieldset', null, h('legend', null, 'Display settings'), compatChecks(look, changed)), h('p', { class: 'hint' }, 'A program that is open changes its colors at once. The window size is used the next time it starts.')) }); if (folder && !fixed) defs.push({ id: 'custom', label: 'Customize', build: custom });
       const t = tabs(defs, { label: win.title }), ok = h('button', { type: 'button', class: 'btn', 'data-autofocus': '', onclick: async () => { if (await commit()) done(null); } }, 'OK');
       name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } });
-      win.body.append(t.strip, t.panel, h('div', { class: 'button-row' }, ok, h('button', { type: 'button', class: 'btn', onclick: () => done(null) }, 'Cancel'), fixed ? null : apply));
+      win.body.append(t.strip, t.panel, h('div', { class: 'button-row' }, ok, h('button', { type: 'button', class: 'btn', onclick: () => done(null) }, 'Cancel'), fixed && !runs ? null : apply));
       if (tab) t.show(tab);
     },
   });
