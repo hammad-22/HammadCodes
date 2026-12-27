@@ -6,11 +6,12 @@ import { register, launch, getApp } from '../core/registry.js';
 import { settings } from '../core/settings.js';
 import { h, isEditable } from '../core/util.js';
 import { icon } from '../core/icons.js';
+import { btn, group, sheet } from './control.js';
 import { describe, keyName } from '../core/describe.js';
 
 const speech = () => globalThis.speechSynthesis;
 export const voices = () => (speech()?.getVoices() || []).filter((v) => v.localService);
-const wanted = () => { const all = voices(), name = settings.get('narratorVoice'), lang = (navigator.language || 'en').slice(0, 2); return all.find((v) => v.name === name) || all.find((v) => v.default && v.lang.startsWith(lang)) || all.find((v) => v.lang.startsWith(lang)) || all[0] || null; };
+export const wanted = () => { const all = voices(), name = settings.get('narratorVoice'), lang = (navigator.language || 'en').slice(0, 2); return all.find((v) => v.name === name) || all.find((v) => v.default && v.lang.startsWith(lang)) || all.find((v) => v.lang.startsWith(lang)) || all[0] || null; };
 
 /** Says a sentence, dropping whatever was being said unless `after`. */
 function say(text, { after = false } = {}) {
@@ -22,6 +23,23 @@ function say(text, { after = false } = {}) {
   Object.assign(u, { voice, lang: voice.lang, rate: settings.get('narratorRate'), pitch: settings.get('narratorPitch'), volume: settings.get('narratorVolume') * settings.get('volume') });
   s.speak(u);
 }
+
+// ---- Speech, in Control Panel ----
+register({
+  id: 'speech', name: 'Speech', icon: 'narrator', category: null, width: 420, height: 450, minWidth: 300, minHeight: 380, resizable: false, sheet: true, single: true, keywords: 'text to speech voice read aloud sapi preview',
+  open(win) {
+    win.setTitle('Speech Properties'); const s = win.scope;
+    sheet(win, ['narratorVoice', 'narratorRate'], ({ draft, set }) => {
+      const list = h('select', { class: 'field', id: `sv-${win.id}` }), text = h('input', { type: 'text', class: 'field', maxLength: 200, 'aria-label': 'Text for the preview' }), rate = h('input', { type: 'range', min: 0.5, max: 2, step: 0.1, value: draft.narratorRate, 'aria-label': 'Voice speed' }), note = h('p');
+      const chosen = () => voices().find((v) => v.name === draft.narratorVoice) || wanted(), usual = () => { const v = chosen(); text.value = v ? `You have selected ${v.name} as the computer's default voice.` : ''; };
+      const preview = btn('Preview Voice', () => { if (preview.textContent === 'Stop') { speech().cancel(); return; } const v = chosen(); if (!v || !text.value.trim()) return; speech().cancel(); const u = new SpeechSynthesisUtterance(text.value); Object.assign(u, { voice: v, lang: v.lang, rate: draft.narratorRate, pitch: settings.get('narratorPitch'), volume: settings.get('muted') ? 0 : settings.get('narratorVolume') * settings.get('volume') }); u.onend = u.onerror = () => { preview.textContent = 'Preview Voice'; }; preview.textContent = 'Stop'; speech().speak(u); });
+      const draw = () => { const all = voices(), v = chosen(); list.replaceChildren(...(all.length ? all.map((x) => h('option', { value: x.name, selected: x === v }, `${x.name} (${x.lang})`)) : [h('option', null, 'No voices')])); for (const el of [list, text, rate, preview]) el.disabled = !v; note.textContent = v ? 'These voices are part of your own computer. Nothing is sent anywhere to be read.' : 'This browser has no voice of its own.'; usual(); };
+      list.addEventListener('change', () => { set('narratorVoice', list.value); usual(); }); rate.addEventListener('input', () => set('narratorRate', Number(rate.value)));
+      if (speech()?.addEventListener) s.on(speech(), 'voiceschanged', draw); s.add(() => { if (preview.textContent === 'Stop') speech()?.cancel(); }); draw();
+      return [{ id: 'tts', label: 'Text To Speech', build: () => h('div', { class: 'display-tab' }, h('p', null, 'You can control the voice and speed used by Narrator.'), group('Voice selection', h('label', { class: 'visually-hidden', for: list.id }, 'Voice selection'), list), group('Use the following text to preview the voice:', text, h('div', { class: 'button-row' }, preview)), group('Voice speed', h('div', { class: 'speed-row' }, h('span', null, 'Slow'), rate, h('span', null, 'Fast'))), note) }];
+    });
+  },
+});
 
 function voiceSettings(os, owner) {
   return os.dialogs.modal({ title: 'Voice Settings', owner, width: 340, build(win, done) {

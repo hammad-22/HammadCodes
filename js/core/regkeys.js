@@ -15,6 +15,7 @@ const PLACES = {
   [`${USER}\\Software\\Microsoft\\CharMap`]: ['charmapAdvanced'],
   [`${USER}\\EUDC`]: ['eudc'],
   [`${USER}\\Software\\Microsoft\\Windows NT\\CurrentVersion\\AppCompatFlags\\Layers`]: ['compat'],
+  [`${USER}\\Software\\Microsoft\\Multimedia\\Sound Mapper`]: ['speakerId', 'micId'],
   [`${USER}\\Software\\Microsoft\\Narrator`]: ['narratorVoice', 'narratorRate', 'narratorPitch', 'narratorVolume', 'narratorEvents', 'narratorKeys'],
   [`${USER}\\Software\\Microsoft\\Utility Manager`]: ['autoTools'],
   [`${USER}\\Software\\Microsoft\\Magnify`]: ['magLevel', 'magHeight', 'magMouse', 'magFocus', 'magText', 'magInvert'],

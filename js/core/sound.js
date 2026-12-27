@@ -27,9 +27,14 @@ function ensure() {
     limiter.ratio.value = 8;
     side = ctx.createStereoPanner?.() || null; if (side) side.pan.value = settings.get('balance');
     (side ? master.connect(side) : master).connect(limiter).connect(ctx.destination);
+    speaker();
   } catch { ctx = null; }
   return ctx;
 }
+
+/** Sends everything to the speakers chosen in Sounds and Audio Devices, or to the computer's own when those are gone. */
+function speaker() { const id = settings.get('speakerId'); if (ctx?.setSinkId && id !== (ctx.sinkId || '')) ctx.setSinkId(id).catch(() => id && ctx.setSinkId('').catch(() => {})); }
+settings.on('speakerId', speaker);
 
 function applyLevel() { if (ctx) master.gain.setTargetAtTime(level(), ctx.currentTime, 0.015); }
 

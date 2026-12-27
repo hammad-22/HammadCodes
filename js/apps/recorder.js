@@ -1,4 +1,5 @@
 // Sound Recorder: up to sixty seconds from the microphone, saved as a .wav file.
+import { microphone } from '../core/devices.js';
 import { register, launch } from '../core/registry.js';
 import { h, download, pickFiles } from '../core/util.js';
 import { numberText } from '../core/region.js';
@@ -46,9 +47,9 @@ register({
     }
     async function record() {
       if (state !== 'stopped') return;
-      if (!navigator.mediaDevices?.getUserMedia || !globalThis.MediaRecorder) { dialogs.error('This browser does not let pages use a microphone here.', 'Sound Recorder', win); return; }
+      if (!globalThis.MediaRecorder) { dialogs.error('This browser does not let pages use a microphone here.', 'Sound Recorder', win); return; }
       state = 'asking'; note.textContent = 'Waiting for permission to use the microphone...'; paint();
-      let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (err) { if (win.closed) return; state = 'stopped'; note.textContent = ''; paint(); dialogs.error(err.name === 'NotFoundError' ? 'No microphone was found.' : 'The microphone is not available, or permission was not given.', 'Sound Recorder', win); return; }
+      let stream; try { stream = await microphone(); } catch (err) { if (win.closed) return; state = 'stopped'; note.textContent = ''; paint(); dialogs.error(err.message, 'Sound Recorder', win); return; }
       const d = s.child('record'); d.add(() => stream.getTracks().forEach((t) => t.stop()));
       if (win.closed || state !== 'asking') { d.dispose(); return; }
       const Ctx = globalThis.AudioContext || globalThis.webkitAudioContext, ctx = new Ctx(), an = ctx.createAnalyser(), look = new Float32Array(1024), parts = []; an.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(an);

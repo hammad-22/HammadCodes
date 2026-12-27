@@ -53,6 +53,8 @@ const SCHEMA = {
   pointerTrails: [false, bool],
   doubleClick: [500, (v) => Number.isInteger(v) && v >= 200 && v <= 900],
   swapButtons: [false, bool],
+  speakerId: ['', (v) => typeof v === 'string' && v.length <= 200],
+  micId: ['', (v) => typeof v === 'string' && v.length <= 200],
   clickLock: [false, bool],
   clickLockTime: [1100, (v) => Number.isInteger(v) && v >= 200 && v <= 2200],
   wheelLines: [3, (v) => Number.isInteger(v) && v >= 1 && v <= 100],

@@ -1,5 +1,6 @@
 // Analog Recorder, after the one in Plus! Digital Media Edition: a record or a tape
 // comes in through the microphone or from a file, and leaves as clean, named tracks.
+import { microphone } from '../core/devices.js';
 import { launch } from '../core/registry.js';
 import { h, download, pickFiles } from '../core/util.js';
 import { wizard, radio } from '../core/wizard.js';
@@ -52,7 +53,7 @@ export const app = {
       if (!navigator.mediaDevices?.getUserMedia || !globalThis.MediaRecorder) { err.textContent = 'This browser does not let pages record here. Go back and choose a file instead.'; return; }
       const d = s.child('tape'); err.textContent = ''; note.textContent = 'Waiting for permission to use the microphone...'; rec.disabled = true; let stream;
       // The browser would take music for noise and filter it out, so its own cleaning is off.
-      try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); } catch (e) { d.dispose(); if (win.closed) return; rec.disabled = false; note.textContent = ''; err.textContent = e.name === 'NotFoundError' ? 'No microphone or line in was found.' : 'The microphone is not available, or permission was not given.'; return; }
+      try { stream = await microphone({ echoCancellation: false, noiseSuppression: false, autoGainControl: false }); } catch (e) { d.dispose(); if (win.closed) return; rec.disabled = false; note.textContent = ''; err.textContent = e.cause?.name === 'NotFoundError' ? 'No microphone or line in was found.' : 'The microphone is not available, or permission was not given.'; return; }
       d.add(() => stream.getTracks().forEach((t) => t.stop())); if (win.closed || !rec.isConnected) { d.dispose(); stream.getTracks().forEach((t) => t.stop()); rec.disabled = false; return; }
       const Ctx = globalThis.AudioContext || globalThis.webkitAudioContext, ctx = new Ctx(), an = ctx.createAnalyser(), look = new Float32Array(1024), parts = [], box = new MediaRecorder(stream), t0 = performance.now(); an.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(an); d.add(() => ctx.close().catch(() => {}));
       let ready; const done = new Promise((ok) => { ready = ok; }); box.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
