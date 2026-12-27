@@ -2,12 +2,12 @@
 // looks.spec.mjs fails when a new program is missing here.
 export const PROGRAMS = `explorer about resume projects contact run taskmgr display search tour help restore programs fonts unused printers printqueue addprinter photoprint netstatus netconn newconn eudcedit clipbrd compat wupdate components addplace tasks addtask taskprops
   security regedit admintools compmgmt msconfig services perfmon eventvwr devmgr transfer addshortcut control sounds mouse users datetime access folderopts taskbar system notepad wordpad charmap viewer volume defrag cleanup backup hyperterm msinfo dxdiag winver
-  osk narrator utilman zipfolder extract region power binprops inetopt magnifier cmd calculator browser mail messenger chat compose addresses contactprops paint media recorder moviemaker mines reversi checkers solitaire
+  osk narrator utilman zipfolder extract region power binprops inetopt magnifier cmd calculator browser mail messenger chat compose mailopt mailread addresses contactprops paint media recorder moviemaker mines reversi checkers solitaire
   inkwell powercalc tweakui deskman resizer slidewizard freecell spider hearts spades backgammon pinball orbit`.split(/\s+/);
 /** Gives the page the list as IDS, and ARGS for programs that need something to open. */
 export const arm = (page, ids = PROGRAMS) => page.evaluate(async (list) => {
   const v = XP.os.vfs; window.IDS = list;
   window.zipId ??= (await XP.os.files.zip(['readme'])).id; XP.os.wm.windows.slice().forEach((w) => w.destroy());
-  window.ARGS = { zipfolder: { file: v.has(window.zipId) && window.zipId }, extract: { file: window.zipId }, taskprops: { task: 'look' } };
+  window.ARGS = { mailread: { id: 'welcome' }, zipfolder: { file: v.has(window.zipId) && window.zipId }, extract: { file: window.zipId }, taskprops: { task: 'look' } };
   XP.os.settings.set('tasks', [{ id: 'look', name: 'Paint', app: 'paint', when: 'daily', time: '09:00', day: 1, on: false, last: 0 }]);
 }, ids);

@@ -259,7 +259,7 @@ register({
     s.on(page, 'paste', (e) => { e.preventDefault(); const d = e.clipboardData, t = d.getData('text/plain'), f = pictureFile(d.files); if (pics.fromHtml(d.getData('text/html'))) return; if (f && !t) pics.addFile(f); else insert(t); });
     s.on(page, 'drop', (e) => { e.preventDefault(); const f = pictureFile(e.dataTransfer?.files); if (f) { e.stopPropagation(); pics.addFile(f); return; } const t = e.dataTransfer?.getData('text/plain'); if (t) insert(t); });
     s.on(page, 'keydown', (e) => { if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); exec('insertHTML', '<span>\t</span>'); } });
-    s.on(page, 'input', () => { const at = range && [...page.children].filter((el) => range.intersectsNode(el)); if (at) layTabs(at); });
+    s.on(page, 'input', () => { const sel = getSelection(); if (sel.rangeCount && page.contains(sel.anchorNode)) range = sel.getRangeAt(0).cloneRange(); /* the news of a moved caret can come after the letter */ const at = range && [...page.children].filter((el) => range.intersectsNode(el)); if (at) layTabs(at); });
     const ro = new ResizeObserver(() => { layTabs(page.children); drawMarks(); pics.place(); }); ro.observe(page); s.add(() => ro.disconnect());
     const bars = () => { ruler.hidden = !showRuler; status.hidden = !showStatus; tools.hidden = !showTools; format.hidden = !showFormat; };
     win.setMenu(() => {

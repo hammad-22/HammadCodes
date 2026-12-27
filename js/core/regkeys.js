@@ -42,7 +42,7 @@ const PLACES = {
   [`HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Services\\i8042prt\\Parameters`]: ['crashKeys'],
   [`HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\SystemRestore`]: ['restoreOff', 'restoreMax'],
   [`${USER}\\Software\\Microsoft\\HelpCtr`]: ['helpFavorites', 'helpHistory'],
-  [`${USER}\\Software\\Microsoft\\Outlook Express`]: ['mailRead', 'mailInbox', 'mailPreview', 'mailFolders', 'mailContacts', 'contactTree'],
+  [`${USER}\\Software\\Microsoft\\Outlook Express`]: ['mailRead', 'mailInbox', 'mailPreview', 'mailFolders', 'mailContacts', 'contactTree', 'mailBoxes', 'mailFlag', 'mailBeside', 'mailHead', 'mailTools', 'mailStatus', 'mailReadOn', 'mailReadAfter', 'mailQuote', 'mailSpell', 'mailSigOn', 'mailSigReplies', 'mailSig'],
   [`${USER}\\Software\\Games\\Minesweeper`]: ['minesLevel', 'minesCustom', 'minesMarks', 'minesColor', 'minesSound', 'minesBest'],
   [`${USER}\\Software\\Games\\Pinball`]: ['pinballKeys', 'pinballSound', 'pinballScores', 'orbitScores'],
   [`${USER}\\Software\\Games\\Reversi`]: ['reversiLevel', 'reversiHints'],

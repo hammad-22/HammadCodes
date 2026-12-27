@@ -6,6 +6,14 @@ import { openMenu } from './menu.js';
 const CONTROLS = 'input, select, textarea, button, [role="listbox"], [role="list"], [role="tab"], canvas, .display-monitor';
 /** Notes by label, without the colon or trailing dots. */
 export const NOTES = {
+  'When starting, go directly to my Inbox': 'Skips the first page of Outlook Express and shows your messages.',
+  'Mark message read after displaying it': 'Shows a message in regular letters once it has been in the preview pane for a while.',
+  'Seconds to wait': 'Says how long a message has to be shown before it counts as read, from 0 to 60 seconds.',
+  'Include message in reply': 'Puts the words you are answering under your reply, with a mark in front of each line.',
+  'Underline spelling mistakes while I write': 'Lets your browser mark words it does not know in a message you are writing.',
+  'Add signature to all outgoing messages': 'Puts your signature at the end of each new message.',
+  'Also add it to Replies and Forwards': 'Puts your signature in answers and forwarded messages too.',
+  'Signature text': 'The lines to put at the end of a message, such as your name and web site.',
   OK: 'Closes this window and saves any changes you made.',
   Cancel: 'Closes this window without saving the changes you made since you last clicked Apply.',
   Apply: 'Saves your changes and keeps this window open.',

@@ -88,7 +88,7 @@ register({
     function draw(refocus) {
       const cat = CATEGORIES.find((c) => c.id === at);
       label();
-      pane.replaceChildren(box('Control Panel', view === 'category' ? link('Switch to Classic View', 'control', () => setView('classic')) : link('Switch to Category View', 'control', () => setView('category')), cat ? link('All categories', 'back', () => go({ view, at: null })) : null), box('See Also', link('Help and Support', 'help', () => launch('help')), link('My Computer', 'computer', () => launch('explorer', { folder: 'computer' }))));
+      pane.replaceChildren(box('Control Panel', view === 'category' ? link('Switch to Classic View', 'control', () => setView('classic')) : link('Switch to Category View', 'control', () => setView('category')), cat ? link('All categories', 'back', () => go({ view, at: null })) : null), box('See Also', link('Windows Update', 'restore', () => launch('wupdate')), link('Help and Support', 'help', () => launch('help')), link('My Computer', 'computer', () => launch('explorer', { folder: 'computer' }))));
       main.className = `cp-main ${view}`;
       if (view === 'classic') main.replaceChildren(h('div', { class: 'cp-icons' }, shown(APPLETS).map(applet)));
       else if (cat) main.replaceChildren(h('button', { type: 'button', class: 'cp-back', onclick: () => go({ view, at: null }) }, 'All categories'), h('header', null, icon(cat.icon, 48), h('h2', null, cat.name)), h('h3', null, 'Pick a task...'), h('ul', { class: 'cp-tasks' }, cat.tasks.map(([label, id, args]) => h('li', null, h('button', { type: 'button', onclick: () => launch(id, args) }, label)))), h('h3', null, 'or pick a Control Panel icon'), h('div', { class: 'cp-icons' }, shown(cat.applets).map(applet)));

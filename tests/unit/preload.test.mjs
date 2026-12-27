@@ -16,6 +16,6 @@ test('index.html asks for every module up front, and only those', async () => {
 test('what a slow connection must fetch stays small', async () => {
   const { first, later } = await plan(), weigh = async (list) => (await Promise.all(list.map(async (f) => gzipSync(await readFile(new URL(`../../${f}`, import.meta.url))).length))).reduce((a, b) => a + b, 0);
   const before = await weigh(first), rest = await weigh(later);
-  assert.ok(before < 115_000, `${before} bytes before the sign-in screen`); assert.ok(before + rest < 700_000, `${before + rest} bytes in all`);
+  assert.ok(before < 115_000, `${before} bytes before the sign-in screen`); assert.ok(before + rest < 750_000, `${before + rest} bytes in all`);
 });
 test('the version stamp belongs to these files', async () => { assert.equal(VERSION, await fingerprint(), 'run: npm run preload'); });

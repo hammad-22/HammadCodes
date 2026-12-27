@@ -37,6 +37,10 @@ const tabX = (page) => page.evaluate(() => {
   while ((n = walk.nextNode())) for (let i = n.data.indexOf('\t'); i >= 0; i = n.data.indexOf('\t', i + 1)) { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 1); out.push(Math.round((r.getBoundingClientRect().right - from) / 96 * 100) / 100); }
   return out;
 });
+test('WordPad: a tab typed the moment the caret moves to another line still lines up', async ({ page }) => {
+  await desk(page); const w = await launch(page, 'wordpad'); await w.locator('.wp-page').click(); await page.keyboard.type('One'); await page.keyboard.press('Enter'); await page.keyboard.type('Two'); await page.keyboard.press('Home'); await page.keyboard.press('ArrowUp'); await page.waitForTimeout(100);
+  await page.evaluate(() => { const p = document.querySelector('.wp-page').lastElementChild; p.dataset.tabs = '1.5'; const q = getSelection(); q.selectAllChildren(p); q.collapseToEnd(); document.execCommand('insertText', false, '\t'); document.execCommand('insertText', false, 'x'); }); expect(await tabX(page)).toEqual([1.5]);
+});
 test('WordPad: tab stops from the Tabs window and the ruler line text up, and are saved', async ({ page }) => {
   await desk(page); const w = await launch(page, 'wordpad'), p = w.locator('.wp-page');
   await p.click(); await page.keyboard.type('Tea'); await page.keyboard.press('Tab'); await page.keyboard.type('two');
