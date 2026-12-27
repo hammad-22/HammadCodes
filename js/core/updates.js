@@ -17,6 +17,7 @@ export async function check({ protocol = location.protocol, get = fetch, wait = 
 
 /** What was added, newest first. */
 export const HISTORY = [
+  ['2026-12-27', 'Customize Toolbar', 'Choose the buttons of Windows Explorer and Internet Explorer. Folders can be favorites, and Movie Maker has a full set of player buttons.'],
   ['2026-12-27', 'Internet Explorer Search bar, Links and Full Screen', 'Find words on a page, print it, send its link, and see its properties.'],
   ['2026-12-27', 'Outlook Express folders, flags and signatures', 'Your own mail folders, message windows, .eml files, Options and Layout.'],
   ['2026-12-27', 'Radio Tuner and Now Playing tools', 'Stations that write their own songs, video settings, and a king who watches FreeCell.'],

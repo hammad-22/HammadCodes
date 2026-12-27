@@ -4,7 +4,7 @@ import { settings } from '../core/settings.js';
 import { h } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { projects, links } from '../content.js';
-import { byDay, MAX_FAVORITES } from '../core/web-log.js';
+import { byDay, isPlace, MAX_FAVORITES } from '../core/web-log.js';
 import { HOME, normalizeUrl } from '../core/web-address.js';
 import { LEVELS, MAX_SITES, USUAL, ZONES, hostOf } from '../core/web-zones.js';
 import { LOOK, PAGE_FONTS, PLAIN_FONTS } from '../core/web-look.js';
@@ -17,11 +17,13 @@ const group = (title, ...kids) => h('fieldset', null, h('legend', null, title), 
 export const ownFavorites = () => settings.get('webFavorites');
 export const builtIn = () => [...projects.map((p) => ({ name: p.name, url: p.url, icon: p.icon })), ...links.filter((l) => l.id !== 'email').map((l) => ({ name: l.label, url: l.url, icon: l.icon }))];
 
-export async function addFavorite(os, owner, { url, title }) {
+export const placeIcon = (url) => (!isPlace(url) ? 'link' : /\.html?$/i.test(url) ? 'webpage' : 'folder');
+
+export async function addFavorite(os, owner, { url, title, what = 'page' }) {
   const name = await os.dialogs.modal({ title: 'Add Favorite', owner, width: 360, build(win, done) {
     const field = h('input', { class: 'field', id: `fav-${win.id}`, value: title.slice(0, 80), maxLength: 80, autocomplete: 'off', 'data-autofocus': '' });
     const form = h('form', { onsubmit: (e) => { e.preventDefault(); if (field.value.trim()) done(field.value.trim()); } },
-      h('div', { class: 'fav-add' }, icon('star', 32), h('div', null, h('p', null, 'Internet Explorer will add this page to your Favorites list.'), h('label', { for: field.id }, 'Name:'), field)),
+      h('div', { class: 'fav-add' }, icon('star', 32), h('div', null, h('p', null, `Windows will add this ${what} to your Favorites list.`), h('label', { for: field.id }, 'Name:'), field)),
       h('div', { class: 'button-row' }, h('button', { type: 'submit', class: 'btn' }, 'OK'), btn('Cancel', () => done(null))));
     win.body.append(form);
   } });
@@ -42,7 +44,7 @@ export function organizeFavorites(os, owner) {
     function dialogButton(label, fn) { return os.dialogs.button(label, fn); }
     function draw() {
       const all = ownFavorites();
-      list.replaceChildren(...(all.length ? all.map((f, i) => h('div', { role: 'option', id: `fav-${win.id}-${i}`, 'aria-selected': String(i === at), title: f.url, onclick: () => { at = i; draw(); } }, icon('link', 16), h('span', null, f.name))) : [h('p', { class: 'empty-note' }, 'You have not added any favorites yet.')]));
+      list.replaceChildren(...(all.length ? all.map((f, i) => h('div', { role: 'option', id: `fav-${win.id}-${i}`, 'aria-selected': String(i === at), title: f.url, onclick: () => { at = i; draw(); } }, icon(placeIcon(f.url), 16), h('span', null, f.name))) : [h('p', { class: 'empty-note' }, 'You have not added any favorites yet.')]));
       if (all.length) list.setAttribute('aria-activedescendant', `fav-${win.id}-${at}`); else list.removeAttribute('aria-activedescendant');
       rename.disabled = del.disabled = !all.length; up.disabled = !all.length || at === 0; down.disabled = !all.length || at === all.length - 1;
     }
@@ -62,7 +64,7 @@ export function sideBar({ kind, go, close, add, organize, search }) {
     if (was && k === 'search') return; // what was found stays
     el.dataset.kind = k; el.setAttribute('aria-label', title);
     const body = k === 'search' ? [search.el] : k === 'favorites'
-      ? [h('div', { class: 'web-side-tools' }, h('button', { type: 'button', class: 'tool-btn', onclick: add }, icon('star', 16), 'Add...'), h('button', { type: 'button', class: 'tool-btn', onclick: organize }, icon('folder-open', 16), 'Organize...')), builtIn().map((f) => row(f.name, f.icon, f.url)), ownFavorites().map((f) => row(f.name, 'link', f.url))]
+      ? [h('div', { class: 'web-side-tools' }, h('button', { type: 'button', class: 'tool-btn', onclick: add }, icon('star', 16), 'Add...'), h('button', { type: 'button', class: 'tool-btn', onclick: organize }, icon('folder-open', 16), 'Organize...')), builtIn().map((f) => row(f.name, f.icon, f.url)), ownFavorites().map((f) => row(f.name, placeIcon(f.url), f.url))]
       : byDay(settings.get('webHistory')).map(([day, sites], i) => h('details', { open: seen.get(day) ?? i === 0, 'data-key': day }, h('summary', null, icon('datetime', 16), day), sites.map(([site, pages]) => h('details', { open: seen.get(`${day}/${site}`) ?? false, 'data-key': `${day}/${site}` }, h('summary', null, icon('folder', 16), site), pages.map((v) => row(v.title, 'link', v.url))))));
     if (k === 'history' && !body.length) body.push(h('p', { class: 'empty-note' }, 'No pages yet. Sites you open here are listed by day, only in this browser.'));
     el.replaceChildren(h('header', null, h('strong', null, title), h('button', { type: 'button', class: 'web-side-close', 'aria-label': `Close ${title}`, onclick: close }, '\u00d7')), h('div', { class: 'web-side-body' }, body));

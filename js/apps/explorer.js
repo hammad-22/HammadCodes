@@ -6,6 +6,9 @@ import { settings } from '../core/settings.js';
 import { FileView } from '../shell/fileview.js';
 import { ROOT, TRASH } from '../core/vfs.js';
 import { kindOf } from '../core/registry.js';
+import { barButton, customBar } from '../shell/toolbar.js';
+import { addFavorite, builtIn, organizeFavorites, ownFavorites, placeIcon as favIcon } from './internet.js';
+import { isPlace } from '../core/web-log.js';
 import { play } from '../core/sound.js';
 import { COLUMNS, attrsOf, groupOf } from '../core/folder-view.js';
 import { COMPUTER, computerNode, computerPage, folderTree, driveDetails } from './explorer-parts.js';
@@ -37,13 +40,13 @@ register({
     const addressOf = (id) => (settings.get('pathInAddress') ? pathOf(id) : nameOf(nodeAt(id)));
 
     const tool = (label, ic, fn, text) => h('button', { type: 'button', class: 'tool-btn', 'aria-label': label, title: label, onclick: fn }, icon(ic, 24), text ? h('span', null, text) : null);
-    const bBack = tool('Back', 'back', () => goBack(), 'Back'), bFwd = tool('Forward', 'forward', () => goForward()), bUp = tool('Up one level', 'up', () => goUp());
+    const bBack = barButton('Back', 'back', () => goBack(), 'Back', { always: true }), bFwd = barButton('Forward', 'forward', () => goForward()), bUp = barButton('Up one level', 'up', () => goUp(), 'Up');
     // On a phone the pane covers most of the window, so it starts closed there and is not remembered.
     let phonePane = false;
     const paneShown = () => (os.wm.compact ? phonePane : settings.get('explorerPane') && !treeShown());
     const treeShown = () => !os.wm.compact && settings.get('explorerFolders');
     const togglePane = () => { if (os.wm.compact) { phonePane = !phonePane; paintPane(); } else if (treeShown()) { settings.set('explorerFolders', false); settings.set('explorerPane', true); } else settings.set('explorerPane', !settings.get('explorerPane')); };
-    const bPane = tool('Show or hide the task pane', 'folder-open', togglePane, 'Tasks'), bTree = tool('Folders', 'folder-open', () => settings.set('explorerFolders', !settings.get('explorerFolders')), 'Folders'), bFind = tool('Search', 'search', () => launch('search'), 'Search');
+    const bPane = tool('Show or hide the task pane', 'folder-open', togglePane, 'Tasks'), bTree = barButton('Folders', 'folder-open', () => settings.set('explorerFolders', !settings.get('explorerFolders')), 'Folders', { always: true }), bFind = barButton('Search', 'search', () => launch('search'), 'Search', { always: true });
     bPane.classList.add('phone-only'); bTree.classList.add('desk-only'); bFind.classList.add('desk-only');
     const addr = h('input', { type: 'text', class: 'field', 'aria-label': 'Address', autocomplete: 'off', spellcheck: false });
     const addrIcon = h('span', { class: 'addr-icon' });
@@ -80,7 +83,7 @@ register({
       ],
     });
     view.el.dataset.drop = at;
-    view.on('select', () => { paintPane(); paintStatus(); paintFilm(); });
+    view.on('select', () => { toolbar.refresh(); paintPane(); paintStatus(); paintFilm(); });
     view.on('sort', (k) => sortBy(k));
 
     const page = computerPage(os, win, { go: (id) => go(id), changed: () => { paintPane(); paintStatus(); } }), tree = folderTree(os, { at: () => at, go: (id) => go(id) });
@@ -145,14 +148,14 @@ register({
       bBack.disabled = !back.some((id) => exists(id));
       bFwd.disabled = !ahead.some((id) => exists(id));
       bBackTo.disabled = bBack.disabled; bFwdTo.disabled = bFwd.disabled;
-      bUp.disabled = at === COMPUTER;
+      bUp.disabled = at === COMPUTER; toolbar.refresh();
       paintPane();
       tree.mark();
       paintStatus();
       paintFilm();
     }
     const zone = () => h('span', { class: 'zone' }, icon('computer', 16), ' My Computer');
-    const paintBars = () => { toolbar.hidden = !settings.get('explorerToolbar'); addrBar.hidden = !settings.get('explorerAddress'); status.hidden = !settings.get('explorerStatus'); };
+    const paintBars = () => { toolbar.el.hidden = !settings.get('explorerToolbar'); addrBar.hidden = !settings.get('explorerAddress'); status.hidden = !settings.get('explorerStatus'); };
     function paintStatus() {
       if (at === COMPUTER) { status.replaceChildren(h('span', null, page.selected ? '1 object selected' : '4 objects'), zone()); return; }
       const all = listing(), sel = selectedNodes();
@@ -220,8 +223,8 @@ register({
       e.preventDefault(); // or this same key press would also press OK on an error it opens
       visit();
     });
-    function visit() {
-      const v = addr.value.trim(); if (v === addressOf(at)) { (at === COMPUTER ? page : view.el).focus(); return; }
+    function visit(typed = addr.value) {
+      const v = typed.trim(); if (v === addressOf(at)) { (at === COMPUTER ? page : view.el).focus(); return; }
       if (/^(https?:\/\/|www\.)/i.test(v)) { launch('browser', { url: v }); addr.value = addressOf(at); return; }
       if (/^control panel$/i.test(v)) { launch('control'); addr.value = addressOf(at); return; }
       const n = /^my computer$/i.test(v) ? computerNode : /^recycle bin$/i.test(v) ? vfs.get(TRASH) : vfs.resolve(v, at === COMPUTER ? ROOT : at);
@@ -230,6 +233,8 @@ register({
     }
     addr.addEventListener('focus', () => addr.select());
 
+    const openFavorite = (f) => (isPlace(f.url) ? visit(f.url) : launch('browser', { url: f.url })), toItems = (list) => list.map((f) => ({ label: f.name.replace(/&/g, '&&'), icon: f.icon || favIcon(f.url), action: () => openFavorite(f) }));
+    const favorites = () => [{ label: '&Add to Favorites...', disabled: at === COMPUTER || inBin(), action: () => addFavorite(os, win, { url: pathOf(at), title: nameOf(nodeAt(at)), what: 'folder' }) }, { label: '&Organize Favorites...', action: () => organizeFavorites(os, win) }, { sep: true }, ...toItems(builtIn()), ...(ownFavorites().length ? [{ sep: true }, ...toItems(ownFavorites())] : [])];
     win.branded = true;
     win.setMenu(() => {
       const sel = selectedNodes(), any = sel.length > 0, one = sel.length === 1, ids = sel.map((n) => n.id);
@@ -246,11 +251,11 @@ register({
           { label: 'Copy to &Folder...', disabled: !any || inBin(), action: () => files.sendTo(ids, 'copy', win) }, { label: 'Mo&ve to Folder...', disabled: !any || locked() || inBin(), action: () => files.sendTo(ids, 'move', win) }, { sep: true },
           { label: 'Select &All', shortcut: 'Ctrl+A', disabled: at === COMPUTER, action: () => { view.el.focus(); view.selectAll(); } },
           { label: '&Invert Selection', disabled: at === COMPUTER, action: () => { const cur = new Set(view.selected()); view.select(view.ids().filter((id) => !cur.has(id))); } }] },
-        { label: '&View', items: [{ label: '&Toolbars', items: [['explorerToolbar', '&Standard Buttons'], ['explorerAddress', '&Address Bar']].map(bar) }, bar(['explorerStatus', 'Status &Bar']), { label: 'Task &Pane', checked: paneShown(), action: togglePane }, { label: '&Folders', checked: treeShown(), disabled: os.wm.compact, action: () => settings.set('explorerFolders', !settings.get('explorerFolders')) }, { sep: true }, ...viewItems(), { sep: true }, { label: 'Arrange &Icons By', items: sortItems }, { sep: true },
+        { label: '&View', items: [{ label: '&Toolbars', items: () => toolbar.menu() }, bar(['explorerStatus', 'Status &Bar']), { label: 'Task &Pane', checked: paneShown(), action: togglePane }, { label: '&Folders', checked: treeShown(), disabled: os.wm.compact, action: () => settings.set('explorerFolders', !settings.get('explorerFolders')) }, { sep: true }, ...viewItems(), { sep: true }, { label: 'Arrange &Icons By', items: sortItems }, { sep: true },
           { label: '&Choose Details...', action: chooseDetails }, { label: 'C&ustomize This Folder...', disabled: at === COMPUTER || at === ROOT || inBin() || !!nodeAt(at)?.system, action: () => files.properties(at, 'custom') }, { sep: true },
           { label: 'G&o To', items: [{ label: '&Back', shortcut: 'Alt+Left', disabled: bBack.disabled, action: goBack }, { label: '&Forward', shortcut: 'Alt+Right', disabled: bFwd.disabled, action: goForward }, { label: '&Up One Level', disabled: bUp.disabled, action: goUp }, { sep: true }, ...PLACES.map(([id, label]) => ({ label, icon: placeIcon(id), radio: id === at, action: () => go(id) }))] },
           { label: '&Refresh', shortcut: 'F5', action: refresh }] },
-        { label: 'F&avorites', items: ['emulsion', 'rentback', 'foreman'].map((id) => { const n = vfs.get(`url-${id}`); return n ? { label: n.name.replace(/\.url$/, ''), icon: 'link', action: () => files.open(n) } : null; }).concat([{ sep: true }, { label: '&Internet Explorer', icon: 'browser', action: () => launch('browser') }]) },
+        { label: 'F&avorites', items: favorites },
         { label: '&Tools', items: [{ label: '&Search...', icon: 'search', action: () => launch('search') }, { label: 'Disk &Cleanup...', icon: 'cleanup', action: () => launch('cleanup') }, { sep: true }, { label: 'Folder &Options...', action: () => launch('folderopts', at === COMPUTER ? {} : { view: mode }) }] },
         { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }, { sep: true }, { label: '&About Windows', action: () => launch('winver') }] },
       ];
@@ -261,18 +266,25 @@ register({
     });
     s.on(settings, 'explorerPane', paintPane); s.on(settings, 'showHidden', refresh); for (const k of ['pathInTitle', 'pathInAddress', 'hideExt']) s.on(settings, k, () => { delete film.dataset.id; paint(); }); s.on(settings, 'explorerFolders', paintPane);
     s.on(window, 'resize', () => { if (pane.hidden === paneShown()) paintPane(); });
-    s.on(os.bus, 'clipboard', paintPane);
+    s.on(os.bus, 'clipboard', () => { paintPane(); toolbar.refresh(); });
     s.on(vfs, 'change', () => { if (treeShown()) tree.render(); if (!exists(at)) show(vfs.has('documents') ? 'documents' : ROOT); else paint(); });
     win.resume = () => ({ folder: at });
     win.on('args', (a) => { if (a.folder) go(a.folder); });
 
     win.body.classList.add('explorer');
-    const toolbar = h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Navigation' }, bBack, bBackTo, bFwd, bFwdTo, bUp, h('span', { class: 'tool-sep' }), bFind, bTree, bPane,
-      h('button', { type: 'button', class: 'tool-btn', 'aria-haspopup': 'menu', onclick: (e) => os.menu(viewItems, { anchor: e.currentTarget, side: 'below' }, { label: 'View' }) }, icon('pictures', 24), h('span', null, 'Views')));
+    const one = (id, label, ic, el, can) => ({ id, label, icon: ic, els: [el].flat(), can }), act = (id, label, ic, fn, can, word) => one(id, label, ic, barButton(label, ic, fn, word), can);
+    const ids = () => (at === COMPUTER ? [] : view.selected()), some = () => ids().length > 0, free = () => some() && !locked();
+    const toolbar = customBar(os, win, { key: 'explorerButtons', label: 'Navigation', tail: [bPane], bars: () => [['explorerToolbar', '&Standard Buttons'], ['explorerAddress', '&Address Bar']].map(bar), buttons: [
+      one('back', 'Back', 'back', [bBack, bBackTo]), one('forward', 'Forward', 'forward', [bFwd, bFwdTo]), one('up', 'Up', 'up', bUp), one('search', 'Search', 'search', bFind), one('folders', 'Folders', 'folder-open', bTree),
+      one('views', 'Views', 'pictures', barButton('Views', 'pictures', (e) => os.menu(viewItems, { anchor: e.currentTarget, side: 'below' }, { label: 'View' }), 'Views', { menu: true })),
+      act('moveto', 'Move To', 'transfer', () => files.sendTo(ids(), 'move', win), () => free() && !inBin()), act('copyto', 'Copy To', 'folder', () => files.sendTo(ids(), 'copy', win), () => some() && !inBin()), act('delete', 'Delete', 'delete', () => files.remove(ids()), free), act('undo', 'Undo', 'rotate-ccw', () => files.undo(), () => files.canUndo()),
+      act('cut', 'Cut', 'cut', () => files.cut(ids()), () => free() && !inBin()), act('copy', 'Copy', 'copy', () => files.copy(ids()), () => some() && !inBin()), act('paste', 'Paste', 'paste', () => paste(), () => files.canPaste(at)),
+      act('refresh', 'Refresh', 'refresh', () => refresh()), act('home', 'Home', 'home', () => launch('browser')), act('props', 'Properties', 'info', () => (at === COMPUTER ? launch('system') : files.properties(some() ? ids() : at))), act('options', 'Folder Options', 'settings', () => launch('folderopts', at === COMPUTER ? {} : { view: mode }), null, 'Options'),
+    ] });
     const addrBar = h('div', { class: 'addressbar' }, h('span', { 'aria-hidden': 'true' }, 'Address'), h('div', { class: 'addr-box' }, addrIcon, addr, addrDrop), h('button', { type: 'button', class: 'tool-btn go-btn', onclick: () => visit() }, icon('go', 18), h('span', null, 'Go')));
     for (const k of ['explorerToolbar', 'explorerAddress', 'explorerStatus']) s.on(settings, k, paintBars);
     paintBars();
-    win.body.append(toolbar, addrBar, h('div', { class: 'explorer-main' }, pane, tree.el, h('div', { class: 'explorer-files' }, film, view.el, page.el, mark)), status);
+    win.body.append(toolbar.el, addrBar, h('div', { class: 'explorer-main' }, pane, tree.el, h('div', { class: 'explorer-files' }, film, view.el, page.el, mark)), status);
     tree.el.hidden = true; if (at === COMPUTER) page.el.querySelector('.drive').dataset.autofocus = ''; else view.el.dataset.autofocus = '';
     show(at);
   },

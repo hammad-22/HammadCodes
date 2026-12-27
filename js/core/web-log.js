@@ -5,8 +5,10 @@ import { ageGroup } from './folder-view.js';
 export const MAX_VISITS = 200, MAX_FAVORITES = 60;
 const text = (v, most) => typeof v === 'string' && v.length > 0 && v.length <= most;
 const web = (v) => text(v, 2000) && /^https?:\/\//i.test(v);
+/** A folder or page on this computer, as in C:\My Documents. */
+export const isPlace = (v) => text(v, 2000) && /^[a-z]:\\/i.test(v);
 export const isVisit = (v) => !!v && typeof v === 'object' && web(v.url) && text(v.title, 200) && Number.isFinite(v.at);
-export const isFavorite = (v) => !!v && typeof v === 'object' && text(v.name, 80) && web(v.url);
+export const isFavorite = (v) => !!v && typeof v === 'object' && text(v.name, 80) && (web(v.url) || isPlace(v.url));
 
 /** Drops what is older than `days` whole days. 0 keeps today only. */
 export function prune(list, days, now = Date.now()) { const first = new Date(now); first.setHours(0, 0, 0, 0); first.setDate(first.getDate() - days); return list.filter((v) => v.at >= first.getTime()); }

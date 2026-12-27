@@ -1,3 +1,4 @@
+import { glyph } from '../core/glyphs.js';
 import { register, launch } from '../core/registry.js';
 import { h, svg, formatTime, pickFiles, reducedMotion, clamp } from '../core/util.js';
 import { icon } from '../core/icons.js';
@@ -10,9 +11,7 @@ import { extOf } from '../core/vfs.js';
 import { TRACKS } from '../core/vfs-seed.js';
 
 const AUDIO = ['track', 'mp3', 'wav', 'ogg', 'm4a', 'flac'];
-const G = { play: 'M6 3l12 8-12 8z', pause: 'M5 3h4.500v16H5zM12.500 3H17v16h-4.500z', stop: 'M5 5h12v12H5z', prev: 'M4 4h3v14H4zM18 4v14L8 11z', next: 'M15 4h3v14h-3zM4 4v14l10-7z' };
 const VIDEO = ['mp4', 'webm', 'mov', 'm4v', 'ogv'], SPEEDS = [[0.5, 'S&low'], [1, '&Normal'], [1.4, '&Fast']];
-const glyph = (n) => svg(`<svg viewBox="0 0 22 22" width="18" height="18" aria-hidden="true"><path d="${G[n]}" fill="currentColor"/></svg>`);
 const SKINS = [['xp', 'Windows XP'], ['silver', 'Silver'], ['darkroom', 'Darkroom'], ['meadow', 'Meadow']];
 const BANDS = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
 const PRESETS = [['Default', [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ['Rock', [5, 4, 2, -1, -2, 0, 2, 4, 5, 5]], ['Jazz', [3, 2, 1, 2, -1, -1, 0, 1, 2, 3]], ['Classical', [4, 3, 2, 1, 0, 0, 0, 2, 3, 4]], ['Dance', [6, 5, 3, 0, 0, -2, 1, 2, 3, 2]], ['Speech', [-6, -5, -2, 1, 3, 4, 4, 3, 0, -3]], ['More bass', [8, 7, 5, 2, 0, 0, 0, 0, 0, 0]]];

@@ -25,6 +25,8 @@ const record = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /** Events that play the sound of another event. */
 const isMap = (v) => record(v) && Object.keys(v).length < 40 && Object.values(v).every((x) => typeof x === 'string' && x.length <= 30);
+/** Which buttons a toolbar has, and how they look. */
+const buttons = (v) => record(v) && Array.isArray(v.items) && v.items.length <= 40 && v.items.every((x) => typeof x === 'string' && x.length <= 20) && ['all', 'selective', 'none'].includes(v.text) && ['small', 'large'].includes(v.size);
 const SCHEMA = {
   volume: [0.6, num(0, 1)],
   muted: [false, bool],
@@ -168,6 +170,8 @@ const SCHEMA = {
   webDays: [20, (v) => Number.isInteger(v) && v >= 0 && v <= 99],
   webBar: ['', oneOf('', 'favorites', 'history', 'search')],
   webTools: [true, bool],
+  webButtons: [{ items: ['back', 'forward', 'stop', 'refresh', 'home', '|', 'search', 'favorites', 'history', '|', 'mail', 'print'], text: 'selective', size: 'large' }, buttons],
+  explorerButtons: [{ items: ['back', 'forward', 'up', '|', 'search', 'folders', '|', 'views'], text: 'selective', size: 'large' }, buttons],
   webAddress: [true, bool],
   webLinks: [false, bool],
   webStatus: [true, bool],

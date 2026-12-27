@@ -1,0 +1,33 @@
+import { test, expect, desk, launch, menu } from './helpers.mjs';
+
+const names = (w) => w.locator('.toolbar').evaluate((el) => [...el.children].filter((x) => !x.matches('.tool-drop, .phone-only, .web-restore')).map((x) => x.getAttribute('aria-label') || '|'));
+test('Customize Toolbar: add, move, remove and reset buttons, kept after a reload', async ({ page }) => {
+  await desk(page); await launch(page, 'explorer'); let w = page.locator('.window[data-app="explorer"]'); expect(await names(w)).toEqual(['Back', 'Forward', 'Up one level', '|', 'Search', 'Folders', '|', 'Views']);
+  await w.locator('.toolbar').click({ button: 'right', position: { x: 6, y: 3 } }); await page.getByRole('menuitem', { name: 'Customize...' }).click(); const d = page.getByRole('dialog', { name: 'Customize Toolbar' }), left = d.getByRole('listbox', { name: 'Available' }), right = d.getByRole('listbox', { name: 'Current' }); await expect(left).toBeFocused();
+  await left.getByRole('option', { name: 'Delete' }).click(); await d.getByRole('button', { name: 'Add' }).click(); expect((await names(w))[0]).toBe('Delete'); await expect(left.getByRole('option', { name: 'Delete' })).toHaveCount(0);
+  await right.getByRole('option', { name: 'Views' }).click(); await d.getByRole('button', { name: 'Move Up' }).click(); await right.focus(); await page.keyboard.press('Home'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Delete'); expect(await names(w)).toEqual(['Delete', 'Forward', 'Up one level', '|', 'Search', 'Folders', 'Views', '|']);
+  await page.keyboard.press('End'); await d.getByRole('button', { name: 'Move Up' }).click(); await d.getByRole('button', { name: 'Move Down' }).click(); await expect(right).toBeFocused();
+  await d.getByLabel('Text options').selectOption('all'); await expect(w.getByRole('button', { name: 'Views' }).locator('.word')).toBeVisible(); await d.getByLabel('Icon options').selectOption('small'); expect((await w.getByRole('button', { name: 'Search' }).locator('.icon').boundingBox()).width).toBe(16);
+  await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-state', 'desktop'); w = page.locator('.window[data-app="explorer"]'); if (!(await w.count())) await launch(page, 'explorer'); expect((await names(w))[0]).toBe('Delete');
+  const del = w.locator('.toolbar').getByRole('button', { name: 'Delete' }); await expect(del).toBeDisabled(); await page.evaluate(() => { XP.os.vfs.write('documents', 'Old.txt', 'x'); }); await w.locator('.file', { hasText: 'Old.txt' }).or(w.getByRole('option', { name: /Old\.txt/ })).first().click(); await expect(del).toBeEnabled();
+  await menu(page, 'View', 'Toolbars'); await page.getByRole('menuitem', { name: 'Customize...' }).click(); await d.getByRole('button', { name: 'Reset' }).click(); expect(await names(w)).toEqual(['Back', 'Forward', 'Up one level', '|', 'Search', 'Folders', '|', 'Views']);
+  while (await right.getByRole('option').count()) await d.getByRole('button', { name: 'Remove' }).click(); await expect(right).toBeFocused(); await d.getByRole('button', { name: 'Add' }).click(); expect(await names(w)).toEqual(['|']);
+});
+test('Internet Explorer’s own toolbar: Find, Text Size and Edit work from buttons', async ({ page }) => {
+  await desk(page); await page.evaluate(() => { XP.os.settings.set('webButtons', { items: ['find', 'size', 'edit', 'nonsense'], text: 'selective', size: 'large' }); XP.os.vfs.write('documents', 'a.htm', '<p>One</p>'); }); const w = await launch(page, 'browser'); expect(await names(w)).toEqual(['Find on This Page', 'Text Size', 'Edit']);
+  await expect(w.getByRole('button', { name: 'Edit' })).toBeDisabled(); await w.getByRole('button', { name: 'Text Size' }).click(); await page.getByRole('menuitemradio', { name: 'Largest' }).click(); expect(await page.evaluate(() => XP.os.settings.get('webText'))).toBe('largest');
+  await w.getByLabel('Address', { exact: true }).fill('C:\\Hammad\\My Documents\\a.htm'); await page.keyboard.press('Enter'); await w.getByRole('button', { name: 'Edit' }).click(); await expect(page.locator('.window[data-app="notepad"] textarea')).toHaveValue('<p>One</p>');
+});
+test('a folder can be a favorite, in Explorer and in Internet Explorer', async ({ page }) => {
+  await desk(page); const w = await launch(page, 'explorer', { folder: 'pictures' }); await menu(page, 'Favorites', 'Add to Favorites'); await expect(page.locator('.dialog')).toContainText('this folder'); await page.keyboard.press('Enter');
+  await menu(page, 'View', 'Go To'); await page.getByRole('menuitemradio', { name: 'My Music' }).click(); await expect(w.locator('.title-text')).toHaveText('My Music'); await menu(page, 'Favorites', 'My Pictures'); await expect(w.locator('.title-text')).toHaveText('My Pictures'); await w.getByRole('button', { name: 'Close', exact: true }).click();
+  const b = await launch(page, 'browser'); await page.keyboard.press('Control+i'); await b.locator('.web-side').getByRole('button', { name: 'My Pictures' }).click(); await expect(page.locator('.window[data-app="explorer"] .title-text')).toHaveText('My Pictures');
+});
+test('Movie Maker: the player buttons step through frames and clips, split and take a picture', async ({ page }) => {
+  await desk(page); const w = await launch(page, 'moviemaker'), pos = async () => Number(await w.getByLabel('Position').inputValue()), press = (name) => w.getByRole('button', { name, exact: true }).click(); await expect(w.getByRole('button', { name: 'Play', exact: true })).toBeDisabled();
+  await press('Add to storyboard'); await press('Add to storyboard'); await press('Stop'); expect(await pos()).toBe(0); await press('Next clip'); expect(await pos()).toBe(5); await press('Next clip'); expect(await pos()).toBe(10); await page.keyboard.press('Control+Alt+ArrowLeft'); expect(await pos()).toBe(5);
+  await press('Previous frame'); expect(await pos()).toBeCloseTo(4.95, 1); await press('Stop'); await expect(w.getByRole('button', { name: 'Split the clip here' })).toBeDisabled(); for (let i = 0; i < 34; i++) await press('Next frame'); await press('Split the clip here'); await expect(w.locator('.mm-clip')).toHaveCount(3);
+  await press('Play'); await expect(w.getByRole('button', { name: 'Pause', exact: true })).toBeVisible(); await page.keyboard.press('Control+k'); await expect(w.getByRole('button', { name: 'Play', exact: true })).toBeVisible(); expect(await pos()).toBe(0);
+  await press('Take a picture of this frame'); await expect(w.locator('.mm-list')).toContainText('Movie Still');
+  await press('Full Screen'); await expect.poll(() => page.evaluate(() => document.fullscreenElement?.localName)).toBe('canvas'); await page.evaluate(() => document.exitFullscreen());
+});
