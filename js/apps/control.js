@@ -1,11 +1,12 @@
 // Control Panel and its property sheets: sounds, mouse, user account, date and
 // time, taskbar, system.
-import { timeText } from '../core/region.js';
+import { dateText, timeText } from '../core/region.js';
 import { register, launch, getApp, appForFile, iconFor, kindOf, openers, knownTypes } from '../core/registry.js';
 import { associate, chooseProgram } from '../shell/openwith.js';
 import { h, pickFiles, formatBytes, formatDate } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { tabs } from '../core/tabs.js';
+import { CITIES, cityOf, clockZone, drawWorld, hasDaylight, nearest, offsetText, standardOffset, wrap } from '../core/world.js';
 import { settings } from '../core/settings.js';
 import { storage } from '../core/storage.js';
 import { play, channel, decode, SOUND_EVENTS } from '../core/sound.js';
@@ -250,15 +251,16 @@ register({
 });
 
 // ---- Date and Time ----
+const nameOf = (zone) => { const c = cityOf(zone); return c ? c[0] : zone.replaceAll('_', ' '); };
 const zones = () => { try { return Intl.supportedValuesOf('timeZone'); } catch { return ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'Europe/London', 'Asia/Karachi', 'Asia/Tokyo', 'UTC']; } };
 register({
-  id: 'datetime', name: 'Date and Time', icon: 'datetime', category: null, width: 440, height: 450, minWidth: 320, minHeight: 380, resizable: false, sheet: true, single: true, keywords: 'clock calendar time zone',
+  id: 'datetime', name: 'Date and Time', icon: 'datetime', category: null, width: 440, height: 450, minWidth: 320, minHeight: 380, resizable: false, sheet: true, single: true, keywords: 'clock calendar time zone world map daylight saving internet synchronize',
   open(win, args, os) {
     win.setTitle('Date and Time Properties');
     const home = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const t = sheet(win, ['timeZone'], ({ draft, set }) => {
+    const t = sheet(win, ['timeZone', 'daylight'], ({ draft, set, check }) => {
       const canvas = h('canvas', { width: 300, height: 300, role: 'img', class: 'clock-face' }), digital = h('output', { class: 'clock-digits' }), zone = h('p');
-      const parts = () => Object.fromEntries(new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23', timeZone: draft.timeZone || undefined }).formatToParts(new Date()).map((p) => [p.type, +p.value]));
+      const parts = () => Object.fromEntries(new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23', timeZone: clockZone(draft.timeZone, draft.daylight) }).formatToParts(new Date()).map((p) => [p.type, +p.value]));
       function face() {
         const g = canvas.getContext('2d'), { hour, minute, second } = parts(), T = Math.PI * 2;
         g.setTransform(1, 0, 0, 1, 150, 150); g.clearRect(-150, -150, 300, 300);
@@ -266,16 +268,35 @@ register({
         for (let i = 0; i < 60; i++) { const a = i * T / 60, big = i % 5 === 0; g.beginPath(); g.arc(Math.sin(a) * 124, -Math.cos(a) * 124, big ? 5 : 1.800, 0, T); g.fillStyle = big ? '#1f5fc9' : '#7d95c4'; g.fill(); }
         const hand = (turn, len, w, c) => { const a = turn * T; g.beginPath(); g.moveTo(-Math.sin(a) * len * 0.15, Math.cos(a) * len * 0.15); g.lineTo(Math.sin(a) * len, -Math.cos(a) * len); g.lineWidth = w; g.lineCap = 'round'; g.strokeStyle = c; g.stroke(); };
         hand((hour % 12 + minute / 60) / 12, 72, 9, '#16316b'); hand((minute + second / 60) / 60, 106, 6, '#16316b'); hand(second / 60, 116, 2.500, '#d8321c'); g.beginPath(); g.arc(0, 0, 7, 0, T); g.fillStyle = '#16316b'; g.fill();
-        digital.textContent = timeText(Date.now(), { timeZone: draft.timeZone || undefined }); canvas.setAttribute('aria-label', `Clock showing ${digital.textContent}`);
-        zone.textContent = `Current time zone: ${(draft.timeZone || home).replaceAll('_', ' ')}`;
+        digital.textContent = timeText(Date.now(), { timeZone: clockZone(draft.timeZone, draft.daylight) }); canvas.setAttribute('aria-label', `Clock showing ${digital.textContent}`);
+        zone.textContent = `Current time zone: ${nameOf(draft.timeZone || home)}`;
       }
       win.scope.interval(face, 1000);
-      const sel = h('select', { class: 'field', id: `tz-${win.id}` }, h('option', { value: '', selected: !draft.timeZone }, `This computer's time zone (${home.replaceAll('_', ' ')})`), zones().map((z) => h('option', { value: z, selected: z === draft.timeZone }, z.replaceAll('_', ' '))));
-      sel.addEventListener('change', () => { set('timeZone', sel.value); face(); });
+      const sel = h('select', { class: 'field', id: `tz-${win.id}` });
+      const listed = CITIES.map((c) => ({ c, off: standardOffset(c[1]) })).sort((a, b) => a.off - b.off || a.c[0].localeCompare(b.c[0])), title = ({ c, off }) => `(GMT${off ? offsetText(off) : ''}) ${c[0]}`, row = (value, text) => h('option', { value, selected: value === draft.timeZone }, text);
+      sel.replaceChildren(row('', `This computer's time zone (${home.replaceAll('_', ' ')})`), ...listed.map((x) => row(x.c[1], title(x))), h('optgroup', { label: 'Other places' }, zones().filter((z) => !cityOf(z)).map((z) => row(z, z.replaceAll('_', ' ')))));
+      // The map turns until the chosen zone is in the middle. Clicking it chooses the nearest place in the list.
+      const map = h('canvas', { width: 720, height: 360, class: 'zone-map', role: 'img', title: 'Click to choose the nearest place in the list' }), saves = check('daylight', 'Automatically adjust clock for daylight saving changes'), box = saves.querySelector('input'), place = () => { const z = draft.timeZone || home, c = cityOf(z), off = standardOffset(z) / 4; return { z, c, off: wrap(off) }; };
+      const world = () => { const { z, c, off } = place(); box.disabled = !hasDaylight(z); drawWorld(map.getContext('2d'), 720, 360, { middle: c ? c[2] : off, band: off, spot: c && [c[2], c[3]] }); map.setAttribute('aria-label', `World map. ${nameOf(z)} is in the middle. The dark part is where it is night now.`); };
+      map.addEventListener('click', (e) => { const r = map.getBoundingClientRect(), { c, off } = place(); sel.value = nearest((e.clientX - r.x) / r.width * 360 - 180 + (c ? c[2] : off), 90 - (e.clientY - r.y) / r.height * 180)[1]; sel.dispatchEvent(new Event('change')); });
+      box.addEventListener('change', face); win.scope.interval(world, 60000); world();
+      sel.addEventListener('change', () => { set('timeZone', sel.value); face(); world(); });
+      // ---- Internet Time: this site's own server says what time it has ----
+      const said = h('p', { role: 'status' }), go = btn('Update Now', async () => {
+        go.disabled = true; said.textContent = `Please wait while Windows checks the time with ${location.host}...`;
+        let sent, got, theirs = 0;
+        try {
+          sent = Date.now(); const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(12_000) }); got = Date.now(); theirs = r.ok && Date.parse(r.headers.get('date'));
+        } catch { /* no connection: said below */ }
+        go.disabled = false; if (!theirs) { said.textContent = `The time could not be checked with ${location.host}. Try again when you are connected.`; return; }
+        const ahead = Math.round(((sent + got) / 2 - theirs - 500) / 1000), many = (n) => (n < 120 ? `${n} seconds` : n < 7200 ? `${Math.round(n / 60)} minutes` : `${Math.round(n / 3600)} hours`), on = `on ${dateText(got, { timeZone: clockZone(draft.timeZone, draft.daylight) })} at ${timeText(got, { timeZone: clockZone(draft.timeZone, draft.daylight) })}`;
+        said.textContent = Math.abs(ahead) < 2 ? `Your computer's clock agreed with ${location.host} ${on}.` : `Your computer's clock was ${many(Math.abs(ahead))} ${ahead > 0 ? 'ahead of' : 'behind'} ${location.host} ${on}. To set it, use the settings of your own computer.`;
+      }), alone = location.protocol === 'file:'; go.disabled = alone; if (alone) said.textContent = 'This copy of Windows was opened from a file, so there is no server to ask.'; else said.textContent = 'The time has not been checked yet.';
       face();
       return [
         { id: 'date', label: 'Date & Time', build: () => { const cal = h('div', { class: 'calendar' }); os.taskbar.calendar(cal, true); return h('div', { class: 'display-tab' }, h('div', { class: 'datetime-cols' }, group('Date', cal), group('Time', canvas, digital)), zone, h('p', null, 'Windows takes the time from your computer.')); } },
-        { id: 'zone', label: 'Time Zone', build: () => h('div', { class: 'display-tab' }, h('label', { for: sel.id }, 'Show the taskbar clock in this time zone:'), sel) },
+        { id: 'zone', label: 'Time Zone', build: () => h('div', { class: 'display-tab' }, h('label', { for: sel.id }, 'Time zone for the clock'), sel, map, saves) },
+        { id: 'internet', label: 'Internet Time', build: () => h('div', { class: 'display-tab' }, group('Internet time server', h('div', { class: 'access-row' }, h('span', null, `Server: ${alone ? 'none' : location.host}`), go), said), h('p', null, 'A web page cannot set the clock of your computer. It can tell you whether the clock is right.')) },
       ];
     });
     if (args.tab) t.show(args.tab); win.on('args', (a) => a.tab && t.show(a.tab));

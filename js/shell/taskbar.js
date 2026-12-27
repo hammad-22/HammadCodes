@@ -3,6 +3,7 @@ import { dateText, firstDay, timeText } from '../core/region.js';
 import { batteryText } from '../core/power.js';
 import { h, clamp } from '../core/util.js';
 import { icon } from '../core/icons.js';
+import { clockZone } from '../core/world.js';
 import { settings } from '../core/settings.js';
 import { openMenu, closeMenus } from '../core/menu.js';
 import { play } from '../core/sound.js';
@@ -203,7 +204,7 @@ export function createTaskbar(os, bar) {
   let clockTimer = 0;
   function tick() {
     const now = new Date();
-    const timeZone = settings.get('timeZone') || undefined;
+    const timeZone = clockZone(settings.get('timeZone'), settings.get('daylight'));
     clock.hidden = !settings.get('showClock');
     clock.textContent = timeText(now, { hour: 'numeric', minute: '2-digit', timeZone });
     const today = dateText(now, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone });
@@ -213,7 +214,7 @@ export function createTaskbar(os, bar) {
     clockTimer = setTimeout(tick, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 20);
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); }); // correct at once after sleep
-  for (const k of ['timeZone', 'showClock', 'region', 'clock']) settings.on(k, tick);
+  for (const k of ['timeZone', 'daylight', 'showClock', 'region', 'clock']) settings.on(k, tick);
   tick();
   clock.addEventListener('contextmenu', (e) => { e.preventDefault(); openMenu([{ label: '&Adjust Date/Time', bold: true, icon: 'datetime', action: () => launch('datetime') }, { label: '&Customize Taskbar...', icon: 'taskbar', action: () => launch('taskbar') }], { anchor: clock, side: 'above' }, { label: 'Clock menu' }); });
   vol.addEventListener('contextmenu', (e) => { e.preventDefault(); openMenu([{ label: '&Open Volume Control', bold: true, icon: 'volume', action: () => vol.click() }, { label: '&Adjust Audio Properties', icon: 'sounds', action: () => launch('sounds') }], { anchor: vol, side: 'above' }, { label: 'Volume menu' }); });

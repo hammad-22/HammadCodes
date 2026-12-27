@@ -66,6 +66,7 @@ const SCHEMA = {
   confirmDelete: [true, bool],
   binBypass: [false, bool],
   powerTray: [false, bool],
+  daylight: [true, bool],
   timeZone: ['', (v) => { if (v === '') return true; try { return typeof v === 'string' && !!new Intl.DateTimeFormat('en', { timeZone: v }); } catch { return false; } }],
   quickLaunch: [true, bool],
   lockTaskbar: [true, bool],

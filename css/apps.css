@@ -647,3 +647,4 @@ select.field[size], [data-theme] select.field[size] { background: var(--field); 
 .mouse-picture i { position: absolute; top: 0; left: 0; width: 50%; height: 30px; border: 0 solid #46536d; border-width: 0 1px 1px 0; background: #2f62c8; } .mouse-picture i + i { left: 50%; border-width: 0 0 1px; background: none; }
 .mouse-picture.swapped i { background: none; } .mouse-picture.swapped i + i { background: #2f62c8; }
 @media (forced-colors: active) { .mouse-picture i, .mouse-picture.swapped i + i { background: Highlight; forced-color-adjust: none; } .mouse-picture i + i, .mouse-picture.swapped i { background: none; } }
+.zone-map { display: block; width: 100%; height: auto; margin: 10px 0; border: 1px solid #7f9db9; cursor: var(--cur-cross, crosshair); }
