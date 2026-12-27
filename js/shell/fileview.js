@@ -93,8 +93,8 @@ export class FileView extends Emitter {
     void vfs;
   }
   #stale = false;
-  #columns() { const on = settings.get('explorerColumns'); return COLUMNS.filter(([id]) => on.includes(id)); }
-  #cell(n, id) { return id === 'size' ? (n.type === 'file' ? formatBytes(this.os.vfs.size(n.id)) : '') : id === 'kind' ? kindOf(n) : id === 'attrs' ? attrsOf(n) : formatDate(n[id]); }
+  #columns() { if (this.columns) return this.columns; const on = settings.get('explorerColumns'); return COLUMNS.filter(([id]) => on.includes(id)); }
+  #cell(n, id) { return this.cells?.[id] ? this.cells[id](n) : id === 'size' ? (n.type === 'file' ? formatBytes(this.os.vfs.size(n.id)) : '') : id === 'kind' ? kindOf(n) : id === 'attrs' ? attrsOf(n) : formatDate(n[id]); }
   #header() {
     const shown = this.#columns(), cols = [['name', 'Name'], ...shown];
     this.el.style.setProperty('--fv-cols', shown.map(([, , w]) => `${w}px`).join(' '));
@@ -422,7 +422,7 @@ export class FileView extends Emitter {
     } else if (mod && !e.altKey && k.toLowerCase() === 'a') this.selectAll();
     else if (mod && !e.altKey && k.toLowerCase() === 'c') { if (this.selection.size) files.copy(this.selected()); }
     else if (mod && !e.altKey && k.toLowerCase() === 'x') { const ids = this.selected().filter((id) => !this.os.vfs.get(id)?.system); if (ids.length) files.cut(ids); }
-    else if (mod && !e.altKey && k.toLowerCase() === 'v') files.paste(this.folder()).then((made) => made.length && this.select(made));
+    else if (mod && !e.altKey && k.toLowerCase() === 'v' && this.folder()) files.paste(this.folder()).then((made) => made.length && this.select(made));
     else if (k.length === 1 && !mod && !e.altKey) this.#type(k);
     else used = false;
     if (used) { e.preventDefault(); e.stopPropagation(); }

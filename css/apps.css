@@ -47,7 +47,7 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 /* ---- Run, Search, Help, Task Manager, Display ---- */
 .run-form { padding: 14px 12px 0; } .run-main { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; } .run-row { display: flex; gap: 10px; align-items: center; }
 .search-form { flex: none; display: grid; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--panel-dark); }
-.search-results { flex: 1; min-height: 0; overflow: auto; background: #fff; padding: 4px; }
+.search-results { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #fff; } .search-programs { flex: none; max-height: 45%; overflow: auto; } .search-programs:not(:empty) { padding: 4px; } .search-results > .fileview:not([hidden]) { flex: 1; min-height: 60px; } .search-programs:not(:empty) ~ .fileview { border-top: 1px solid var(--panel-dark); } .search-results > .empty-note { padding: 8px 10px; } .compact .search-results { display: block; overflow: auto; } .compact .search-programs { max-height: none; } .compact .search-results > .fileview { overflow: visible; height: auto; } .ask-more { margin-top: 2px; } .ask-more summary { cursor: pointer; }
 .result { display: flex; gap: 9px; align-items: center; width: 100%; text-align: left; border: 0; background: none; padding: 5px 7px; border-radius: 3px; min-width: 0; }
 .result span { min-width: 0; overflow: hidden; } .result b, .result small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .result small { color: var(--ink-soft); font-size: var(--text-sm); }
 .result:hover, .result:focus-visible { background: #e1ebfb; }
@@ -264,7 +264,7 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 [data-theme="classic"] .osk button { border: 0; border-radius: 0; background: #d4d0c8; box-shadow: var(--up); }
 
 /* ---- Search Companion ---- */
-.companion { flex: 1; min-height: 0; display: flex; } .companion .task-pane { width: 226px; } .companion .search-side { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.companion { flex: 1; min-height: 0; display: flex; } .companion .task-pane { width: 226px; } .companion .search-side { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
 .ask { background: #fff; border: 1px solid #7a93cf; border-radius: 8px; padding: 10px; display: grid; gap: 7px; position: relative; } .ask h2 { font: 700 var(--text)/1.300 var(--font-ui); color: #0b3a9c; } .ask .pane-link { color: #0b3a9c; } .ask .button-row { padding: 2px 0 0; } .ask::after { content: ""; position: absolute; left: 34px; bottom: -8px; width: 14px; height: 14px; background: #fff; border: solid #7a93cf; border-width: 0 1px 1px 0; transform: rotate(45deg); } .ask.quiet::after { display: none; }
 .friend { flex: none; align-self: flex-start; border: 0; background: none; padding: 0; margin: 2px 0 0 10px; } .friend svg { width: 86px; height: 76px; overflow: visible; } .friend .lid { transform-origin: 50% 40px; animation: blink 5s infinite; } .friend.busy .body { animation: look .5s infinite alternate ease-in-out; transform-origin: 50% 100%; } @keyframes blink { 0%, 94%, 100% { transform: scaleY(0); } 97% { transform: scaleY(1); } } @keyframes look { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
 @media (max-width: 640px) { .companion { flex-direction: column; } .companion .task-pane { width: 100%; max-height: 58%; padding: 8px; } .compact .companion .friend { display: none; } .companion .ask::after { display: none; } }

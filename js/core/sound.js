@@ -202,7 +202,8 @@ export async function renderSound(name, seconds = 5, rate = 22050) { const c = n
 
 /** Tells the rest of Windows that a sound was asked for, even with the volume off. */
 export const heard = new Emitter();
-export function play(name, { always = false } = {}) {
+/** `as` plays the built-in sound of another event in place of what is set, which is how Sounds tries one out. */
+export function play(name, { always = false, as = null } = {}) {
   if (!SOUNDS[name]) throw new Error(`Unknown sound: ${name}`);
   if (!always && settings.get('silentSounds').includes(name)) return false;
   heard.emit('play', name);
@@ -213,7 +214,7 @@ export function play(name, { always = false } = {}) {
   if (name === 'logon' && now - (lastPlayed.get('startup') ?? -1e9) < 1200) return false; // the first click woke the startup sound
   lastPlayed.set(name, now);
   if (ctx.state !== 'running') ctx.resume?.().catch(() => {});
-  try { const own = userSounds.files.get(name); if (own) playFile(name, own); else SOUNDS[name](bus('events')); } catch { return false; }
+  try { const own = !as && userSounds.files.get(name), built = SOUNDS[as || settings.get('soundMap')[name]] || SOUNDS[name]; if (own) playFile(name, own); else built(bus('events')); } catch { return false; }
   return true;
 }
 

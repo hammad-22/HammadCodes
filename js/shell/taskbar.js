@@ -249,10 +249,11 @@ export function createTaskbar(os, bar) {
   let spread = false, closing = 0;
   function layTray() {
     const rules = settings.get('trayRules'), on = settings.get('trayHide'); let hidden = 0;
-    for (const { id } of TRAY) { const el = { network: net, volume: vol, security: safe, power: bat }[id], away = on && (rules[id] ? rules[id] === 'hide' : id === 'security'); if (id === 'power' && !powered()) { el.hidden = true; continue; } hidden += away; el.hidden = away && !spread; }
+    for (const { id } of TRAY) { const el = { network: net, volume: vol, security: safe, power: bat }[id], away = on && (rules[id] ? rules[id] === 'hide' : id === 'security'); if ((id === 'power' && !powered()) || (id === 'volume' && !settings.get('trayVolume'))) { el.hidden = true; continue; } hidden += away; el.hidden = away && !spread; }
     more.hidden = !hidden; more.classList.toggle('open', spread); more.setAttribute('aria-expanded', String(spread)); more.title = spread ? 'Hide' : 'Show hidden icons'; more.setAttribute('aria-label', more.title);
   }
   for (const k of ['trayHide', 'trayRules']) settings.on(k, () => { spread = false; layTray(); });
+  settings.on('trayVolume', layTray);
   settings.on('powerTray', layTray); os.battery?.on('change', () => { paintBat(); layTray(); }); paintBat();
   layTray();
   tray.append(more, safe, bat, net, vol, clock);

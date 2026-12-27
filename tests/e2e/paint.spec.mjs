@@ -39,6 +39,6 @@ test('Paint: the box under the tools changes with the tool, and the colors are t
   await pick('Magnifier'); await pick('6 times'); await expect(w.locator('.statusbar')).toContainText('600%');
 });
 test('Search: its menu bar starts a new search and changes what to look for', async ({ page }) => {
-  await desk(page); const w = await launch(page, 'search'); await menu(page, 'View', 'Documents'); await page.locator('.window.active .menubar-item', { hasText: 'View' }).click(); await expect(page.locator('.menu-item[aria-checked="true"]')).toContainText('ocuments'); await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+  await desk(page); const w = await launch(page, 'search'); await menu(page, 'View', 'Documents'); await page.locator('.window.active .menubar-item', { hasText: 'View' }).click(); await expect(page.locator('.menu-item[aria-checked="true"]').last()).toContainText('ocuments'); await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
   await menu(page, 'File', 'New Search'); await expect(w.getByText('What do you want to search for?')).toBeVisible();
 });

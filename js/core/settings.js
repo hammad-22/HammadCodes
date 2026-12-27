@@ -20,10 +20,15 @@ const oneOf = (...list) => (v) => list.includes(v);
 const ids = (v) => Array.isArray(v) && v.length <= 60 && v.every((s) => typeof s === 'string' && s.length < 30);
 const record = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
+/** Events that play the sound of another event. */
+const isMap = (v) => record(v) && Object.keys(v).length < 40 && Object.values(v).every((x) => typeof x === 'string' && x.length <= 30);
 const SCHEMA = {
   volume: [0.6, num(0, 1)],
   muted: [false, bool],
   mixer: [{}, (v) => record(v) && Object.values(v).every((l) => record(l) && num(0, 1)(l.v) && num(-1, 1)(l.b) && bool(l.m))],
+  soundMap: [{}, isMap],
+  soundSchemes: [{}, (v) => record(v) && Object.keys(v).length <= 12 && Object.entries(v).every(([k, x]) => k.length <= 40 && record(x) && Array.isArray(x.silent) && x.silent.length < 40 && x.silent.every((s) => typeof s === 'string') && isMap(x.map))],
+  trayVolume: [true, bool],
   silentSounds: [[], (v) => Array.isArray(v) && v.length < 40 && v.every((s) => typeof s === 'string')],
   guestAccount: [false, bool],
   envVars: [{}, (v) => record(v) && Object.keys(v).length <= 30 && Object.entries(v).every(([k, x]) => /^[^\s=%"<>|&^]{1,40}$/.test(k) && k !== '__proto__' && typeof x === 'string' && x.length <= 500)],

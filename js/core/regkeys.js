@@ -10,7 +10,7 @@ const PLACES = {
   [`${CV}\\Explorer\\BitBucket`]: ['confirmDelete', 'binBypass'],
   [`${USER}\\Control Panel\\PowerCfg`]: ['powerScheme', 'powerMonitor', 'powerStandby', 'powerTray'],
   [`${USER}\\Control Panel\\Mouse`]: ['pointerScheme', 'pointerTrails', 'doubleClick', 'clickLock', 'clickLockTime', 'wheelLines', 'wheelScreen', 'hoverFocus', 'hoverRaise', 'hoverDelay', 'menuDelay'],
-  [`${USER}\\Control Panel\\Sound`]: ['volume', 'muted', 'mixer', 'silentSounds'],
+  [`${USER}\\Control Panel\\Sound`]: ['volume', 'muted', 'mixer', 'silentSounds', 'soundMap', 'soundSchemes', 'trayVolume'],
   [`${USER}\\Software\\Microsoft\\Calc`]: ['calcView', 'calcGroup'],
   [`${USER}\\Software\\Microsoft\\CharMap`]: ['charmapAdvanced'],
   [`${USER}\\Software\\Microsoft\\Narrator`]: ['narratorVoice', 'narratorRate', 'narratorPitch', 'narratorVolume', 'narratorEvents', 'narratorKeys'],

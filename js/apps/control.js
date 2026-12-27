@@ -99,6 +99,7 @@ register({
     win.setMenu(() => [
       { label: '&File', items: [{ label: '&Close', action: () => win.close() }] },
       { label: '&View', items: [{ label: '&Back', shortcut: 'Alt+Left', disabled: !back.length, action: () => step(back, ahead) }, { label: '&Forward', shortcut: 'Alt+Right', disabled: !ahead.length, action: () => step(ahead, back) }, { label: '&Up One Level', action: up }, { sep: true }, { label: '&Category View', radio: view === 'category', action: () => setView('category') }, { label: 'C&lassic View', radio: view === 'classic', action: () => setView('classic') }] },
+      { label: '&Tools', items: [{ label: '&Search...', icon: 'search', action: () => launch('search') }, { sep: true }, { label: 'Folder &Options...', action: () => launch('folderopts') }] },
       { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }] },
     ]);
     win.keys({ Backspace: (e) => { if (e.target === addr) return false; up(); }, 'Alt+ArrowLeft': () => step(back, ahead), 'Alt+ArrowRight': () => step(ahead, back), 'Alt+ArrowUp': up, 'Alt+D': () => addr.focus() });
@@ -112,33 +113,40 @@ register({
 
 // ---- Sounds and Audio Devices ----
 register({
-  id: 'sounds', name: 'Sounds and Audio Devices', icon: 'sounds', category: null, width: 430, height: 540, minWidth: 320, minHeight: 440, resizable: false, sheet: true, single: true, keywords: 'volume mute sound scheme wav',
+  id: 'sounds', name: 'Sounds and Audio Devices', icon: 'sounds', category: null, width: 480, height: 540, minWidth: 320, minHeight: 440, resizable: false, sheet: true, single: true, keywords: 'volume mute sound scheme wav',
   open(win, args, os) {
     let sel = SOUND_EVENTS[0].id;
-    function volumeTab() {
+    function volumeTab(check) {
       const range = h('input', { type: 'range', min: 0, max: 100, step: 5, 'aria-label': 'Device volume' }), mute = h('input', { type: 'checkbox' }), out = h('output');
       const sync = () => { range.value = Math.round(settings.get('volume') * 100); out.textContent = `${range.value}%`; mute.checked = settings.get('muted'); };
       range.addEventListener('input', () => settings.set('volume', range.value / 100)); range.addEventListener('change', () => play('ding', { always: true })); mute.addEventListener('change', () => settings.set('muted', mute.checked));
       win.scope.on(settings, 'volume', sync); win.scope.on(settings, 'muted', sync); sync();
-      return h('div', { class: 'display-tab' }, group('Device volume', h('div', { class: 'cp-volume' }, icon('sounds', 32), h('span', null, 'Low'), range, h('span', null, 'High'), out), h('label', { class: 'check-row' }, mute, ' Mute')), h('p', null, 'Volume changes take effect right away, for system sounds, music and games.'));
+      return h('div', { class: 'display-tab' }, group('Device volume', h('div', { class: 'cp-volume' }, icon('sounds', 32), h('span', null, 'Low'), range, h('span', null, 'High'), out), h('label', { class: 'check-row' }, mute, ' Mute'), check('trayVolume', 'Place volume icon in the taskbar'), h('div', { class: 'button-row' }, btn('Advanced...', () => launch('volume'), { 'aria-label': 'Volume of each program' }))), h('p', null, 'Volume changes take effect right away, for system sounds, music and games.'));
     }
-    const build = ({ draft, set }) => {
+    const build = ({ draft, set, check }) => {
       const list = h('div', { class: 'pick-list tall', role: 'listbox', 'aria-label': 'Program events', tabIndex: 0 }), name = h('output', { class: 'cp-sound' });
       const silent = (id) => draft.silentSounds.includes(id);
       const event = () => SOUND_EVENTS.find((e) => e.id === sel);
-      const bPlay = btn('Play', () => play(sel, { always: true }), { 'aria-label': 'Play the selected sound' }), use = h('select', { class: 'field', 'aria-label': 'Sound for the selected event' });
-      const scheme = h('select', { class: 'field', id: `sch-${win.id}` }, [['default', 'Windows Default'], ['none', 'No Sounds'], ['custom', 'Custom']].map(([v, t]) => h('option', { value: v }, t)));
+      const bPlay = btn('Play', () => play(sel, { always: true, as: userSounds.files.has(sel) ? null : draft.soundMap[sel] || sel }), { 'aria-label': 'Play the selected sound' }), use = h('select', { class: 'field', 'aria-label': 'Sound for the selected event' });
+      const scheme = h('select', { class: 'field', id: `sch-${win.id}` }), saved = () => settings.get('soundSchemes');
+      const sameSet = (x) => x.silent.length === draft.silentSounds.length && x.silent.every((id) => draft.silentSounds.includes(id)) && JSON.stringify(Object.entries(x.map).sort()) === JSON.stringify(Object.entries(draft.soundMap).sort());
+      const saveAs = btn('Save As...', async () => {
+        const n = (await os.dialogs.prompt({ title: 'Save Scheme As', owner: win, text: 'Save this sound scheme as:', value: scheme.value.startsWith('own:') ? scheme.value.slice(4) : '', validate: (x) => (!x.trim() ? 'Type a name for the scheme.' : ['windows default', 'no sounds', 'custom'].includes(x.trim().toLowerCase()) ? 'That name belongs to Windows. Choose another.' : '') }))?.trim().slice(0, 40); if (!n || win.closed) return;
+        if (!Object.hasOwn(saved(), n) && Object.keys(saved()).length >= 12) { os.dialogs.error('There is no room for another scheme. Delete one first.', 'Sounds and Audio Devices', win); return; }
+        settings.set('soundSchemes', { ...saved(), [n]: { silent: [...draft.silentSounds], map: { ...draft.soundMap } } }); draw(`own:${n}`);
+      }), drop = btn('Delete', async () => { const n = scheme.value.slice(4); if (!(await os.dialogs.confirm({ title: 'Sounds and Audio Devices', owner: win, icon: 'question', text: `Are you sure you want to delete the sound scheme "${n}"?` })) || win.closed) return; const rest = { ...saved() }; delete rest[n]; settings.set('soundSchemes', rest); draw(); }, { 'aria-label': 'Delete this sound scheme' });
       const pick = (e) => { sel = e.id; draw(); };
-      function draw() {
+      function draw(want = scheme.value) {
         list.replaceChildren(...SOUND_EVENTS.map((e) => h('div', { role: 'option', class: 'pick', 'aria-selected': String(e.id === sel), onclick: () => pick(e) }, silent(e.id) ? h('span', { class: 'no-icon' }) : icon('volume', 16), e.name)));
         const own = userSounds.files.get(sel);
-        use.replaceChildren(h('option', { value: 'none', selected: silent(sel) }, '(None)'), h('option', { value: 'built', selected: !silent(sel) && !own }, `${event().name} (built in)`), own ? h('option', { value: 'own', selected: !silent(sel) }, own.name) : null);
+        const other = draft.soundMap[sel]; use.replaceChildren(h('option', { value: 'none', selected: silent(sel) }, '(None)'), h('option', { value: 'built', selected: !silent(sel) && !own && !other }, `${event().name} (built in)`), h('optgroup', { label: 'Sounds of other events' }, SOUND_EVENTS.filter((e) => e.id !== sel).map((e) => h('option', { value: `as:${e.id}`, selected: !silent(sel) && !own && other === e.id }, e.name))), own ? h('option', { value: 'own', selected: !silent(sel) }, own.name) : null);
         bPlay.disabled = silent(sel);
-        const n = draft.silentSounds.length; scheme.value = n === SOUND_EVENTS.length ? 'none' : n || userSounds.files.size ? 'custom' : 'default'; scheme.lastChild.disabled = scheme.value !== 'custom';
+        const n = draft.silentSounds.length, mine = Object.entries(saved()).filter(([, x]) => !userSounds.files.size && sameSet(x)).map(([k]) => `own:${k}`), now = mine.includes(want) ? want : n === SOUND_EVENTS.length ? 'none' : mine[0] || (n || userSounds.files.size || Object.keys(draft.soundMap).length ? 'custom' : 'default');
+        scheme.replaceChildren(...[['default', 'Windows Default'], ['none', 'No Sounds'], ...Object.keys(saved()).sort().map((k) => [`own:${k}`, k]), ...(now === 'custom' ? [['custom', 'Custom']] : [])].map(([v, t]) => h('option', { value: v, selected: v === now }, t))); drop.disabled = !now.startsWith('own:'); saveAs.disabled = !!userSounds.files.size;
         name.textContent = own ? `Your file: ${own.name}` : '';
       }
-      use.addEventListener('change', () => { const v = use.value; set('silentSounds', v === 'none' ? [...new Set([...draft.silentSounds, sel])] : draft.silentSounds.filter((x) => x !== sel)); if (v === 'built' && userSounds.files.has(sel)) userSounds.remove(sel); else draw(); });
-      scheme.addEventListener('change', () => { if (scheme.value === 'none') set('silentSounds', SOUND_EVENTS.map((e) => e.id)); else if (scheme.value === 'default') { set('silentSounds', []); for (const id of [...userSounds.files.keys()]) userSounds.remove(id); } draw(); });
+      use.addEventListener('change', () => { const v = use.value; set('silentSounds', v === 'none' ? [...new Set([...draft.silentSounds, sel])] : draft.silentSounds.filter((x) => x !== sel)); if (v !== 'none' && v !== 'own') { const rest = { ...draft.soundMap }; delete rest[sel]; set('soundMap', v === 'built' ? rest : { ...rest, [sel]: v.slice(3) }); } if (v !== 'none' && v !== 'own' && userSounds.files.has(sel)) userSounds.remove(sel); else draw(); });
+      scheme.addEventListener('change', () => { if (scheme.value === 'none') set('silentSounds', SOUND_EVENTS.map((e) => e.id)); else if (scheme.value !== 'custom') { const v = scheme.value, x = v === 'default' ? { silent: [], map: {} } : saved()[v.slice(4)]; set('silentSounds', [...x.silent]); set('soundMap', { ...x.map }); for (const id of [...userSounds.files.keys()]) userSounds.remove(id); draw(v); return; } draw(); });
       const browse = async () => {
         const files = await pickFiles('audio/*,.wav,.mp3,.ogg', true); if (!files.length || win.closed) return;
         let done = 0, last = null, kept = true; const bad = [];
@@ -154,12 +162,12 @@ register({
         draw();
         if (bad.length) os.dialogs.error(`${done ? `${done} added. ` : ''}These files were left out:\n\n${bad.slice(0, 8).join('\n')}`, 'Sounds and Audio Devices', win); else if (files.length > 1 || !kept) os.dialogs.alert({ title: 'Sounds and Audio Devices', owner: win, text: kept ? `${done} sounds are now in use.` : 'The sound is in use, but this browser could not save it for your next visit.' });
       };
-      win.scope.on(userSounds, 'change', draw);
+      win.scope.on(userSounds, 'change', () => draw());
       listKeys(list, () => SOUND_EVENTS, event, pick);
       draw();
-      return [{ id: 'volume', label: 'Volume', build: volumeTab }, { id: 'sounds', label: 'Sounds', build: () => h('div', { class: 'display-tab' }, h('p', null, 'A sound scheme is a set of sounds applied to events in Windows. Pick an event to hear it, silence it, or use a sound file from your computer.'), h('div', { class: 'saver-row' }, h('label', { for: scheme.id }, 'Sound scheme:'), scheme), h('div', null, h('span', null, 'Program events:'), list), h('div', { class: 'saver-row' }, use, bPlay, btn('Browse...', browse)), name, h('small', null, 'Pick several files at once and Windows matches them to events by name. Your files stay in this browser.')) }];
+      return [{ id: 'volume', label: 'Volume', build: () => volumeTab(check) }, { id: 'sounds', label: 'Sounds', build: () => h('div', { class: 'display-tab' }, h('p', null, 'A sound scheme is a set of sounds applied to events in Windows. Pick an event to hear it, silence it, or use a sound file from your computer.'), h('div', { class: 'saver-row' }, h('label', { for: scheme.id }, 'Sound scheme:'), scheme, saveAs, drop), h('div', null, h('span', null, 'Program events:'), list), h('div', { class: 'saver-row' }, use, bPlay, btn('Browse...', browse)), name, h('small', null, 'Pick several files at once and Windows matches them to events by name. Your files stay in this browser.')) }];
     };
-    const t = sheet(win, ['silentSounds'], build);
+    const t = sheet(win, ['silentSounds', 'soundMap', 'trayVolume'], build);
     t.show(args.tab || 'sounds'); win.on('args', (a) => a.tab && t.show(a.tab));
   },
 });
