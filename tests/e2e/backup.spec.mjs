@@ -28,7 +28,7 @@ test('Backup advanced mode: save on the disk, open it by double-click, replace, 
 
 test('Backup: a scheduled job runs what was checked, and the calendar shows it', async ({ page }) => {
   await desk(page); await make(page); await launch(page, 'backup', { advanced: true }); const w = bk(page); await w.getByRole('tab', { name: 'Backup', exact: true }).click(); await w.getByLabel('My Documents', { exact: true }).check(); await w.getByRole('tab', { name: 'Schedule Jobs' }).click(); await w.getByRole('button', { name: 'Add Job' }).click(); await expect(page.locator('.window[data-app="taskprops"]')).toBeVisible();
-  await page.locator('.window[data-app="taskprops"]').getByRole('button', { name: 'OK' }).click(); await w.getByRole('button', { name: 'Next month' }).click(); await expect(w.locator('.bk-cal button')).toHaveCount(42);
+  await page.locator('.window[data-app="taskprops"]').getByRole('button', { name: 'OK' }).click(); for (let i = 0; i < 2; i++) await w.getByRole('button', { name: 'Next month' }).click(); await expect(w.locator('.bk-cal button')).toHaveCount(42); // two months on, since next month's page can begin with a today whose hour has passed
   await launch(page, 'tasks'); await page.locator('.window[data-app="tasks"] [role="option"]', { hasText: 'Backup' }).click({ button: 'right' }); await page.getByRole('menuitem', { name: 'Run' }).click(); await expect(page.getByText('saved in Backup.bkf').first()).toBeVisible(); expect(await read(page, 'C:\\Hammad\\My Documents\\Backup.bkf')).toContain('note.txt');
 });
 

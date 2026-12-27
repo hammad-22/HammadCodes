@@ -205,7 +205,7 @@ register({
 
 // ---- User Accounts ----
 register({
-  id: 'users', name: 'User Accounts', icon: 'users', category: null, width: 470, height: 440, minWidth: 300, minHeight: 320, single: true, keywords: 'picture avatar photo account',
+  id: 'users', name: 'User Accounts', icon: 'users', category: null, width: 660, height: 480, minWidth: 300, minHeight: 320, single: true, keywords: 'picture avatar photo account',
   open(win, args, os) {
     let pick = settings.get('userPicture');
     const grid = h('div', { class: 'pic-grid', role: 'radiogroup', 'aria-label': 'Pictures' }), now = h('span');
@@ -230,6 +230,7 @@ register({
       w.body.append(h('div', { class: 'tool-pad' }, h('label', { class: 'check-row' }, c, ' Use the Welcome screen'), h('p', null, 'With the Welcome screen, you click your name to sign in. If you turn it off, the classic Log On window appears instead.')), h('div', { class: 'button-row' }, btn('Apply Options', () => { settings.set('classicLogon', !c.checked); done(true); }), btn('Cancel', () => done(null))));
     } });
     // ---- The pages, with Back and Home above them ----
+    const learn = h('aside', { class: 'users-learn' }, h('h2', null, 'Learn About'), [['User accounts and guests', 'accounts'], ['Programs that open when you log on', 'startup'], ['Making Windows easier to use', 'access']].map(([t, topic]) => h('button', { type: 'button', class: 'pane-link', onclick: () => launch('help', { topic }) }, icon('help', 16), h('span', null, t))));
     const back = []; let at = 'home'; const page = h('div', { class: 'users-page scroll', tabIndex: -1, 'data-autofocus': '' });
     const tool = (label, ic, fn) => h('button', { type: 'button', class: 'tool-btn', onclick: fn }, icon(ic, 24), h('span', null, label)), bBack = tool('Back', 'back', () => { if (back.length) { at = back.pop(); show(true); } });
     const go = (to) => { if (to === at) return; back.push(at); at = to; show(true); };
@@ -243,7 +244,7 @@ register({
     };
     function show(focus) { if (at === 'picture') draw(); page.dataset.page = at; page.replaceChildren(...PAGES[at]().filter(Boolean)); page.scrollTop = 0; bBack.disabled = !back.length; if (focus) page.focus({ preventScroll: true }); }
     win.scope.on(settings, 'userPicture', () => at !== 'picture' && show()); win.on('args', (a) => { if (PAGES[a.page]) go(a.page); });
-    win.keys({ 'Alt+ArrowLeft': () => bBack.click() }); win.body.append(h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'User Accounts' }, bBack, tool('Home', 'home', () => go('home'))), page);
+    win.keys({ 'Alt+ArrowLeft': () => bBack.click() }); win.body.append(h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'User Accounts' }, bBack, tool('Home', 'home', () => go('home'))), h('div', { class: 'users-main' }, learn, page));
     if (Object.hasOwn(PAGES, args.page)) at = args.page; show();
   },
 });
