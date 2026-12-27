@@ -1,5 +1,6 @@
 // Validated user settings. A bad value for one setting falls back to that
 // setting's default without losing the others.
+import { PAPERS, isStroke } from './ink.js';
 import { USUAL, isLevels, isSites } from './web-zones.js';
 import { LOOK, isLook } from './web-look.js';
 import { isRegion } from './region.js';
@@ -211,6 +212,8 @@ const SCHEMA = {
   reversiHints: [true, bool],
   powerCalc: [{ vars: {}, fns: [], degrees: false, hidden: [] }, (v) => record(v) && record(v.vars) && Object.keys(v.vars).length <= 200 && Object.values(v.vars).every(Number.isFinite) && [v.fns, v.hidden].every((a) => Array.isArray(a) && a.length <= 200 && a.every((f) => typeof f === 'string' && f.length <= 450)) && bool(v.degrees)],
   inkBoard: [0, (v) => Number.isInteger(v) && v >= 0 && v <= 11],
+  journal: [{ pen: { c: '#14399a', w: 2 }, marker: { c: '#fff34d', w: 20 }, eraser: { r: 12, whole: false }, paper: 'college', zoom: 'width' }, (v) => record(v) && [v.pen, v.marker].every((k) => record(k) && /^#[0-9a-f]{6}$/.test(k.c) && k.w >= 0.5 && k.w <= 40) && record(v.eraser) && v.eraser.r >= 2 && v.eraser.r <= 40 && bool(v.eraser.whole) && Object.hasOwn(PAPERS, v.paper) && (v.zoom === 'width' || [50, 75, 100, 150, 200].includes(v.zoom))],
+  sticky: [{ notes: [{ s: [], t: '', d: 0 }], at: 0, ink: '#14399a', top: false }, (v) => record(v) && Array.isArray(v.notes) && v.notes.length >= 1 && v.notes.length <= 30 && v.notes.every((n) => record(n) && Array.isArray(n.s) && n.s.length <= 200 && n.s.every(isStroke) && typeof n.t === 'string' && n.t.length <= 1000 && Number.isFinite(n.d)) && Number.isInteger(v.at) && v.at >= 0 && v.at < v.notes.length && /^#[0-9a-f]{6}$/.test(v.ink) && bool(v.top)],
   inkBest: [{}, (v) => record(v) && Object.entries(v).every(([k, n]) => /^\d{1,2}$/.test(k) && Number.isInteger(n) && n >= 0 && n < 1e6)],
   inkSound: [true, bool],
   helpFavorites: [[], ids],

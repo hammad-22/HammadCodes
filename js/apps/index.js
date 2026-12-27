@@ -29,6 +29,8 @@ import './control.js';
 import './powertoys.js';
 import './slideshow-wizard.js';
 import './inkwell.js';
+import './journal.js';
+import './stickynotes.js';
 import './power-calc.js';
 import './notepad.js';
 import './wordpad.js';

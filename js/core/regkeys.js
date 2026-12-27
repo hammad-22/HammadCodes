@@ -27,6 +27,7 @@ const PLACES = {
   [`${USER}\\Software\\Microsoft\\PowerToys\\Tweak UI`]: ['winMotion', 'hiddenApplets'],
   [`${CV}\\TaskManager`]: ['taskView', 'taskHide'],
   [`${USER}\\Software\\Microsoft\\Paint`]: ['paintView', 'customColors'],
+  [`${USER}\\Software\\Microsoft\\TabletPC`]: ['journal', 'sticky'],
   [`${USER}\\Software\\Microsoft\\Wordpad`]: ['wordUnit', 'wordText', 'wordRich'],
   [`${USER}\\Software\\Microsoft\\Notepad`]: ['notepadWrap', 'notepadFont'],
   [`${USER}\\Printers`]: ['printers', 'pageSetup'],
