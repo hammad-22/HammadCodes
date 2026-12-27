@@ -232,10 +232,10 @@ html.auto-hide:not(.compact) #taskbar { position: absolute; left: 0; right: 0; b
 
 #screensaver { position: fixed; inset: 0; z-index: var(--z-saver); background: #000; cursor: none; }
 #screensaver canvas { width: 100%; height: 100%; }
-#crash { position: fixed; inset: 0; z-index: var(--z-crash); overflow: auto; color: #ffd9c9; background: radial-gradient(circle at 80% 0, #8d1d10, #3a0806 45%, #190304); font: 15px/1.600 var(--font-mono); display: grid; place-items: center; padding: 24px; }
-.crash-body { max-width: 620px; display: grid; gap: 14px; }
-#crash h1 { font: 700 26px/1.200 var(--font-title); color: #fff; }
-#crash pre { margin: 0; white-space: pre-wrap; color: #ffb69e; font: inherit; font-size: 14px; }
+#crash { position: fixed; inset: 0; z-index: var(--z-crash); overflow: auto; color: #fff; background: #000082; font: 15px/1.450 'Lucida Console', var(--font-mono); padding: 24px; }
+.crash-body { max-width: 720px; display: grid; gap: 18px; } .crash-body p { margin: 0; }
+#crash h1 { font: inherit; margin: 0; color: #fff; text-transform: uppercase; }
+#crash pre { margin: 0; white-space: pre-wrap; font: inherit; }
 .crash-hint { color: #fff; }
 
 .screen.standby { background: #000; cursor: none; }
@@ -275,3 +275,4 @@ html.auto-hide:not(.compact) #taskbar { position: absolute; left: 0; right: 0; b
 
 /* MouseKeys */
 .mk-pointer { position: fixed; left: 0; top: 0; z-index: 100000; pointer-events: none; } .mouse-keys, .mouse-keys * { cursor: none !important; }
+.link-band .desk-btn { display: inline-flex; align-items: center; gap: 5px; width: auto; max-width: 130px; padding: 0 6px; border-color: transparent; background: none; } .link-band span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .link-band b { font-weight: 700; }

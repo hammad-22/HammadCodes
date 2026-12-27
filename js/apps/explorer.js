@@ -50,7 +50,7 @@ register({
     const pane = h('nav', { class: 'task-pane', 'aria-label': 'Task pane' });
     const status = h('div', { class: 'statusbar', role: 'status' });
 
-    const PLACES = [['desktop', 'Desktop'], ['documents', 'My Documents'], ['pictures', 'My Pictures'], ['music', 'My Music'], [COMPUTER, 'My Computer'], [ROOT, 'Local Disk (C:)'], ['network', 'My Network Places'], [TRASH, 'Recycle Bin']];
+    const PLACES = [['desktop', 'Desktop'], ['documents', 'My Documents'], ['pictures', 'My Pictures'], ['music', 'My Music'], [COMPUTER, 'My Computer'], [ROOT, 'Local Disk (C:)'], ['shared', 'Shared Documents'], ['network', 'My Network Places'], [TRASH, 'Recycle Bin']];
     const placeIcon = (id) => (id === COMPUTER ? 'computer' : iconFor(vfs.get(id)));
     const bar = ([key, label]) => ({ label, checked: settings.get(key), action: () => settings.set(key, !settings.get(key)) });
     /** The arrow beside Back or Forward: the last places, newest first. */
@@ -197,7 +197,7 @@ register({
         link('Make a new text file', 'text', async () => made(await files.newText(at))),
         link('Paste', 'paste', paste, !files.canPaste(at)),
       ];
-      const places = [['desktop', 'Desktop'], ['documents', 'My Documents'], ['pictures', 'My Pictures'], ['projects', 'My Projects'], [COMPUTER, 'My Computer'], ['network', 'My Network Places'], [TRASH, 'Recycle Bin']].filter(([id]) => id !== at);
+      const places = [['desktop', 'Desktop'], ['documents', 'My Documents'], ['pictures', 'My Pictures'], ['projects', 'My Projects'], ['shared', 'Shared Documents'], [COMPUTER, 'My Computer'], ['network', 'My Network Places'], [TRASH, 'Recycle Bin']].filter(([id]) => id !== at);
       const info = one || nodeAt(at);
       const sysBox = box('System Tasks', link('View system information', 'system', () => launch('system')), link('Search programs and files', 'search', () => launch('search')), link('Change a setting', 'control', () => launch('control')));
       const elsewhere = box('Other Places', places.map(([id, label]) => link(label, id === COMPUTER ? 'computer' : iconFor(vfs.get(id)), () => go(id))));

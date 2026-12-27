@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import { plan, tags } from '../../tools/preload.mjs';
+import { fingerprint } from '../../tools/version.mjs';
+import { VERSION } from '../../js/core/version.js';
 
 test('index.html asks for every module up front, and only those', async () => {
   const html = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
@@ -16,3 +18,4 @@ test('what a slow connection must fetch stays small', async () => {
   const before = await weigh(first), rest = await weigh(later);
   assert.ok(before < 115_000, `${before} bytes before the sign-in screen`); assert.ok(before + rest < 700_000, `${before + rest} bytes in all`);
 });
+test('the version stamp belongs to these files', async () => { assert.equal(VERSION, await fingerprint(), 'run: npm run preload'); });

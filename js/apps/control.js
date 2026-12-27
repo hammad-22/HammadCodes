@@ -397,7 +397,7 @@ register({
   open(win, args, os) {
     win.setTitle('System Properties');
     const rows = (list) => h('dl', { class: 'perf-nums' }, list.filter(([, v]) => v).map(([k, v]) => [h('dt', null, k), h('dd', null, v)]));
-    const t = sheet(win, ['restoreOff', 'restoreMax'], ({ draft, set, check }) => [
+    const t = sheet(win, ['restoreOff', 'restoreMax', 'autoUpdate'], ({ draft, set, check }) => [
       { id: 'general', label: 'General', build: () => h('div', { class: 'sys-general' }, h('div', { class: 'mini-monitor', 'aria-hidden': 'true' }, h('div', { class: 'mini-screen sys-screen' }, icon('logo', 64))), h('dl', null, h('dt', null, 'System:'), h('dd', null, 'Microsoft Windows XP'), h('dd', null, 'Hammad Shahid edition'), h('dt', null, 'Registered to:'), h('dd', null, person.name), h('dt', null, 'Computer:'), h('dd', null, browserName()), navigator.hardwareConcurrency ? h('dd', null, `${navigator.hardwareConcurrency} processor cores`) : null, navigator.deviceMemory ? h('dd', null, `${navigator.deviceMemory} GB of RAM or more`) : null)) },
       { id: 'name', label: 'Computer Name', build: () => {
         const shown = h('dd', null, settings.get('computerName')), change = async () => {
@@ -413,6 +413,10 @@ register({
         keep.addEventListener('input', () => { set('restoreMax', +keep.value); say(); });
         box.addEventListener('change', async () => { say(); if (!box.checked || !points().length) return; if (!(await os.dialogs.confirm({ title: 'System Restore', owner: win, icon: 'question', text: 'If you turn off System Restore, all restore points are deleted when you click OK, and you can no longer undo changes to your computer.\n\nDo you want to turn off System Restore?' })) && !win.closed) { box.checked = false; set('restoreOff', false); say(); } }); say();
         return h('div', { class: 'display-tab' }, h('p', null, 'System Restore can track and undo harmful changes to your computer.'), off, group('Restore points', h('p', null, 'Move the slider to change how many are kept. The oldest make room for new ones.'), h('div', { class: 'speed-row' }, h('span', null, 'Fewer'), keep, h('span', null, 'More')), many), group('Status', rows([['Kept now', String(list.length)], ['Latest', list[0] ? formatDate(list[0].at) : 'None'], ['Files on Local Disk (C:)', formatBytes(used)], ['Saved in this browser', storage.available ? 'Yes' : 'No, until the page closes']])));
+      } },
+      { id: 'updates', label: 'Automatic Updates', build: () => {
+        const pick = (v, label) => h('label', { class: 'check-row' }, h('input', { type: 'radio', name: `au-${win.id}`, checked: draft.autoUpdate === v, onchange: () => set('autoUpdate', v) }), h('span', null, label)), t0 = settings.get('updateChecked');
+        return h('div', { class: 'display-tab' }, h('p', null, 'Windows can check whether a newer copy of this site exists. Only this site is asked, and nothing about you is sent.'), group('Settings', pick('ask', 'Check after I log on, and tell me before anything is installed'), pick('off', 'Turn off Automatic Updates')), group('Status', rows([['Last checked', t0 ? formatDate(t0) : 'Never']])), h('div', { class: 'button-row' }, btn('Windows Update', () => launch('wupdate'))));
       } },
       { id: 'advanced', label: 'Advanced', build: () => {
         const part = (title, text, label, fn, name) => group(title, h('p', null, text), h('div', { class: 'button-row' }, btn(label, fn, name ? { 'aria-label': name } : {})));

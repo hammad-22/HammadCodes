@@ -1,0 +1,33 @@
+// Windows Update for a web page: is there a newer copy of this site than the one that is open?
+import { VERSION } from './version.js';
+import { settings } from './settings.js';
+
+export { VERSION };
+const FILE = 'js/core/version.js';
+export const readVersion = (text) => /VERSION = '([0-9a-f]{12})'/.exec(text)?.[1] || null;
+/** Resolves to { state: 'current' | 'new' | 'local' | 'failed', version }. Only this site is asked, and only for one small file. */
+export async function check({ protocol = location.protocol, get = fetch, wait = 12_000 } = {}) {
+  if (protocol === 'file:') return { state: 'local' };
+  try {
+    const r = await get(FILE, { cache: 'no-store', signal: AbortSignal.timeout(wait) }), version = r.ok ? readVersion(await r.text()) : null;
+    settings.set('updateChecked', Date.now());
+    return version ? { state: version === VERSION ? 'current' : 'new', version } : { state: 'failed' };
+  } catch { return { state: 'failed' }; }
+}
+
+/** What was added, newest first. */
+export const HISTORY = [
+  ['2026-12-27', 'Windows Update, Shared Documents and taskbar toolbars', 'Checks for a newer copy of this site, and adds Links, Desktop and folder toolbars.'],
+  ['2026-12-27', 'Movie Maker timeline and Edit Colors', 'Trim, split and combine clips. Mix any color in Paint.'],
+  ['2026-12-27', 'Network Connections and WordPad pictures', 'Repair the connection, and put pictures in a document.'],
+  ['2026-12-27', 'HyperTerminal', 'A terminal that calls a bulletin board inside this page.'],
+  ['2026-12-27', 'Backup Utility', 'Saves chosen files and settings to a .bkf file and restores them.'],
+  ['2026-12-27', 'On-Screen Keyboard and Address Book', 'Full keyboard layouts, typing by hovering, and contacts with groups.'],
+  ['2026-12-26', 'Scheduled Tasks and Printer Queue', 'Tasks with daily to monthly schedules, and documents that wait for a printer.'],
+  ['2026-12-26', 'StickyKeys, FilterKeys and MouseKeys', 'Easier typing and pointing.'],
+  ['2026-12-26', 'Internet Explorer opens web pages from the disk', 'Shown in a closed frame with no access to the desktop.'],
+  ['2026-12-25', 'Compressed Folders', 'Real .zip files, opened like folders.'],
+  ['2026-12-25', 'Narrator and Magnifier', 'The screen read aloud and enlarged.'],
+  ['2026-12-25', 'Windows Movie Maker', 'Pictures, titles, effects and music saved as a video.'],
+  ['2026-12-25', 'Deep Orbit Pinball', 'A space table with missions, ranks and its own sounds.'],
+];

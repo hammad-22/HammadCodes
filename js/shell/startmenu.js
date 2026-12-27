@@ -24,11 +24,11 @@ export function createStartMenu(os) {
   // shows up: under Accessories, or in System Tools if it belongs to the system.
   function programs() {
     const row = (id) => { const a = getApp(id); return isInstalled(id) && { label: a.name.replace(/&/g, '&&'), icon: a.icon, context: () => programMenu(os, id, { open: run(() => launch(id)) }), action: run(() => launch(id)) }; };
-    const named = [...Object.values(FOLDERS).flat(), ...TOP, ...BESIDE, 'printers', 'display'], rest = (cat) => appsIn(cat).map((a) => a.id).filter((id) => !named.includes(id));
+    const named = [...Object.values(FOLDERS).flat(), ...TOP, ...BESIDE, 'printers', 'display', 'wupdate'], rest = (cat) => appsIn(cat).map((a) => a.id).filter((id) => !named.includes(id));
     const byName = (ids) => ids.filter(isInstalled).sort((a, b) => getApp(a).name.localeCompare(getApp(b).name)).map(row);
     const folder = (label, items) => ({ label, icon: 'folder', items });
     return [
-      ...appsIn('Portfolio').map((a) => row(a.id)), { sep: true },
+      ...appsIn('Portfolio').map((a) => row(a.id)), row('wupdate'), { sep: true },
       folder('Accessories', () => [folder('Accessibility', () => byName(FOLDERS.access)), folder('Communications', () => byName(FOLDERS.comm)), folder('Entertainment', () => byName(FOLDERS.fun)), folder('System Tools', () => byName([...FOLDERS.system, ...rest('System')])), ...byName(rest('Accessories'))]),
       folder('Administrative Tools', () => byName(FOLDERS.admin)), folder('Games', () => appsIn('Games').map((a) => row(a.id))), folder('PowerToys for Windows XP', () => appsIn('PowerToys').map((a) => row(a.id))), { ...folder('Startup', () => os.vfs.children('startup').map(fileRow)), context: () => [{ label: '&Open', bold: true, action: run(() => launch('explorer', { folder: 'startup' })) }] }, { sep: true }, ...TOP.map(row),
     ];

@@ -567,3 +567,4 @@ select.field[size], [data-theme] select.field[size] { background: var(--field); 
 @media (max-width: 460px) { .ec-cells { grid-template-columns: repeat(8, 28px); gap: 5px; } .ec-cell { width: 28px; height: 28px; } .ec > div:first-child, .ec > div:last-child { width: 100%; } .ec-grid input { height: 28px; } }
 .clean-view { display: flex; justify-content: flex-end; min-height: 26px; } .clean-more { display: flex; gap: 10px; align-items: flex-start; } .clean-more > div { flex: 1; min-width: 0; } .clean-more p { margin: 0 0 7px; } .clean-more .btn { float: right; }
 .comp { margin-left: 20px; } .comp-top { margin-top: 3px; }
+.wu-say { display: flex; align-items: center; gap: 10px; } .wu-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; } .wu-list li { display: flex; gap: 8px; } .wu-list li span { flex: 1; min-width: 0; } .wu-list small { white-space: nowrap; }

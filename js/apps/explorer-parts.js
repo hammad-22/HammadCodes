@@ -10,7 +10,7 @@ export const COMPUTER = 'computer';
 export const computerNode = { id: COMPUTER, name: 'My Computer', type: 'folder', parent: null, system: true };
 
 const DRIVES = [
-  ['Files Stored on This Computer', [{ id: 'documents', name: "Hammad's Documents", icon: 'documents', kind: 'File Folder' }]],
+  ['Files Stored on This Computer', [{ id: 'shared', name: 'Shared Documents', icon: 'documents', kind: 'File Folder' }, { id: 'documents', name: "Hammad's Documents", icon: 'documents', kind: 'File Folder' }]],
   ['Hard Disk Drives', [{ id: ROOT, name: 'Local Disk (C:)', icon: 'drive', kind: 'Local Disk' }]],
   ['Devices with Removable Storage', [{ id: 'floppy', name: '3½ Floppy (A:)', icon: 'floppy', kind: '3½-Inch Floppy Disk', empty: 'A' }, { id: 'dvd', name: 'DVD Drive (D:)', icon: 'disc', kind: 'DVD Drive', empty: 'D' }]],
 ];
@@ -44,7 +44,7 @@ export function computerPage(os, win, { go, changed }) {
 export function folderTree(os, { at, go }) {
   const { vfs } = os, open = new Set(['desktop', COMPUTER, ROOT]);
   const el = h('div', { class: 'folder-tree', role: 'tree', 'aria-label': 'Folders', tabIndex: 0 });
-  const kids = (id) => (id === 'desktop' ? ['documents', COMPUTER, TRASH, ...folders('desktop')] : id === COMPUTER ? [ROOT] : id === TRASH ? [] : folders(id));
+  const kids = (id) => (id === 'desktop' ? ['documents', COMPUTER, TRASH, ...folders('desktop')] : id === COMPUTER ? [ROOT, 'shared'] : id === TRASH ? [] : folders(id));
   const folders = (id) => vfs.children(id).filter((n) => n.type === 'folder' && n.id !== TRASH && isShown(n)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).map((n) => n.id);
   const label = (id) => (id === COMPUTER ? 'My Computer' : id === ROOT ? 'Local Disk (C:)' : id === TRASH ? 'Recycle Bin' : vfs.get(id).name);
   let rows = [];

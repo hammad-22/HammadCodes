@@ -10,6 +10,8 @@ import { createDesktop } from './desktop.js';
 import { createDesks } from './desks.js';
 import { createScreensaver } from './screensaver.js';
 import { installTweaks } from './tweaks.js';
+import { installToolbars } from './toolbars.js';
+import { autoUpdate } from '../apps/wupdate.js';
 import { installEasyKeys } from './easykeys.js';
 import { installMouseKeys } from './mousekeys.js';
 import { installMouseWork } from './mousework.js';
@@ -27,7 +29,7 @@ export function buildDesk(os) {
   os.startMenu = createStartMenu(os);
   os.desktop = createDesktop(os, $('icons'));
   os.desks = createDesks(os);
-  installTweaks(os);
+  installTweaks(os); installToolbars(os); setTimeout(autoUpdate, 45_000, os);
   installMouseKeys(os);
   installMouseWork(os);
   installEasyKeys(os);

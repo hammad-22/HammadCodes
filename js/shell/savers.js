@@ -172,6 +172,22 @@ function flying(o) {
   };
 }
 
-const ALL = { beziers, flowerbox, flying, text3d, blank: () => black, marquee, mystify, pictures: slides, pipes, starfield };
+const STOPS = [['DRIVER_IRQL_NOT_LESS_OR_EQUAL', '0x000000D1'], ['PAGE_FAULT_IN_NONPAGED_AREA', '0x00000050'], ['KERNEL_STACK_INPAGE_ERROR', '0x00000077'], ['IRQL_NOT_LESS_OR_EQUAL', '0x0000000A'], ['UNEXPECTED_KERNEL_MODE_TRAP', '0x0000007F']];
+/** A stop screen, a restart, and another stop screen. None of it is real. */
+function bluescreen() {
+  const word = () => `0x${Math.floor(rnd(0, 2 ** 32)).toString(16).toUpperCase().padStart(8, '0')}`; let at = 0, stop, lines;
+  const next = () => { at = 0; stop = any(STOPS); lines = ['A problem has been detected and Windows has been shut down to keep', 'your screen from burning in.', '', stop[0], '', 'If this is the first time you have seen this stop screen, move the', 'mouse. If it appears again, you are looking at a screen saver.', '', 'Technical information:', '', `*** STOP: ${stop[1]} (${word()}, ${word()}, 0x00000000, ${word()})`, '', '']; }; next();
+  return (x, W, H, dt) => {
+    at += dt; if (at > 24) next();
+    if (at < 15) {
+      const size = Math.max(9, Math.min(W / 72, H / 27)); x.fillStyle = '#000082'; x.fillRect(0, 0, W, H); x.fillStyle = '#fff'; x.font = `${size}px "Lucida Console", Menlo, Consolas, monospace`; x.textBaseline = 'top';
+      const pct = Math.min(100, Math.floor(at * 9)), all = [...lines, 'Beginning dump of physical memory', pct < 100 ? `Dumping physical memory to disk: ${String(pct).padStart(3)}` : 'Physical memory dump complete.']; all.forEach((l, i) => x.fillText(l, size, size * (1.5 + i * 1.35))); return;
+    }
+    black(x, W, H); if (at < 17) return; const w = Math.min(W, H) * 0.3, y = H * 0.62, h_ = w / 14; x.fillStyle = '#fff'; x.font = `700 ${w / 5}px "Trebuchet MS", Tahoma, sans-serif`; x.textAlign = 'center'; x.fillText('Windows', W / 2, H * 0.42); x.textAlign = 'start';
+    x.strokeStyle = '#8a8a8a'; x.lineWidth = 2; x.beginPath(); x.roundRect(W / 2 - w / 2, y, w, h_, h_ / 3); x.stroke(); const p = (at * 0.55 % 1.25 - 0.2) * w; x.fillStyle = '#3f6fe0'; for (let i = 0; i < 3; i++) { const bx = p + i * h_ * 0.95; if (bx > 2 && bx < w - h_) x.fillRect(W / 2 - w / 2 + bx, y + 3, h_ * 0.8, h_ - 6); }
+  };
+}
+
+const ALL = { bluescreen, beziers, flowerbox, flying, text3d, blank: () => black, marquee, mystify, pictures: slides, pipes, starfield };
 /** A saver from the list above, set up the way its Settings window says, or nothing. */
 export const extraSaver = (id, list) => ALL[id]?.(saverOptions(id), list);

@@ -251,9 +251,9 @@ export function createShell(os) {
     const s = new Scope('crash');
     const count = h('span', null, '12');
     const el = h('div', { id: 'crash', role: 'alertdialog', 'aria-label': 'Windows has stopped. Press any key to recover.', tabIndex: -1 },
-      h('div', { class: 'crash-body' }, icon('crash', 48), h('h1', null, 'Someone opened the darkroom door.'),
-        h('p', null, 'Windows stopped to protect the undeveloped film. Your windows and files are safe.'),
-        h('pre', null, 'STOP: 0x00000F64 (LIGHT_LEAK_IN_CORE_SYS)\n\n  *** core.sys    exposed at ISO 400\n  *** developer   still warm\n  *** fixer       holding\n  *** your work   saved'),
+      h('div', { class: 'crash-body' }, h('p', null, 'A problem has been detected and Windows has been shut down to protect the undeveloped film.'), h('h1', null, 'Someone opened the darkroom door.'),
+        h('p', null, 'Your windows and files are safe.'),
+        h('pre', null, '*** STOP: 0x00000F64 (LIGHT_LEAK_IN_CORE_SYS)\n\n  *** core.sys    exposed at ISO 400\n  *** developer   still warm\n  *** fixer       holding\n  *** your work   saved'),
         h('p', null, 'Do not open core.sys. It said so on the label.'),
         h('p', { class: 'crash-hint' }, 'Press any key or tap to recover. Recovering by itself in ', count, ' seconds.')));
     document.body.append(el);
@@ -272,6 +272,11 @@ export function createShell(os) {
     s.interval(() => { count.textContent = --n; if (n <= 0) recover(); }, 1000);
     s.timeout(() => { s.on(window, 'keydown', (e) => { if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return; e.preventDefault(); e.stopPropagation(); recover(); }, true); s.on(el, 'pointerdown', (e) => { e.preventDefault(); recover(); }); }, 350);
   }
+
+  // The crash keys: hold the right Ctrl key and press Scroll Lock twice. Off until crashKeys is 1 in the registry, as in XP.
+  let presses = 0, held = false;
+  addEventListener('keydown', (e) => { if (e.code === 'ControlRight') { held = true; if (!e.repeat) presses = 0; } else if (e.code === 'ScrollLock' && held && !e.repeat && settings.get('crashKeys')) { e.preventDefault(); if (++presses === 2) { presses = 0; crash(); } } }, true);
+  addEventListener('keyup', (e) => { if (e.code === 'ControlRight') held = false; }, true); addEventListener('blur', () => { held = false; });
 
   /** ?open=resume jumps straight to an app, so a link can point at one thing. */
   async function begin() {

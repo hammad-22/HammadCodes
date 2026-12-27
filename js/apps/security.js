@@ -4,6 +4,7 @@ import { register, launch } from '../core/registry.js';
 import { h } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { storage } from '../core/storage.js';
+import { settings } from '../core/settings.js';
 
 /** What the address of the page says about the connection. */
 export function connection({ protocol, hostname }) {
@@ -19,7 +20,7 @@ register({
     const main = h('div', { class: 'sec-main', tabIndex: 0, role: 'region', 'aria-label': 'Security essentials' });
     const link = (label, ic, fn) => h('button', { type: 'button', class: 'pane-link', onclick: fn }, icon(ic, 16), h('span', null, label));
     const pane = h('nav', { class: 'task-pane', 'aria-label': 'Task pane' },
-      h('details', { class: 'pane-box', open: true }, h('summary', null, 'Resources'), h('div', null, link('Check the network connection', 'network', () => launch('netstatus')), link('Make a restore point', 'restore', () => launch('restore')), link('Free up disk space', 'cleanup', () => launch('cleanup')), link('Get help', 'help', () => launch('help')))));
+      h('details', { class: 'pane-box', open: true }, h('summary', null, 'Resources'), h('div', null, link('Check the network connection', 'network', () => launch('netstatus')), link('Make a restore point', 'restore', () => launch('restore')), link('Free up disk space', 'cleanup', () => launch('cleanup')), link('Check for the latest updates', 'restore', () => launch('wupdate', { check: true })), link('Get help', 'help', () => launch('help')))));
     const part = (name, ic, { state, label, text }, ...more) => h('section', { class: 'sec-part' }, h('h3', null, icon(ic, 16), h('span', null, name), h('b', { class: `sec-state ${state}` }, label)), h('p', null, text), more);
     async function draw() {
       const store = navigator.storage;
@@ -37,9 +38,10 @@ register({
       main.replaceChildren(h('h2', null, 'Security essentials'), h('p', null, 'Security Center shows how your visit is protected.'),
         part('Connection', 'network', connection(location)),
         part('File protection', 'cleanup', files, storage.available && !kept && store?.persist ? h('div', { class: 'button-row' }, ask) : null),
+        part('Automatic Updates', 'restore', settings.get('autoUpdate') === 'off' ? { state: 'warn', label: 'OFF', text: 'Windows does not check by itself whether a newer copy of this site exists.' } : { state: 'on', label: 'ON', text: 'Windows checks for a newer copy of this site after you log on, and asks before it installs one.' }, h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn', onclick: () => launch('system', { tab: 'updates' }) }, 'Change settings'))),
         part('Your computer', 'shield', { state: 'on', label: 'ON', text: 'This Windows is a web page. Its programs run inside your browser and cannot open files on your real computer unless you choose them.' }));
     }
-    win.body.append(h('div', { class: 'explorer-main' }, pane, main));
+    win.scope.add(settings.on('autoUpdate', draw)); win.body.append(h('div', { class: 'explorer-main' }, pane, main));
     draw();
   },
 });
