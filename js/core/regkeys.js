@@ -9,7 +9,7 @@ const PLACES = {
   [`${USER}\\Control Panel\\International`]: ['timeZone', 'region', 'clock', 'weekStart'],
   [`${CV}\\Explorer\\BitBucket`]: ['confirmDelete', 'binBypass'],
   [`${USER}\\Control Panel\\PowerCfg`]: ['powerScheme', 'powerMonitor', 'powerStandby', 'powerTray'],
-  [`${USER}\\Control Panel\\Mouse`]: ['pointerScheme', 'pointerTrails', 'doubleClick', 'clickLock', 'clickLockTime', 'wheelLines', 'wheelScreen', 'hoverFocus', 'hoverRaise', 'hoverDelay', 'menuDelay'],
+  [`${USER}\\Control Panel\\Mouse`]: ['pointerScheme', 'pointerTrails', 'swapButtons', 'doubleClick', 'clickLock', 'clickLockTime', 'wheelLines', 'wheelScreen', 'hoverFocus', 'hoverRaise', 'hoverDelay', 'menuDelay'],
   [`${USER}\\Control Panel\\Sound`]: ['volume', 'muted', 'mixer', 'mixerHidden', 'balance', 'silentSounds', 'soundMap', 'soundSchemes', 'trayVolume'],
   [`${USER}\\Software\\Microsoft\\Calc`]: ['calcView', 'calcGroup'],
   [`${USER}\\Software\\Microsoft\\CharMap`]: ['charmapAdvanced'],

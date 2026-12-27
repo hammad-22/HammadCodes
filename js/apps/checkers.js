@@ -1,5 +1,5 @@
 // Checkers, against the computer. The person plays black, from the bottom.
-import { register, launch } from '../core/registry.js';
+import { launch } from '../core/registry.js';
 import { h, reducedMotion } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { play } from '../core/sound.js';
@@ -7,8 +7,7 @@ import { Checkers, LEVELS, apply, isDark } from '../core/checkers.js';
 
 const cap = (t) => t[0].toUpperCase() + t.slice(1), spot = (i) => `${'ABCDEFGH'[i & 7]}${8 - (i >> 3)}`;
 const NAME = { 1: 'black piece', 2: 'black king', '-1': 'red piece', '-2': 'red king' };
-register({
-  id: 'checkers', name: 'Checkers', icon: 'checkers', category: 'Games', width: 420, height: 500, minWidth: 290, minHeight: 360, keywords: 'game board draughts jump king',
+export const app = {
   open(win, args, os) {
     const s = win.scope, status = h('div', { class: 'statusbar', role: 'status' }, h('span'), h('span'));
     const cells = Array.from({ length: 64 }, (_, i) => h('div', { class: `ck-cell${isDark(i) ? ' dark' : ''}`, role: 'gridcell', id: `ck${win.id}-${i}`, dataset: { i } }));
@@ -67,4 +66,4 @@ register({
     win.keys({ F2: fresh, 'Mod+Z': undo }); win.body.append(h('div', { class: 'reversi checkers' }, board), status); win.game = () => game; win.redraw = () => step();
     fresh();
   },
-});
+};

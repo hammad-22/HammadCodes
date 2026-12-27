@@ -1,5 +1,5 @@
 // Private Character Editor: draw a character on a grid, keep it under a code of its own, and use it in any program.
-import { register, launch } from '../core/registry.js';
+import { launch } from '../core/registry.js';
 import { h } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { FONTS } from '../core/rtf.js';
@@ -30,8 +30,7 @@ const selectCode = (os, owner, code) => os.dialogs.modal({ title: 'Select Code',
   w.body.append(h('div', { class: 'tool-pad' }, h('p', null, 'Select a code to assign to a new character, or a character to change.'), grid, say), h('div', { class: 'button-row' }, os.dialogs.button('OK', () => done(FIRST + at)), os.dialogs.button('Cancel', () => done(null)))); mark();
 } });
 
-register({
-  id: 'eudcedit', name: NAME, icon: 'charmap', category: 'Accessories', width: 520, height: 560, minWidth: 300, minHeight: 420, single: true, keywords: 'eudcedit draw font glyph symbol custom',
+export const app = {
   open(win, args, os) {
     const s = win.scope, { dialogs } = os; let code = FIRST, grid = blank(), saved = pack(grid), tool = 'pencil', undo = [], redo = [], lines = true, cur = [24, 24], keys = false, ghost = null;
     const canvas = h('canvas', { class: 'eu-grid', tabIndex: 0, role: 'application', 'data-autofocus': '' }), x = canvas.getContext('2d'), small = h('canvas', { width: SIZE, height: SIZE, class: 'eu-small', role: 'img', 'aria-label': 'The character at small sizes' }), status = h('div', { class: 'statusbar', role: 'status' }, h('span'), h('span')), tools = TOOLS.map((t) => h('button', { type: 'button', class: 'tool-btn', role: 'radio', 'aria-label': t[1], title: t[1], dataset: { tool: t[0] }, onclick: () => setTool(t[0]) }, toolIcon(t)));
@@ -89,4 +88,4 @@ register({
     const fit = () => { const w = Math.max(100, Math.min(well.clientWidth, well.clientHeight) - 12), d = Math.min(2, devicePixelRatio || 1); canvas.style.width = canvas.style.height = `${w}px`; canvas.width = canvas.height = Math.round(w * d); draw(); }, ro = new ResizeObserver(fit); ro.observe(well); s.add(() => ro.disconnect());
     setTool('pencil'); load(FIRST + Math.max(0, Array.from({ length: COUNT }, (_, i) => i).find((i) => !chars()[keyOf(FIRST + i)]) ?? 0)); fit();
   },
-});
+};

@@ -1,6 +1,6 @@
 // Scanner and Camera Wizard: pictures from the visitor's own camera, or files from
 // a camera or phone, into a folder in My Pictures. Nothing leaves this browser.
-import { register, launch } from '../core/registry.js';
+import { launch } from '../core/registry.js';
 import { h, loadImage, pickFiles } from '../core/util.js';
 import { radio, wizard } from '../core/wizard.js';
 import { play } from '../core/sound.js';
@@ -12,8 +12,7 @@ const MOST = 40, WIDE = 1280;
 export const pictureName = (group, i) => `${group} ${String(i + 1).padStart(3, '0')}.jpg`;
 const read = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
 
-register({
-  id: 'camera', name: 'Scanner and Camera Wizard', icon: 'camera', category: 'Accessories', width: 580, height: 460, minWidth: 300, minHeight: 380, single: true, keywords: 'webcam photo picture scan import phone',
+export const app = {
   open(win, args, os) {
     const { vfs } = os, uid = (k) => `${k}-${win.id}`;
     let from = 'live', shots = [], lens = null, folder = null, next = 'open';
@@ -75,4 +74,4 @@ register({
       () => { shots = []; grid.replaceChildren(); const n = vfs.children(folder.id).length; return [h('h2', null, 'Completing the Scanner and Camera Wizard'), h('p', null, `${n} picture${n === 1 ? ' was' : 's were'} copied to:`), h('p', { class: 'selectable' }, h('b', null, vfs.path(folder.id))), h('fieldset', { class: 'plain' }, h('legend', null, 'What do you want to do?'), pick('camt', next, [['open', 'Open the folder'], ['print', 'Print the pictures'], ['none', 'Nothing. I am finished.']], (v) => { next = v; }))]; },
     ], () => { if (!folder || !vfs.has(folder.id)) return; if (next === 'open') launch('explorer', { folder: folder.id }); else if (next === 'print') launch('photoprint', { folder: folder.id }); });
   },
-});
+};

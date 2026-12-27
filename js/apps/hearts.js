@@ -1,5 +1,5 @@
 // Hearts, against three computer players.
-import { register, launch } from '../core/registry.js';
+import { launch } from '../core/registry.js';
 import { h } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { play } from '../core/sound.js';
@@ -10,8 +10,7 @@ import { started, ended, statistics, heartsOptions } from './game-options.js';
 
 const ARROW = { left: 'left', right: 'right', across: 'across the table' };
 
-register({
-  id: 'hearts', name: 'Hearts', icon: 'hearts', category: 'Games', width: 700, height: 540, minWidth: 320, minHeight: 420, keywords: 'cards game trick queen of spades',
+export const app = {
   open(win, args, os) {
     const pass = h('button', { type: 'button', class: 'btn hearts-pass', onclick: () => doPass() });
     let game = null, picks = new Set(), brokenSaid = false;
@@ -70,4 +69,4 @@ register({
     fresh();
     win.debug = { get game() { return game; }, step };
   },
-});
+};

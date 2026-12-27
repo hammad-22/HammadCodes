@@ -1,6 +1,5 @@
 // Inkwell: draw on the page with a pen and the marbles bounce off the ink. The
 // rules are in js/core/ink-game.js; this is the page, the pen and the sounds.
-import { register } from '../core/registry.js';
 import { h, reducedMotion } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { channel } from '../core/sound.js';
@@ -49,8 +48,7 @@ function page(x, game) {
   for (const s of game.spawns) { x.strokeStyle = '#8c96a8'; x.lineWidth = 0.06; x.setLineDash([0.14, 0.12]); x.beginPath(); x.arc(s.x, s.y, 0.46, 0, 7); x.stroke(); x.setLineDash([]); }
 }
 
-register({
-  id: 'inkwell', name: 'Inkwell', icon: 'inkwell', category: 'Games', width: 500, height: 620, minWidth: 300, minHeight: 400, keywords: 'game ink pen ball draw marble tablet',
+export const app = {
   open(win, args, os) {
     const s = win.scope, scale = 64, back = h('canvas', { width: W * scale, height: H * scale });
     let level = Math.min(settings.get('inkBoard'), BOARDS.length - 1), game, held = 'start', stroke = null, faded = [], drops = [], stale = true, ch = null, pen = { x: 8, y: 8, on: false }, rub = false, stop = null, last = 0, told = '';
@@ -169,5 +167,5 @@ register({
     win.ink = { get game() { return game; }, get held() { return held; } }; // for the tests
     load(level);
   },
-});
+};
 const HINTS = ['Draw a line in front of the marble. It bounces off the ink and the line is gone.', 'Red goes to red and blue goes to blue. Three marbles in the wrong well spoil the page.', '', 'A gray marble may go in any well for 25 points. Touch the blue blocks first and it is worth more.', 'Cracked blocks break when a marble hits them.', 'A striped gate lets only its own color through.', '', 'There is no red marble here, but there is red paint.'];

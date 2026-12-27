@@ -1,6 +1,6 @@
 // Windows Journal, from Windows XP Tablet PC Edition: a pad of paper to write on
 // with a pen, a finger or the mouse, or to type on. Notes are .jnt files.
-import { register, launch } from '../core/registry.js';
+import { launch } from '../core/registry.js';
 import { h, svg, clamp } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
@@ -20,8 +20,7 @@ export const SIGNS = {
 };
 const TOOLS = [['pen', '&Pen', 'Write with the pen.'], ['marker', '&Highlighter', 'Drag over writing to highlight it.'], ['eraser', '&Eraser', 'Drag over ink to rub it out.'], ['lasso', '&Selection Tool', 'Draw a loop around ink, then drag it somewhere else.'], ['text', '&Text Box', 'Click where the text should start.'], ['hand', 'P&an', 'Drag the page to move around it.']];
 
-register({
-  id: 'journal', name: NAME, icon: 'journal', category: 'Accessories', width: 760, height: 580, minWidth: 300, minHeight: 320, exts: ['jnt'], keywords: 'ink pen tablet handwriting notes write draw notebook highlighter',
+export const app = {
   open(win, args, os) {
     const { vfs, dialogs } = os, s = win.scope, cfg = () => settings.get('journal'), put = (part) => settings.set('journal', { ...cfg(), ...part });
     let note = blankNote(cfg().paper), tool = 'pen', fileId = null, name = 'Note1', undo = [], redo = [], seq = 0, mark = 0, savedMark = 0, sheets = [], picked = [], pickedOn = 0, zoom = 1, pens = false, job = null;
@@ -173,4 +172,4 @@ register({
     setTool('pen'); fit(); title(); if (args.file && vfs.get(args.file)) load(vfs.get(args.file));
     win.debug = { get note() { return note; }, get zoom() { return zoom; }, get picked() { return picked; } };
   },
-});
+};

@@ -1,5 +1,5 @@
 // Search, in the manner of the Search Companion: pick what to look for, then narrow it down.
-import { register, launch, allApps, isShown, kindOf } from '../core/registry.js';
+import { launch, allApps, isShown, kindOf } from '../core/registry.js';
 import { h, svg } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
@@ -18,8 +18,7 @@ const SIZES = [[0, "Don't remember", () => true], [1, 'Small (less than 100 KB)'
 const VIEWS = [['thumbnails', 'T&humbnails'], ['tiles', 'Tile&s'], ['icons', 'Ico&ns'], ['list', '&List'], ['details', '&Details']], MOST = 500;
 const DAY = 864e5, KINDS = [['all', 'All files and folders', 'folder-open'], ['media', 'Pictures and music', 'pictures'], ['docs', 'Documents', 'documents'], ['programs', 'Programs', 'run']];
 
-register({
-  id: 'search', name: 'Search', icon: 'search', category: 'System', width: 780, height: 590, minWidth: 300, minHeight: 280, single: true, keywords: 'find files programs companion',
+export const app = {
   open(win, args, os) {
     const { vfs, files } = os, s = win.scope; win.setTitle('Search Results');
     let kind = 'all', when = 0, where = '', off = null, big = 0, found = [], asked = false, mode = os.wm.compact ? 'tiles' : 'details', sort = { key: 'name', dir: 1 }; const opts = Object.fromEntries(OPTIONS.map(([k, , on]) => [k, on]));
@@ -115,4 +114,4 @@ register({
     win.body.classList.add('folderlike'); bars(); win.body.append(toolbar, addr.el, h('div', { class: 'companion' }, pane, h('div', { class: 'search-side' }, results)), status);
     form(); paintFriend(); run();
   },
-});
+};

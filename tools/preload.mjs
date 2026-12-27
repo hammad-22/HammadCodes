@@ -20,7 +20,12 @@ export async function modules(entries = ['js/main.js']) {
   return [...seen];
 }
 /** What the boot and sign-in screens need first, then the programs, which can wait their turn. */
-export async function plan() { const first = await modules(), all = await modules([...first, 'js/shell/desk.js']); return { first, later: all.slice(first.length) }; }
+export async function plan() {
+  const first = await modules(), all = await modules([...first, 'js/shell/desk.js']);
+  // Fetched when a program is first opened, so index.html does not ask for these.
+  const source = await readFile(join(root, 'js/apps/later.js'), 'utf8'), opened = [...source.matchAll(/import\('\.\/([^']+)'\)/g)].map((m) => `js/apps/${m[1]}`);
+  return { first, later: all.slice(first.length), opened: (await modules([...all, ...opened])).slice(all.length) };
+}
 const tag = (f, low) => `  <link rel="modulepreload" href="${f}"${low ? ' fetchpriority="low"' : ''}>\n`;
 export const tags = ({ first, later }) => START + first.map((f) => tag(f)).join('') + later.map((f) => tag(f, true)).join('') + END;
 
@@ -32,5 +37,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const at = html.indexOf('  <script src="js/recover.js">');
   await writeFile(file, from < 0 ? html.slice(0, at) + tags(list) + html.slice(at) : html.slice(0, from) + tags(list) + html.slice(to + END.length));
   await writeFile(join(root, STAMP), stamped(await fingerprint()));
-  console.log(`${list.first.length} modules listed first in index.html, ${list.later.length} after them`);
+  console.log(`${list.first.length} modules listed first in index.html, ${list.later.length} after them, ${list.opened.length} when a program is opened`);
 }

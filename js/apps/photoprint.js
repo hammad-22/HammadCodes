@@ -1,5 +1,4 @@
 // Photo Printing Wizard: several pictures on a sheet, printed through the browser.
-import { register } from '../core/registry.js';
 import { h } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { wizard } from '../core/wizard.js';
@@ -19,8 +18,7 @@ function sheet(pics, layout, paper) {
   }));
 }
 
-register({
-  id: 'photoprint', name: 'Photo Printing Wizard', icon: 'print', category: null, width: 540, height: 450, minWidth: 300, minHeight: 380, keywords: 'print pictures photos contact sheet wallet',
+export const app = {
   open(win, args, os) {
     const pick = picturePicker(win, os, args), { pics, chosen } = pick;
     let layout = LAYOUTS[0], at = 0, paper = settings.get('pageSetup').paper;
@@ -52,4 +50,4 @@ register({
       os.print(h('article', { class: 'photo-print' }, pages().map((p) => sheet(p, layout, paper))), 'Pictures', 'web', page);
     });
   },
-});
+};

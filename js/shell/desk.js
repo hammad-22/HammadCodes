@@ -1,7 +1,7 @@
 // Builds the desktop and everything on it. main.js asks for this file only once
 // the boot screen is up, so that nothing in here delays the sign-in screen.
 import { startTasks } from '../apps/index.js';
-import { hooks } from '../core/registry.js';
+import { hooks, warmUp } from '../core/registry.js';
 import { whatsThis } from '../core/whatsthis.js';
 import { createFileOps } from './fileops.js';
 import { createTaskbar } from './taskbar.js';
@@ -42,6 +42,7 @@ export function buildDesk(os) {
   installShortcuts(os);
   installPrinting(os);
   startTasks(os);
+  setTimeout(warmUp, 6000);
   installPointer();
   installTooltips();
 }

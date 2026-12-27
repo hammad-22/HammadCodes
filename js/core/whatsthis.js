@@ -81,6 +81,7 @@ export const NOTES = {
   'Start menu': 'Uses the Start menu of Windows XP, with two columns.',
   'Classic Start menu': 'Uses the Start menu of earlier versions of Windows, with one column.',
   Scheme: 'Changes the look of all pointers at once.',
+  'Switch primary and secondary buttons': 'Makes the right button the one that selects and drags, and the left button the one that opens shortcut menus. For the left hand.',
   'Double-click speed': 'Sets how quickly you have to click twice for it to count as a double-click.',
   'Test folder': 'Double-click the folder to try the speed. It opens or closes when the two clicks were quick enough.',
   'Turn on ClickLock': 'Lets you select or drag without holding the mouse button down. Hold the button for a moment, let go, and click again when you are done.',

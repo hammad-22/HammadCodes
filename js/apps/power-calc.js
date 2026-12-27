@@ -1,6 +1,5 @@
 // Power Calculator, one of the PowerToys: formulas are typed, functions can be
 // named, and those of one input are drawn. The math is in js/core/formula.js.
-import { register } from '../core/registry.js';
 import { clamp, h } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { FUNCTIONS, UNITS, Worksheet, FormulaError, convert, format, gridStep } from '../core/formula.js';
@@ -8,8 +7,7 @@ import { FUNCTIONS, UNITS, Worksheet, FormulaError, convert, format, gridStep } 
 const INKS = ['#c23b2a', '#1f5fc9', '#2b7a17', '#8a3ab0', '#b56a00', '#0c7f86'];
 const HOME = { x: 0, y: 0, k: 28 };
 
-register({
-  id: 'powercalc', name: 'Power Calculator', icon: 'powercalc', category: 'PowerToys', width: 660, height: 540, minWidth: 300, minHeight: 420, keywords: 'powertoys calculator graph function plot formula convert units',
+export const app = {
   open(win, args, os) {
     const s = win.scope, saved = settings.get('powerCalc'), sheet = new Worksheet(saved), hidden = new Set(saved.hidden || []), lines = []; let view = { ...HOME }, trace = null, at = 0, draft = '';
     const cv = h('canvas', { class: 'pc-graph', tabIndex: 0, role: 'img' }), x = cv.getContext('2d'), spot = h('output', { class: 'pc-spot' });
@@ -121,4 +119,4 @@ register({
     ]);
     list(); paint();
   },
-});
+};

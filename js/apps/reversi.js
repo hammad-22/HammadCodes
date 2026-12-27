@@ -1,13 +1,12 @@
 // Reversi, against the computer. The person plays black and moves first.
-import { register, launch } from '../core/registry.js';
+import { launch } from '../core/registry.js';
 import { h, reducedMotion } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { play } from '../core/sound.js';
 import { Reversi, LEVELS } from '../core/reversi.js';
 
 const NAME = { 1: 'black', '-1': 'white' }, cap = (t) => t[0].toUpperCase() + t.slice(1);
-register({
-  id: 'reversi', name: 'Reversi', icon: 'reversi', category: 'Games', width: 420, height: 500, minWidth: 290, minHeight: 360, keywords: 'game othello board discs',
+export const app = {
   open(win, args, os) {
     const s = win.scope, status = h('div', { class: 'statusbar', role: 'status' }, h('span'), h('span'));
     const cells = Array.from({ length: 64 }, (_, i) => h('div', { class: 'rv-cell', role: 'gridcell', id: `rv${win.id}-${i}`, dataset: { i } }, h('span', { class: 'disc' })));
@@ -55,4 +54,4 @@ register({
     win.body.append(h('div', { class: 'reversi' }, board), status);
     fresh();
   },
-});
+};

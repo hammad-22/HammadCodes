@@ -1,6 +1,5 @@
 // Swatchbook: swap two color swatches to line up three or more. The rules are in
 // js/core/swatch-game.js; this is the page, the hand and the sounds.
-import { register } from '../core/registry.js';
 import { h, reducedMotion, svg } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { channel } from '../core/sound.js';
@@ -27,8 +26,7 @@ function art({ kind, power }) {
 const nameOf = ({ kind, power }) => (kind === WILD ? 'wild swatch' : `${power ? 'crossed ' : ''}${SWATCHES[kind][0]}`);
 const MODES = { classic: 'Classic', timed: 'Against the light' };
 
-register({
-  id: 'swatchbook', name: 'Swatchbook', icon: 'swatchbook', category: 'Games', width: 560, height: 520, minWidth: 300, minHeight: 330, keywords: 'game match three swap colors gems puzzle',
+export const app = {
   open(win, args, os) {
     const s = win.scope; let game = new SwatchGame(settings.get('swatchMode')), busy = false, held = null, at = 27, turn = 0, paused = false, ch = null, light = null, last = 0, drag = null, warned = false; const tiles = new Map();
     const board = h('div', { class: 'sw-board', tabIndex: 0, role: 'application', 'data-autofocus': '' }), cursor = h('i', { class: 'sw-cursor', 'aria-hidden': 'true' }), stage = h('div', { class: 'ink-stage' }, board);
@@ -131,4 +129,4 @@ register({
     win.swatch = { get game() { return game; }, get busy() { return busy; }, sync }; // for the tests
     start();
   },
-});
+};

@@ -1,6 +1,6 @@
 // Windows Task Manager.
 import { person } from '../content.js';
-import { register, launch } from '../core/registry.js';
+import { launch } from '../core/registry.js';
 import { h, formatBytes } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { tabs } from '../core/tabs.js';
@@ -22,8 +22,7 @@ const COLUMNS = [
 ];
 const NUMERIC = new Set(['pid', 'open', 'size', 'place']);
 
-register({
-  id: 'taskmgr', name: 'Task Manager', icon: 'taskmgr', category: 'System', width: 430, height: 520, minWidth: 300, minHeight: 280, single: true, keywords: 'processes performance networking end task',
+export const app = {
   open(win, args, os) {
     const { wm } = os, s = win.scope, history = [], net = [], used = [];
     let view = settings.get('taskView'), sel = null, proc = null, fps = 0, frames = 0, since = performance.now(), stopTimer = null, heard = -1, rate = 0;
@@ -162,4 +161,4 @@ register({
     s.on(win, 'minimize', tuck); s.on(win, 'restore', tuck); s.on(wm, 'change', draw);
     win.body.append(t.strip, t.panel, status); setSpeed(view.speed); draw();
   },
-});
+};

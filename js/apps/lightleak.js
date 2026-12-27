@@ -1,6 +1,5 @@
 // Light Leak: pull curtains across a darkroom until the print can develop. The
 // rules are in js/core/leak-game.js; this is the room, the hand and the sounds.
-import { register } from '../core/registry.js';
 import { h, reducedMotion } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { channel } from '../core/sound.js';
@@ -22,8 +21,7 @@ function lamp(x, kind, r = R) {
   x.stroke();
 }
 
-register({
-  id: 'lightleak', name: 'Light Leak', icon: 'lightleak', category: 'Games', width: 640, height: 540, minWidth: 300, minHeight: 330, keywords: 'game walls bounce balls curtain darkroom light puzzle',
+export const app = {
   open(win, args, os) {
     const s = win.scope; let level = Math.min(settings.get('leakRoom'), ROOMS.length - 1), game, held = 'start', across = false, hand = null, torn = [], ch = null, stop = null, last = 0, told = '', print = null, shown = 0;
     const cv = h('canvas', { class: 'ink-page leak-room', tabIndex: 0, role: 'application', 'data-autofocus': '' }), x = cv.getContext('2d'), out = (label) => h('output', { class: 'led', 'aria-label': label });
@@ -143,4 +141,4 @@ register({
     win.leak = { get game() { return game; }, get held() { return held; } }; // for the tests
     load(level); turn(false);
   },
-});
+};

@@ -1,5 +1,5 @@
 // Spades with a partner, against two computer players.
-import { register, launch } from '../core/registry.js';
+import { launch } from '../core/registry.js';
 import { h } from '../core/util.js';
 import { play } from '../core/sound.js';
 import { Spades } from '../core/spades.js';
@@ -9,8 +9,7 @@ import { started, ended, statistics } from './game-options.js';
 
 const SIDES = ['You and Lease', 'Lens and Level'], bidText = (b) => (b === 0 ? 'nil' : String(b));
 
-register({
-  id: 'spades', name: 'Spades', icon: 'spades', category: 'Games', width: 700, height: 560, minWidth: 320, minHeight: 440, keywords: 'cards game trick partner bid internet',
+export const app = {
   open(win, args, os) {
     let game = null, brokenSaid = false;
     const bids = h('div', { class: 'bid-box', role: 'group', 'aria-label': 'Your bid' }, h('strong', null, 'How many tricks will you take?'), h('div', null, Array.from({ length: 14 }, (_, n) => h('button', { type: 'button', class: 'btn', dataset: { bid: n }, onclick: () => bid(n) }, n ? String(n) : 'Nil'))));
@@ -67,4 +66,4 @@ register({
     fresh();
     win.debug = { get game() { return game; }, step };
   },
-});
+};

@@ -1,6 +1,6 @@
 // Sticky Notes, from Windows XP Tablet PC Edition: one small stack of yellow notes
 // to write or type on. The stack stays in this browser.
-import { register, launch } from '../core/registry.js';
+import { launch } from '../core/registry.js';
 import { h, svg, clamp } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
@@ -11,8 +11,7 @@ import { INKS, SIGNS } from './journal.js';
 const W = 260, H = 210, MOST = 30, ROOM = 300_000; // a stack of about 300 KB, so that it cannot crowd out the files
 const sign = (k) => svg(`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="#1f3a68" stroke-width="1.600" stroke-linejoin="round" stroke-linecap="round">${SIGNS[k]}</svg>`);
 
-register({
-  id: 'stickynotes', name: 'Sticky Notes', icon: 'stickynotes', category: 'Accessories', width: 286, height: 312, minWidth: 236, minHeight: 250, single: true, keywords: 'note memo reminder yellow ink pen tablet',
+export const app = {
   open(win, args, os) {
     const s = win.scope, cfg = () => settings.get('sticky'), put = (part) => settings.set('sticky', { ...cfg(), ...part });
     let tool = 'pen', job = null, undone = null; win.topmost = cfg().top;
@@ -55,4 +54,4 @@ register({
     win.body.append(h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Sticky Notes' }, bNew, bDel, h('span', { class: 'tool-sep' }), B.pen, B.eraser, B.text, h('span', { class: 'sn-turn' }, bPrev, count, bNext)), pad);
     bNew.dataset.autofocus = ''; s.on(settings, 'sticky', () => draw()); const ro = new ResizeObserver(() => { if (job === null) draw(); }); ro.observe(pad); s.add(() => ro.disconnect()); set('pen'); draw();
   },
-});
+};

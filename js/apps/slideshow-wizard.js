@@ -1,5 +1,5 @@
 // HTML Slide Show Wizard, one of the PowerToys: pictures in, a small web site out.
-import { register, launch } from '../core/registry.js';
+import { launch } from '../core/registry.js';
 import { h, loadImage } from '../core/util.js';
 import { radio, wizard } from '../core/wizard.js';
 import { slideFile, slidePage } from '../core/slide-page.js';
@@ -7,8 +7,7 @@ import { picturePicker } from './picture-picker.js';
 import { fitInside } from './powertoys.js';
 
 const SIZES = [[640, 480], [800, 600], [1024, 768]];
-register({
-  id: 'slidewizard', name: 'HTML Slide Show Wizard', icon: 'slideshow', category: 'PowerToys', width: 540, height: 450, minWidth: 300, minHeight: 380, keywords: 'powertoys web page pictures html slideshow',
+export const app = {
   open(win, args, os) {
     const { vfs } = os, pick = picturePicker(win, os, args); let style = 'simple', size = 0, after = true, made = null;
     const id = (k) => `${k}-${win.id}`, name = h('input', { type: 'text', class: 'field', id: id('ssn'), maxLength: 80, value: 'My Slide Show' }), author = h('input', { type: 'text', class: 'field', id: id('ssa'), maxLength: 80 });
@@ -38,4 +37,4 @@ register({
       () => { const c = h('input', { type: 'checkbox', checked: after, onchange: () => { after = c.checked; } }); return [h('h2', null, 'Your slide show is ready'), h('p', null, 'It was saved as:'), h('p', { class: 'selectable' }, h('b', null, vfs.path(made.id))), h('label', { class: 'check-row' }, c, ' View the slide show now'), h('p', { class: 'hint' }, 'To keep a copy on your own computer, open it and choose Save As from the File menu.')]; },
     ], () => { if (after && vfs.has(made.id)) launch('browser', { file: made.id }); });
   },
-});
+};

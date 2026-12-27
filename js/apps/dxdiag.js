@@ -1,6 +1,5 @@
 // DirectX Diagnostic Tool: what this browser really has for pictures, sound and
 // input, and tests that use it. The 3D test draws with WebGL.
-import { register } from '../core/registry.js';
 import { h, reducedMotion } from '../core/util.js';
 import { tabs } from '../core/tabs.js';
 import { channel, soundState } from '../core/sound.js';
@@ -54,8 +53,7 @@ function cube(canvas) {
   } };
 }
 
-register({
-  id: 'dxdiag', name: 'DirectX Diagnostic Tool', icon: 'dxdiag', category: null, width: 620, height: 470, minWidth: 310, minHeight: 330, single: true, keywords: 'dxdiag graphics sound test webgl gamepad joystick cube',
+export const app = {
   open(win, args, os) {
     const { dialogs, vfs } = os, any = (q) => matchMedia(q).matches, gpu = graphics();
     const PAGES = {
@@ -152,4 +150,4 @@ register({
     win.body.append(h('div', { class: 'dx' }, t.strip, t.panel), h('div', { class: 'button-row' }, next, btn('Save All Information...', save), btn('Exit', () => win.close())));
     t.strip.firstChild.dataset.autofocus = '';
   },
-});
+};

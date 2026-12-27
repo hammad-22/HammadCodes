@@ -1,6 +1,6 @@
 // Registry Editor over the real settings of this Windows. A change takes effect
 // at once, and a value the setting cannot hold is refused.
-import { register, launch } from '../core/registry.js';
+import { launch } from '../core/registry.js';
 import { h, download } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
@@ -14,8 +14,7 @@ const machine = () => ({
   'HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion': { CurrentVersion: '5.1', ProductName: 'Microsoft Windows XP', RegisteredOwner: person.name },
 });
 
-register({
-  id: 'regedit', name: 'Registry Editor', icon: 'regedit', category: null, width: 660, height: 420, minWidth: 310, minHeight: 260, single: true, keywords: 'regedit regedt32 settings values hkey',
+export const app = {
   open(win, args, os) {
     const user = filed(settings.keys()), local = machine(), fixed = (path) => path in local;
     const paths = [...user.keys(), ...Object.keys(local)], opened = new Set(['', 'HKEY_CURRENT_USER', 'HKEY_CURRENT_USER\\Control Panel']);
@@ -99,4 +98,4 @@ register({
     for (const n of settings.keys()) win.scope.add(settings.on(n, () => { if (values(at).some(([x]) => x === n)) drawValues(); }));
     win.body.append(h('div', { class: 'reg-main' }, tree, grid), status); draw();
   },
-});
+};

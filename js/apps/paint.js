@@ -1,5 +1,5 @@
 import { noteRecent, recentItems } from '../core/recent.js';
-import { register, launch } from '../core/registry.js';
+import { launch } from '../core/registry.js';
 import { h, svg, download, pickFiles, readAsDataURL, loadImage, clamp } from '../core/util.js';
 import { floodFill, hexToRgb, rgbToHex, blackAndWhite, encodeBmp } from '../core/paint-engine.js';
 import { flipRotate, stretchSkew, attributes as askAttributes, customZoom, viewBitmap, turned, reshaped } from './paint-dialogs.js';
@@ -48,8 +48,7 @@ const SHAPES = new Set(['line', 'rect', 'round', 'ellipse']);
 const HINTS = { lasso: 'Draw around the part you want.', select: 'Drag a box, then drag the piece to move it. Hold Ctrl to leave a copy.', zoom: 'Click to zoom in. Right-click to zoom out.', text: 'Drag a box, type, then click outside it.', curve: 'Drag a line, then drag twice to bend it.', polygon: 'Drag the first side, then click each corner. Double-click to finish.', picker: 'Click a color in the picture.', fill: 'Click an area to fill it.' };
 const MAX_SIDE = 2400;
 
-register({
-  id: 'paint', name: 'Paint', icon: 'paint', category: 'Accessories', width: 720, height: 560, minWidth: 310, minHeight: 300, keywords: 'draw picture image',
+export const app = {
   open(win, args, os) {
     const { vfs, dialogs } = os;
     const s = win.scope;
@@ -252,4 +251,4 @@ register({
     const f = args.file && vfs.get(args.file);
     if (f) loadFrom(pictureSrc(f.content) || 'data:,', f.name, f.id);
   },
-});
+};

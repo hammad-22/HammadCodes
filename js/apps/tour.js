@@ -1,5 +1,5 @@
 // Take a tour of Windows XP: five short pages, each with things to try.
-import { register, launch } from '../core/registry.js';
+import { launch } from '../core/registry.js';
 import { h } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { person } from '../content.js';
@@ -12,8 +12,7 @@ const PAGES = [
   { id: 'yours', name: 'Make it yours', icon: 'display', wall: 'golden', title: 'Make it yours', text: ['Pick a background, a color scheme or the Windows Classic style. Try the 3D Pipes screen saver.', 'Your choices are saved in this browser only. You can put everything back in Display Properties.'], tries: [['Change the background', 'display', { tab: 'desktop' }], ['Choose a screen saver', 'display', { tab: 'saver' }], ['Open Control Panel', 'control']] },
 ];
 
-register({
-  id: 'tour', name: 'Windows XP Tour', icon: 'logo', category: 'Accessories', width: 640, height: 430, minWidth: 300, minHeight: 340, single: true, keywords: 'welcome guide introduction learn',
+export const app = {
   open(win, args, os) {
     let at = 0; const page = h('div', { class: 'tour-page scroll', role: 'tabpanel', 'aria-live': 'polite' });
     const nav = h('div', { class: 'tour-nav', role: 'tablist', 'aria-label': 'Tour', 'aria-orientation': 'vertical' }, PAGES.map((p, i) => h('button', { type: 'button', role: 'tab', onclick: () => show(i) }, icon(p.icon, 24), h('span', null, p.name))));
@@ -29,4 +28,4 @@ register({
     }
     win.body.append(h('div', { class: 'tour' }, nav, page), h('div', { class: 'button-row' }, back, next)); show(0);
   },
-});
+};

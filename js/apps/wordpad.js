@@ -3,7 +3,7 @@ import { UNITS, fromInches, readLength, rulerMarks, showLength, toInches } from 
 import { noteRecent, recentItems } from '../core/recent.js';
 import { dateText, dateTimeText, timeText } from '../core/region.js';
 import { pageSetup, printPreview } from '../shell/paper.js';
-import { register, launch } from '../core/registry.js';
+import { launch } from '../core/registry.js';
 import { h, download, pickFiles, svg } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { tabs } from '../core/tabs.js';
@@ -85,8 +85,7 @@ export function fromPage(page) {
   return tidy(doc.length ? doc : [paragraph()]);
 }
 
-register({
-  id: 'wordpad', name: 'WordPad', icon: 'wordpad', category: 'Accessories', width: 640, height: 480, minWidth: 300, minHeight: 260, exts: ['rtf', 'doc'], keywords: 'write rich text document word processor',
+export const app = {
   open(win, args, os) {
     const { vfs, dialogs } = os, s = win.scope;
     let fileId = null, name = 'Document', saved = '', plain = false, range = null, askedRuler = win.body.clientWidth > 500;
@@ -302,4 +301,4 @@ register({
     if (args.file && vfs.get(args.file)) load(vfs.get(args.file));
     win.debug = { doc };
   },
-});
+};

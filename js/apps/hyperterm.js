@@ -1,6 +1,6 @@
 // HyperTerminal: calls the bulletin board that lives in this page, or talks to
 // a real device on a serial port where the browser allows it.
-import { register, launch } from '../core/registry.js';
+import { launch } from '../core/registry.js';
 import { download, h, pickFiles, reducedMotion } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { play } from '../core/sound.js';
@@ -39,8 +39,7 @@ function describe(os, owner, was) {
   } });
 }
 
-register({
-  id: 'hyperterm', name: NAME, icon: 'hyperterm', category: 'Accessories', width: 660, height: 512, minWidth: 300, minHeight: 300, exts: ['ht'], keywords: 'terminal modem bbs telnet serial com port hypertrm bulletin board',
+export const app = {
   open(win, args, os) {
     const s = win.scope, { vfs, dialogs } = os; let conn = { ...USUAL }, file = null, clean = true, link = null, began = 0, queue = '', capture = null, due = 0, shown = 0;
     const small = () => os.wm.compact, term = new Screen(small() ? 40 : 80, 24);
@@ -134,4 +133,4 @@ register({
     title(); tell(); soon();
     if (args.file && vfs.has(args.file)) load(vfs.get(args.file)); else { use({ ...USUAL, name: 'Darkroom BBS' }, null, true); call(); }
   },
-});
+};

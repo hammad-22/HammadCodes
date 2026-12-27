@@ -35,6 +35,6 @@ html, button, summary, select, label, .btn { cursor: var(--cur-arrow); }
 a[href], .inline-link, .pane-link:not(:disabled) { cursor: var(--cur-hand); }
 input[type="text"], input:not([type]), textarea, .selectable { cursor: var(--cur-text); }
 .key-mode, .key-mode * { cursor: var(--cur-move) !important; }
-.screen.boot, .screen.saving, .login-user.busy, .login-user.busy * { cursor: var(--cur-wait); }
+.screen.boot, .screen.saving, .login-user.busy, .login-user.busy *, .window[aria-busy] .window-body { cursor: var(--cur-wait); }
 body.no-drop, body.no-drop * { cursor: var(--cur-no) !important; }
 body.asking, body.asking * { cursor: var(--cur-help) !important; }

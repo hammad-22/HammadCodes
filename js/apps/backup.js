@@ -1,6 +1,6 @@
 // Backup Utility: saves chosen files and the settings to one .bkf file, on this
 // disk or on the visitor's own computer, and puts them back.
-import { register, launch, iconFor } from '../core/registry.js';
+import { launch, iconFor } from '../core/registry.js';
 import { download, formatBytes, formatDate, h, pickFiles } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
@@ -193,8 +193,7 @@ function advanced(win, args, os) {
   if (args.file && vfs.has(args.file)) take(args.file); else if (args.tab) t.show(args.tab);
 }
 
-register({
-  id: 'backup', name: NAME, icon: 'backup', category: 'System', width: 600, height: 480, minWidth: 300, minHeight: 380, exts: ['bkf'], keywords: 'ntbackup save files restore bkf copy',
+export const app = {
   open(win, args, os) {
     if (args.job) { // from Scheduled Tasks
       const j = cfg().job; win.body.append(h('p', { class: 'empty-note' }, 'Backing up...'));
@@ -203,4 +202,4 @@ register({
     }
     (args.wizard || (cfg().wizard && !args.advanced && !args.file && !args.tab) ? wizardMode : advanced)(win, args, os);
   },
-});
+};

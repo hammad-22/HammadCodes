@@ -1,6 +1,6 @@
 // CD Label Maker: a front cover, a back card and a disc label for a music CD,
 // to print and cut out. The drawing is in js/core/cd-label.js.
-import { register, launch } from '../core/registry.js';
+import { launch } from '../core/registry.js';
 import { h, formatTime, loadImage, pickFiles, readAsDataURL } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { pictureSrc } from '../core/pictures.js';
@@ -15,8 +15,7 @@ const NAME = 'CD Label Maker', FILTERS = [{ label: 'CD Labels (*.cdl)', exts: ['
 const withTime = (t, length) => `${t}${length ? ` (${formatTime(length)})` : ''}`.slice(0, 90);
 const START = () => ({ title: 'My Mix', artist: '', tracks: TRACKS.map((t) => withTime(t.title, track(t.id).duration)), design: 'sunburst', colors: 'sunset', font: 'Tahoma', picture: '' });
 
-register({
-  id: 'cdlabel', name: NAME, icon: 'cdlabel', category: 'Accessories', width: 680, height: 500, minWidth: 300, minHeight: 360, exts: ['cdl'], keywords: 'plus digital media jewel case cover print disc music playlist',
+export const app = {
   open(win, args, os) {
     const { vfs, dialogs } = os; let d = START(), kind = 'front', fileId = null, name = 'Untitled', saved = JSON.stringify(d), n = 0;
     const field = (label, props) => { const el = h('input', { type: 'text', class: 'field', id: `cd-${label}-${win.id}`, maxLength: 80, autocomplete: 'off', ...props }); return [h('label', { for: el.id }, `${label}:`), el]; };
@@ -71,4 +70,4 @@ register({
     win.beforeClose = settle; win.on('args', async (a) => { const f = a.file && vfs.get(a.file); if (f && await settle()) load(f); });
     show(d); const f = args.file && vfs.get(args.file); if (f) load(f);
   },
-});
+};

@@ -1,5 +1,5 @@
 // Help and Support Center: topics, tasks and search.
-import { register, launch } from '../core/registry.js';
+import { launch } from '../core/registry.js';
 import { h } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { icon } from '../core/icons.js';
@@ -14,7 +14,7 @@ const TOPICS = [
   { group: 'Windows basics', items: [
     { id: 'desktop', title: 'Using the desktop', words: 'mouse touch phone double click right menu link open', body: [['list', 'With a mouse, double-click an icon to open it. Right-click almost anything for more.', 'On a phone or tablet, tap to open, and press and hold for the shortcut menu.', 'Drag across the desktop to select several icons at once.', 'You can link straight to a program by adding ?open=resume to the address.'], 'If you would rather open things with one click, change it in Folder Options.', ['do', 'Open Folder Options', 'folderopts']] },
     { id: 'start', title: 'The Start menu and taskbar', words: 'classic recent documents pin quick launch lock height group clock unlock', body: [['list', 'Right-click a program in the Start menu to pin it there, or to add it to Quick Launch.', 'Right-click an empty part of the taskbar to arrange windows, open Task Manager or unlock the taskbar.', 'An unlocked taskbar can be dragged up to three rows tall.', 'My Recent Documents lists the last files you opened.', 'Prefer one column? Choose Classic Start menu in Taskbar and Start Menu Properties.'], ['do', 'Open Taskbar and Start Menu Properties', 'taskbar']] },
-    { id: 'mouse', title: 'Change how the mouse works', words: 'mouse double click speed clicklock drag wheel scroll pointer', body: ['Mouse Properties sets how quick a double-click must be and how far the wheel scrolls.', 'With ClickLock on, hold the button for a moment to start a drag, let go, and click where it should end.', ['do', 'Open Mouse Properties', 'mouse', { tab: 'buttons' }]] },
+    { id: 'mouse', title: 'Change how the mouse works', words: 'mouse left hand handed switch swap buttons double click speed clicklock drag wheel scroll pointer', body: ['Mouse Properties sets how quick a double-click must be and how far the wheel scrolls.', 'If you use the mouse with your left hand, switch the primary and secondary buttons there.', 'With ClickLock on, hold the button for a moment to start a drag, let go, and click where it should end.', ['do', 'Open Mouse Properties', 'mouse', { tab: 'buttons' }]] },
     { id: 'powertoys', title: 'PowerToys for Windows XP', words: 'powertoys tweak ui virtual desktop manager four desktops resize pictures image resizer address toolbar command window html web slide show wallpaper changer', body: ['PowerToys are small extras for people who like to change how Windows works.', ['list', 'Virtual Desktop Manager gives you four desktops. Right-click the taskbar, point to Toolbars and choose Desktop Manager.', 'With it on, right-click a taskbar button to move that window to another desktop.', 'Tweak UI changes balloon tips, menu speed, thumbnail size, the arrow on shortcuts and more.', 'Power Calculator works out typed formulas and draws graphs of functions.', 'To make a picture smaller, right-click it and choose Resize Pictures.', 'Wallpaper Changer shows the pictures of a folder on the desktop, one after another.', 'Taskbar Magnifier shows the part of the screen under the pointer, enlarged, in the taskbar. Turn it on from Toolbars, and click it to change how large.', 'HTML Slide Show Wizard turns pictures into a web page. Open the page and choose Save As from the File menu to keep a copy on your own computer.', 'To open Command Prompt in a folder, right-click the folder and choose Open Command Window Here.'], ['do', 'Set up Virtual Desktop Manager', 'deskman'], ['do', 'Open Tweak UI', 'tweakui'], ['do', 'Open Power Calculator', 'powercalc'], ['do', 'Make a web slide show', 'slidewizard']] },
     { id: 'keys', title: 'Keyboard shortcuts', words: 'keys keyboard ctrl alt windows shortcut', body: ['Browsers and operating systems keep some classic shortcuts for themselves. Those have a second shortcut that always works. The classic key also works wherever your browser allows it.', ['keys']] },
   ] },
@@ -73,8 +73,7 @@ const INDEX = (() => {
 const LISTS = { '@index': 'Index', '@favorites': 'Favorites', '@history': 'History' };
 const plain = (t) => `${t.title} ${t.words} ${t.body.flat().filter((x) => typeof x === 'string').join(' ')}`.toLowerCase();
 
-register({
-  id: 'help', name: 'Help and Support', icon: 'help', category: 'System', width: 700, height: 500, minWidth: 300, minHeight: 260, single: true, keywords: 'keyboard shortcuts tips assistance questions',
+export const app = {
   open(win, args, os) {
     win.setTitle('Help and Support Center'); const back = [], ahead = []; let at = 'home'; const tip = TIPS[new Date().getDate() % TIPS.length];
     const page = h('div', { class: 'help-page scroll', tabIndex: -1 }), find = h('input', { type: 'search', class: 'field', id: `hs-${win.id}`, autocomplete: 'off' });
@@ -124,4 +123,4 @@ register({
       h('header', { class: 'help-head' }, h('form', { role: 'search', onsubmit: search }, h('label', { for: find.id }, 'Search'), find, h('button', { type: 'submit', class: 'btn', 'aria-label': 'Search Help' }, 'Go')), h('div', { class: 'help-brand' }, icon('help', 32), h('strong', null, 'Help and Support Center'))), page);
     if (args.topic) at = ALL.some((t) => t.id === args.topic) ? args.topic : 'home'; draw();
   },
-});
+};

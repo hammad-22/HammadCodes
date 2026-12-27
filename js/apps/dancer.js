@@ -1,6 +1,6 @@
 // Dancer: somebody small who stands on the desktop and dances to Media Player.
 // The steps are in js/core/dance.js. Three dancers, all from the darkroom.
-import { register, launch } from '../core/registry.js';
+import { launch } from '../core/registry.js';
 import { h, reducedMotion } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { DANCES, danceAt, pose, STYLES } from '../core/dance.js';
@@ -54,8 +54,7 @@ export function paintDancer(x, who, style, beat, seconds = 0) {
   for (const a of p.arms) { limb(x, a, 4.6, look); dot(x, a[2].x, a[2].y, 3.7, look.hand, look.edge); }
 }
 
-register({
-  id: 'dancer', name: 'Dancer', icon: 'dancer', category: 'Accessories', width: 180, height: 234, minWidth: 100, minHeight: 130, resizable: false, single: true, keywords: 'plus digital media dance music desktop character fun',
+export const app = {
   open(win, args, os) {
     const s = win.scope, get = () => settings.get('dancer'), set = (part) => settings.set('dancer', { ...get(), ...part });
     const cv = h('canvas', { 'aria-hidden': 'true' }), x = cv.getContext('2d'), spot = h('button', { type: 'button', class: 'dancer-spot', 'data-autofocus': '', 'aria-haspopup': 'menu', title: 'Drag to move. Right-click for more.' }, cv); let beat = 0, last = 0, style = 'idle', since = 0, still = '';
@@ -97,4 +96,4 @@ register({
     s.on(settings, 'dancer', () => { const n = get(); if (n.size !== was.size) size(); if (n.top !== was.top) top(); was = n; still = ''; label(); });
     win.topmost = get().top; if (!compact()) { const a = os.wm.area(); win.setRect({ x: a.w - 340, y: a.h - win.rect.h }); size(); } label();
   },
-});
+};

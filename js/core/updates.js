@@ -17,6 +17,7 @@ export async function check({ protocol = location.protocol, get = fetch, wait = 
 
 /** What was added, newest first. */
 export const HISTORY = [
+  ['2026-12-27', 'Left-handed mouse', 'Mouse Properties can switch the primary and secondary buttons. The desktop also shows sooner on a slow connection.'],
   ['2026-12-27', 'Analog Recorder', 'Records a record or tape, finds the songs, takes off clicks and hiss, and saves each one as a named track.'],
   ['2026-12-27', 'Remote Desktop Connection', 'Connect to WIN98 to see the Windows 98 edition of this site, with its own Start menu, Paint, Minesweeper and Snake.'],
   ['2026-12-27', 'Swatchbook', 'A new game: swap two swatches to line up three of a color. Network Connections and Scheduled Tasks have the standard buttons and an Address bar.'],

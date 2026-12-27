@@ -1,5 +1,5 @@
 // Character Map: find a character, see it large, copy it.
-import { register, launch } from '../core/registry.js';
+import { launch } from '../core/registry.js';
 import { h } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { FONTS } from '../core/rtf.js';
@@ -27,8 +27,7 @@ export function charName(ch) {
 // What Alt and a number on the keypad types in Windows, from 0128 up.
 const ANSI = new TextDecoder('windows-1252').decode(Uint8Array.from({ length: 128 }, (_, i) => i + 128));
 
-register({
-  id: 'charmap', name: 'Character Map', icon: 'charmap', category: 'Accessories', width: 500, height: 440, minWidth: 300, minHeight: 320, single: false, keywords: 'symbols accents special characters unicode copy',
+export const app = {
   open(win, args, os) {
     const s = win.scope; let at = 0, list = CHARS, cols = 20, zoomed = false;
     const font = h('select', { class: 'field', 'aria-label': 'Font', onchange: () => { look(); } }, FONTS.map((f) => h('option', { value: f }, f))); font.value = 'Arial';
@@ -91,4 +90,4 @@ register({
     advanced(); look(); fill(); start(args);
     const ro = new ResizeObserver(() => { if ((win.body.clientWidth < 420 ? 8 : 20) !== cols) fill(); }); ro.observe(win.body); s.add(() => ro.disconnect());
   },
-});
+};

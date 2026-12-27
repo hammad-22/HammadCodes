@@ -1,6 +1,6 @@
 import { dateText, timeText } from '../core/region.js';
 import { isText } from '../core/pictures.js';
-import { register, launch, allApps, getApp } from '../core/registry.js';
+import { launch, allApps, getApp } from '../core/registry.js';
 import { h, isEditable, formatBytes } from '../core/util.js';
 import { wildcard, completionTarget } from '../core/console-lang.js';
 import { createScript } from '../core/shell-script.js';
@@ -15,8 +15,7 @@ import { allVars } from '../core/environment.js';
 const COLORS = ['#0c0c0c', '#1d3f9e', '#1c8a2c', '#2a8a94', '#a02318', '#7d3a8f', '#a47c12', '#c9cdd6', '#767b87', '#6d9dff', '#6fdc63', '#79dfe8', '#ff7a68', '#d08bff', '#ffe27a', '#ffffff'];
 const HELP = [['ATTRIB', 'Shows or changes file attributes: ATTRIB +R -H file.'], ['CALL', 'Runs a batch file, or a label inside one, and comes back.'], ['CD', 'Shows or changes the current folder.'], ['CHKDSK', 'Checks the disk and shows how full it is.'], ['CLS', 'Clears the screen.'], ['COLOR', 'Sets text and background colors, as in COLOR 0A.'], ['COPY', 'Copies a file.'], ['DATE', 'Shows the date.'], ['DEL', 'Moves files to the Recycle Bin.'], ['DIR', 'Lists files and folders.'], ['ECHO', 'Shows text, or writes it to a file with > or >>.'], ['EXIT', 'Closes this window. EXIT /B ends a batch file.'], ['FIND', 'Finds text in a file: FIND "text" file.'], ['FOR', 'Repeats a command: FOR %i IN (*.txt) DO TYPE "%i".'], ['GOTO', 'Goes to a :label in a batch file.'], ['HELP', 'Shows this list. HELP DIR tells about one command.'], ['HOSTNAME', 'Shows the name of this computer.'], ['IF', 'Runs a command when something is true: IF EXIST a.txt DEL a.txt.'], ['IPCONFIG', 'Shows the network connection.'], ['MD', 'Makes a folder.'], ['MORE', 'Shows text one screen at a time.'], ['MOVE', 'Moves a file or folder.'], ['NET', 'Lists, starts and stops services: NET START, NET STOP name. NET SEND name text shows a message.'], ['PATH', 'Shows where Windows looks for programs.'], ['PAUSE', 'Waits for a key.'], ['PROMPT', 'Changes the prompt: PROMPT $T $P$G.'], ['RD', 'Removes a folder.  RD /S removes one that is not empty.'], ['REM', 'Starts a note in a batch file.'], ['REN', 'Renames a file or folder.'], ['SET', 'Shows or sets variables: SET X=1, SET /A X+=1, SET /P NAME=Who? '], ['SHUTDOWN', 'Turns Windows off with -s, restarts it with -r, logs off with -l or hibernates with -h.'], ['SORT', 'Puts lines in order: DIR /B | SORT.'], ['START', 'Opens a program, file, folder or site.'], ['SYSTEMINFO', 'Shows facts about this computer.'], ['TASKKILL', 'Ends a program by number: TASKKILL 3.'], ['TASKLIST', 'Lists running programs.'], ['TIME', 'Shows the time.'], ['TITLE', 'Sets the window title.'], ['TREE', 'Draws the folder tree.'], ['TYPE', 'Shows a text file.'], ['VER', 'Shows the version.'], ['VOL', 'Shows the name of the disk.'], ['WHOAMI', 'Shows who this desktop belongs to.']];
 
-register({
-  id: 'cmd', name: 'Command Prompt', icon: 'cmd', category: 'Accessories', width: 640, height: 400, minWidth: 280, minHeight: 180, exts: ['bat', 'cmd'], keywords: 'terminal shell console dos batch',
+export const app = {
   open(win, args, os) {
     const { vfs } = os;
     win.resume = () => (vfs.has(cwd) ? { folder: cwd } : {}); // a batch file does not run a second time
@@ -211,4 +210,4 @@ register({
     const start = args.file && vfs.get(args.file);
     if (start?.type === 'file') { cwd = start.parent; win.setTitle(`Command Prompt - ${start.name}`); work(() => script.file(start.content || '', [start.name])); }
   },
-});
+};

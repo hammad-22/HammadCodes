@@ -21,6 +21,17 @@ export function register(def) {
   if (apps.has(def.id)) throw new Error(`App registered twice: ${def.id}`);
   apps.set(def.id, { width: 640, height: 460, minWidth: 260, minHeight: 160, resizable: true, single: false, exts: [], category: null, keywords: '', ...def });
 }
+/**
+ * Registers a program whose code is fetched when it is first opened.
+ * @param load () => import('./program.js'), a file that exports `app` with its open()
+ */
+export const later = (load, def) => register({ ...def, load });
+const fetchApp = async (app) => { if (!app.open) Object.assign(app, (await app.load()).app); return app; };
+/** Fetches the programs not opened yet, one after another, so that opening them later is instant. */
+export async function warmUp() {
+  if (navigator.connection?.saveData) return;
+  for (const app of apps.values()) if (!app.open) { try { await fetchApp(app); } catch { return; } } // opening the program tries again, and says so if it fails
+}
 export const getApp = (id) => apps.get(id);
 /** Every program that exists, removed ones included. */
 export const everyApp = () => [...apps.values()];
@@ -43,7 +54,7 @@ export function launch(id, args = {}, { force = false } = {}) {
   if (doc) noteRecent(doc);
   if (app.single) {
     const open = host.wm.windows.find((w) => w.appId === id && !w.closing);
-    if (open) { open.focus(); open.emit('args', args); return open; }
+    if (open) { open.focus(); if (open.loading) open.launchArgs = args; else open.emit('args', args); return open; }
   }
   // Four fast clicks should not mean two windows.
   const key = `${id}:${JSON.stringify(args)}`;
@@ -59,15 +70,30 @@ export function launch(id, args = {}, { force = false } = {}) {
   recent.set(key, { at: now, win });
   if (recent.size > 40) recent.delete(recent.keys().next().value);
   win.launchArgs = args;
-  try {
-    app.open(win, args, host.os);
-  } catch (err) {
+  const failed = (err, why = '') => {
     console.error(`${app.name} failed to start`, err);
     win.destroy();
     host.os.bus.emit('failed', { name: app.name, error: err.message });
-    host.os.dialogs.alert({ title: app.name, icon: 'error', text: `${app.name} could not start.` });
+    host.os.dialogs.alert({ title: app.name, icon: 'error', text: `${app.name} could not start.${why}` });
     return null;
-  }
+  };
+  if (!app.open) { // the window shows at once, with the hourglass, and fills when the code arrives
+    win.loading = true; win.el.setAttribute('aria-busy', 'true');
+    fetchApp(app).then(() => {
+      if (win.closed) return;
+      win.loading = false; win.el.removeAttribute('aria-busy');
+      const inFront = host.wm.active === win;
+      try { start(app, win, win.launchArgs); } catch (err) { failed(err); return; }
+      if (inFront && host.wm.active === win) win.focus();
+    }, (err) => { if (!win.closed) failed(err, '\n\nIts files could not be fetched. Check your connection, and then try again.'); });
+  } else try { start(app, win, args); } catch (err) { return failed(err); }
+  win.focus();
+  if (settings.get('hiddenApps').includes(id)) settings.set('hiddenApps', settings.get('hiddenApps').filter((x) => x !== id));
+  if (app.category) settings.set('recentApps', [id, ...settings.get('recentApps').filter((x) => x !== id && apps.has(x))].slice(0, 9));
+  return win;
+}
+function start(app, win, args) {
+  app.open(win, args, host.os);
   if (app.sheet) hooks.sheet?.(win); hooks.compat?.(win);
   if (win.auto) { // the content now exists, so the window can take its size, and must still fit on the desktop
     win.refit();
@@ -75,10 +101,6 @@ export function launch(id, args = {}, { force = false } = {}) {
     if (win.rect.y > room) win.setRect({ y: room });
     const side = Math.max(0, host.wm.area().w - win.rect.w); if (win.rect.x > side) win.setRect({ x: side });
   }
-  win.focus();
-  if (settings.get('hiddenApps').includes(id)) settings.set('hiddenApps', settings.get('hiddenApps').filter((x) => x !== id));
-  if (app.category) settings.set('recentApps', [id, ...settings.get('recentApps').filter((x) => x !== id && apps.has(x))].slice(0, 9));
-  return win;
 }
 
 /** Which app opens a file, by extension: the person's choice, or else the program made for it. */

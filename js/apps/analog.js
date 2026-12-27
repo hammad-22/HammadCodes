@@ -1,6 +1,6 @@
 // Analog Recorder, after the one in Plus! Digital Media Edition: a record or a tape
 // comes in through the microphone or from a file, and leaves as clean, named tracks.
-import { register, launch } from '../core/registry.js';
+import { launch } from '../core/registry.js';
 import { h, download, pickFiles } from '../core/util.js';
 import { wizard, radio } from '../core/wizard.js';
 import { channel, decode } from '../core/sound.js';
@@ -11,8 +11,7 @@ import { cleanName } from '../core/zip-files.js';
 const RATE = 22050, SMALL = 11025, LONGEST = 600, KEEPS = 120; // Hz, and seconds
 const clock = (n) => { const s = Math.round(n / RATE); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
-register({
-  id: 'analog', name: 'Analog Recorder', icon: 'analog', category: 'Accessories', width: 580, height: 470, minWidth: 300, minHeight: 400, single: true, keywords: 'plus record tape vinyl cassette tracks hiss clicks wav',
+export const app = {
   open(win, args, os) {
     const { vfs, dialogs } = os, s = win.scope, uid = (k) => `${k}-${win.id}`;
     let from = 'mic', data = new Float32Array(0), tracks = [], sel = 0, pos = 0, job = null, tape = null, saved = null, first = null, where = 'music';
@@ -107,4 +106,4 @@ register({
     win.beforeClose = async () => saved || !data.length || !!(await dialogs.confirm({ title: 'Analog Recorder', owner: win, icon: 'question', text: 'Close Analog Recorder without saving the tracks?', buttons: [{ label: '&Yes', value: true }, { label: '&No', value: false }] }));
     win.debug = { set(v, title = 'Test') { take(Float32Array.from(v), title); }, get tracks() { return tracks; }, get playing() { return !!job; } };
   },
-});
+};

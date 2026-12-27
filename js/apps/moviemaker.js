@@ -1,6 +1,6 @@
 // Windows Movie Maker: pictures, titles, effects, transitions and music on a
 // storyboard, saved as a project here or as a real video on the visitor's computer.
-import { register, launch } from '../core/registry.js';
+import { launch } from '../core/registry.js';
 import { h, formatTime, download, pickFiles, readAsDataURL, loadImage } from '../core/util.js';
 import { glyph } from '../core/glyphs.js';
 import { icon } from '../core/icons.js';
@@ -19,8 +19,7 @@ async function shrink(file) {
   c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.82);
 }
 
-register({
-  id: 'moviemaker', name: NAME, icon: 'moviemaker', category: 'Accessories', width: 780, height: 580, minWidth: 310, minHeight: 420, exts: ['mswmm'], keywords: 'video film slideshow pictures titles effects transitions music',
+export const app = {
   open(win, args, os) {
     const { vfs, dialogs } = os, s = win.scope, images = new Map(), undo = [], redo = [];
     let p = blank(), saved = JSON.stringify(p), fileId = null, name = 'Untitled', shelf = 'pictures', picked = null, sel = -1, pos = 0, run = null, dragging = null, saving = false, line = false, zoom = 20, held = null, bars = { pane: true, status: true };
@@ -198,4 +197,4 @@ register({
     win.body.append(h('div', { class: 'mm' }, h('div', { class: 'mm-top' }, pane, h('div', { class: 'mm-shelf' }, h('div', { class: 'mm-bar' }, shelfName, addBtn), list), h('div', { class: 'mm-preview' }, canvas, h('div', { class: 'mm-seek' }, seek, time), h('div', { class: 'mm-turns', role: 'group', 'aria-label': 'Player' }, turns, h('span', { class: 'mm-gap' }), splitBtn, shotBtn, wideBtn))), h('div', { class: 'mm-bar mm-tools' }, boardName, flip, h('label', { for: secs.id }, 'Clip length:'), secs, h('span', null, 'seconds'), h('label', { for: music.id }, 'Music:'), music), board), status);
     if (args.file && vfs.get(args.file)) load(vfs.get(args.file)); else draw(); layBars(); say('Ready');
   },
-});
+};

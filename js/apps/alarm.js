@@ -1,6 +1,6 @@
 // Alarm Clock: alarms for days of the week, a kitchen timer and a stopwatch.
 // What rings, and when, is in js/shell/alarms.js.
-import { register, launch } from '../core/registry.js';
+import { launch } from '../core/registry.js';
 import { h } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { tabs } from '../core/tabs.js';
@@ -29,8 +29,7 @@ function edit(os, owner, old) {
   } });
 }
 
-register({
-  id: 'alarm', name: 'Alarm Clock', icon: 'alarm', category: 'Accessories', width: 440, height: 400, minWidth: 300, minHeight: 330, single: true, keywords: 'plus digital media wake timer stopwatch countdown snooze ring',
+export const app = {
   open(win, args, os) {
     const s = win.scope, all = () => settings.get('alarms'), keep = (l) => settings.set('alarms', l); let sel = null;
     // ---- Alarms ----
@@ -77,4 +76,4 @@ register({
     ]);
     win.body.append(t.strip, t.panel, status); draw(); drawTimer(); drawWatch(); if (args.tab) t.show(args.tab); win.on('args', (a) => a.tab && t.show(a.tab));
   },
-});
+};

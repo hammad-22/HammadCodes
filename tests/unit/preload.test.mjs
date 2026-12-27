@@ -14,8 +14,8 @@ test('index.html asks for every module up front, and only those', async () => {
   assert.equal(html.match(/rel="modulepreload"/g).length, list.first.length + list.later.length);
 });
 test('what a slow connection must fetch stays small', async () => {
-  const { first, later } = await plan(), weigh = async (list) => (await Promise.all(list.map(async (f) => gzipSync(await readFile(new URL(`../../${f}`, import.meta.url))).length))).reduce((a, b) => a + b, 0);
-  const before = await weigh(first), rest = await weigh(later);
-  assert.ok(before < 115_000, `${before} bytes before the sign-in screen`); assert.ok(before + rest < 850_000, `${before + rest} bytes in all`);
+  const { first, later, opened } = await plan(), weigh = async (list) => (await Promise.all(list.map(async (f) => gzipSync(await readFile(new URL(`../../${f}`, import.meta.url))).length))).reduce((a, b) => a + b, 0);
+  const before = await weigh(first), rest = await weigh(later), last = await weigh(opened);
+  assert.ok(before < 118_000, `${before} bytes before the sign-in screen`); assert.ok(before + rest < 600_000, `${before + rest} bytes before the desktop`); assert.ok(before + rest + last < 850_000, `${before + rest + last} bytes in all`); console.log(`${before} bytes, then ${rest}, then ${last}`);
 });
 test('the version stamp belongs to these files', async () => { assert.equal(VERSION, await fingerprint(), 'run: npm run preload'); });

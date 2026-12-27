@@ -1,5 +1,5 @@
 import { glyph } from '../core/glyphs.js';
-import { register, launch } from '../core/registry.js';
+import { launch } from '../core/registry.js';
 import { h, svg, formatTime, pickFiles, reducedMotion, clamp } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { channel } from '../core/sound.js';
@@ -18,8 +18,7 @@ const BANDS = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
 const PRESETS = [['Default', [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ['Rock', [5, 4, 2, -1, -2, 0, 2, 4, 5, 5]], ['Jazz', [3, 2, 1, 2, -1, -1, 0, 1, 2, 3]], ['Classical', [4, 3, 2, 1, 0, 0, 0, 2, 3, 4]], ['Dance', [6, 5, 3, 0, 0, -2, 1, 2, 3, 2]], ['Speech', [-6, -5, -2, 1, 3, 4, 4, 3, 0, -3]], ['More bass', [8, 7, 5, 2, 0, 0, 0, 0, 0, 0]]];
 const VIEWS = [['bars', 'Bars'], ['scope', 'Oscilloscope'], ['halation', 'Halation'], ['ambience', 'Ambience'], ['none', 'Album art']];
 
-register({
-  id: 'media', name: 'Media Player', icon: 'media', category: 'Accessories', width: 640, height: 460, minWidth: 310, minHeight: 330, exts: [...AUDIO, 'm3u'], keywords: 'playlist music audio sound mp3 visualizer video movie film mp4',
+export const app = {
   open(win, args, os) {
     const { vfs, dialogs } = os;
     const s = win.scope;
@@ -292,4 +291,4 @@ register({
     win.debug = { get state() { return state; }, now, go, seek, track: () => list[at] };
     if (args.file) openNode(args.file);
   },
-});
+};

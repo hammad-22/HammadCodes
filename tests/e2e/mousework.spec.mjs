@@ -32,3 +32,17 @@ test('Media Player: plays a video of yours, keeps the frame on pause, changes sp
   await w.getByRole('button', { name: 'Pause', exact: true }).click(); expect(await state()).toBe('paused'); await expect(v).toHaveCount(0); expect(await w.locator('.mp-stage canvas').evaluate((k) => k.getContext('2d').getImageData(k.width >> 1, k.height >> 1, 1, 1).data[0])).toBeGreaterThan(200);
   await w.getByRole('button', { name: 'Play', exact: true }).click(); await expect(v).toBeVisible(); await page.keyboard.press('Alt+Enter'); await expect.poll(() => page.evaluate(() => document.fullscreenElement?.className)).toContain('mp-stage'); await page.evaluate(() => document.exitFullscreen()); await menu(page, 'Tools', 'Search for Media'); await expect(page.locator('.window.active')).toContainText('Pictures and music');
 });
+
+test('Switched buttons: the right one clicks, double-clicks, drags and selects, and the left one opens menus', async ({ page }) => {
+  await desk(page); const w = await launch(page, 'mouse'); await w.getByLabel('Switch primary and secondary buttons').check(); await expect(w.getByLabel('Turn on ClickLock')).toBeDisabled(); await w.getByRole('button', { name: 'OK' }).click();
+  const right = { button: 'right' }, computer = page.locator('#icons .fv-item', { hasText: 'My Computer' });
+  await computer.click(); await expect(page.locator('.menu .menu-item').first()).toBeVisible(); await expect(page.locator('.window')).toHaveCount(0); await page.keyboard.press('Escape');
+  await computer.click(right); await expect(computer).toHaveAttribute('aria-selected', 'true'); await expect(page.locator('.menu')).toHaveCount(0); await page.waitForTimeout(700);
+  await computer.dblclick(right); await expect(page.locator('.window[data-app="explorer"]')).toHaveCount(1); await page.locator('.window[data-app="explorer"]').getByRole('button', { name: 'Close' }).click(right); await expect(page.locator('.window')).toHaveCount(0);
+  await launch(page, 'notepad'); const a = await title(page); await page.mouse.move(a.x + 150, a.y + 12); await page.mouse.down(right); await page.mouse.move(a.x + 210, a.y + 52, { steps: 5 }); await page.mouse.up(right); expect(Math.round((await title(page)).x - a.x)).toBe(60);
+  const text = page.locator('.window.active textarea'); await text.fill('left handed words'); const b = await text.boundingBox(); await page.mouse.move(b.x + 4, b.y + 10); await page.mouse.down(right); await page.mouse.move(b.x + 250, b.y + 10, { steps: 5 }); await page.mouse.up(right);
+  expect(await text.evaluate((t) => t.value.slice(t.selectionStart, t.selectionEnd))).toBe('left handed words'); await expect(page.locator('.menu')).toHaveCount(0);
+  await page.locator('#start-button').click(right); await expect(page.locator('#start-menu')).toBeVisible(); await page.keyboard.press('Escape');
+  const m = await launch(page, 'mouse'); await m.getByLabel('Switch primary and secondary buttons').click(right); await expect(m.getByLabel('Switch primary and secondary buttons')).not.toBeChecked(); await m.getByRole('slider', { name: 'Double-click speed' }).click(right); await m.getByRole('button', { name: 'OK' }).click(right); await expect(page.locator('.window[data-app="mouse"]')).toHaveCount(0);
+  await computer.click(right); await expect(page.locator('.menu .menu-item').first()).toBeVisible();
+});

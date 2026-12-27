@@ -52,6 +52,7 @@ const SCHEMA = {
   pointerScheme: ['xp', oneOf('xp', 'large', 'black')],
   pointerTrails: [false, bool],
   doubleClick: [500, (v) => Number.isInteger(v) && v >= 200 && v <= 900],
+  swapButtons: [false, bool],
   clickLock: [false, bool],
   clickLockTime: [1100, (v) => Number.isInteger(v) && v >= 200 && v <= 2200],
   wheelLines: [3, (v) => Number.isInteger(v) && v >= 1 && v <= 100],

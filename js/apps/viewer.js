@@ -1,5 +1,5 @@
 // Windows Picture and Fax Viewer: opens a picture and steps through its folder.
-import { register, launch } from '../core/registry.js';
+import { launch } from '../core/registry.js';
 import { clamp, download, h, loadImage } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { pictureSrc } from '../core/pictures.js';
@@ -7,8 +7,7 @@ import { TRASH, extOf } from '../core/vfs.js';
 
 const NAME = 'Windows Picture and Fax Viewer', SLIDE_MS = 5000, TURNS = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
 
-register({
-  id: 'viewer', name: NAME, icon: 'viewer', width: 640, height: 520, minWidth: 300, minHeight: 260, exts: ['png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp'], keywords: 'picture photo image slide show',
+export const app = {
   open(win, args, os) {
     const { vfs, dialogs } = os, s = win.scope;
     let folder = 'samples', id = null, zoom = 'fit', turn = 0, size = [0, 0], asked = 0, show = null;
@@ -122,4 +121,4 @@ register({
     win.on('close', settle);
     if (args.slides) slideshow();
   },
-});
+};

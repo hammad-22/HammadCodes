@@ -1,5 +1,5 @@
 // Backgammon, against the computer. The person plays white, toward the lower right.
-import { register, launch } from '../core/registry.js';
+import { launch } from '../core/registry.js';
 import { h, svg, reducedMotion } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { play } from '../core/sound.js';
@@ -17,8 +17,7 @@ const picture = () => `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect wid
 ${Array.from({ length: 24 }, (_, i) => { const p = i + 1, x = px(p), y = top(p) ? 14 : H - 14, t = top(p) ? y + TIP : y - TIP; return `<path class="bg-point" data-p="${p}" d="M${x - 17} ${y}h34L${x} ${t}z" fill="${p % 2 ? '#a63a26' : '#2f5d50'}"/><text x="${x}" y="${top(p) ? 11 : H - 3.500}" class="bg-num">${p}</text>`; }).join('')}
 <rect class="bg-tray" x="512" y="${H - 188}" width="44" height="172" fill="none"/><g class="bg-men"></g><g class="bg-dice"></g></svg>`;
 
-register({
-  id: 'backgammon', name: 'Backgammon', icon: 'backgammon', category: 'Games', width: 640, height: 560, minWidth: 320, minHeight: 330, keywords: 'game board dice internet',
+export const app = {
   open(win, args, os) {
     const s = win.scope, status = h('div', { class: 'statusbar', role: 'status' }, h('span'), h('span')), art = svg(picture());
     const table = h('div', { class: 'bg-table', tabIndex: 0, role: 'application', 'data-autofocus': '', 'aria-label': 'Backgammon board. Left and right arrows go through the places you can choose, Space or Enter chooses, Escape lets go.' }, art);
@@ -142,4 +141,4 @@ register({
     win.keys({ F2: fresh, 'Mod+Z': undo }); win.body.append(table, status); fresh();
     win.debug = { get game() { return game; }, set game(g) { beat?.dispose(); beat = null; game = g; }, step, get waiting() { return !!beat; } };
   },
-});
+};
