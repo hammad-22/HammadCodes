@@ -11,6 +11,7 @@ import { Emitter } from './util.js';
 import { storage } from './storage.js';
 import { isTask } from './schedule.js';
 import { isContacts } from './contacts.js';
+import { isMemory } from './bbs.js';
 import { isTheme } from './themes.js';
 
 const KEY = 'settings';
@@ -203,6 +204,7 @@ const SCHEMA = {
   printers: [{ text: '', def: 'web' }, (v) => record(v) && typeof v.text === 'string' && v.text.length <= 40 && (v.def === 'web' || (v.def === 'text' && !!v.text))],
   taskNotify: [false, bool],
   backup: [{ wizard: true, replace: 'never', last: 0, job: null }, (v) => record(v) && bool(v.wizard) && ['never', 'older', 'always'].includes(v.replace) && Number.isFinite(v.last) && (v.job === null || (record(v.job) && Array.isArray(v.job.ids) && v.job.ids.length <= 500 && v.job.ids.every((x) => typeof x === 'string') && bool(v.job.state) && ['normal', 'copy', 'incremental', 'differential', 'daily'].includes(v.job.type)))],
+  bbs: [{ calls: 0, name: '', posts: [], best: null }, isMemory],
   taskSeen: [0, (v) => Number.isFinite(v) && v >= 0],
   tasks: [[], (v) => Array.isArray(v) && v.length <= 20 && v.every(isTask)],
   fontSize: ['normal', oneOf('normal', 'large', 'xlarge')],

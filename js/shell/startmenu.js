@@ -12,7 +12,7 @@ import { fullName } from '../core/account.js';
 const NOTE = { resume: 'Experience and skills', projects: 'Emulsion, RentBack, Foreman', contact: 'LinkedIn, GitHub, X, email' };
 const BESIDE = ['about', 'control', 'browser', 'help', 'search', 'run']; // already in the right column
 const TOP = ['browser', 'mail', 'media', 'messenger', 'moviemaker'];
-const FOLDERS = { access: ['magnifier', 'narrator', 'osk', 'utilman'], fun: ['recorder', 'volume'], system: ['backup', 'charmap', 'defrag', 'cleanup', 'transfer', 'tasks', 'security', 'msinfo', 'restore'], admin: ['compmgmt', 'eventvwr', 'perfmon', 'services', 'taskmgr'] };
+const FOLDERS = { comm: ['hyperterm', 'netstatus'], access: ['magnifier', 'narrator', 'osk', 'utilman'], fun: ['recorder', 'volume'], system: ['backup', 'charmap', 'defrag', 'cleanup', 'transfer', 'tasks', 'security', 'msinfo', 'restore'], admin: ['compmgmt', 'eventvwr', 'perfmon', 'services', 'taskmgr'] };
 const FREQUENT = ['orbit', 'pinball', 'media', 'paint', 'solitaire', 'mines'];
 
 export function createStartMenu(os) {
@@ -29,7 +29,7 @@ export function createStartMenu(os) {
     const folder = (label, items) => ({ label, icon: 'folder', items });
     return [
       ...appsIn('Portfolio').map((a) => row(a.id)), { sep: true },
-      folder('Accessories', () => [folder('Accessibility', () => byName(FOLDERS.access)), folder('Entertainment', () => byName(FOLDERS.fun)), folder('System Tools', () => byName([...FOLDERS.system, ...rest('System')])), ...byName(rest('Accessories'))]),
+      folder('Accessories', () => [folder('Accessibility', () => byName(FOLDERS.access)), folder('Communications', () => byName(FOLDERS.comm)), folder('Entertainment', () => byName(FOLDERS.fun)), folder('System Tools', () => byName([...FOLDERS.system, ...rest('System')])), ...byName(rest('Accessories'))]),
       folder('Administrative Tools', () => byName(FOLDERS.admin)), folder('Games', () => appsIn('Games').map((a) => row(a.id))), folder('PowerToys for Windows XP', () => appsIn('PowerToys').map((a) => row(a.id))), { ...folder('Startup', () => os.vfs.children('startup').map(fileRow)), context: () => [{ label: '&Open', bold: true, action: run(() => launch('explorer', { folder: 'startup' })) }] }, { sep: true }, ...TOP.map(row),
     ];
   }

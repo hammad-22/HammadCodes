@@ -83,7 +83,7 @@ register({
   id: 'wordpad', name: 'WordPad', icon: 'wordpad', category: 'Accessories', width: 640, height: 480, minWidth: 300, minHeight: 260, exts: ['rtf', 'doc'], keywords: 'write rich text document word processor',
   open(win, args, os) {
     const { vfs, dialogs } = os, s = win.scope;
-    let fileId = null, name = 'Document', saved = '', plain = false, range = null, showRuler = win.body.clientWidth > 500, showStatus = true;
+    let fileId = null, name = 'Document', saved = '', plain = false, range = null, showRuler = win.body.clientWidth > 500, showStatus = true, showTools = true, showFormat = true;
     const page = h('div', { class: 'wp-page scroll', contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Document', spellcheck: false, 'data-autofocus': '' });
     const doc = () => fromPage(page);
     const body = () => (plain ? toText(doc()) : toRtf(doc()));
@@ -251,13 +251,13 @@ register({
     s.on(page, 'keydown', (e) => { if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); exec('insertHTML', '<span>\t</span>'); } });
     s.on(page, 'input', () => { const at = range && [...page.children].filter((el) => range.intersectsNode(el)); if (at) layTabs(at); });
     const ro = new ResizeObserver(() => { layTabs(page.children); drawMarks(); }); ro.observe(page); s.add(() => ro.disconnect());
-    const bars = () => { ruler.hidden = !showRuler; status.hidden = !showStatus; };
+    const bars = () => { ruler.hidden = !showRuler; status.hidden = !showStatus; tools.hidden = !showTools; format.hidden = !showFormat; };
     win.setMenu(() => {
       const sel = !getSelection().isCollapsed && page.contains(getSelection().anchorNode);
       return [
         { label: '&File', items: [{ label: '&New', shortcut: 'Ctrl+Alt+N', action: fresh }, { label: '&Open...', shortcut: 'Ctrl+O', action: open }, { label: '&Save', shortcut: 'Ctrl+S', action: save }, { label: 'Save &As...', shortcut: 'Ctrl+Shift+S', action: saveAs }, { sep: true }, { label: 'Open from this &computer...', action: upload }, { label: '&Download a copy', action: () => download(plain || /\.rtf$/i.test(name) ? name : `${name.replace(/\.\w+$/, '')}.rtf`, new Blob([body()], { type: plain ? 'text/plain' : 'application/rtf' })) }, { sep: true }, { label: '&Print...', icon: 'print', shortcut: 'Ctrl+P', action: print }, { label: 'Print Pre&view', action: preview }, { label: 'Page Set&up...', action: () => pageSetup(os, win) }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
         { label: '&Edit', items: [{ label: '&Undo', shortcut: 'Ctrl+Z', action: () => exec('undo') }, { label: '&Redo', shortcut: 'Ctrl+Y', action: () => exec('redo') }, { sep: true }, { label: 'Cu&t', icon: 'cut', shortcut: 'Ctrl+X', disabled: !sel, action: () => exec('cut') }, { label: '&Copy', icon: 'copy', shortcut: 'Ctrl+C', disabled: !sel, action: () => exec('copy') }, { label: '&Paste', icon: 'paste', shortcut: 'Ctrl+V', action: paste }, { label: 'Cle&ar', shortcut: 'Del', disabled: !sel, action: () => exec('delete') }, { label: 'Select A&ll', shortcut: 'Ctrl+A', action: () => exec('selectAll') }, { sep: true }, { label: '&Find...', shortcut: 'Ctrl+F', action: find }, { label: 'Find &Next', shortcut: 'F3', disabled: !last, action: () => findNext() }, { label: '&Replace...', shortcut: 'Ctrl+H', action: replace }] },
-        { label: '&View', items: [{ label: '&Ruler', checked: showRuler, action: () => { showRuler = !showRuler; bars(); } }, { label: '&Status Bar', checked: showStatus, action: () => { showStatus = !showStatus; bars(); } }] },
+        { label: '&View', items: [{ label: '&Toolbar', checked: showTools, action: () => { showTools = !showTools; bars(); } }, { label: '&Format Bar', checked: showFormat, action: () => { showFormat = !showFormat; bars(); } }, { label: '&Ruler', checked: showRuler, action: () => { showRuler = !showRuler; bars(); } }, { label: '&Status Bar', checked: showStatus, action: () => { showStatus = !showStatus; bars(); } }] },
         { label: '&Insert', items: [{ label: '&Date and Time...', action: dateTime }] },
         { label: 'F&ormat', items: [...[['&Bold', 'bold'], ['&Italic', 'italic'], ['&Underline', 'underline'], ['Stri&keout', 'strikeThrough']].map(([label, k]) => ({ label, checked: state(k), action: () => exec(k) })), { sep: true }, { label: 'Bullet St&yle', checked: state('insertUnorderedList'), action: () => exec('insertUnorderedList') }, { sep: true }, ...[['Align &Left', 'justifyLeft'], ['&Center', 'justifyCenter'], ['Align &Right', 'justifyRight']].map(([label, k]) => ({ label, radio: state(k), action: () => exec(k) })), { sep: true }, { label: '&Paragraph...', action: paragraphs }, { label: '&Tabs...', action: tabsBox }] },
         { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }] },

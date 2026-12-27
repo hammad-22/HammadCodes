@@ -1,0 +1,28 @@
+import { test, expect, desk, launch, menu } from './helpers.mjs';
+
+const ht = (page) => page.locator('.window[data-app="hyperterm"]'), screen = (page) => ht(page).locator('.ht-lines');
+const quick = (page) => page.evaluate(() => XP.os.settings.set('calm', true));
+
+test('HyperTerminal: call the board, read, write on the wall, and hang up', async ({ page }) => {
+  await desk(page); await quick(page); await launch(page, 'hyperterm'); await expect(screen(page)).toContainText('What is your name?'); await expect(ht(page).locator('.statusbar')).toContainText('Connected 0:00:'); await page.keyboard.type('Zed'); await page.keyboard.press('Enter'); await expect(screen(page)).toContainText('Welcome, Zed'); await page.keyboard.press('Space'); await expect(screen(page)).toContainText('MAIN MENU');
+  await page.keyboard.press('a'); await expect(screen(page)).toContainText('Platform Engineer, ResortPass'); await page.keyboard.press('Space'); await page.keyboard.press('w'); await page.keyboard.type('Hello walls'); await page.keyboard.press('Enter'); await expect(screen(page)).toContainText('Posted.'); await page.keyboard.press('Space'); await page.keyboard.press('g'); await expect(screen(page)).toContainText('NO CARRIER'); await expect(ht(page).locator('.statusbar')).toContainText('Disconnected');
+  await menu(page, 'Call', 'Call'); await expect(screen(page)).toContainText('caller number 2'); await menu(page, 'Edit', 'Clear Screen'); await menu(page, 'Call', 'Disconnect'); await expect(ht(page).locator('.statusbar')).toContainText('Disconnected');
+});
+
+test('HyperTerminal: a named connection is saved, opened again by double-click, and text is captured', async ({ page }) => {
+  await desk(page); await quick(page); await launch(page, 'hyperterm'); await expect(screen(page)).toContainText('your name?'); await menu(page, 'File', 'New Connection'); await page.getByRole('button', { name: 'Yes' }).click(); const box = page.locator('.dialog'); await box.getByRole('button', { name: 'OK' }).click(); await expect(box).toContainText('Type a name'); await box.getByLabel('Name:').fill('My board'); await box.getByLabel('Emulation').selectOption('tty'); await box.getByRole('button', { name: 'OK' }).click();
+  await expect(ht(page).locator('.title-text')).toHaveText('My board - HyperTerminal'); await expect(screen(page)).toContainText('[2J'); await menu(page, 'Call', 'Disconnect'); await menu(page, 'File', 'Properties'); await box.getByLabel('Emulation').selectOption('ansi'); await box.getByRole('button', { name: 'OK' }).click(); await menu(page, 'File', 'Save'); await box.getByRole('button', { name: 'Save' }).click(); await expect.poll(() => page.evaluate(() => !!XP.os.vfs.childNamed('documents', 'My board.ht'))).toBe(true);
+  await page.evaluate(() => { XP.os.wm.windows.slice().forEach((w) => w.destroy()); XP.os.files.open(XP.os.vfs.childNamed('documents', 'My board.ht')); }); await expect(screen(page)).toContainText('your name?'); await expect(ht(page).locator('.title-text')).toHaveText('My board - HyperTerminal');
+  await menu(page, 'Transfer', 'Capture Text'); await ht(page).locator('.ht-stage').click(); await page.keyboard.press('Enter'); await expect(screen(page)).toContainText('Welcome, Guest'); await menu(page, 'Transfer', 'Stop Capture'); await expect.poll(() => page.evaluate(() => XP.os.vfs.childNamed('documents', 'CAPTURE.TXT')?.content)).toContain('Welcome, Guest.');
+});
+
+test('HyperTerminal: talks to a serial port when the browser has one', async ({ page }) => {
+  await page.addInitScript(() => { const sent = []; window.sent = sent; Object.defineProperty(navigator, 'serial', { configurable: true, value: { async requestPort() { let push; return { async open(o) { window.opened = o; this.readable = new ReadableStream({ start(c) { push = c; } }); this.writable = new WritableStream({ write(b) { const t = new TextDecoder().decode(b); sent.push(t); if (t === '\r') push.enqueue(new TextEncoder().encode('\r\nOK caf\u00e9\r\n')); } }); }, async close() { window.shut = true; } }; } } }); });
+  await desk(page); await quick(page); await launch(page, 'hyperterm'); await menu(page, 'Call', 'Disconnect'); await menu(page, 'File', 'Properties'); const box = page.locator('.dialog'); await expect(box.getByLabel('Data bits')).toBeHidden(); await box.getByLabel('Connect using').selectOption('serial'); await box.getByLabel('Bits per second').selectOption('115200'); await box.getByLabel('Parity').selectOption('even'); await box.getByRole('button', { name: 'OK' }).click();
+  await menu(page, 'Call', 'Call'); await expect(ht(page).locator('.statusbar')).toContainText('115200 8-E-1'); expect(await page.evaluate(() => opened)).toEqual({ baudRate: 115200, dataBits: 8, stopBits: 1, parity: 'even', flowControl: 'none' }); await ht(page).locator('.ht-stage').click(); await page.keyboard.type('AT'); await page.keyboard.press('Enter'); await expect(screen(page)).toContainText('OK caf\u00e9'); expect(await page.evaluate(() => sent.join(''))).toBe('AT\r');
+  await page.evaluate(() => { XP.os.wm.active.close(); }); await page.getByRole('button', { name: 'Yes' }).click(); await expect.poll(() => page.evaluate(() => window.shut)).toBe(true);
+});
+
+test('WordPad: the toolbar and the format bar can be put away', async ({ page }) => {
+  await desk(page); await launch(page, 'wordpad'); const w = page.locator('.window[data-app="wordpad"]'); for (const [item, name] of [['Toolbar', 'Standard'], ['Format Bar', 'Formatting']]) { const bar = w.getByRole('toolbar', { name }); await expect(bar).toBeVisible(); await menu(page, 'View', item); await expect(w.locator(`[aria-label="${name}"]`)).toBeHidden(); await menu(page, 'View', item); await expect(bar).toBeVisible(); }
+});

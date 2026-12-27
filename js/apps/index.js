@@ -19,6 +19,7 @@ import './console.js';
 import './msconfig.js';
 import './transfer.js';
 import './backup.js';
+import './hyperterm.js';
 import './shortcut.js';
 import './control.js';
 import './powertoys.js';
