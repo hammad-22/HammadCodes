@@ -9,7 +9,7 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - Only claim tests that were run. Refresh the preview file only when the full suite passes.
 
 ## Next
-1. Look side by side for remaining differences from XP in Magnifier, Picture and Fax Viewer, On-Screen Keyboard, Address Book, Character Map, and My Network Places. HyperTerminal or Phone Dialer only if they can do something real
+1. Look side by side for remaining differences from XP in Magnifier, Picture and Fax Viewer, Character Map, My Network Places, Movie Maker and Backup. HyperTerminal or Phone Dialer only if they can do something real
 2. Keyboard and Phone settings only if they can do something real
 3. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
@@ -88,3 +88,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-26 22:24 Scheduled Tasks: Properties with Task, Schedule and Settings pages; daily, weekly, monthly, once, at logon and idle schedules with start and end dates; stop after a time, delete when done, idle and battery rules; an Advanced menu that pauses, reports missed tasks and shows the log; Status column, End Task and Rename. 210 unit and 458 browser tests passed in Chromium.
 - 2026-12-26 23:24 Internet Options has all its pages: security zones that decide what a site may do, a Pop-up Blocker, AutoComplete in the Address bar, an HTML editor choice, Reset Web Settings, and colors and fonts for pages on the disk. View has Text Size. The first click in the Address bar selects it all. 213 unit and 461 browser tests passed in Chromium.
 - 2026-12-27 00:25 Search results are a real folder view: Details with In Folder, sorting, views, multi-select, delete, drag and the usual right-click menu. Search looks for a phrase, by size, in hidden files, with case, and asks what is next. Sounds saves schemes of your own, any event can play another's sound, and the volume icon can leave the taskbar. Control Panel has a Tools menu. 213 unit and 464 browser tests passed in Chromium.
+- 2026-12-27 01:30 On-Screen Keyboard has XP's enhanced and standard layouts with function keys, arrows and a numeric pad, sends keys to games and menus too, and can type by hovering or with one key. Address Book keeps the visitor's own contacts and groups, reads and saves .vcf cards, and fills To and Cc in Outlook Express. Mute boxes in Volume Control no longer sit under their sliders. 216 unit tests passed. 471 of 472 browser tests passed on the full run in Chromium; the last, contrast of a pressed key in the Classic style, passed after its fix.

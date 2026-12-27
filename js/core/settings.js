@@ -10,6 +10,7 @@ import { MAX_VISITS, MAX_FAVORITES, isVisit, isFavorite } from './web-log.js';
 import { Emitter } from './util.js';
 import { storage } from './storage.js';
 import { isTask } from './schedule.js';
+import { isContacts } from './contacts.js';
 import { isTheme } from './themes.js';
 
 const KEY = 'settings';
@@ -196,7 +197,9 @@ const SCHEMA = {
   mailPreview: [true, bool],
   mailFolders: [true, bool],
   mailContacts: [true, bool],
-  mailItems: [[], (v) => Array.isArray(v) && v.length <= 50 && v.every((m) => record(m) && typeof m.id === 'string' && ['outbox', 'sent', 'drafts', 'trash'].includes(m.folder) && typeof m.subject === 'string' && m.subject.length <= 150 && typeof m.body === 'string' && m.body.length <= 1500 && Number.isFinite(m.at))],
+  contacts: [[], isContacts],
+  contactTree: [true, bool],
+  mailItems: [[], (v) => Array.isArray(v) && v.length <= 50 && v.every((m) => record(m) && typeof m.id === 'string' && ['outbox', 'sent', 'drafts', 'trash'].includes(m.folder) && typeof m.subject === 'string' && m.subject.length <= 150 && typeof m.body === 'string' && m.body.length <= 1500 && [m.to, m.cc].every((x) => x === undefined || (typeof x === 'string' && x.length <= 1000)) && Number.isFinite(m.at))],
   printers: [{ text: '', def: 'web' }, (v) => record(v) && typeof v.text === 'string' && v.text.length <= 40 && (v.def === 'web' || (v.def === 'text' && !!v.text))],
   taskNotify: [false, bool],
   taskSeen: [0, (v) => Number.isFinite(v) && v >= 0],
@@ -210,6 +213,7 @@ const SCHEMA = {
   narratorEvents: [true, bool],
   narratorKeys: [true, bool],
   autoTools: [[], (v) => Array.isArray(v) && v.length <= 3 && new Set(v).size === v.length && v.every(oneOf('magnifier', 'narrator', 'osk'))],
+  osk: [{ enhanced: true, block: false, mode: 'click', wait: 1000, scanKey: 'Space', click: false, top: true, size: 'normal' }, (v) => record(v) && [v.enhanced, v.block, v.click, v.top].every(bool) && ['click', 'hover', 'scan'].includes(v.mode) && num(300, 5000)(v.wait) && ['Space', 'Enter', 'F12'].includes(v.scanKey) && ['small', 'normal', 'large'].includes(v.size)],
   charmapAdvanced: [true, bool],
   magLevel: [2, oneOf(1, 2, 3, 4, 5, 6, 7, 8, 9)],
   magHeight: [150, (v) => Number.isInteger(v) && v >= 60 && v <= 4000],

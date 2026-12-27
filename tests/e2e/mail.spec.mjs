@@ -6,7 +6,7 @@ const watch = (page) => page.evaluate(() => { window.sent = []; HTMLAnchorElemen
 
 test('Outlook Express: write, hand over to the email app, delete, restore and empty', async ({ page }) => {
   await desk(page); await watch(page); const mail = await launch(page, 'mail'); await expect(mail).toContainText('Inbox - Outlook Express'); await expect(page.locator('.ox-body')).toContainText('Nothing is sent from this page');
-  await page.getByRole('button', { name: 'Create Mail' }).click(); const w = page.locator('section.window.active'); await expect(w.getByLabel('To:')).toHaveJSProperty('readOnly', true);
+  await page.getByRole('button', { name: 'Create Mail' }).click(); const w = page.locator('section.window.active'); await expect(w.getByLabel('To:')).toHaveValue(/^Hammad Shahid <.+@gmail\.com>$/);
   await w.getByRole('button', { name: 'Send', exact: true }).click(); await expect(w).toContainText('Write something first'); expect(await page.evaluate(() => sent)).toEqual([]);
   await w.getByLabel('Subject:').fill('Hello & welcome'); await w.getByLabel('Message', { exact: true }).last().fill('Line one\nLine two?'); await page.keyboard.press('Alt+s');
   await expect(page.locator('.ox-write')).toHaveCount(0); const url = await page.evaluate(() => sent[0]); expect(url).toMatch(/^mailto:[^?]+@gmail\.com\?subject=Hello%20%26%20welcome&body=Line%20one%0D%0ALine%20two%3F$/);
@@ -24,7 +24,7 @@ test('Outlook Express: closing asks to save, and drafts survive a reload', async
 });
 
 test('Address Book: public links only, and a business card', async ({ page }) => {
-  await desk(page); await launch(page, 'addresses'); await expect(page.locator('.ox-card a')).toHaveCount(3); const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save card' }).click()]);
+  await desk(page); await launch(page, 'addresses'); await page.keyboard.press('Enter'); await expect(page.locator('.ox-card a')).toHaveCount(3); const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save card' }).click()]);
   expect(file.suggestedFilename()).toBe('Hammad Shahid.vcf'); const { readFile } = await import('node:fs/promises'), text = await readFile(await file.path(), 'utf8'); expect(text).toContain('N:Shahid;Hammad;;;'); expect(text).not.toContain('TEL');
 });
 

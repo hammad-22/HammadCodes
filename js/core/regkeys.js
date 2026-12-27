@@ -38,7 +38,7 @@ const PLACES = {
   [`${USER}\\Environment`]: ['envVars'],
   [`HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\SystemRestore`]: ['restoreOff', 'restoreMax'],
   [`${USER}\\Software\\Microsoft\\HelpCtr`]: ['helpFavorites', 'helpHistory'],
-  [`${USER}\\Software\\Microsoft\\Outlook Express`]: ['mailRead', 'mailInbox', 'mailPreview', 'mailFolders', 'mailContacts'],
+  [`${USER}\\Software\\Microsoft\\Outlook Express`]: ['mailRead', 'mailInbox', 'mailPreview', 'mailFolders', 'mailContacts', 'contactTree'],
   [`${USER}\\Software\\Games\\Minesweeper`]: ['minesLevel', 'minesCustom', 'minesMarks', 'minesColor', 'minesSound', 'minesBest'],
   [`${USER}\\Software\\Games\\Pinball`]: ['pinballKeys', 'pinballSound', 'pinballScores', 'orbitScores'],
   [`${USER}\\Software\\Games\\Reversi`]: ['reversiLevel', 'reversiHints'],

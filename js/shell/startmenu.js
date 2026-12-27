@@ -90,7 +90,7 @@ export function createStartMenu(os) {
         h('button', { type: 'button', class: 'sm-power', onclick: run(() => os.shell.powerDialog()) }, icon('shutdown', 24), h('span', null, 'Turn Off'))));
   }
 
-  const onDown = (e) => { if (!el.contains(e.target) && !start().contains(e.target) && !e.target.closest('.menu')) close(false); };
+  const onDown = (e) => { if (!el.contains(e.target) && !start().contains(e.target) && !e.target.closest('.menu, .osk')) close(false); };
   const onKey = (e) => {
     if (menuOpen()) return;
     const list = focusables(el), i = list.indexOf(document.activeElement);

@@ -40,6 +40,7 @@ import './cmd.js';
 import './calculator.js';
 import './browser.js';
 import './mail.js';
+import './addresses.js';
 import './messenger.js';
 import './paint.js';
 import './media.js';

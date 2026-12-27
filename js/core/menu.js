@@ -52,7 +52,7 @@ export function openMenu(items, where, opts = {}) {
   opener = opts.opener ?? (document.activeElement === document.body ? null : document.activeElement);
   closeCb = opts.onClose || null;
   const ignore = opts.ignore;
-  const onDown = (e) => { if (!chain.some((m) => m.el.contains(e.target)) && !ignore?.contains(e.target)) closeMenus({ refocus: false }); };
+  const onDown = (e) => { if (e.target.closest?.('.osk')) return; /* the On-Screen Keyboard types into the menu */ if (!chain.some((m) => m.el.contains(e.target)) && !ignore?.contains(e.target)) closeMenus({ refocus: false }); };
   const onBlur = () => closeMenus({ refocus: false });
   document.addEventListener('pointerdown', onDown, true);
   addEventListener('blur', onBlur);

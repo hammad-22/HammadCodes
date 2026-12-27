@@ -14,7 +14,7 @@ const helpMenu = (os, win, name, text) => ({ label: '&Help', items: [{ label: '&
 
 // ---- Volume Control ----
 register({
-  id: 'volume', name: 'Volume Control', icon: 'volume', category: 'Accessories', width: 460, height: 330, minWidth: 300, minHeight: 310, resizable: false, single: true, keywords: 'sound mixer balance mute loud music games',
+  id: 'volume', name: 'Volume Control', icon: 'volume', category: 'Accessories', width: 460, height: 352, minWidth: 300, minHeight: 310, resizable: false, single: true, keywords: 'sound mixer balance mute loud music games',
   open(win, args, os) {
     const get = (id) => ({ v: 1, b: 0, m: false, ...settings.get('mixer')[id] }), put = (id, part) => settings.set('mixer', { ...settings.get('mixer'), [id]: { ...get(id), ...part } });
     const column = (name, read, write, sample) => {

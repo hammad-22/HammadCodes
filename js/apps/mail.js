@@ -1,12 +1,14 @@
-// Outlook Express and the Address Book. This page cannot send mail: messages
-// are handed to the visitor's own email app as a draft addressed to Hammad.
+// Outlook Express. This page cannot send mail: messages are handed to the
+// visitor's own email app as a draft, addressed to Hammad unless they say otherwise.
 import { register, launch } from '../core/registry.js';
-import { h, formatDate, download } from '../core/util.js';
+import { h, formatDate } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
-import { person, links } from '../content.js';
+import { person } from '../content.js';
+import { nameOf, resolve, written } from '../core/contacts.js';
+import { choosePeople, everyone } from './addresses.js';
 
-const LIMIT = 50, BODY = 1500, SUBJECT = 150;
+const LIMIT = 50, BODY = 1500, SUBJECT = 150, WHO = 1000;
 const FOLDERS = [['inbox', 'Inbox', 'mail'], ['outbox', 'Outbox', 'forward'], ['sent', 'Sent Items', 'success'], ['drafts', 'Drafts', 'file'], ['trash', 'Deleted Items', 'recycle']];
 const PLACES = [['start', 'Outlook Express', 'mail', 0], ['local', 'Local Folders', 'folder', 1], ...FOLDERS.map((f) => [...f, 2])];
 const TIPS = ['Drag the edge of a column of text to select it, then press Ctrl+C to copy it.', 'Press F3 to look for a message by any word in it.', 'Click a column heading to sort your messages by it. Click it again to turn the order around.', 'A message you closed by mistake is in Drafts if you chose Yes when asked to save it.', 'Deleted messages wait in Deleted Items until you empty it.'];
@@ -19,9 +21,10 @@ const newId = () => `m${Date.now().toString(36)}${Math.floor(Math.random() * 129
 const tool = (label, ic, fn) => h('button', { type: 'button', class: 'tool-btn', 'aria-label': label, title: label, onclick: fn }, icon(ic, 24), h('span', null, label));
 const gap = () => h('span', { class: 'tool-sep' });
 
-export function mailLink(subject, body) {
-  const q = [subject.trim() && `subject=${encodeURIComponent(subject.trim())}`, body.trim() && `body=${encodeURIComponent(body.replace(/\r?\n/g, '\r\n'))}`].filter(Boolean).join('&');
-  return `mailto:${person.email}${q ? `?${q}` : ''}`;
+export function mailLink(subject, body, to = [person.email], cc = []) {
+  const mail = (list) => list.map((e) => encodeURIComponent(e).replace('%40', '@')).join(',');
+  const q = [cc.length && `cc=${mail(cc)}`, subject.trim() && `subject=${encodeURIComponent(subject.trim())}`, body.trim() && `body=${encodeURIComponent(body.replace(/\r?\n/g, '\r\n'))}`].filter(Boolean).join('&');
+  return `mailto:${mail(to)}${q ? `?${q}` : ''}`;
 }
 
 register({
@@ -30,14 +33,14 @@ register({
     let folder = settings.get('mailInbox') || args.folder ? args.folder || 'inbox' : 'start', sel = 'welcome', sort = { by: 'at', down: true }, wanted = '', reading = null;
     const tree = h('div', { class: 'ox-folders', role: 'listbox', 'aria-label': 'Folders', tabIndex: 0 }), list = h('div', { class: 'ox-list', role: 'listbox', 'aria-label': 'Messages', tabIndex: 0, 'data-autofocus': '' }), read = h('div', { class: 'ox-read scroll', tabIndex: 0, role: 'region', 'aria-label': 'Message' });
     const status = h('div', { class: 'statusbar', role: 'status' }, h('span'), h('span', null, 'Working on this computer'));
-    const who = (m) => (m === WELCOME ? m.from : person.name), order = (a, b) => (sort.by === 'at' ? (a.at || 0) - (b.at || 0) : sort.by === 'who' ? who(a).localeCompare(who(b)) : a.subject.localeCompare(b.subject)) * (sort.down ? -1 : 1);
+    const who = (m) => (m === WELCOME ? m.from : (m.to ?? TO).split(/[;,]/).map((x) => x.replace(/<.*>/, '').trim() || x.trim()).filter(Boolean).join('; ')), order = (a, b) => (sort.by === 'at' ? (a.at || 0) - (b.at || 0) : sort.by === 'who' ? who(a).localeCompare(who(b)) : a.subject.localeCompare(b.subject)) * (sort.down ? -1 : 1);
     const inFolder = (f) => (f === 'inbox' ? [WELCOME] : all().filter((m) => m.folder === f).sort(order)), unread = (m) => m === WELCOME && !settings.get('mailRead');
     const current = () => inFolder(folder).find((m) => m.id === sel) || null;
     const write = (extra = {}) => launch('compose', extra, { force: true });
     const open = () => { const m = current(); if (m && m !== WELCOME) write({ id: m.id }); };
-    const reply = () => { const m = current(); if (m) write({ subject: `${/^re:/i.test(m.subject) ? '' : 'Re: '}${m.subject}`.slice(0, SUBJECT) }); };
+    const reply = () => { const m = current(); if (m) write({ to: m === WELCOME ? TO : m.to, subject: `${/^re:/i.test(m.subject) ? '' : 'Re: '}${m.subject}`.slice(0, SUBJECT) }); };
     const forward = () => { const m = current(); if (m) write({ subject: `${/^fw:/i.test(m.subject) ? '' : 'Fw: '}${m.subject}`.slice(0, SUBJECT), body: `\n\n----- Original Message -----\nFrom: ${m === WELCOME ? m.from : 'me'}\nSubject: ${m.subject}\n\n${m.body}`.slice(0, BODY) }); };
-    const print = () => { const m = current(); if (m) os.printText(m.subject || '(no subject)', `${m === WELCOME ? `From: ${m.from}` : `To: ${TO}`}\n${m.at ? `Date: ${formatDate(m.at)}\n` : ''}Subject: ${m.subject || '(no subject)'}\n\n${m.body}`); };
+    const print = () => { const m = current(); if (m) os.printText(m.subject || '(no subject)', `${m === WELCOME ? `From: ${m.from}` : `To: ${m.to ?? TO}${m.cc ? `\nCc: ${m.cc}` : ''}`}\n${m.at ? `Date: ${formatDate(m.at)}\n` : ''}Subject: ${m.subject || '(no subject)'}\n\n${m.body}`); };
     const sent = () => { const m = current(); if (m?.folder === 'outbox') store(all().map((x) => (x.id === m.id ? { ...x, folder: 'sent' } : x))); };
     async function find(again) {
       if (!again || !wanted) { const v = await os.dialogs.prompt({ title: 'Find Message', owner: win, icon: 'search', text: 'Look for messages with these words:', value: wanted }); if (!v?.trim() || win.closed) return; wanted = v.trim(); }
@@ -74,7 +77,7 @@ register({
       tree.setAttribute('aria-activedescendant', `ox${win.id}-${folder}`);
       list.replaceChildren(...(items.length ? items.map((x) => h('div', { role: 'option', id: `ox${win.id}-${x.id}`, class: `ox-row${unread(x) ? ' unread' : ''}`, 'aria-selected': String(x.id === sel), dataset: { id: x.id } }, icon('mail', 16), h('span', null, who(x)), h('span', null, x.subject || '(no subject)'), h('span', null, x.at ? formatDate(x.at) : ''))) : [h('p', { class: 'empty-note' }, 'There are no items in this view.')]));
       if (m) list.setAttribute('aria-activedescendant', `ox${win.id}-${m.id}`); else list.removeAttribute('aria-activedescendant');
-      read.replaceChildren(...(m ? [h('div', { class: 'ox-head' }, h('div', null, h('b', null, m === WELCOME ? 'From: ' : 'To: '), m === WELCOME ? m.from : TO), h('div', null, h('b', null, 'Subject: '), m.subject || '(no subject)')), h('div', { class: 'ox-body' }, m.body), m.folder === 'outbox' ? h('p', { class: 'hint' }, 'This was opened in your email app. This page cannot see whether you sent it. ', h('button', { type: 'button', class: 'btn small', onclick: sent }, 'I sent it')) : ''] : [h('p', { class: 'empty-note' }, 'There is no message selected.')]));
+      read.replaceChildren(...(m ? [h('div', { class: 'ox-head' }, h('div', null, h('b', null, m === WELCOME ? 'From: ' : 'To: '), m === WELCOME ? m.from : m.to ?? TO), m.cc ? h('div', null, h('b', null, 'Cc: '), m.cc) : '', h('div', null, h('b', null, 'Subject: '), m.subject || '(no subject)')), h('div', { class: 'ox-body' }, m.body), m.folder === 'outbox' ? h('p', { class: 'hint' }, 'This was opened in your email app. This page cannot see whether you sent it. ', h('button', { type: 'button', class: 'btn small', onclick: sent }, 'I sent it')) : ''] : [h('p', { class: 'empty-note' }, 'There is no message selected.')]));
       bReply.disabled = folder !== 'inbox' || !m; bDelete.disabled = !m || m === WELCOME; bForward.disabled = bPrint.disabled = !m;
       if (!m || !unread(m)) reading?.(); else if (!reading && settings.get('mailPreview')) reading = win.scope.timeout(() => { reading = null; if (current() === WELCOME) settings.set('mailRead', true); }, 5000);
       if (!m || !unread(m)) reading = null;
@@ -100,7 +103,7 @@ register({
     win.keys({ 'Mod+N': () => write(), 'Mod+R': () => { if (folder === 'inbox') reply(); }, 'Mod+Shift+B': () => launch('addresses'), 'Mod+F': forward, 'Mod+P': print, 'Mod+Shift+F': () => find(), F3: () => find(true) });
     for (const k of ['mailRead', 'mailPreview', 'mailFolders', 'mailContacts']) win.scope.add(settings.on(k, draw));
     win.scope.add(settings.on('mailItems', draw));
-    const people = h('div', { class: 'ox-people' }, h('h3', null, 'Contacts'), h('button', { type: 'button', class: 'pane-link', title: `Write to ${person.name}`, onclick: () => write() }, icon('contact', 16), h('span', null, person.name)));
+    const people = h('div', { class: 'ox-people' }), contacts = () => people.replaceChildren(h('h3', null, 'Contacts'), ...everyone().sort((a, b) => nameOf(a).localeCompare(nameOf(b))).map((c) => h('button', { type: 'button', class: 'pane-link', title: `Write to ${nameOf(c)}`, onclick: () => write({ to: written(c) }) }, icon(c.group ? 'people' : 'contact', 16), h('span', null, nameOf(c))))); contacts(); win.scope.on(settings, 'contacts', contacts);
     side.append(h('h3', null, 'Folders'), tree, people); const cols = h('div', { class: 'ox-cols sortable' }, heads);
     win.body.append(h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Mail' }, bNew, gap(), bReply, bForward, gap(), bPrint, bDelete, gap(), bBook, bFind), h('div', { class: 'ox' }, side, h('div', { class: 'ox-main' }, cols, list, read, page)), status);
     draw();
@@ -111,17 +114,20 @@ register({
   id: 'compose', name: 'New Message', icon: 'mail', category: null, width: 520, height: 420, minWidth: 300, minHeight: 300,
   open(win, args, os) {
     let saved = args.id ? all().find((m) => m.id === args.id) : null, id = saved?.id || newId(), done = false;
-    const to = h('input', { class: 'field', id: `ox-to-${win.id}`, type: 'text', readOnly: true, value: TO }), subject = h('input', { class: 'field', id: `ox-su-${win.id}`, type: 'text', maxLength: SUBJECT, autocomplete: 'off', value: saved?.subject ?? args.subject ?? '', 'data-autofocus': '' }), body = h('textarea', { class: 'field ox-write', 'aria-label': 'Message', maxLength: BODY });
+    const line = (id, value) => h('input', { class: 'field', id: `ox-${id}-${win.id}`, type: 'text', maxLength: WHO, autocomplete: 'off', value, 'aria-label': id === 'to' ? 'To:' : 'Cc:' }), to = line('to', saved?.to ?? args.to ?? TO), cc = line('cc', saved?.cc ?? args.cc ?? ''), subject = h('input', { class: 'field', id: `ox-su-${win.id}`, type: 'text', maxLength: SUBJECT, autocomplete: 'off', value: saved?.subject ?? args.subject ?? '', 'data-autofocus': '' }), body = h('textarea', { class: 'field ox-write', 'aria-label': 'Message', maxLength: BODY });
     body.value = saved?.body ?? args.body ?? ''; const status = h('div', { class: 'statusbar', role: 'status' }, h('span'), h('span'));
-    let base = [subject.value, body.value]; const dirty = () => !done && (subject.value !== base[0] || body.value !== base[1]);
+    const values = () => [subject, body, to, cc].map((x) => x.value).join('\0'); let base = values(); const dirty = () => !done && values() !== base;
     const sync = () => { win.setTitle(subject.value.trim() || 'New Message'); status.lastChild.textContent = `${body.value.length} of ${BODY} characters`; };
-    const item = (folder) => ({ id, folder, subject: subject.value.trim(), body: body.value, at: Date.now() });
-    function keep() { save(item('drafts')); base = [subject.value, body.value]; status.firstChild.textContent = 'Saved in Drafts'; return true; }
+    const item = (folder) => ({ id, folder, to: to.value.trim(), ...(cc.value.trim() && { cc: cc.value.trim() }), subject: subject.value.trim(), body: body.value, at: Date.now() });
+    function keep() { save(item('drafts')); base = values(); status.firstChild.textContent = 'Saved in Drafts'; return true; }
     function send() {
       if (!subject.value.trim() && !body.value.trim()) { status.firstChild.textContent = 'Write something first.'; body.focus(); return; }
-      h('a', { href: mailLink(subject.value, body.value) }).click();
+      const list = everyone(), a = resolve(to.value, list), b = resolve(cc.value, list), lost = [...a.unknown, ...b.unknown];
+      if (lost.length) { os.dialogs.alert({ title: 'Check Names', owner: win, icon: 'warning', text: `There is no e-mail address for "${lost[0]}" in the Address Book. Choose someone else, or type the whole address.` }); return; }
+      if (!a.emails.length) { status.firstChild.textContent = 'Say who it is for first.'; to.focus(); return; }
+      h('a', { href: mailLink(subject.value, body.value, a.emails, b.emails) }).click();
       save(item('outbox')); done = true;
-      os.notify({ title: 'Opening your email app', icon: 'mail', text: `Send it from there. If nothing opens, write to ${person.email}.` }); win.close();
+      os.notify({ title: 'Opening your email app', icon: 'mail', text: `Send it from there. If nothing opens, write to ${a.emails[0]}.` }); win.close();
     }
     subject.addEventListener('input', sync); body.addEventListener('input', sync);
     win.unsaved = dirty;
@@ -130,32 +136,22 @@ register({
       const a = await os.dialogs.confirm({ title: 'Outlook Express', owner: win, icon: 'question', text: 'Do you want to save changes to this message?', buttons: [{ label: '&Yes', value: 'yes' }, { label: '&No', value: 'no' }, { label: 'Cancel', value: null }] });
       return a === 'yes' ? keep() : a === 'no';
     };
+    /** Puts the people chosen in the Address Book into To and Cc, and keeps addresses typed by hand. */
+    async function choose() {
+      const list = everyone(), read = (el) => { const known = [], typed = []; for (const p of el.value.split(/[;,]/).map((x) => x.trim()).filter(Boolean)) { const c = list.find((x) => written(x) === p || nameOf(x).toLowerCase() === p.toLowerCase()); if (c) known.push(c); else typed.push(p); } return { known, typed }; }, was = { to: read(to), cc: read(cc) };
+      const r = await choosePeople(os, win, { title: 'Select Recipients', boxes: [['to', 'To:'], ['cc', 'Cc:']], chosen: { to: was.to.known, cc: was.cc.known } }); if (!r || win.closed) return;
+      to.value = [...r.to.map(written), ...was.to.typed].join('; '); cc.value = [...r.cc.map(written), ...was.cc.typed].join('; '); subject.focus();
+    }
+    const check = () => { const bad = [to, cc].flatMap((x) => resolve(x.value, everyone()).unknown); status.firstChild.textContent = bad.length ? `Not in the Address Book: ${bad.join(', ')}` : 'Every name has an address.'; os.announce(status.firstChild.textContent); };
     const run = (cmd) => { body.focus(); document.execCommand(cmd); };
     win.setMenu(() => [
       { label: '&File', items: [{ label: '&Send Message', shortcut: 'Alt+S', icon: 'mail', action: send }, { label: 'Sa&ve', shortcut: 'Ctrl+S', icon: 'save', action: keep }, { sep: true }, { label: '&Close', action: () => win.close() }] },
       { label: '&Edit', items: [{ label: '&Undo', shortcut: 'Ctrl+Z', action: () => run('undo') }, { sep: true }, { label: 'Select &All', shortcut: 'Ctrl+A', action: () => { body.focus(); body.select(); } }] },
-      { label: '&Tools', items: [{ label: '&Address Book...', icon: 'contact', action: () => launch('addresses') }] },
+      { label: '&Tools', items: [{ label: '&Check Names', shortcut: 'Ctrl+K', action: check }, { label: 'Select &Recipients...', action: choose }, { sep: true }, { label: '&Address Book...', icon: 'contact', action: () => launch('addresses') }] },
     ]);
-    win.keys({ 'Alt+S': send, 'Mod+Enter': send, 'Mod+S': keep });
-    win.body.append(h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Message' }, tool('Send', 'mail', send), tool('Save', 'save', keep), gap(), tool('Addresses', 'contact', () => launch('addresses'))),
-      h('div', { class: 'ox-fields' }, h('label', { for: to.id }, 'To:'), to, h('label', { for: subject.id }, 'Subject:'), subject), body, status);
+    win.keys({ 'Mod+K': check, 'Alt+S': send, 'Mod+Enter': send, 'Mod+S': keep });
+    win.body.append(h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Message' }, tool('Send', 'mail', send), tool('Save', 'save', keep), gap(), tool('Check', 'success', check), tool('Addresses', 'contact', () => launch('addresses'))),
+      h('div', { class: 'ox-fields' }, h('button', { type: 'button', class: 'btn small', 'aria-label': 'Choose who it is for', onclick: choose }, icon('contact', 16), 'To:'), to, h('button', { type: 'button', class: 'btn small', 'aria-label': 'Choose who gets a copy', onclick: choose }, icon('contact', 16), 'Cc:'), cc, h('label', { for: subject.id }, 'Subject:'), subject), body, status);
     status.firstChild.textContent = 'Send opens this as a draft in your own email app.'; sync();
-  },
-});
-
-const vcard = () => ['BEGIN:VCARD', 'VERSION:3.0', `FN:${person.name}`, `N:${person.name.split(' ').slice(1).join(' ')};${person.name.split(' ')[0]};;;`, `TITLE:${person.title}`, `ORG:${person.company}`, `EMAIL;TYPE=INTERNET:${person.email}`, ...links.filter((l) => l.id !== 'email').map((l) => `URL:${l.url}`), 'END:VCARD', ''].join('\r\n');
-register({
-  id: 'addresses', name: 'Address Book', icon: 'contact', category: 'Accessories', width: 460, height: 340, minWidth: 300, minHeight: 300, single: true, keywords: 'contacts people vcard email linkedin github',
-  open(win, args, os) {
-    const write = () => launch('compose', {}, { force: true }), card = () => download(`${person.name}.vcf`, new Blob([vcard()], { type: 'text/vcard' }));
-    const copy = async () => { try { await navigator.clipboard.writeText(person.email); os.notify({ title: 'Copied', icon: 'success', text: 'The email address is on the clipboard.', ms: 4000 }); } catch { os.dialogs.prompt({ title: 'Copy the email address', owner: win, text: 'Press Ctrl+C or Command+C to copy:', value: person.email }); } };
-    win.setMenu(() => [
-      { label: '&File', items: [{ label: '&Send Mail', icon: 'mail', action: write }, { label: 'Save as business &card (.vcf)', icon: 'save', action: card }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
-      { label: '&Edit', items: [{ label: '&Copy email address', icon: 'copy', shortcut: 'Ctrl+C', action: copy }] },
-      { label: '&Tools', items: [{ label: '&Outlook Express', icon: 'mail', action: () => launch('mail') }] },
-    ]);
-    win.body.append(h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Address Book' }, tool('Send Mail', 'mail', write), tool('Copy', 'copy', copy), tool('Save card', 'save', card)),
-      h('div', { class: 'ox-card scroll' }, icon('about', 48), h('div', null, h('h2', null, person.name), h('p', null, `${person.title}, ${person.company}`), h('dl', null, links.flatMap((l) => [h('dt', null, l.label), h('dd', null, l.id === 'email' ? h('button', { type: 'button', class: 'text-link', onclick: write }, l.text) : h('a', { href: l.url, target: '_blank', rel: 'noopener' }, l.text))])))),
-      h('div', { class: 'statusbar', role: 'status' }, h('span', null, '1 item')));
   },
 });

@@ -2,29 +2,15 @@
 // key, so no two keys need pressing at once. FilterKeys passes over keys that
 // are pressed again by accident. Five presses of Shift, or Right Shift held for
 // eight seconds, offer to turn them on.
-import { FOCUSABLE, h, isEditable, isMac } from '../core/util.js';
+import { h, isMac } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { play } from '../core/sound.js';
 import { launch } from '../core/registry.js';
-import { shifted, typeInto } from '../core/typing.js';
+import { finish, shifted } from '../core/typing.js';
 
 const MODS = { Shift: 'shiftKey', Control: 'ctrlKey', Alt: 'altKey', ...(isMac() ? { Meta: 'metaKey' } : {}) };
 const NAMES = { Shift: 'Shift', Control: 'Ctrl', Alt: isMac() ? 'Option' : 'Alt', Meta: 'Command' };
 const TAPS = 5, GAP = 1500, HOLD = 8000;
-
-/** Does what the browser itself would have done with the key, had it been held with the others. */
-function finish(target, key, on) {
-  if (key === 'Tab' && on.has('Shift') && on.size === 1) {
-    const all = [...document.querySelectorAll(FOCUSABLE)].filter((x) => x.tabIndex >= 0 && !x.closest('[inert]') && x.getClientRects().length), i = all.indexOf(target); all[(i < 0 ? all.length : i + all.length) - 1]?.focus(); return;
-  }
-  if (!isEditable(target) || target.tagName === 'SELECT') { if ((key === 'Enter' || key === ' ') && !on.has('Alt') && target.matches('button, a[href]')) target.click(); return; }
-  if (on.has('Alt')) return;
-  const far = on.has('Control') || on.has('Meta'), k = key.toLowerCase();
-  const way = { ArrowLeft: ['backward', far ? 'word' : 'character'], ArrowRight: ['forward', far ? 'word' : 'character'], ArrowUp: ['backward', far ? 'paragraph' : 'line'], ArrowDown: ['forward', far ? 'paragraph' : 'line'], Home: ['backward', far ? 'documentboundary' : 'lineboundary'], End: ['forward', far ? 'documentboundary' : 'lineboundary'] }[key];
-  if (way) { getSelection().modify?.(on.has('Shift') ? 'extend' : 'move', ...way); return; }
-  if (!far) { if (key.length === 1) typeInto(target, key); else if (key === 'Enter' && target.tagName === 'TEXTAREA') typeInto(target, '\n'); else if (key === 'Backspace') document.execCommand('delete'); else if (key === 'Delete') document.execCommand('forwardDelete'); return; }
-  if (k === 'v') navigator.clipboard?.readText?.().then((t) => typeInto(target, t.replace(/\r\n?/g, '\n')), () => {}); else { const does = { a: 'selectAll', c: 'copy', x: 'cut', z: on.has('Shift') ? 'redo' : 'undo', y: 'redo' }[k]; if (does) document.execCommand(does); }
-}
 
 export function installEasyKeys(os) {
   const latched = new Map(); // a key name, and whether it stays until it is pressed again

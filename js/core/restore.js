@@ -23,5 +23,5 @@ export function checkpoint(disk, now = Date.now()) {
   if (!storage.available || points().some((p) => day(p.at) === day(now)) || JSON.stringify(disk).length > AUTO_LIMIT) return false;
   return savePoint('System Checkpoint', disk, now);
 }
-/** Puts a point's disk and settings back, but keeps mail as it is now. The page must reload afterwards. */
-export function applyPoint(point) { const { mailItems } = storage.read('settings', {}), rest = { ...point.settings }; delete rest.mailItems; return storage.write('disk', point.disk) && storage.write('settings', mailItems ? { ...rest, mailItems } : rest); }
+/** Puts a point's disk and settings back, but keeps mail and contacts as they are now. The page must reload afterwards. */
+export function applyPoint(point) { const { mailItems, contacts } = storage.read('settings', {}), rest = { ...point.settings }; delete rest.mailItems; delete rest.contacts; return storage.write('disk', point.disk) && storage.write('settings', { ...rest, ...(mailItems && { mailItems }), ...(contacts && { contacts }) }); }
