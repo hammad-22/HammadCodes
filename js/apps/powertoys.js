@@ -8,6 +8,7 @@ import { pictureSrc } from '../core/pictures.js';
 import { extOf } from '../core/vfs.js';
 import { WALLPAPERS } from '../shell/wallpaper.js';
 import { DESKS } from '../shell/desks.js';
+import { picturesIn } from '../shell/slideshow.js';
 import { APPLETS, sheet } from './control.js';
 
 const group = (legend, ...kids) => h('fieldset', null, h('legend', null, legend), ...kids);
@@ -66,6 +67,24 @@ register({
         return h('div', null, pic, h('span', null, `Desktop ${i + 1}`), sel);
       }))) },
     ]);
+  },
+});
+
+// ---- Wallpaper Changer ----
+const EVERY = [[1, '1 minute'], [5, '5 minutes'], [10, '10 minutes'], [30, '30 minutes'], [60, '1 hour'], [240, '4 hours'], [1440, '1 day']];
+register({
+  id: 'wpchanger', name: 'Wallpaper Changer', icon: 'papers', category: 'PowerToys', width: 420, height: 545, minWidth: 300, minHeight: 400, resizable: false, sheet: true, single: true, keywords: 'powertoys background slide show desktop picture change',
+  open(win, args, os) {
+    sheet(win, ['slideShow'], ({ draft, set }) => [{ id: 'show', label: 'Slide Show', build: () => {
+      const part = (p) => { set('slideShow', { ...draft.slideShow, ...p }); draw(); }, inner = h('div', { class: 'mini-screen' }), count = h('p', { role: 'status' }); let at = 0;
+      const tick = (k, label) => { const c = h('input', { type: 'checkbox', checked: draft.slideShow[k], onchange: () => part({ [k]: c.checked }) }); return h('label', { class: 'check-row' }, c, ` ${label}`); };
+      const folders = []; const walk = (id, deep) => { folders.push([id, `${'\u00a0\u00a0'.repeat(deep)}${os.vfs.get(id).name}`]); for (const n of os.vfs.children(id)) if (n.type === 'folder' && folders.length < 40) walk(n.id, deep + 1); }; for (const id of ['pictures', 'shared-pictures', 'documents']) if (os.vfs.has(id)) walk(id, 0);
+      const pickFrom = (label, list, k, num) => { const el = h('select', { class: 'field', 'aria-label': label, onchange: () => { at = 0; part({ [k]: num ? +el.value : el.value }); } }, list.map(([v, t]) => h('option', { value: v }, t))); el.value = draft.slideShow[k]; return h('label', { class: 'saver-row wp-row' }, h('span', null, label), el); };
+      const turn = h('button', { type: 'button', class: 'btn', onclick: () => { at++; draw(); } }, 'Next Picture');
+      function draw() { const all = picturesIn(os.vfs, draft.slideShow.folder), n = all[at % (all.length || 1)]; inner.style.backgroundColor = settings.get('desktopColor'); inner.style.backgroundImage = n ? `url("${pictureSrc(n.content)}")` : 'none'; count.textContent = n ? `${all.length} ${all.length === 1 ? 'picture' : 'pictures'} in this folder. ${n.name}` : 'There are no pictures in this folder.'; turn.disabled = all.length < 2; }
+      draw();
+      return page(h('div', { class: 'mini-monitor', 'aria-hidden': 'true' }, inner), count, group('Slide show', tick('on', 'Change the desktop picture by itself'), pickFrom('Pictures from:', folders, 'folder'), pickFrom('Change every:', EVERY, 'every', true), tick('mix', 'Mix up the order')), h('p', { class: 'hint' }, 'Choosing a background in Display Properties turns this off.'), h('div', { class: 'button-row' }, turn));
+    } }]);
   },
 });
 

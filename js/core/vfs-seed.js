@@ -28,7 +28,7 @@ This desktop is Hammad Shahid's portfolio. Everything on it works:
   - Deep Orbit Pinball and Darkroom Pinball are under Start > All Programs > Games.
 
 Files you make stay in this browser. To start over, right-click the
-desktop, choose Properties, then Settings, then Reset Windows.
+desktop, choose Properties, then Settings, Advanced, Reset Windows.
 
 Keyboard shortcuts are listed in Start > Help and Support.
 `;

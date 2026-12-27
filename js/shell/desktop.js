@@ -112,6 +112,7 @@ export function createDesktop(os, root) {
     { label: files.undoLabel, shortcut: 'Ctrl+Z', disabled: !files.canUndo(), action: () => files.undo() },
     { label: 'Ne&w', items: () => files.newMenu('desktop', (n) => { if (n) { view.el.focus(); view.rename(n.id); } }) },
     { sep: true },
+    ...(settings.get('slideShow').on ? [{ label: 'Ne&xt Desktop Picture', action: () => os.slides.next() }] : []),
     { label: 'P&roperties', icon: 'display', action: () => launch('display') },
   ];
   const extra = (n) => {

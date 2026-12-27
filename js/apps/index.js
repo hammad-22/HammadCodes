@@ -54,6 +54,7 @@ import './addresses.js';
 import './messenger.js';
 import './paint.js';
 import './media.js';
+import './dancer.js';
 import './recorder.js';
 import './moviemaker.js';
 import './mines.js';

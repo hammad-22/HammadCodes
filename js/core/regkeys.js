@@ -5,7 +5,7 @@ const USER = 'HKEY_CURRENT_USER', CV = `${USER}\\Software\\Microsoft\\Windows\\C
 const PLACES = {
   [`${USER}\\Control Panel\\Accessibility`]: ['calm', 'toggleKeys', 'soundSentry', 'stickyKeys', 'stickyHotkey', 'stickyLock', 'stickyTwo', 'stickySound', 'stickyTray', 'filterKeys', 'filterHotkey', 'filterWait', 'mouseKeys', 'mouseKeysHotkey', 'mouseKeysNum', 'mouseKeysCtrl', 'mouseKeysTray', 'mouseKeysSpeed', 'mouseKeysAccel'],
   [`${USER}\\Control Panel\\Appearance`]: ['theme', 'fontSize', 'savedThemes'],
-  [`${USER}\\Control Panel\\Desktop`]: ['wallpaper', 'wallpaperFit', 'desktopColor', 'screensaver', 'screensaverWait', 'screensaverLock', 'saverOptions', 'marqueeText', 'text3d', 'text3dClock'],
+  [`${USER}\\Control Panel\\Desktop`]: ['wallpaper', 'wallpaperFit', 'slideShow', 'colorQuality', 'desktopColor', 'screensaver', 'screensaverWait', 'screensaverLock', 'saverOptions', 'marqueeText', 'text3d', 'text3dClock'],
   [`${USER}\\Control Panel\\International`]: ['timeZone', 'region', 'clock', 'weekStart'],
   [`${CV}\\Explorer\\BitBucket`]: ['confirmDelete', 'binBypass'],
   [`${USER}\\Control Panel\\PowerCfg`]: ['powerScheme', 'powerMonitor', 'powerStandby', 'powerTray'],
@@ -38,6 +38,7 @@ const PLACES = {
   [`${USER}\\Software\\Games\\Backgammon`]: ['backgammonLevel', 'backgammonHints'],
   [`${USER}\\Software\\Games\\Cards`]: ['solitaireDraw', 'solitaireOptions', 'solitaireBank', 'cardBack', 'freecellOptions', 'spiderSuits', 'spiderOptions', 'spiderSaved', 'heartsOptions', 'cardStats'],
   [`${USER}\\Software\\Games\\Checkers`]: ['checkersLevel', 'checkersHints'],
+  [`${USER}\\Software\\Microsoft\\Dancer`]: ['dancer'],
   [`${USER}\\Software\\Games\\Light Leak`]: ['leakRoom', 'leakBest', 'leakSound'],
   [`${USER}\\Software\\Games\\Inkwell`]: ['inkBoard', 'inkBest', 'inkSound'],
   [`${USER}\\Environment`]: ['envVars'],

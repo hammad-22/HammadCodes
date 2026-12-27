@@ -29,7 +29,7 @@ export function build({ bpm, bars, chords, lead, feel, seed }) {
   }
   const last = chords[0], end = bars * bar;
   last.forEach((m, i) => add(end + i * 0.05, 'bell', { f: hz(m + (i ? 12 : 0)), d: 3, v: 0.07, pan: (i - 2) * 0.2 }));
-  return { events: ev.sort((a, b) => a.t - b.t), duration: end + 3.500 };
+  return { events: ev.sort((a, b) => a.t - b.t), duration: end + 3.500, bpm };
 }
 
 const SCORES = {

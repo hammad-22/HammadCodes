@@ -62,7 +62,8 @@ test('Help and Support Center: topics, search, back, and links that open things'
   await page.evaluate(() => { XP.launch('help', { topic: 'undo' }); }); await w.getByRole('button', { name: 'Open System Restore' }).click(); await expect(page.locator('.window.active .title-text')).toHaveText('System Restore');
 });
 test('every link in Help opens a window', async ({ page }) => {
-  await desk(page); for (const t of ['welcome', 'desktop', 'start', 'files', 'pictures', 'look', 'sound', 'undo', 'reset', 'stuck', 'sites']) { await page.evaluate((x) => { XP.os.wm.windows.slice().forEach((w) => w.destroy()); XP.launch('help', { topic: x }, { force: true }); }, t); const l = page.locator('.help-do button'), n = await l.count(); expect(n, t).toBeGreaterThan(0); for (let i = 0; i < n; i++) { await l.nth(i).evaluate((b) => b.click()); await expect.poll(() => page.evaluate(() => XP.os.wm.windows.length), `${t} ${i}`).toBe(2); await page.evaluate(() => XP.os.wm.windows.filter((w) => w.appId !== 'help').forEach((w) => w.destroy())); } }
+  await desk(page); for (const t of ['welcome', 'desktop', 'start', 'files', 'pictures', 'look', 'sound', 'undo', 'reset', 'stuck', 'sites']) { await page.evaluate((x) => { XP.os.wm.windows.slice().forEach((w) => w.destroy()); XP.launch('help', { topic: x }, { force: true }); }, t); const l = page.locator('.help-do button'), n = await l.count(); expect(n, t).toBeGreaterThan(0); for (let i = 0; i < n; i++) { await l.nth(i).evaluate((b) => b.click()); await expect.poll(() => page.evaluate(() => XP.os.wm.windows.length), `${t} ${i}`).toBe(t === 'reset' ? 3 : 2); // Reset Windows is in a box over Display Properties
+    await page.evaluate(() => XP.os.wm.windows.filter((w) => w.appId !== 'help').forEach((w) => w.destroy())); } }
 });
 
 test('Help: Index finds a keyword, topics can be kept as favorites, and History remembers them', async ({ page }) => {

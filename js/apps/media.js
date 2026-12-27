@@ -5,6 +5,7 @@ import { icon } from '../core/icons.js';
 import { channel } from '../core/sound.js';
 import { settings } from '../core/settings.js';
 import { track, playTrack } from '../core/tracks.js';
+import { setMusic } from '../core/music-now.js';
 import { STATIONS, radioSong } from '../core/radio.js';
 import { fromM3u, toM3u } from '../core/playlist.js';
 import { extOf } from '../core/vfs.js';
@@ -45,14 +46,16 @@ register({
       const r = run = { scope, ch, an, chain, from, t0: ch.ctx.currentTime };
       equalize();
       os.saver?.hold?.(scope);
-      state = 'playing';
+      state = 'playing'; const wave = new Uint8Array(256);
+      const level = () => { an.getByteTimeDomainData(wave); return wave.reduce((a, v) => Math.max(a, Math.abs(v - 128)), 0) / 128; };
       if (item.kind === 'radio' && (!from || !item.song)) { item.song = radioSong(item.id, item.n++); from = r.from = 0; } // the next song, written now
       if (item.kind !== 'file') {
         const tr = item.kind === 'radio' ? item.song : track(item.id);
-        playTrack(ch, scope, tr, from, () => ended());
+        playTrack(ch, scope, tr, from, () => ended()); setMusic(scope, { beat: () => now() * tr.bpm / 60, level: () => 1 });
       } else {
         const a = r.audio = item.video ? h('video', { class: 'mp-video', src: item.url, playsInline: true }) : new Audio(item.url); a.defaultPlaybackRate = a.playbackRate = speed;
         if (item.video) { stage.append(a); scope.add(() => a.remove()); }
+        setMusic(scope, { beat: null, level });
         const src = ch.ctx.createMediaElementSource(a);
         src.connect(ch.node);
         scope.add(() => { a.pause(); a.removeAttribute('src'); a.load(); src.disconnect(); });
@@ -269,7 +272,7 @@ register({
       { label: '&File', items: [{ label: '&Open...', shortcut: 'Ctrl+O', action: openFile }, { label: 'Open from this &computer...', action: openLocal }, { label: '&Save Playlist As...', disabled: list[at]?.kind === 'radio', action: saveList }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
       { label: '&View', items: [{ label: '&Full Mode', radio: !small, action: () => setSmall(false) }, { label: '&Skin Mode', radio: small, disabled: win.maximized || os.wm.compact, action: () => setSmall(true) }, { label: 'F&ull Screen', shortcut: 'Alt+Enter', disabled: !document.fullscreenEnabled || small, action: full }, { sep: true }, { label: 'Visuali&zations', items: viewItems() }, { label: '&Now Playing Tools', items: toolItems() }, { sep: true }, { label: '&Mini player on the taskbar when minimized', checked: settings.get('miniPlayer'), action: () => settings.set('miniPlayer', !settings.get('miniPlayer')) }] },
       { label: '&Play', items: [{ label: state === 'playing' ? '&Pause' : '&Play', shortcut: 'Ctrl+P', action: toggle }, { label: '&Stop', shortcut: 'Ctrl+S', disabled: state === 'stopped', action: stop }, { sep: true }, { label: 'Pre&vious', shortcut: 'Ctrl+B', action: () => step(-1) }, { label: '&Next', shortcut: 'Ctrl+F', action: () => step(1) }, { sep: true }, { label: 'Play Spee&d', items: SPEEDS.map(([v, t]) => ({ label: t, radio: speed === v, disabled: list[at]?.kind !== 'file', action: () => { speed = v; if (run?.audio) run.audio.playbackRate = v; } })) }, { label: '&Mute', shortcut: 'F8', checked: settings.get('muted'), action: () => settings.set('muted', !settings.get('muted')) }, { sep: true }, { label: 'S&huffle', shortcut: 'Ctrl+H', checked: shuffle, action: () => order('shuffle') }, { label: '&Repeat', checked: repeat, action: () => order('repeat') }] },
-      { label: '&Tools', items: [{ label: '&Search for Media Files...', icon: 'search', action: () => launch('search', { kind: 'media' }) }, { label: '&Volume Control...', icon: 'volume', action: () => launch('volume') }, { label: 'Sounds and &Audio Devices...', icon: 'sounds', action: () => launch('sounds', { tab: 'volume' }) }] },
+      { label: '&Tools', items: [{ label: '&Search for Media Files...', icon: 'search', action: () => launch('search', { kind: 'media' }) }, { label: '&Volume Control...', icon: 'volume', action: () => launch('volume') }, { label: 'Show &Dancer', icon: 'dancer', action: () => launch('dancer') }, { label: 'Sounds and &Audio Devices...', icon: 'sounds', action: () => launch('sounds', { tab: 'volume' }) }] },
       { label: '&Help', items: [{ label: '&About the music', icon: 'media', action: () => dialogs.alert({ title: 'Media Player', owner: win, icon: 'media', text: 'Golden Hour, Contact Sheet and Night Exposure are original pieces that Media Player performs live with your browser\'s own synthesizer.\n\nYou can also open your own audio files. They stay on your computer.' }) }, { label: '&All shortcuts', action: () => launch('help') }] },
     ];
     const flip = (key, label, d) => h('button', { type: 'button', class: 'mp-flip', 'aria-label': label, title: label, onclick: () => order(key) }, svg(`<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.800"/></svg>`));

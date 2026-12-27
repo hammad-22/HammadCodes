@@ -19,6 +19,8 @@ export const WALLPAPERS = [
 export function createWallpaper(el, os) {
   let custom = storage.read('wallpaper-image', null, (v) => typeof v === 'string' && v.startsWith('data:image/'));
 
+  let covered = null; // the picture of the slide show, over the background that was chosen
+  const cover = (src) => { if (covered === src) return; covered = src; apply(); };
   const paperOf = (i) => { const own = settings.get('deskPapers')[i]; return own === 'same' ? settings.get('wallpaper') : own; };
   /** The picture of the desktop in view: its own, if Desktop Manager gave it one. */
   const current = () => (settings.get('deskTools') ? paperOf(os.wm.desk) : settings.get('wallpaper'));
@@ -33,14 +35,14 @@ export function createWallpaper(el, os) {
   }
   const FIT = { fill: ['cover', 'no-repeat'], fit: ['contain', 'no-repeat'], center: ['auto', 'no-repeat'], tile: ['auto', 'repeat'] };
   function apply() {
-    const s = source();
+    const s = covered ? { css: `url("${covered}")` } : source();
     const [size, repeat] = FIT[settings.get('wallpaperFit')];
     el.style.backgroundColor = settings.get('desktopColor');
     // A failed image falls back to the gradient underneath, never to a blank screen.
     el.style.backgroundImage = s ? s.css : 'none';
     el.style.backgroundSize = size;
     el.style.backgroundRepeat = repeat;
-    el.dataset.wallpaper = current();
+    el.dataset.wallpaper = covered ? 'show' : current();
   }
   /** Fetch the picture while the sign-in screen is up, so the desktop opens with it. */
   const preload = () => { const url = source()?.css.match(/^url\("(assets\/[^"]+)"\)$/)?.[1]; if (url) new Image().src = url; };
@@ -74,5 +76,5 @@ export function createWallpaper(el, os) {
     if (!kept) os.notify({ title: 'Background not saved', icon: 'warning', text: 'Your picture is showing now, but this browser has no room to keep it for next time.' });
   }
   const forget = () => { custom = null; storage.remove('wallpaper-image'); };
-  return { source, paperOf, apply, preload, prepare, commitCustom, forget, hasCustom: () => !!custom, customData: () => custom, async useImage(src) { try { commitCustom(await prepare(src)); } catch (err) { os.dialogs.error(err.message, 'Desktop Background'); } } };
+  return { source, cover, paperOf, apply, preload, prepare, commitCustom, forget, hasCustom: () => !!custom, customData: () => custom, async useImage(src) { try { commitCustom(await prepare(src)); } catch (err) { os.dialogs.error(err.message, 'Desktop Background'); } } };
 }

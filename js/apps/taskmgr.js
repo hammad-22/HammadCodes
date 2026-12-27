@@ -9,6 +9,9 @@ import { settings } from '../core/settings.js';
 import { live } from '../core/scope.js';
 import { ROOT, TRASH } from '../core/vfs.js';
 import { shortName } from '../core/account.js';
+import { numberText } from '../core/region.js';
+
+const HEAP = !!globalThis.performance?.memory; // only some browsers say how much memory a page uses
 
 const EXE = { explorer: 'explorer.exe', taskmgr: 'taskmgr.exe', calculator: 'calc.exe', mines: 'winmine.exe', solitaire: 'sol.exe', hearts: 'mshearts.exe', paint: 'mspaint.exe', media: 'wmplayer.exe', recorder: 'sndrec32.exe', volume: 'sndvol32.exe', browser: 'browser.exe', '': 'dialog.exe' };
 const span = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)), two = (n) => String(n).padStart(2, '0'); return `${Math.floor(t / 3600)}:${two(Math.floor(t / 60) % 60)}:${two(t % 60)}`; };
@@ -20,9 +23,9 @@ const COLUMNS = [
 const NUMERIC = new Set(['pid', 'open', 'size', 'place']);
 
 register({
-  id: 'taskmgr', name: 'Task Manager', icon: 'taskmgr', category: 'System', width: 430, height: 440, minWidth: 300, minHeight: 280, single: true, keywords: 'processes performance networking end task',
+  id: 'taskmgr', name: 'Task Manager', icon: 'taskmgr', category: 'System', width: 430, height: 520, minWidth: 300, minHeight: 280, single: true, keywords: 'processes performance networking end task',
   open(win, args, os) {
-    const { wm } = os, s = win.scope, history = [], net = [];
+    const { wm } = os, s = win.scope, history = [], net = [], used = [];
     let view = settings.get('taskView'), sel = null, proc = null, fps = 0, frames = 0, since = performance.now(), stopTimer = null, heard = -1, rate = 0;
     const keep = (part) => { view = { ...view, ...part }; settings.set('taskView', view); };
     win.setTitle('Windows Task Manager'); win.topmost = view.top;
@@ -95,12 +98,12 @@ register({
     });
 
     // ---- Performance, Networking and Users ----
-    const canvas = h('canvas', { width: 720, height: 240, role: 'img', 'aria-label': 'Frames per second over time' }), wire = h('canvas', { width: 720, height: 260, role: 'img', 'aria-label': 'Bytes received over time' });
-    const nums = h('dl', { class: 'perf-nums' }), adapters = h('div', { class: 'task-list' });
+    const canvas = h('canvas', { width: 560, height: 150, role: 'img', 'aria-label': 'Frames per second over time' }), use = h('canvas', { width: 560, height: 150, role: 'img', 'aria-label': `${HEAP ? 'Memory in use' : 'Page elements'} over time` }), gauges = [h('canvas', { width: 130, height: 150, 'aria-hidden': 'true' }), h('canvas', { width: 130, height: 150, 'aria-hidden': 'true' })], wire = h('canvas', { width: 720, height: 260, role: 'img', 'aria-label': 'Bytes received over time' });
+    const nums = h('div', { class: 'perf-boxes' }), adapters = h('div', { class: 'task-list' });
     const t = tabs([
       { id: 'apps', label: 'Applications', build: () => h('div', { class: 'task-tab' }, list, h('div', { class: 'button-row' }, end, go, h('button', { type: 'button', class: 'btn', onclick: () => launch('run') }, 'New Task...'))) },
       { id: 'procs', label: 'Processes', build: () => h('div', { class: 'task-tab' }, procs, h('div', { class: 'button-row' }, kill)) },
-      { id: 'perf', label: 'Performance', build: () => [h('fieldset', null, h('legend', null, 'Frame rate history'), canvas), h('fieldset', null, h('legend', null, 'Right now'), nums)] },
+      { id: 'perf', label: 'Performance', build: () => h('div', { class: 'task-perf' }, [['Frame Rate', gauges[0]], ['Frame Rate History', canvas], [HEAP ? 'Memory' : 'Elements', gauges[1]], [HEAP ? 'Memory Usage History' : 'Page Element History', use]].map(([name, cv]) => h('fieldset', null, h('legend', null, name), cv)), nums) },
       { id: 'net', label: 'Networking', build: () => h('div', { class: 'task-tab task-net' }, h('fieldset', null, h('legend', null, 'Local Area Connection'), wire), adapters) },
       { id: 'users', label: 'Users', build: () => h('div', { class: 'task-tab' }, h('div', { class: 'task-list' }, h('div', { class: 'task-row head' }, h('span', null, 'User'), h('span', null, 'Status')), h('div', { class: 'task-row' }, h('span', { class: 'task-name' }, icon('users', 16), h('span', null, person.name)), h('span', null, 'Active'))), h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn', onclick: () => os.shell.switchUser() }, 'Switch User'), h('button', { type: 'button', class: 'btn', onclick: () => os.shell.logOff() }, 'Log Off'))) },
     ], { label: 'Task Manager', onShow: () => { graph(); } });
@@ -109,7 +112,7 @@ register({
     function sample() {
       const now = performance.now(), got = performance.getEntriesByType('resource').reduce((a, r) => a + (r.transferSize || 0), 0);
       fps = Math.round(frames * 1000 / Math.max(1, now - since)); rate = heard < 0 ? 0 : Math.max(0, got - heard) * 1000 / Math.max(1, now - since); heard = got; frames = 0; since = now;
-      for (const [l, v] of [[history, fps], [net, rate]]) { l.push(v); if (l.length > 60) l.shift(); } if (procs.isConnected) drawProcs();
+      for (const [l, v] of [[history, fps], [net, rate], [used, HEAP ? performance.memory.usedJSHeapSize : document.getElementsByTagName('*').length]]) { l.push(v); if (l.length > 60) l.shift(); } if (procs.isConnected) drawProcs();
       status.lastChild.textContent = `Frame rate: ${fps}`; bar.style.height = `${Math.min(100, fps / 0.6)}%`; meter.title = `Frame rate: ${fps}`; meter.setAttribute('aria-label', `Task Manager, frame rate ${fps}`);
       graph();
     }
@@ -120,6 +123,12 @@ register({
       for (let i = 0; i <= 5; i++) { x.beginPath(); x.moveTo(0, i * H / 5); x.lineTo(W, i * H / 5); x.stroke(); }
       x.strokeStyle = '#6cff7e'; x.lineWidth = 3; x.beginPath(); values.forEach((v, i) => x.lineTo(W - (values.length - 1 - i) * W / 59, H - 2 - v / top * (H - 4))); x.stroke();
     }
+    /** The two green columns with a number under them. */
+    function gauge(cv, part, label) {
+      const x = cv.getContext('2d'), W = cv.width, H = cv.height, n = 22, lit = Math.round(Math.min(1, part) * n); x.fillStyle = '#04140a'; x.fillRect(0, 0, W, H);
+      for (let i = 0; i < n; i++) { x.fillStyle = i < lit ? '#3cf25a' : '#0d5a2c'; for (const c of [0, 1]) x.fillRect(W / 2 - 33 + c * 35, H - 34 - i * 5, 31, 3); }
+      x.fillStyle = '#3cf25a'; x.font = '20px Tahoma, Arial, sans-serif'; x.textAlign = 'center'; x.fillText(label, W / 2, H - 8);
+    }
     function graph() {
       if (wire.isConnected) {
         plot(wire, net, Math.max(1024, ...net) * 1.1); const mbps = navigator.connection?.downlink, on = navigator.onLine !== false;
@@ -127,8 +136,9 @@ register({
       }
       if (!canvas.isConnected) return;
       plot(canvas, history, Math.max(60, ...history) * 1.1);
-      const row = (k, v) => [h('dt', null, k), h('dd', null, v)], heap = performance.memory?.usedJSHeapSize;
-      nums.replaceChildren(...[row('Frames per second', fps), row('Open windows', wm.windows.length), row('Event listeners', live.listeners), row('Timers', live.timers), row('Files on disk', formatBytes(os.vfs.size(ROOT) + os.vfs.size(TRASH))), heap ? row('Memory in use', formatBytes(heap)) : []].flat());
+      const last = used.at(-1) || 0; plot(use, used, Math.max(...used, 1) * 1.25); gauge(gauges[0], fps / 60, String(fps)); gauge(gauges[1], HEAP ? last / performance.memory.jsHeapSizeLimit * 8 : last / 6000, HEAP ? `${Math.round(last / 1048576)} MB` : String(last));
+      const box = (name, rows) => h('fieldset', null, h('legend', null, name), h('dl', { class: 'perf-nums' }, rows.map(([k, v]) => [h('dt', null, k), h('dd', null, v)]))), K = (n) => numberText(Math.round(n / 1024));
+      nums.replaceChildren(box('Totals', [['Windows', wm.windows.length], ['Listeners', numberText(live.listeners)], ['Timers', live.timers]]), box('Files (K)', [['On disk', K(os.vfs.size(ROOT))], ['Recycle Bin', K(os.vfs.size(TRASH))]]), box('Page', [['Elements', numberText(document.getElementsByTagName('*').length)], ['Processes', running().length]]), HEAP ? box('Memory (K)', [['In use', K(last)], ['Limit', K(performance.memory.jsHeapSizeLimit)]]) : box('Received (K)', [['Since start', K(Math.max(0, heard))]]));
     }
     const flip = (key, more) => () => { keep({ [key]: !view[key] }); more?.(); };
     win.setMenu(() => [

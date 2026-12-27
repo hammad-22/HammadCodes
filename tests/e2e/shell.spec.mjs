@@ -136,7 +136,7 @@ test('theme, wallpaper and reset', async ({ page }) => {
   await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-theme', 'graphite');
   await launch(page, 'display', { tab: 'desktop' }); await page.locator('.pick', { hasText: 'Safelight' }).click(); await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.locator('#wallpaper')).toHaveAttribute('data-wallpaper', 'golden');
-  await launch(page, 'display', { tab: 'settings' }); await page.getByRole('button', { name: 'Reset Windows...' }).click(); await page.getByRole('button', { name: 'Yes', exact: true }).or(page.getByRole('button', { name: 'Reset', exact: true })).click();
+  await launch(page, 'display', { tab: 'settings' }); await page.getByRole('button', { name: 'Advanced' }).click(); await page.getByRole('button', { name: 'Reset Windows...' }).click(); await page.getByRole('button', { name: 'Yes', exact: true }).or(page.getByRole('button', { name: 'Reset', exact: true })).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'harbor');
 });
 test('uploading a wallpaper: a picture works and a text file is refused', async ({ page }) => {

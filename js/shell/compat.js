@@ -8,11 +8,12 @@ import { radio, wizard } from '../core/wizard.js';
 export const compatOf = (id) => settings.get('compat')[id] || {};
 export function setCompat(id, { colors, small }) { const all = { ...settings.get('compat') }; if (colors || small) all[id] = { ...(colors ? { colors: true } : {}), ...(small ? { small: true } : {}) }; else delete all[id]; settings.set('compat', all); }
 
-/** 256 colors the way old displays split them: 8 steps of red and green, 4 of blue. */
+/** 256 colors the way old displays split them: 8 steps of red and green, 4 of blue. And 16 bits: 32, 64 and 32. */
 function filter() {
   if (document.getElementById('colors-256')) return; const steps = (n) => Array.from({ length: n }, (_, i) => (i / (n - 1)).toFixed(3)).join(' ');
   const box = h('div', { 'aria-hidden': 'true', style: { position: 'absolute', width: 0, height: 0, overflow: 'hidden' } });
-  box.innerHTML = `<svg width="0" height="0"><filter id="colors-256" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="discrete" tableValues="${steps(8)}"/><feFuncG type="discrete" tableValues="${steps(8)}"/><feFuncB type="discrete" tableValues="${steps(4)}"/></feComponentTransfer></filter></svg>`; document.body.append(box);
+  const one = (id, r, g, b) => `<filter id="${id}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="discrete" tableValues="${steps(r)}"/><feFuncG type="discrete" tableValues="${steps(g)}"/><feFuncB type="discrete" tableValues="${steps(b)}"/></feComponentTransfer></filter>`;
+  box.innerHTML = `<svg width="0" height="0">${one('colors-256', 8, 8, 4)}${one('colors-16', 32, 64, 32)}</svg>`; document.body.append(box);
 }
 export function dressWindow(win, { colors, small } = compatOf(win.appId), fresh = true) {
   if (colors) filter(); win.el.classList.toggle('colors-256', !!colors);
@@ -22,6 +23,7 @@ export const compatChecks = (draft, changed) => [['colors', 'Run in 256 colors']
 
 export function installCompat(os) {
   hooks.compat = dressWindow;
+  const quality = () => { const q = settings.get('colorQuality'); if (q !== '32') filter(); document.documentElement.classList.toggle('all-16', q === '16'); document.documentElement.classList.toggle('all-256', q === '8'); }; settings.on('colorQuality', quality); quality();
   settings.on('compat', () => { for (const w of os.wm.windows) if (w.appId) dressWindow(w, undefined, false); });
 }
 
