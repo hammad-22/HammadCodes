@@ -137,6 +137,7 @@ const SCHEMA = {
   taskHide: [false, bool],
   taskView: [{ cols: ['pid', 'user', 'size'], look: 'details', speed: 1000, top: false, use: true, sort: '', down: false }, (v) => record(v) && Array.isArray(v.cols) && v.cols.every(oneOf('pid', 'user', 'open', 'state', 'place', 'size')) && new Set(v.cols).size === v.cols.length && oneOf('details', 'small', 'large')(v.look) && oneOf(0, 500, 1000, 4000)(v.speed) && ['top', 'use', 'down'].every((k) => bool(v[k])) && oneOf('', 'name', 'pid', 'user', 'open', 'state', 'place', 'size')(v.sort)],
   classicLogon: [false, bool],
+  customColors: [Array(16).fill('#ffffff'), (v) => Array.isArray(v) && v.length === 16 && v.every((c) => /^#[0-9a-f]{6}$/.test(c))],
   paintView: [{ tools: true, colors: true, status: true }, (v) => record(v) && ['tools', 'colors', 'status'].every((k) => bool(v[k]))],
   msgName: ['', (v) => typeof v === 'string' && v.length <= 40],
   msgStatus: ['online', oneOf('online', 'busy', 'away', 'offline')],

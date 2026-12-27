@@ -9,7 +9,7 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - Only claim tests that were run. Refresh the preview file only when the full suite passes.
 
 ## Next
-1. Look side by side for remaining differences from XP in Movie Maker, Disk Cleanup and Paint. Phone Dialer only if it can do something real
+1. Look side by side for remaining differences from XP in Media Player, Character Map, Fonts, Add or Remove Programs and the games. Phone Dialer only if it can do something real
 2. Keyboard and Phone settings only if they can do something real
 3. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
@@ -92,3 +92,4 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - 2026-12-27 02:27 Backup Utility: a wizard and an advanced mode that save chosen files and the settings to a .bkf file, restore any part of it, and run a job on a schedule. Picture and Fax Viewer writes a turn into the file. Character Map names Alt keystrokes. The clock's yellow tip no longer breaks when the minute changes under the mouse. The size limit in the tests for everything the page loads went from 640 to 700 KB. 221 unit tests passed. 476 of 478 browser tests passed on the full run in Chromium; the last two passed after fixes.
 - 2026-12-27 03:26 HyperTerminal, under Communications: an ANSI terminal that calls the Darkroom BBS, a bulletin board inside the page with the resume, projects, a message wall and a landing game. It saves connections, captures text, and can use a serial port in browsers that have them (tested with a stand-in port, not a real device). WordPad can hide its toolbar and format bar. 225 unit and 484 browser tests passed in Chromium.
 - 2026-12-27 04:26 Network Connections, in Control Panel and under Communications: this connection's status, a Repair that asks the site for its page again, saved HyperTerminal sessions, and a New Connection Wizard. WordPad holds pictures: insert from My Pictures or the computer, paste, resize by the handles or in Object Properties, saved inside the .rtf file. 227 unit and 493 browser tests passed in Chromium.
+- 2026-12-27 05:26 Movie Maker has a timeline (clips as long as they last, drag an edge to trim, click the ruler to seek, zoom), Split and Combine, clip cut, copy and paste, and Take Picture from Preview. Paint has the Edit Colors box with custom colors, Copy To and Paste From. Disk Cleanup has View Files, browser history and a More Options page. Windows Components Wizard. 228 unit and 500 browser tests passed in Chromium.

@@ -7,6 +7,8 @@ import { settings } from '../core/settings.js';
 import { storage } from '../core/storage.js';
 import { play, LINES, soundState } from '../core/sound.js';
 import { TRASH } from '../core/vfs.js';
+import { tabs } from '../core/tabs.js';
+import { keepNewest, olderSize, points } from '../core/restore.js';
 import { person } from '../content.js';
 
 const btn = (label, onclick, props = {}) => h('button', { type: 'button', class: 'btn', onclick, ...props }, label);
@@ -97,18 +99,20 @@ register({
 
 // ---- Disk Cleanup ----
 register({
-  id: 'cleanup', name: 'Disk Cleanup', icon: 'cleanup', category: 'System', width: 380, height: 420, minWidth: 300, minHeight: 360, resizable: false, single: true, keywords: 'free space delete temporary recycle',
+  id: 'cleanup', name: 'Disk Cleanup', icon: 'cleanup', category: 'System', width: 390, height: 480, minWidth: 300, minHeight: 380, resizable: false, single: true, keywords: 'free space delete temporary recycle',
   open(win, args, os) {
     const { vfs, dialogs } = os; win.setTitle('Disk Cleanup for (C:)');
     const bytes = (v) => new TextEncoder().encode(JSON.stringify(v)).length;
+    const listed = (k) => (settings.get(k).length ? bytes(settings.get(k)) : 0);
     const ITEMS = [
-      { name: 'Recycle Bin', icon: 'recycle', on: true, size: () => vfs.size(TRASH), text: 'The Recycle Bin holds files you have deleted. They are not permanently removed until you empty it.', clean: () => vfs.emptyTrash() },
-      { name: 'Recently used programs', icon: 'run', on: true, size: () => (settings.get('recentApps').length ? bytes(settings.get('recentApps')) : 0), text: 'The list of programs you opened, which the Start menu shows. Clearing it removes no programs.', clean: () => settings.set('recentApps', []) },
-      { name: 'Recent documents', icon: 'documents', on: true, size: () => (settings.get('recentDocs').length ? bytes(settings.get('recentDocs')) : 0), text: 'The list of files you opened, which My Recent Documents shows. The files themselves stay.', clean: () => settings.set('recentDocs', []) },
+      { name: 'Recycle Bin', icon: 'recycle', on: true, size: () => vfs.size(TRASH), view: () => launch('explorer', { folder: TRASH }), text: 'The Recycle Bin holds files you have deleted. They are not permanently removed until you empty it.', clean: () => vfs.emptyTrash() },
+      { name: 'Internet Explorer history', icon: 'browser', on: false, size: () => listed('webHistory'), text: 'The list of pages you opened in Internet Explorer here, which the History bar shows. Your favorites stay.', clean: () => settings.set('webHistory', []) },
+      { name: 'Recently used programs', icon: 'run', on: true, size: () => listed('recentApps'), text: 'The list of programs you opened, which the Start menu shows. Clearing it removes no programs.', clean: () => settings.set('recentApps', []) },
+      { name: 'Recent documents', icon: 'documents', on: true, size: () => listed('recentDocs'), text: 'The list of files you opened, which My Recent Documents shows. The files themselves stay.', clean: () => settings.set('recentDocs', []) },
       { name: 'Your desktop background picture', icon: 'image', on: false, size: () => (os.wallpaper.hasCustom() && settings.get('wallpaper') !== 'custom' ? os.wallpaper.customData().length : 0), text: 'A picture of yours that was once the background and is not in use now.', clean: () => os.wallpaper.forget() },
     ];
-    const about = h('p'), total = h('strong'), ok = btn('OK', () => clean(), { 'data-autofocus': '' });
-    const rows = ITEMS.map((it) => { const c = h('input', { type: 'checkbox', checked: it.on }), out = h('output'); c.addEventListener('change', sum); c.addEventListener('focus', () => { about.textContent = it.text; }); return { it, c, out, el: h('label', null, c, icon(it.icon, 16), h('span', null, it.name), out) }; });
+    let at = 0; const view = btn('View Files', () => ITEMS[at].view()); const about = h('p'), total = h('strong'), ok = btn('OK', () => clean(), { 'data-autofocus': '' });
+    const rows = ITEMS.map((it, i) => { const c = h('input', { type: 'checkbox', checked: it.on }), out = h('output'); c.addEventListener('change', sum); c.addEventListener('focus', () => { at = i; about.textContent = it.text; view.hidden = !it.view; }); return { it, c, out, el: h('label', null, c, icon(it.icon, 16), h('span', null, it.name), out) }; });
     function sum() { let t = 0; for (const r of rows) { const n = r.it.size(); r.out.textContent = formatBytes(n); if (r.c.checked) t += n; } total.textContent = formatBytes(t); ok.disabled = !t; }
     async function clean() {
       const todo = rows.filter((r) => r.c.checked && r.it.size());
@@ -116,10 +120,17 @@ register({
       try { for (const r of todo) r.it.clean(); } catch (err) { await dialogs.error(err.message, 'Disk Cleanup', win); sum(); return; }
       play('recycle'); os.announce('Disk Cleanup is finished.'); win.close();
     }
-    win.scope.on(vfs, 'change', sum);
+    win.scope.on(vfs, 'change', sum); for (const k of ['webHistory', 'recentApps', 'recentDocs']) win.scope.add(settings.on(k, sum));
     about.textContent = ITEMS[0].text;
-    win.body.append(h('div', { class: 'tool-pad' }, h('p', null, 'You can use Disk Cleanup to free up disk space on (C:).'), h('span', null, 'Files to delete:'), h('div', { class: 'clean-list', role: 'group', 'aria-label': 'Files to delete' }, rows.map((r) => r.el)), h('p', null, 'Total amount of disk space you gain: ', total), h('fieldset', null, h('legend', null, 'Description'), about)),
-      h('div', { class: 'button-row' }, ok, btn('Cancel', () => win.close())));
+    const count = h('p', { role: 'status' }), older = btn('Clean up...', async () => {
+      if (!(await dialogs.confirm({ title: 'Disk Cleanup', owner: win, icon: 'question', text: 'Are you sure you want to delete all but the most recent restore point?', buttons: [{ label: '&Yes', value: true }, { label: '&No', value: false }] })) || win.closed) return;
+      const n = keepNewest(); play('recycle'); say(); os.announce(`${n} restore point${n === 1 ? ' was' : 's were'} deleted.`);
+    });
+    const say = () => { const n = points().length; older.disabled = n < 2; count.textContent = n < 2 ? (n ? 'There is one restore point, and it stays.' : 'There are no restore points.') : `${n} restore points. The older ones use ${formatBytes(olderSize())}.`; };
+    const more = (title, ic, text, ...kids) => h('fieldset', { class: 'clean-more' }, h('legend', null, title), icon(ic, 32), h('div', null, h('p', null, text), kids));
+    const t = tabs([{ id: 'clean', label: 'Disk Cleanup', build: () => h('div', { class: 'tool-pad' }, h('p', null, 'You can use Disk Cleanup to free up disk space on (C:).'), h('span', null, 'Files to delete:'), h('div', { class: 'clean-list', role: 'group', 'aria-label': 'Files to delete' }, rows.map((r) => r.el)), h('p', null, 'Total amount of disk space you gain: ', total), h('fieldset', null, h('legend', null, 'Description'), about, h('div', { class: 'clean-view' }, view))) },
+    { id: 'more', label: 'More Options', build: () => { say(); return h('div', { class: 'tool-pad' }, more('Windows components', 'logo', 'You can free more disk space by turning off the parts of Windows you do not use.', btn('Clean up...', () => launch('components'))), more('Installed programs', 'addremove', 'You can free more disk space by removing programs that you do not use.', btn('Clean up...', () => launch('programs'))), more('System Restore', 'restore', 'You can free more disk space by removing all but the most recent restore point.', count, older)); } }], { label: 'Disk Cleanup' });
+    win.body.append(t.strip, t.panel, h('div', { class: 'button-row' }, ok, btn('Cancel', () => win.close())));
     win.keys({ Escape: () => { win.close(); } });
     sum();
   },

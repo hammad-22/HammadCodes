@@ -1,6 +1,6 @@
 // Every program, for the tests that sweep through all of them. A test in
 // looks.spec.mjs fails when a new program is missing here.
-export const PROGRAMS = `explorer about resume projects contact run taskmgr display search tour help restore programs fonts unused printers printqueue addprinter photoprint netstatus netconn newconn addplace tasks addtask taskprops
+export const PROGRAMS = `explorer about resume projects contact run taskmgr display search tour help restore programs fonts unused printers printqueue addprinter photoprint netstatus netconn newconn components addplace tasks addtask taskprops
   security regedit admintools compmgmt msconfig services perfmon eventvwr devmgr transfer addshortcut control sounds mouse users datetime access folderopts taskbar system notepad wordpad charmap viewer volume defrag cleanup backup hyperterm msinfo dxdiag winver
   osk narrator utilman zipfolder extract region power binprops inetopt magnifier cmd calculator browser mail messenger chat compose addresses contactprops paint media recorder moviemaker mines reversi checkers solitaire
   inkwell powercalc tweakui deskman resizer slidewizard freecell spider hearts spades backgammon pinball orbit`.split(/\s+/);

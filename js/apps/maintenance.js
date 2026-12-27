@@ -3,7 +3,7 @@ import { register, launch, everyApp, isRemovable } from '../core/registry.js';
 import { h, formatDate } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
-import { dress } from '../core/wizard.js';
+import { dress, wizard } from '../core/wizard.js';
 import { points, savePoint, applyPoint } from '../core/restore.js';
 
 const btn = (label, onclick, props = {}) => h('button', { type: 'button', class: 'btn', onclick, ...props }, label);
@@ -64,7 +64,33 @@ register({
         a.id === sel ? h('div', { class: 'prog-more' }, h('span', null, view === 'remove' ? (last().includes(a.id) ? 'Used recently.' : 'Not used recently.') : 'Not installed.'), view === 'remove' ? btn('Remove', () => remove(a)) : btn('Add', () => add(a))) : null)));
       if (!apps.length) list.append(h('p', { class: 'empty-note' }, view === 'add' ? 'Every program is installed.' : 'There is nothing to remove.')); if (focus && !list.contains(document.activeElement)) (list.querySelector('button') || nav.querySelector('[tabindex="0"]')).focus();
     }
-    win.scope.on(settings, 'removedApps', draw); win.body.append(h('div', { class: 'progs' }, nav, h('div', { class: 'prog-main' }, title, note, list))); win.keys({ Escape: () => { win.close(); } }); draw();
+    win.scope.on(settings, 'removedApps', draw); win.body.append(h('div', { class: 'progs' }, h('div', { class: 'prog-side' }, nav, h('button', { type: 'button', onclick: () => launch('components') }, icon('logo', 32), h('span', null, 'Add/Remove Windows Components'))), h('div', { class: 'prog-main' }, title, note, list))); win.keys({ Escape: () => { win.close(); } }); draw();
+  },
+});
+
+// ---- Windows Components Wizard ----
+register({
+  id: 'components', name: 'Windows Components Wizard', icon: 'logo', category: null, width: 480, height: 400, minWidth: 300, minHeight: 360, resizable: false, single: true,
+  open(win, args, os) {
+    const gone = new Set(settings.get('removedApps')), all = everyApp().filter(isRemovable).sort((a, b) => a.name.localeCompare(b.name)), about = h('p', { class: 'hint', role: 'status' }), err = h('p', { class: 'field-error', role: 'alert' }), groups = [['Games', 'Games'], ['Accessories', 'Accessories and Utilities']];
+    const count = () => { const n = all.filter((a) => !gone.has(a.id)).length; about.textContent = `${n} of ${all.length} components installed`; };
+    const group = ([cat, title]) => {
+      const mine = all.filter((a) => a.category === cat), top = h('input', { type: 'checkbox' }), boxes = mine.map((a) => h('input', { type: 'checkbox', dataset: { app: a.id }, onchange: (e) => { if (e.target.checked) gone.delete(a.id); else gone.add(a.id); sync(); } }));
+      const sync = () => { boxes.forEach((b, i) => { b.checked = !gone.has(mine[i].id); }); const on = boxes.filter((b) => b.checked).length; top.checked = on === mine.length; top.indeterminate = on > 0 && on < mine.length; count(); };
+      top.addEventListener('change', () => { for (const a of mine) if (top.checked) gone.delete(a.id); else gone.add(a.id); sync(); }); sync();
+      return h('div', { role: 'group', 'aria-label': title }, h('label', { class: 'check-row comp-top' }, top, h('b', null, title)), mine.map((a, i) => h('label', { class: 'check-row comp' }, boxes[i], icon(a.icon, 16), h('span', null, a.name))));
+    };
+    const list = h('div', { class: 'wizard-list scroll' }, groups.map(group));
+    /** Closes a program before it goes, and stops if someone keeps it open. */
+    async function apply() {
+      const next = all.filter((a) => gone.has(a.id)).map((a) => a.id); err.textContent = '';
+      for (const w of [...os.wm.windows]) if (next.includes(w.appId) && !(await w.close())) { err.textContent = 'A program is still open. Close it, then click Next.'; return false; }
+      settings.set('removedApps', next); return !win.closed;
+    }
+    wizard(win, [
+      () => ({ body: [h('h2', null, 'Windows Components'), h('p', null, 'To add or remove a component, click its check box. Your resume, projects and the parts of Windows that open files always stay.'), list, about, err], ok: apply }),
+      () => [h('h2', null, 'Completing the Windows Components Wizard'), h('p', null, 'You have changed which components of Windows are installed.'), h('p', null, 'To close this wizard, click Finish.')],
+    ], () => {});
   },
 });
 

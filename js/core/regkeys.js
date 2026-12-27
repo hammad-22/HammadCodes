@@ -24,7 +24,7 @@ const PLACES = {
   [`${USER}\\Software\\Microsoft\\PowerToys\\PowerCalc`]: ['powerCalc'],
   [`${USER}\\Software\\Microsoft\\PowerToys\\Tweak UI`]: ['winMotion', 'hiddenApplets'],
   [`${CV}\\TaskManager`]: ['taskView', 'taskHide'],
-  [`${USER}\\Software\\Microsoft\\Paint`]: ['paintView'],
+  [`${USER}\\Software\\Microsoft\\Paint`]: ['paintView', 'customColors'],
   [`${USER}\\Software\\Microsoft\\Notepad`]: ['notepadWrap', 'notepadFont'],
   [`${USER}\\Printers`]: ['printers', 'pageSetup'],
   [`${CV}\\Explorer\\Advanced`]: ['rememberViews', 'folderViews', 'explorerView', 'picturesView', 'showHidden', 'singleClick', 'linkLines', 'newWindow', 'pathInTitle', 'pathInAddress', 'hideExt', 'infoTips', 'fontsView', 'restoreFolders', 'fileTypes', 'explorerPane', 'explorerFolders', 'explorerGroups', 'explorerColumns', 'explorerToolbar', 'explorerAddress', 'explorerStatus', 'controlView', 'searchFriend'],

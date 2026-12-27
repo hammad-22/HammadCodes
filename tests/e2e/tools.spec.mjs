@@ -71,3 +71,15 @@ test('Help: Index finds a keyword, topics can be kept as favorites, and History 
   await tool('Favorites'); await expect(w.locator('.help-row')).toHaveCount(1); await w.getByRole('button', { name: 'A program will not close', exact: true }).click(); await expect(w.locator('article h2')).toHaveText('A program will not close'); await tool('Favorites'); await w.getByRole('button', { name: /^Remove A program/ }).click(); await expect(w.getByRole('status')).toContainText('no favorites');
   await tool('History'); await expect(w.locator('.help-row')).toHaveCount(1); await w.getByRole('button', { name: 'Clear History' }).click(); await expect(w.getByRole('status')).toContainText('not opened any');
 });
+
+test('Disk Cleanup: View Files, browser history, and all but the newest restore point', async ({ page }) => {
+  await desk(page); await page.evaluate(async () => { const m = await import('/js/core/restore.js'); for (const n of ['One', 'Two', 'Three']) m.savePoint(n, XP.os.vfs.toJSON()); XP.os.settings.set('webHistory', [{ url: 'https://example.com/', title: 'Example', at: Date.now() }]); });
+  const w = await launch(page, 'cleanup'), id = page.locator('.window[data-app="cleanup"]'); await w.getByLabel('Internet Explorer history').check(); await expect(id.getByRole('button', { name: 'View Files' })).toBeHidden(); await w.getByLabel('Recycle Bin').focus(); await id.getByRole('button', { name: 'View Files' }).click(); await expect(page.locator('.window.active .title-text')).toContainText('Recycle Bin'); await page.evaluate(() => { XP.os.wm.active.close(); });
+  await id.getByRole('tab', { name: 'More Options' }).click(); await expect(id).toContainText('3 restore points'); await id.getByRole('button', { name: 'Clean up...' }).last().click(); await page.getByRole('button', { name: 'Yes' }).click(); await expect(id).toContainText('one restore point'); expect(await page.evaluate(async () => (await import('/js/core/restore.js')).points().map((p) => p.name))).toEqual(['Three']);
+  await id.getByRole('tab', { name: 'Disk Cleanup' }).click(); await id.getByRole('button', { name: 'OK' }).click(); await page.getByRole('button', { name: 'Yes' }).click(); await expect.poll(() => page.evaluate(() => XP.os.settings.get('webHistory').length)).toBe(0);
+});
+test('Windows Components Wizard takes a whole group out and puts one back', async ({ page }) => {
+  await desk(page); await launch(page, 'programs'); await page.getByRole('button', { name: 'Add/Remove Windows Components' }).click(); const w = page.locator('.window[data-app="components"]'), games = w.getByRole('checkbox', { name: 'Games' });
+  await games.uncheck(); await w.getByLabel('Minesweeper').check(); expect(await games.evaluate((b) => b.indeterminate)).toBe(true); await w.getByRole('button', { name: 'Next' }).click(); await w.getByRole('button', { name: 'Finish' }).click(); await expect(w).toHaveCount(0);
+  const gone = await page.evaluate(() => XP.os.settings.get('removedApps')); expect(gone).toContain('solitaire'); expect(gone).not.toContain('mines');
+});

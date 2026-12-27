@@ -28,3 +28,18 @@ test('Movie Maker: a finished movie is a real video with sound and the right len
 test('Movie Maker: saving can be canceled, and AutoMovie fills the storyboard', async ({ page }) => {
   await desk(page); await launch(page, 'moviemaker'); await menu(page, 'Tools', 'AutoMovie'); await expect(clips(page)).toHaveCount(4); await page.getByRole('button', { name: 'Save to my computer' }).click(); await page.locator('.mm-saving').getByRole('button', { name: 'Cancel' }).click(); await expect(page.locator('.mm-saving')).toHaveCount(0); await expect(page.locator('.window.active .statusbar')).toContainText('canceled');
 });
+
+test('Movie Maker timeline: clips as long as they last, trimming, seeking, zoom, split and combine', async ({ page }) => {
+  await desk(page); const w = await launch(page, 'moviemaker'); await page.locator('.mm-item', { hasText: 'Meadow' }).dblclick(); await page.locator('.mm-item', { hasText: 'Golden' }).dblclick(); await w.getByRole('button', { name: 'Show Timeline' }).click();
+  await expect(w.getByRole('listbox', { name: 'Timeline' })).toBeVisible(); const wide = (i) => clips(page).nth(i).evaluate((e) => e.offsetWidth), total = w.locator('.statusbar'); expect(await wide(0)).toBe(99);
+  const t = await clips(page).first().locator('.mm-trim').boundingBox(); await page.mouse.move(t.x + 4, t.y + 9); await page.mouse.down(); await page.mouse.move(t.x + 64, t.y + 9, { steps: 4 }); await page.mouse.up(); expect(await wide(0)).toBe(159); await expect(total).toContainText('0:13');
+  const r = await w.locator('.mm-lane.ruler').boundingBox(); await page.mouse.click(r.x + 84 + 80.6, r.y + 9); await expect(w.locator('.mm-time')).toContainText('0:04'); await clips(page).first().focus().catch(() => {}); await w.locator('.mm-board').focus(); await page.keyboard.press('Control+l'); await expect(clips(page)).toHaveCount(3); expect([await wide(0), await wide(1)]).toEqual([79, 79]); await expect(total).toContainText('0:13');
+  await page.keyboard.press('ArrowLeft'); await menu(page, 'Clip', 'Combine'); await expect(clips(page)).toHaveCount(2); expect(await wide(0)).toBe(159);
+  await page.keyboard.press('PageDown'); expect(await wide(0)).toBe(239); await menu(page, 'View', 'Storyboard'); await expect(w.getByRole('listbox', { name: 'Storyboard' })).toBeVisible(); await menu(page, 'View', 'Task Pane'); await expect(w.locator('.task-pane')).toBeHidden();
+});
+
+test('Movie Maker: cut, copy and paste clips, clear, and a still from the preview', async ({ page }) => {
+  await desk(page); const w = await launch(page, 'moviemaker'); await page.locator('.mm-item', { hasText: 'Meadow' }).dblclick(); await w.locator('.mm-board').focus(); await page.keyboard.press('Control+c'); await page.keyboard.press('Control+v'); await expect(clips(page)).toHaveCount(2); await page.keyboard.press('Control+x'); await expect(clips(page)).toHaveCount(1);
+  await expect.poll(async () => { const [r, g, b] = await pixel(page); return r + g + b; }).toBeGreaterThan(60); await menu(page, 'Tools', 'Take Picture from Preview'); await expect(w.locator('.mm-item')).toHaveCount(4); expect(await page.evaluate(() => XP.os.vfs.children('pictures').some((n) => n.name === 'Movie Still.jpg' && n.content.startsWith('data:image/jpeg')))).toBe(true);
+  await menu(page, 'Edit', 'Clear Storyboard'); await expect(clips(page)).toHaveCount(0); await page.keyboard.press('Control+z'); await expect(clips(page)).toHaveCount(1);
+});

@@ -42,3 +42,17 @@ test('Search: its menu bar starts a new search and changes what to look for', as
   await desk(page); const w = await launch(page, 'search'); await menu(page, 'View', 'Documents'); await page.locator('.window.active .menubar-item', { hasText: 'View' }).click(); await expect(page.locator('.menu-item[aria-checked="true"]').last()).toContainText('ocuments'); await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
   await menu(page, 'File', 'New Search'); await expect(w.getByText('What do you want to search for?')).toBeVisible();
 });
+
+test('Paint: Edit Colors by number, by the field and by a custom color, which is kept', async ({ page }) => {
+  const { w } = await start(page); await menu(page, 'Colors', 'Edit Colors...'); const d = page.locator('.window.active');
+  await d.getByLabel('Red:').fill('10'); await d.getByLabel('Green:').fill('200'); await d.getByLabel('Blue:').fill('60'); await expect(d.getByRole('img', { name: 'Color #0ac83c' })).toBeVisible(); await expect(d.getByLabel('Hue:')).toHaveValue('91');
+  await d.getByRole('button', { name: 'Add to Custom Colors' }).click(); await d.getByRole('button', { name: '#ff0000' }).click(); await expect(d.getByLabel('Red:')).toHaveValue('255'); await d.getByRole('button', { name: 'Custom color 1: #0ac83c' }).click(); await d.getByRole('button', { name: 'OK' }).click();
+  const front = w.locator('.paint-current i').last(); await expect(front).toHaveCSS('background-color', 'rgb(10, 200, 60)'); await w.getByRole('button', { name: 'Red', exact: true }).dblclick(); const f = await page.locator('.ec-field').boundingBox(); await page.mouse.click(f.x + f.width / 2, f.y + 2); await expect(page.locator('.window.active').getByLabel('Green:')).toHaveValue(/^2[45]\d$/); await page.keyboard.press('Escape'); await expect(front).toHaveCSS('background-color', 'rgb(255, 0, 0)');
+});
+
+test('Paint: Copy To saves the selection as a file, and Paste From brings one in', async ({ page }) => {
+  const { w, px, size } = await start(page); await page.locator('.paint-tool').first().waitFor(); await page.keyboard.press('Control+a'); await menu(page, 'Edit', 'Copy To...'); const d = page.locator('.window.active'); await d.getByLabel('File name:').fill('piece.png'); await d.getByRole('button', { name: 'Save' }).click();
+  expect(await page.evaluate(() => XP.os.vfs.children('pictures').find((n) => n.name === 'piece.png').content.startsWith('data:image/png'))).toBe(true);
+  await page.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 40; const x = c.getContext('2d'); x.fillStyle = '#f00'; x.fillRect(0, 0, 40, 40); XP.os.vfs.create('pictures', { name: 'aa.png', type: 'file', content: c.toDataURL() }); });
+  await page.keyboard.press('Escape'); await menu(page, 'Edit', 'Paste From...'); await page.locator('.window.active').getByLabel('File name:').fill('aa.png'); await page.locator('.window.active').getByRole('button', { name: 'Open' }).last().click(); await expect(w.locator('.paint-sel')).toBeVisible(); await page.keyboard.press('Escape'); await expect.poll(() => px(10, 10)).toBe('255,0,0'); expect(await size()).toEqual([560, 340]);
+});

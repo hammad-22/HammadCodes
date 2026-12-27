@@ -18,6 +18,10 @@ export function savePoint(name, disk, now = Date.now()) {
 }
 /** Drops the oldest points past the number to keep, or all of them. */
 export function trimPoints(all = false) { const list = points(); if (all) storage.remove(KEY); else if (list.length > room()) storage.write(KEY, list.slice(0, room())); }
+/** Keeps only the newest point, as Disk Cleanup offers. Returns how many went. */
+export function keepNewest() { const list = points(); if (list.length > 1) storage.write(KEY, list.slice(0, 1)); return Math.max(0, list.length - 1); }
+/** How many characters the older points take up in this browser. */
+export const olderSize = () => JSON.stringify(points().slice(1)).length - 2;
 /** One automatic point a day, if the disk is small enough not to crowd out the person's own files. */
 export function checkpoint(disk, now = Date.now()) {
   if (!storage.available || points().some((p) => day(p.at) === day(now)) || JSON.stringify(disk).length > AUTO_LIMIT) return false;
