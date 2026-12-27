@@ -24,7 +24,7 @@ export async function openPage(vfs, node, { links = true, look = '' } = {}) {
   for (const el of doc.querySelectorAll('link[rel~="stylesheet"][href]')) { const n = besides(vfs, node, el.getAttribute('href')); if (n?.type !== 'file') continue; const s = doc.createElement('style'); s.textContent = await text(n); el.replaceWith(s); }
   if (links) {
     const rule = doc.createElement('meta'); rule.setAttribute('http-equiv', 'Content-Security-Policy'); rule.setAttribute('content', RULES);
-    const tell = doc.createElement('script'); tell.textContent = "addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href');if(h[0]==='#')return;e.preventDefault();parent.postMessage({xpLink:h},'*')});addEventListener('submit',function(e){e.preventDefault()},true)";
+    const tell = doc.createElement('script'); tell.textContent = "addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href');if(h[0]==='#')return;e.preventDefault();parent.postMessage({xpLink:h},'*')});addEventListener('submit',function(e){e.preventDefault()},true);(function(f){addEventListener('message',function(e){var d=e.data;if(e.source===parent&&d&&typeof d.xpFind==='string')parent.postMessage({xpFound:!!f.call(window,d.xpFind,!!d.same,!!d.back,true)},'*')})})(window.find)";
     const first = doc.createElement('style'); first.textContent = look; doc.head.prepend(rule, tell, first);
   }
   return { title: doc.title.trim() || node.name, html: `<!DOCTYPE html>\n${doc.documentElement.outerHTML}` };

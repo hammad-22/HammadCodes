@@ -14,3 +14,4 @@ body > * { display: none !important; }
 .photo-sheet + .photo-sheet { break-before: page; } .photo-print { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .wp-print { font: 10pt/1.250 Arial, 'XP Private', sans-serif; color: #000; white-space: pre-wrap; } .wp-print p, .wp-print li { margin: 0; } .wp-print ul { margin: 0; padding-left: 24px; }
 .paint-print img { display: block; max-width: 100%; max-height: 98vh; height: auto; }
+.print-page { font: 11pt/1.400 "Times New Roman", Times, serif; color: #000; background: #fff; overflow-wrap: anywhere; } .print-page :is(h1, h2, h3) { break-after: avoid; } .print-page img { max-width: 100%; } .print-page :is(td, th) { border: 1px solid #888; padding: 2pt 5pt; } .print-page table { border-collapse: collapse; } .print-page :is(ul, ol) { padding-left: 22pt; list-style: revert; }

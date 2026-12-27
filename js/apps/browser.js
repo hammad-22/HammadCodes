@@ -9,6 +9,7 @@ import { download, h } from '../core/util.js';
 import { extOf } from '../core/vfs.js';
 import { besides, isPageName, openPage } from '../core/local-page.js';
 import { ZONES, complete, permits, zoneOf } from '../core/web-zones.js';
+import { findOnPage, linksBar, pageProperties, printable, searchBar } from './browser-extras.js';
 import { TEXT_SIZES, lookRules } from '../core/web-look.js';
 import { suggest } from '../shell/suggest.js';
 import { icon } from '../core/icons.js';
@@ -33,10 +34,11 @@ register({
     const trail = (label, from, to) => h('button', { type: 'button', class: 'tool-btn tool-drop desk-only', 'aria-label': label, title: label, 'aria-haspopup': 'menu', onclick: (e) => os.menu(() => from.map((url, i) => ({ label: named(url), action: () => { const moved = from.splice(i); moved.shift(); to.push(at, ...moved.reverse()); play('click'); show(url); } })).slice(-9).reverse(), { anchor: e.currentTarget, side: 'below' }, { label }) });
     const bBackTo = trail('Recent pages to go back to', back, ahead), bFwdTo = trail('Recent pages to go forward to', ahead, back);
     let bar = os.wm.compact ? '' : settings.get('webBar');
-    const showBar = (kind) => { bar = bar === kind ? '' : kind; if (!os.wm.compact) settings.set('webBar', bar); side.draw(); paintBars(); };
+    const showBar = (kind) => { bar = bar === kind ? '' : kind; if (!os.wm.compact) settings.set('webBar', bar); side.draw(); paintBars(); if (bar === 'search') search.focus(); else if (!bar) (view.querySelector('button, a, iframe') || addr).focus(); };
     const add = () => (!isWeb() ? null : addFavorite(os, win, { url: at, title: named(at) }));
     const organize = () => organizeFavorites(os, win);
-    const side = sideBar({ kind: () => bar, go: (url) => { if (os.wm.compact) { bar = ''; side.draw(); paintBars(); } go(url); }, close: () => { showBar(bar); view.querySelector('button, a, iframe')?.focus(); }, add, organize });
+    const visitFrom = (url) => { if (os.wm.compact) { bar = ''; side.draw(); paintBars(); } go(url); }, search = searchBar({ vfs, go: visitFrom });
+    const side = sideBar({ kind: () => bar, search, go: visitFrom, close: () => showBar(bar), add, organize });
     const addr = h('input', { class: 'field', type: 'text', inputmode: 'url', 'aria-label': 'Address', 'data-autofocus': '', autocomplete: 'off', autocapitalize: 'off', spellcheck: false });
     const view = h('div', { class: 'web-view' });
     const status = h('div', { class: 'statusbar', role: 'status' }, h('span', null, 'Done'), h('span', { class: 'zone' }, icon('browser', 16), h('span', null, ' Internet')));
@@ -64,7 +66,7 @@ register({
       bBack.disabled = !back.length;
       bFwd.disabled = !ahead.length;
       bBackTo.disabled = bBack.disabled; bFwdTo.disabled = bFwd.disabled;
-      note.hidden = true;
+      note.hidden = true; bPrint.disabled = !readable();
       paintZone();
       if (url === HOME) { view.replaceChildren(home()); status.firstChild.textContent = 'Done'; return; }
       if (url === BLANK) { view.replaceChildren(); status.firstChild.textContent = 'Done'; return; }
@@ -101,6 +103,17 @@ register({
     const place = (raw) => { const t = String(raw || '').trim().replace(/^file:\/*(?=[a-z]:)/i, ''); if (!/^[a-z]:[\\/]/i.test(t)) return normalizeUrl(raw); let n = null; try { n = vfs.resolve(decodeURI(t)) || vfs.resolve(t); } catch { n = vfs.resolve(t); } return n?.type === 'file' && isPageName(n.name) ? vfs.path(n.id) : null; };
     const openLocal = async () => { const r = await os.dialogs.file({ mode: 'open', owner: win, folder: isLocal(at) ? vfs.resolve(at)?.parent : undefined, filters: [{ label: 'Web pages (*.htm, *.html)', exts: ['htm', 'html'] }] }); if (r && !win.closed) go(vfs.path(r.node.id)); };
     const saveAs = async () => { const n = vfs.resolve(at); if (n) download(n.name, new Blob([(await openPage(vfs, n, { links: false })).html], { type: 'text/html' })); };
+    const isHome = () => at === HOME, readable = () => isHome() || isLocal(at);
+    async function print() { if (isHome()) { os.print(h('article', { class: 'print-page' }, h('h1', null, person.name), projects.map((p) => [h('h2', null, p.name), h('p', null, p.site), h('p', null, p.blurb)]), h('h2', null, 'Elsewhere'), h('ul', null, links.map((l) => h('li', null, `${l.label}: ${l.text}`)))), `${person.name}: projects and links`); return; } const n = isLocal(at) && vfs.resolve(at); if (n) { const page = await openPage(vfs, n, { links: false }); if (!win.closed) os.print(printable(page.html), page.title); } }
+    const find = () => { if (readable()) findOnPage(os, win, view); }, properties = () => { const n = isLocal(at) ? vfs.resolve(at) : null; pageProperties(os, win, { title: named(at), address: at, node: n, ic: n ? 'webpage' : 'browser', kind: isWeb() ? 'Web page' : 'HTML Document', zone: status.querySelector('.zone').textContent.trim() }); };
+    const sendLink = () => launch('compose', { to: '', subject: named(at), body: at }), toDesktop = () => { const n = vfs.create('desktop', { name: `${named(at).replace(/[\\/:*?"<>|]/g, ' ').trim().slice(0, 60) || 'Web page'}.url`, content: at }, { unique: true }); status.firstChild.textContent = `"${n.name}" is on the desktop.`; };
+    const sendItems = () => [{ label: '&Link by E-mail...', icon: 'mail', disabled: !isWeb(), action: sendLink }, { label: '&Shortcut to Desktop', icon: 'desktop', disabled: !isWeb(), action: toDesktop }];
+    /** Full Screen: only the page and the buttons. The browser around this desktop steps aside too, where it can. */
+    let whole = null; function fullScreen(on = !whole) {
+      if (on === !!whole) return; win.el.classList.toggle('web-full', on);
+      if (on) { whole = { max: win.maximized }; if (!win.maximized) win.setMaximized(true); document.documentElement.requestFullscreen?.().then(() => { if (whole) whole.asked = true; }, () => {}); } else { const { max, asked } = whole; whole = null; if (!max && win.maximized) win.setMaximized(false); if (asked && document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+    }
+    s.on(document, 'fullscreenchange', () => { if (whole?.asked && !document.fullscreenElement) fullScreen(false); }); s.add(() => { if (whole) fullScreen(false); });
     const source = () => { const n = vfs.resolve(at); if (n) launch(settings.get('webEditor'), { file: n.id }, { force: true }); };
     function go(raw) {
       const url = place(raw);
@@ -123,23 +136,25 @@ register({
     const goHome = () => go(settings.get('webHome'));
     const recent = () => { const list = recentAddresses(settings.get('webHistory')); return [{ label: HOME, icon: 'home', action: () => go(HOME) }, ...list.map((url) => ({ label: url.length > 70 ? `${url.slice(0, 69)}\u2026` : url, icon: 'link', action: () => go(url) }))]; };
     const addrDrop = h('button', { type: 'button', class: 'addr-drop', 'aria-label': 'Recent addresses', 'aria-haspopup': 'menu', onclick: () => os.menu(recent, { anchor: addr, side: 'below' }, { label: 'Recent addresses' }) });
+    const mailItems = () => [{ label: 'Read &Mail', icon: 'mail', action: () => launch('mail') }, { label: '&New Message...', action: () => launch('compose', {}, { force: true }) }, { label: 'Send a &Link...', disabled: !isWeb(), action: sendLink }];
     win.branded = true;
     win.setMenu(() => [
-      { label: '&File', items: [{ label: '&Open...', shortcut: 'Ctrl+O', action: openLocal }, { label: `&Edit with ${settings.get('webEditor') === 'wordpad' ? 'WordPad' : 'Notepad'}`, disabled: !isLocal(at), action: source }, { label: 'Save &As...', disabled: !isLocal(at), action: saveAs }, { sep: true }, { label: 'Open in new browser &tab', disabled: !isWeb(), action: () => window.open(at, '_blank', 'noopener') }, { sep: true }, { label: '&Close', action: () => win.close() }] },
-      { label: '&Edit', items: [{ label: '&Copy address', icon: 'copy', disabled: !isWeb() && !isLocal(at), action: () => navigator.clipboard?.writeText(at).then(() => { status.firstChild.textContent = 'Address copied'; }, () => {}) }, { label: '&Select address', shortcut: 'Ctrl+L', action: () => addr.focus() }] },
+      { label: '&File', items: [{ label: '&Open...', shortcut: 'Ctrl+O', action: openLocal }, { label: `&Edit with ${settings.get('webEditor') === 'wordpad' ? 'WordPad' : 'Notepad'}`, disabled: !isLocal(at), action: source }, { label: 'Save &As...', disabled: !isLocal(at), action: saveAs }, { sep: true }, { label: '&New', items: [{ label: '&Window', action: () => launch('browser', at === HOME ? {} : { url: at }, { force: true }) }, { label: '&Message', icon: 'mail', action: () => launch('compose', {}, { force: true }) }] }, { label: '&Print...', shortcut: 'Ctrl+P', icon: 'print', disabled: !readable(), action: print }, { label: 'Sen&d', items: sendItems }, { label: 'P&roperties', action: properties }, { sep: true }, { label: 'Open in new browser &tab', disabled: !isWeb(), action: () => window.open(at, '_blank', 'noopener') }, { sep: true }, { label: '&Close', action: () => win.close() }] },
+      { label: '&Edit', items: [{ label: '&Copy address', icon: 'copy', disabled: !isWeb() && !isLocal(at), action: () => navigator.clipboard?.writeText(at).then(() => { status.firstChild.textContent = 'Address copied'; }, () => {}) }, { label: '&Select address', shortcut: 'Ctrl+L', action: () => { settings.set('webAddress', true); addr.focus(); } }, { sep: true }, { label: '&Find (on This Page)...', shortcut: 'Ctrl+F', disabled: !readable(), action: find }] },
       { label: '&View', items: [{ label: '&Back', disabled: !back.length, action: () => move(back, ahead) }, { label: '&Forward', disabled: !ahead.length, action: () => move(ahead, back) }, { label: '&Home', shortcut: 'Alt+Home', action: goHome }, { sep: true },
-        { label: '&Explorer Bar', items: [{ label: '&Favorites', shortcut: 'Ctrl+I', checked: bar === 'favorites', action: () => showBar('favorites') }, { label: '&History', shortcut: 'Ctrl+H', checked: bar === 'history', action: () => showBar('history') }] }, { label: 'Status &Bar', checked: !status.hidden, action: () => settings.set('webStatus', status.hidden) }, { sep: true }, { label: '&Stop', action: stop }, { label: '&Refresh', shortcut: 'F5', action: () => show(at) }, { sep: true }, { label: 'Te&xt Size', items: Object.entries(TEXT_SIZES).map(([id, [label]]) => ({ label, radio: settings.get('webText') === id, action: () => settings.set('webText', id) })) }, { label: 'Sour&ce', disabled: !isLocal(at), action: source }] },
+        { label: '&Toolbars', items: [['webTools', '&Standard Buttons'], ['webAddress', '&Address Bar'], ['webLinks', '&Links']].map(([k, label]) => ({ label, checked: settings.get(k), action: () => settings.set(k, !settings.get(k)) })) }, { label: '&Explorer Bar', items: [{ label: '&Search', shortcut: 'Ctrl+E', checked: bar === 'search', action: () => showBar('search') }, { label: '&Favorites', shortcut: 'Ctrl+I', checked: bar === 'favorites', action: () => showBar('favorites') }, { label: '&History', shortcut: 'Ctrl+H', checked: bar === 'history', action: () => showBar('history') }] }, { label: 'Status &Bar', checked: !status.hidden, action: () => settings.set('webStatus', status.hidden) }, { sep: true }, { label: '&Stop', action: stop }, { label: '&Refresh', shortcut: 'F5', action: () => show(at) }, { sep: true }, { label: 'Te&xt Size', items: Object.entries(TEXT_SIZES).map(([id, [label]]) => ({ label, radio: settings.get('webText') === id, action: () => settings.set('webText', id) })) }, { label: 'Sour&ce', disabled: !isLocal(at), action: source }, { sep: true }, { label: 'F&ull Screen', shortcut: 'F11', checked: !!whole, action: () => fullScreen() }] },
       { label: 'F&avorites', items: favorites },
-      { label: '&Tools', items: [{ label: '&Pop-up Blocker', items: [{ label: settings.get('webPopups') ? 'Turn Off Pop-up &Blocker' : 'Turn On Pop-up &Blocker', action: () => settings.set('webPopups', !settings.get('webPopups')) }, { label: '&Pop-up Blocker Settings...', action: () => launch('inetopt', { tab: 'privacy' }) }] }, { sep: true }, { label: 'Windows &Update', icon: 'restore', action: () => launch('wupdate') }, { label: 'Internet &Options...', icon: 'browser', action: openOptions }, { sep: true }, { label: '&Control Panel...', icon: 'control', action: () => launch('control') }] },
+      { label: '&Tools', items: [{ label: '&Mail and News', items: () => mailItems() }, { label: '&Pop-up Blocker', items: [{ label: settings.get('webPopups') ? 'Turn Off Pop-up &Blocker' : 'Turn On Pop-up &Blocker', action: () => settings.set('webPopups', !settings.get('webPopups')) }, { label: '&Pop-up Blocker Settings...', action: () => launch('inetopt', { tab: 'privacy' }) }] }, { sep: true }, { label: 'Windows &Update', icon: 'restore', action: () => launch('wupdate') }, { label: 'Internet &Options...', icon: 'browser', action: openOptions }, { sep: true }, { label: '&Control Panel...', icon: 'control', action: () => launch('control') }] },
       { label: '&Help', items: [{ label: '&Why do some sites open in a new tab?', action: () => os.dialogs.alert({ title: 'Internet Explorer', owner: win, text: 'Many sites tell browsers not to show them inside another page, as a safety measure. This browser respects that and gives you a link that opens them in a real tab instead.' }) }] },
     ]);
-    win.keys({ F5: () => show(at), 'Mod+R': () => show(at), 'Alt+ArrowLeft': () => move(back, ahead), 'Alt+ArrowRight': () => move(ahead, back), 'Mod+L': () => addr.focus(), 'Mod+O': openLocal, 'Mod+D': add, 'Mod+I': () => showBar('favorites'), 'Mod+H': () => showBar('history'), 'Alt+Home': goHome, F4: () => addrDrop.click() });
+    win.keys({ F11: () => fullScreen(), 'Mod+F': find, 'Mod+P': () => { if (readable()) print(); }, 'Mod+E': () => showBar('search'), F5: () => show(at), 'Mod+R': () => show(at), 'Alt+ArrowLeft': () => move(back, ahead), 'Alt+ArrowRight': () => move(ahead, back), 'Mod+L': () => addr.focus(), 'Mod+O': openLocal, 'Mod+D': add, 'Mod+I': () => showBar('favorites'), 'Mod+H': () => showBar('history'), 'Alt+Home': goHome, F4: () => addrDrop.click() });
     win.address = () => at;
     win.on('args', (a) => { const n = a.file && vfs.get(a.file); if (n) go(isPageName(n.name) ? vfs.path(n.id) : n.content); else if (a.url) go(a.url); });
+    const bSearch = tool('Search', 'search', () => showBar('search'), 'Search'), bMail = tool('Mail', 'mail', (e) => os.menu(mailItems, { anchor: e.currentTarget, side: 'below' }, { label: 'Mail' })), bPrint = tool('Print', 'print', print), bWindow = h('button', { type: 'button', class: 'btn small web-restore', onclick: () => fullScreen(false) }, 'Restore'); bMail.setAttribute('aria-haspopup', 'menu');
     const bFav = tool('Favorites', 'star', () => showBar('favorites'), 'Favorites'), bHist = tool('History', 'datetime', () => showBar('history'), 'History');
     const bGo = h('button', { type: 'submit', class: 'tool-btn', 'aria-label': 'Go' }, icon('go', 18), h('span', null, 'Go'));
-    const paintBars = () => { bFav.setAttribute('aria-pressed', String(bar === 'favorites')); bHist.setAttribute('aria-pressed', String(bar === 'history')); status.hidden = !settings.get('webStatus'); bGo.hidden = !settings.get('webGo'); };
-    for (const k of ['webStatus', 'webGo']) s.on(settings, k, paintBars);
+    const paintBars = () => { bSearch.setAttribute('aria-pressed', String(bar === 'search')); tools.hidden = !settings.get('webTools') && !whole; addrBar.hidden = !settings.get('webAddress'); linkBar.hidden = !settings.get('webLinks'); bFav.setAttribute('aria-pressed', String(bar === 'favorites')); bHist.setAttribute('aria-pressed', String(bar === 'history')); status.hidden = !settings.get('webStatus'); bGo.hidden = !settings.get('webGo'); };
+    for (const k of ['webStatus', 'webGo', 'webTools', 'webAddress', 'webLinks']) s.on(settings, k, paintBars);
     for (const k of ['webFavorites', 'webHistory']) s.on(settings, k, side.draw);
     for (const k of ['webSites', 'webLevels', 'webPopups']) s.on(settings, k, paintZone);
     const paintText = () => { view.style.setProperty('--web-text', TEXT_SIZES[settings.get('webText')][1] / 16); }; paintText();
@@ -147,11 +162,12 @@ register({
     status.querySelector('.zone').addEventListener('dblclick', () => launch('inetopt', { tab: 'security' }));
     s.on(settings, 'webNote', () => { if (!settings.get('webNote')) note.hidden = true; });
     s.on(settings, 'webDays', () => settings.set('webHistory', prune(settings.get('webHistory'), settings.get('webDays'))));
+    const tools = h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Browser' }, bBack, bBackTo, bFwd, bFwdTo, tool('Stop', 'delete', stop), tool('Refresh', 'refresh', () => show(at)), tool('Home', 'home', goHome), h('span', { class: 'tool-sep' }), bSearch, bFav, bHist, h('span', { class: 'tool-sep desk-only' }), bMail, bPrint, bWindow), linkBar = linksBar(os, s, go);
+    const addrBar = h('form', { class: 'addressbar', onsubmit: (e) => { e.preventDefault(); go(addr.value); } }, h('span', { 'aria-hidden': 'true' }, 'Address'), h('div', { class: 'addr-box' }, h('span', { class: 'addr-icon' }, icon('link', 16)), addr, addrDrop, hints.el), bGo);
     paintBars();
     // The flag waves for as long as the status bar says that a page is opening.
     const watch = new MutationObserver(() => win.wave(/^Opening .*\.\.\.$/.test(status.firstChild.textContent))); watch.observe(status.firstChild, { childList: true, characterData: true, subtree: true }); s.add(() => watch.disconnect());
-    win.body.append(h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Browser' }, bBack, bBackTo, bFwd, bFwdTo, tool('Stop', 'delete', stop), tool('Refresh', 'refresh', () => show(at)), tool('Home', 'home', goHome), h('span', { class: 'tool-sep' }), bFav, bHist),
-    h('form', { class: 'addressbar', onsubmit: (e) => { e.preventDefault(); go(addr.value); } }, h('span', { 'aria-hidden': 'true' }, 'Address'), h('div', { class: 'addr-box' }, h('span', { class: 'addr-icon' }, icon('link', 16)), addr, addrDrop, hints.el), bGo), note, h('div', { class: 'web-main' }, side.el, view), status);
+    win.body.append(tools, addrBar, linkBar, note, h('div', { class: 'web-main' }, side.el, view), status);
     side.draw();
     const file = args.file && os.vfs.get(args.file);
     const first = file ? (isPageName(file.name) ? vfs.path(file.id) : normalizeUrl(file.content)) : place(args.url);

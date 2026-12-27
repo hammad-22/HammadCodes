@@ -18,7 +18,7 @@ const PLACES = {
   [`${USER}\\Software\\Microsoft\\Narrator`]: ['narratorVoice', 'narratorRate', 'narratorPitch', 'narratorVolume', 'narratorEvents', 'narratorKeys'],
   [`${USER}\\Software\\Microsoft\\Utility Manager`]: ['autoTools'],
   [`${USER}\\Software\\Microsoft\\Magnify`]: ['magLevel', 'magHeight', 'magMouse', 'magFocus', 'magText', 'magInvert'],
-  [`${USER}\\Software\\Microsoft\\Internet Explorer\\Main`]: ['webHome', 'webHistory', 'webFavorites', 'webDays', 'webBar', 'webStatus', 'webNote', 'webGo', 'webClick', 'webComplete', 'webEditor', 'webText', 'webLook'],
+  [`${USER}\\Software\\Microsoft\\Internet Explorer\\Main`]: ['webHome', 'webHistory', 'webFavorites', 'webDays', 'webBar', 'webTools', 'webAddress', 'webLinks', 'webStatus', 'webNote', 'webGo', 'webClick', 'webComplete', 'webEditor', 'webText', 'webLook'],
   [`${CV}\\Internet Settings\\Zones`]: ['webLevels', 'webSites', 'webPopups'],
   [`${USER}\\Software\\Microsoft\\MessengerService`]: ['msgName', 'msgStatus'],
   [`${USER}\\Software\\Microsoft\\PowerToys\\MSVDM`]: ['deskTools', 'deskShared', 'deskMotion', 'deskPapers'],

@@ -53,14 +53,15 @@ export function organizeFavorites(os, owner) {
 }
 
 /** The bar at the left of the window. `kind()` is 'favorites', 'history' or ''. */
-export function sideBar({ kind, go, close, add, organize }) {
+export function sideBar({ kind, go, close, add, organize, search }) {
   const el = h('aside', { class: 'web-side', hidden: true });
   const row = (label, ic, url) => h('button', { type: 'button', class: 'web-side-link', title: url, onclick: () => go(url) }, icon(ic, 16), h('span', null, label));
   function draw() {
-    const k = kind(); el.hidden = !k; if (!k) { el.replaceChildren(); return; }
-    const title = k === 'favorites' ? 'Favorites' : 'History', seen = new Map([...el.querySelectorAll('details')].map((d) => [d.dataset.key, d.open])), was = el.dataset.kind === k, top = el.lastElementChild?.scrollTop || 0;
+    const k = kind(); el.hidden = !k; if (!k) { el.replaceChildren(); delete el.dataset.kind; return; }
+    const title = { favorites: 'Favorites', search: 'Search' }[k] || 'History', seen = new Map([...el.querySelectorAll('details')].map((d) => [d.dataset.key, d.open])), was = el.dataset.kind === k, top = el.lastElementChild?.scrollTop || 0;
+    if (was && k === 'search') return; // what was found stays
     el.dataset.kind = k; el.setAttribute('aria-label', title);
-    const body = k === 'favorites'
+    const body = k === 'search' ? [search.el] : k === 'favorites'
       ? [h('div', { class: 'web-side-tools' }, h('button', { type: 'button', class: 'tool-btn', onclick: add }, icon('star', 16), 'Add...'), h('button', { type: 'button', class: 'tool-btn', onclick: organize }, icon('folder-open', 16), 'Organize...')), builtIn().map((f) => row(f.name, f.icon, f.url)), ownFavorites().map((f) => row(f.name, 'link', f.url))]
       : byDay(settings.get('webHistory')).map(([day, sites], i) => h('details', { open: seen.get(day) ?? i === 0, 'data-key': day }, h('summary', null, icon('datetime', 16), day), sites.map(([site, pages]) => h('details', { open: seen.get(`${day}/${site}`) ?? false, 'data-key': `${day}/${site}` }, h('summary', null, icon('folder', 16), site), pages.map((v) => row(v.title, 'link', v.url))))));
     if (k === 'history' && !body.length) body.push(h('p', { class: 'empty-note' }, 'No pages yet. Sites you open here are listed by day, only in this browser.'));
