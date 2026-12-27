@@ -9,7 +9,7 @@ Running list of what changed while Hammad is away. Newest at the bottom. Times a
 - Only claim tests that were run. Refresh the preview file only when the full suite passes.
 
 ## Next
-1. New things from the XP years, one or two at a time. Ideas: a whiteboard, Analog Recorder (Plus! Digital Media Edition), one more original game. Between them, more side by side checks: Themes and Appearance pages, Search with its toolbar, Printers, Fonts. Loading the largest programs only when they are opened would keep the page small (750 KB of code after sign-in now)
+1. New things from the XP years, one or two at a time. Ideas: a whiteboard, Analog Recorder (Plus! Digital Media Edition), one more original game. Between them, more side by side checks: Themes and Appearance pages, Scheduled Tasks and Network Connections (do they have the standard buttons and Address bar? js/shell/navbars.js has them), Views in Printers. Loading the largest programs only when they are opened would keep the page small (750 KB of code after sign-in now)
 2. Keyboard and Phone settings only if they can do something real
 3. The copy open in Yab on the Mac is at d97f6e1. Only Hammad's own words can reach that Mac session, so it needs a pull and a reload when they are back.
 
