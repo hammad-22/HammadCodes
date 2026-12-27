@@ -13,6 +13,7 @@ import { installTweaks } from './tweaks.js';
 import { installToolbars } from './toolbars.js';
 import { installCompat } from './compat.js';
 import { createSlideShow } from './slideshow.js';
+import { Alarms } from './alarms.js';
 import { useChars } from '../core/eudc.js';
 import { settings } from '../core/settings.js';
 import { autoUpdate } from '../apps/wupdate.js';
@@ -34,7 +35,7 @@ export function buildDesk(os) {
   os.desktop = createDesktop(os, $('icons'));
   os.desks = createDesks(os);
   const own = () => useChars(settings.get('eudc')).catch((err) => console.warn('The drawn characters could not be used.', err)); settings.on('eudc', own); own();
-  installTweaks(os); installToolbars(os); installCompat(os); os.slides = createSlideShow(os); setTimeout(autoUpdate, 45_000, os);
+  installTweaks(os); installToolbars(os); installCompat(os); os.slides = createSlideShow(os); os.alarms = new Alarms(os); setTimeout(autoUpdate, 45_000, os);
   installMouseKeys(os);
   installMouseWork(os);
   installEasyKeys(os);

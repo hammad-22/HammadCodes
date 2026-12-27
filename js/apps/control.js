@@ -8,7 +8,7 @@ import { icon } from '../core/icons.js';
 import { tabs } from '../core/tabs.js';
 import { settings } from '../core/settings.js';
 import { storage } from '../core/storage.js';
-import { play, decode, SOUND_EVENTS } from '../core/sound.js';
+import { play, channel, decode, SOUND_EVENTS } from '../core/sound.js';
 import { userSounds, MAX_BYTES } from '../core/user-sounds.js';
 import { PICTURES, pictureOf, ownPicture, squarePicture } from '../core/avatars.js';
 import { FONT_SIZES } from '../shell/access.js';
@@ -116,12 +116,14 @@ register({
   id: 'sounds', name: 'Sounds and Audio Devices', icon: 'sounds', category: null, width: 480, height: 540, minWidth: 320, minHeight: 440, resizable: false, sheet: true, single: true, keywords: 'volume mute sound scheme wav',
   open(win, args, os) {
     let sel = SOUND_EVENTS[0].id;
+    // A rising pair of notes from one side only.
+    const side = (pan, name) => btn(name, () => { const ch = channel(win.scope, 0.8, 'events'); if (!ch) return; ch.ctx.resume?.().catch(() => {}); [660, 880].forEach((f, i) => ch.tone({ f, t: i * 0.18, d: 0.3, v: 0.2, pan })); }, { 'aria-label': `Test the ${name.toLowerCase()} speaker` });
     function volumeTab(check) {
       const range = h('input', { type: 'range', min: 0, max: 100, step: 5, 'aria-label': 'Device volume' }), mute = h('input', { type: 'checkbox' }), out = h('output');
       const sync = () => { range.value = Math.round(settings.get('volume') * 100); out.textContent = `${range.value}%`; mute.checked = settings.get('muted'); };
       range.addEventListener('input', () => settings.set('volume', range.value / 100)); range.addEventListener('change', () => play('ding', { always: true })); mute.addEventListener('change', () => settings.set('muted', mute.checked));
       win.scope.on(settings, 'volume', sync); win.scope.on(settings, 'muted', sync); sync();
-      return h('div', { class: 'display-tab' }, group('Device volume', h('div', { class: 'cp-volume' }, icon('sounds', 32), h('span', null, 'Low'), range, h('span', null, 'High'), out), h('label', { class: 'check-row' }, mute, ' Mute'), check('trayVolume', 'Place volume icon in the taskbar'), h('div', { class: 'button-row' }, btn('Advanced...', () => launch('volume'), { 'aria-label': 'Volume of each program' }))), h('p', null, 'Volume changes take effect right away, for system sounds, music and games.'));
+      return h('div', { class: 'display-tab' }, group('Device volume', h('div', { class: 'cp-volume' }, icon('sounds', 32), h('span', null, 'Low'), range, h('span', null, 'High'), out), h('label', { class: 'check-row' }, mute, ' Mute'), check('trayVolume', 'Place volume icon in the taskbar'), h('div', { class: 'button-row' }, btn('Advanced...', () => launch('volume'), { 'aria-label': 'Volume of each program' }))), group('Speaker settings', h('p', null, 'Use these settings to test the speakers and to change how loud each one is.'), h('div', { class: 'speaker-row' }, side(-1, 'Left'), side(1, 'Right'), h('div', { class: 'button-row' }, btn('Speaker Volume...', () => launch('volume'))))), h('p', null, 'Volume changes take effect right away, for system sounds, music and games.'));
     }
     const build = ({ draft, set, check }) => {
       const list = h('div', { class: 'pick-list tall', role: 'listbox', 'aria-label': 'Program events', tabIndex: 0 }), name = h('output', { class: 'cp-sound' });

@@ -39,6 +39,7 @@ const PLACES = {
   [`${USER}\\Software\\Games\\Cards`]: ['solitaireDraw', 'solitaireOptions', 'solitaireBank', 'cardBack', 'freecellOptions', 'spiderSuits', 'spiderOptions', 'spiderSaved', 'heartsOptions', 'cardStats'],
   [`${USER}\\Software\\Games\\Checkers`]: ['checkersLevel', 'checkersHints'],
   [`${USER}\\Software\\Microsoft\\Dancer`]: ['dancer'],
+  [`${USER}\\Software\\Microsoft\\Alarm Clock`]: ['alarms', 'timerRing'],
   [`${USER}\\Software\\Games\\Light Leak`]: ['leakRoom', 'leakBest', 'leakSound'],
   [`${USER}\\Software\\Games\\Inkwell`]: ['inkBoard', 'inkBest', 'inkSound'],
   [`${USER}\\Environment`]: ['envVars'],

@@ -11,6 +11,7 @@ import { MAX_VISITS, MAX_FAVORITES, isVisit, isFavorite } from './web-log.js';
 import { Emitter } from './util.js';
 import { storage } from './storage.js';
 import { isTask } from './schedule.js';
+import { isAlarm, MAX_ALARMS, RINGS, SONGS } from './alarm.js';
 import { isContacts } from './contacts.js';
 import { isMemory } from './bbs.js';
 import { isChars } from './eudc.js';
@@ -106,6 +107,8 @@ const SCHEMA = {
   wallpaper: ['meadow', (v) => typeof v === 'string' && v.length < 40],
   slideShow: [{ on: false, every: 30, mix: false, folder: 'pictures' }, (v) => record(v) && bool(v.on) && bool(v.mix) && [1, 5, 10, 30, 60, 240, 1440].includes(v.every) && typeof v.folder === 'string' && v.folder.length < 60],
   dancer: [{ who: 'tripod', style: 'mix', size: 2, top: true }, (v) => record(v) && ['tripod', 'reel', 'timer'].includes(v.who) && ['mix', 'disco', 'robot', 'swing', 'shuffle'].includes(v.style) && [1, 2, 3].includes(v.size) && bool(v.top)],
+  alarms: [[], (v) => Array.isArray(v) && v.length <= MAX_ALARMS && v.every(isAlarm)],
+  timerRing: ['beep', (v) => Object.hasOwn(RINGS, v) || SONGS.some(([id]) => id === v)],
   colorQuality: ['32', oneOf('32', '16', '8')],
   wallpaperFit: ['fill', oneOf('fill', 'fit', 'center', 'tile')],
   desktopColor: ['#3a6ea8', (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)],
