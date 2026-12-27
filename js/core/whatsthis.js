@@ -83,7 +83,7 @@ export const NOTES = {
   Mute: 'Turns off every sound in Windows.',
   'Place volume icon in the taskbar': 'Shows the speaker beside the clock.',
   'Volume of each program': 'Opens Volume Control, with a slider for each kind of sound.',
-  'Save As': 'Saves the sounds of all events as a scheme with a name.',
+  'Save this sound scheme as': 'Saves the sounds of all events as a scheme with a name.',
   'Delete this sound scheme': 'Deletes the scheme you made. The sounds in use stay.',
   'Sound scheme': 'Changes the sounds of all events at once.',
   'Program events': 'Lists what can make a sound. An event with a speaker beside it has one.',
