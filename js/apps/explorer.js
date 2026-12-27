@@ -207,7 +207,7 @@ register({
           link('Make a web slide show', 'webpage', () => launch('slidewizard', { folder: at, files: view.selected().filter((id) => pictureSrc(vfs.get(id)?.content)) })),
           one && pictureSrc(one.content) ? [link('Print this picture', 'print', () => launch('photoprint', { files: [one.id] })), link('Set as desktop background', 'display', () => os.wallpaper.useImage(pictureSrc(one.content)))] : null),
         !vfs.isInside(at, 'music') ? null : box('Music Tasks', link('Play all', 'media', () => launch('media', { file: listing().find((n) => n.name.endsWith('.track'))?.id }), !listing().some((n) => n.name.endsWith('.track')))),
-        at !== 'network' ? null : box('Network Tasks', link('Add a network place', 'link', () => launch('addplace')), link('View network status', 'network', () => launch('netstatus'))),
+        at !== 'network' ? null : box('Network Tasks', link('Add a network place', 'link', () => launch('addplace')), link('View network connections', 'network', () => launch('netconn'))),
         box(inBin() ? 'Recycle Bin Tasks' : 'File and Folder Tasks', tasks),
         elsewhere,
         box('Details', h('p', { class: 'pane-info' }, h('b', null, sel.length > 1 ? `${sel.length} items selected` : nameOf(info)), sel.length > 1 ? null : [h('br'), kindOf(info), info.type === 'file' ? [h('br'), formatBytes(vfs.size(info.id)), h('br'), `Modified ${formatDate(info.modified)}`] : null, info.from ? [h('br'), `From ${info.from.path}`] : null]))].filter(Boolean));

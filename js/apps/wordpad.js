@@ -7,6 +7,7 @@ import { icon } from '../core/icons.js';
 import { isText } from '../core/pictures.js';
 import { TRASH, extOf } from '../core/vfs.js';
 import { FONTS, PLAIN, fromRtf, fromText, isRtf, paragraph, run, tidy, toRtf, toText, indents, tabStops, nextStop } from '../core/rtf.js';
+import { pictureNode, pictureRun, pictures } from './wp-pictures.js';
 
 const FILTERS = [{ label: 'Rich Text Format (*.rtf)', exts: ['rtf'] }, { label: 'Text Documents (*.txt)', exts: ['txt'] }, { label: 'All Files', exts: null }];
 // Points against the seven sizes a browser's own editing commands know.
@@ -23,7 +24,7 @@ export function toNodes(doc) {
   for (const p of doc) {
     const el = h(p.bullet ? 'li' : 'p', { style: { textAlign: p.align === 'left' ? '' : p.align, ...(p.bullet ? {} : indentStyle(p)) } });
     if (p.tabs.length && !p.bullet) el.dataset.tabs = p.tabs.join(' ');
-    for (const r of p.runs) el.append(h('span', { style: { fontFamily: r.font === PLAIN.font ? '' : `"${r.font.replace(/["\\]/g, '')}"`, fontSize: r.size === PLAIN.size ? '' : SIZES.find((s) => s[0] === r.size)?.[1] || `${r.size}pt`, fontWeight: r.b ? 'bold' : '', fontStyle: r.i ? 'italic' : '', textDecoration: [r.u && 'underline', r.s && 'line-through'].filter(Boolean).join(' '), color: r.color === PLAIN.color ? '' : r.color } }, r.text));
+    for (const r of p.runs) el.append(r.pic ? pictureNode(r.pic) : h('span', { style: { fontFamily: r.font === PLAIN.font ? '' : `"${r.font.replace(/["\\]/g, '')}"`, fontSize: r.size === PLAIN.size ? '' : SIZES.find((s) => s[0] === r.size)?.[1] || `${r.size}pt`, fontWeight: r.b ? 'bold' : '', fontStyle: r.i ? 'italic' : '', textDecoration: [r.u && 'underline', r.s && 'line-through'].filter(Boolean).join(' '), color: r.color === PLAIN.color ? '' : r.color } }, r.text));
     if (!p.runs.length) el.append(h('br'));
     if (p.bullet) { if (!ul) out.push(ul = h('ul')); ul.append(el); } else { ul = null; out.push(el); }
   }
@@ -65,6 +66,7 @@ export function fromPage(page) {
   const lines = (n, look) => {
     if (n.nodeType === 3) { if (n.data) { const [first, ...rest] = n.data.replace(/\u200b/g, '').split('\n'); cur ||= start(n.parentElement); if (first) cur.runs.push(run(first, look)); for (const t of rest) { doc.push(cur); cur = start(n.parentElement); if (t) cur.runs.push(run(t, look)); } } return; }
     if (n.nodeType !== 1) return;
+    if (n.tagName === 'IMG') { const r = pictureRun(n); if (r) { cur ||= start(n.parentElement); cur.runs.push(r); } return; }
     if (n.tagName === 'BR') { cur ||= start(n.parentElement); doc.push(cur); cur = null; return; }
     const st = getComputedStyle(n), block = st.display !== 'inline', deco = st.textDecorationLine || '';
     if (block && cur) { doc.push(cur); cur = null; }
@@ -98,7 +100,7 @@ register({
       show(rich ? fromRtf(n.content) : fromText(n.content)); settled();
     }
     async function settle() { if (!dirty()) return true; win.focus(); const a = await dialogs.saveChanges({ name, title: 'WordPad', owner: win }); return a === 'cancel' ? false : a === 'save' ? save() : true; }
-    const formatted = () => doc().some((p) => p.align !== 'left' || p.bullet || p.left || p.right || p.first || p.tabs.length || p.runs.some((r) => Object.keys(PLAIN).some((k) => r[k] !== PLAIN[k])));
+    const formatted = () => doc().some((p) => p.align !== 'left' || p.bullet || p.left || p.right || p.first || p.tabs.length || p.runs.some((r) => r.pic || Object.keys(PLAIN).some((k) => r[k] !== PLAIN[k])));
     /** Saving as text drops formatting, so say so first, as WordPad does. */
     const okPlain = async () => !formatted() || dialogs.confirm({ title: 'WordPad', owner: win, icon: 'warning', text: 'You are about to save the document in a Text-Only format, which will remove all formatting. Are you sure you want to do this?', buttons: [{ label: '&Yes', value: true }, { label: '&No', value: false }] });
     async function save() {
@@ -126,7 +128,15 @@ register({
     const exec = (cmd, value) => { back(); document.execCommand('styleWithCSS', false, true); const ok = document.execCommand(cmd, false, value); sync(); return ok; };
     const state = (cmd) => { try { return document.queryCommandState(cmd); } catch { return false; } };
     const insert = (text) => exec('insertText', text);
-    const paste = async () => { try { insert(await navigator.clipboard.readText()); } catch { dialogs.alert({ title: 'WordPad', owner: win, text: 'This browser does not let pages read the clipboard from a menu. Press Ctrl+V or Command+V to paste.' }); } };
+    const pics = pictures(win, os, page, { exec, back });
+    /** The first picture among pasted or dropped files. */
+    const pictureFile = (list) => [...(list || [])].find((f) => f.type.startsWith('image/'));
+    const paste = async () => { try {
+      for (const it of await navigator.clipboard.read?.() || []) {
+        if (it.types.includes('text/html') && pics.fromHtml(await (await it.getType('text/html')).text())) return;
+        const kind = !it.types.includes('text/plain') && it.types.find((t) => t.startsWith('image/')); if (kind) { await pics.addFile(await it.getType(kind)); return; }
+      }
+      insert(await navigator.clipboard.readText()); } catch { dialogs.alert({ title: 'WordPad', owner: win, text: 'This browser does not let pages read the clipboard from a menu. Press Ctrl+V or Command+V to paste.' }); } };
     const dateTime = async () => {
       const d = Date.now(), all = [dateText(d), dateText(d, { dateStyle: 'long' }), dateText(d, { dateStyle: 'full' }), timeText(d), dateTimeText(d)];
       const pick = await dialogs.modal({ title: 'Date and Time', owner: win, width: 300, build(w, done) { const l = h('select', { class: 'field', size: 6, 'aria-label': 'Available formats', 'data-autofocus': '', ondblclick: () => done(l.value) }, all.map((t) => h('option', { value: t }, t))); l.selectedIndex = 0; l.style.width = '100%'; w.body.append(h('form', { class: 'dialog-form', onsubmit: (e) => { e.preventDefault(); done(l.value); } }, h('label', null, 'Available formats:'), l, h('div', { class: 'button-row' }, h('button', { type: 'submit', class: 'btn' }, 'OK'), h('button', { type: 'button', class: 'btn', onclick: () => done(null) }, 'Cancel')))); } });
@@ -246,28 +256,28 @@ register({
     s.on(page, 'focus', () => { if (kept && !pressed && page.contains(kept.startContainer)) { const sel = getSelection(); sel.removeAllRanges(); sel.addRange(kept); } kept = null; });
     s.on(document, 'selectionchange', () => { const sel = getSelection(); if (sel.rangeCount && page.contains(sel.anchorNode)) { range = sel.getRangeAt(0).cloneRange(); sync(); } });
     // Pasted text comes in without another page's markup.
-    s.on(page, 'paste', (e) => { e.preventDefault(); insert(e.clipboardData.getData('text/plain')); });
-    s.on(page, 'drop', (e) => { e.preventDefault(); const t = e.dataTransfer?.getData('text/plain'); if (t) insert(t); });
+    s.on(page, 'paste', (e) => { e.preventDefault(); const d = e.clipboardData, t = d.getData('text/plain'), f = pictureFile(d.files); if (pics.fromHtml(d.getData('text/html'))) return; if (f && !t) pics.addFile(f); else insert(t); });
+    s.on(page, 'drop', (e) => { e.preventDefault(); const f = pictureFile(e.dataTransfer?.files); if (f) { e.stopPropagation(); pics.addFile(f); return; } const t = e.dataTransfer?.getData('text/plain'); if (t) insert(t); });
     s.on(page, 'keydown', (e) => { if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); exec('insertHTML', '<span>\t</span>'); } });
     s.on(page, 'input', () => { const at = range && [...page.children].filter((el) => range.intersectsNode(el)); if (at) layTabs(at); });
-    const ro = new ResizeObserver(() => { layTabs(page.children); drawMarks(); }); ro.observe(page); s.add(() => ro.disconnect());
+    const ro = new ResizeObserver(() => { layTabs(page.children); drawMarks(); pics.place(); }); ro.observe(page); s.add(() => ro.disconnect());
     const bars = () => { ruler.hidden = !showRuler; status.hidden = !showStatus; tools.hidden = !showTools; format.hidden = !showFormat; };
     win.setMenu(() => {
       const sel = !getSelection().isCollapsed && page.contains(getSelection().anchorNode);
       return [
         { label: '&File', items: [{ label: '&New', shortcut: 'Ctrl+Alt+N', action: fresh }, { label: '&Open...', shortcut: 'Ctrl+O', action: open }, { label: '&Save', shortcut: 'Ctrl+S', action: save }, { label: 'Save &As...', shortcut: 'Ctrl+Shift+S', action: saveAs }, { sep: true }, { label: 'Open from this &computer...', action: upload }, { label: '&Download a copy', action: () => download(plain || /\.rtf$/i.test(name) ? name : `${name.replace(/\.\w+$/, '')}.rtf`, new Blob([body()], { type: plain ? 'text/plain' : 'application/rtf' })) }, { sep: true }, { label: '&Print...', icon: 'print', shortcut: 'Ctrl+P', action: print }, { label: 'Print Pre&view', action: preview }, { label: 'Page Set&up...', action: () => pageSetup(os, win) }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
-        { label: '&Edit', items: [{ label: '&Undo', shortcut: 'Ctrl+Z', action: () => exec('undo') }, { label: '&Redo', shortcut: 'Ctrl+Y', action: () => exec('redo') }, { sep: true }, { label: 'Cu&t', icon: 'cut', shortcut: 'Ctrl+X', disabled: !sel, action: () => exec('cut') }, { label: '&Copy', icon: 'copy', shortcut: 'Ctrl+C', disabled: !sel, action: () => exec('copy') }, { label: '&Paste', icon: 'paste', shortcut: 'Ctrl+V', action: paste }, { label: 'Cle&ar', shortcut: 'Del', disabled: !sel, action: () => exec('delete') }, { label: 'Select A&ll', shortcut: 'Ctrl+A', action: () => exec('selectAll') }, { sep: true }, { label: '&Find...', shortcut: 'Ctrl+F', action: find }, { label: 'Find &Next', shortcut: 'F3', disabled: !last, action: () => findNext() }, { label: '&Replace...', shortcut: 'Ctrl+H', action: replace }] },
+        { label: '&Edit', items: [{ label: '&Undo', shortcut: 'Ctrl+Z', action: () => exec('undo') }, { label: '&Redo', shortcut: 'Ctrl+Y', action: () => exec('redo') }, { sep: true }, { label: 'Cu&t', icon: 'cut', shortcut: 'Ctrl+X', disabled: !sel, action: () => exec('cut') }, { label: '&Copy', icon: 'copy', shortcut: 'Ctrl+C', disabled: !sel, action: () => exec('copy') }, { label: '&Paste', icon: 'paste', shortcut: 'Ctrl+V', action: paste }, { label: 'Cle&ar', shortcut: 'Del', disabled: !sel, action: () => exec('delete') }, { label: 'Select A&ll', shortcut: 'Ctrl+A', action: () => exec('selectAll') }, { sep: true }, { label: '&Find...', shortcut: 'Ctrl+F', action: find }, { label: 'Find &Next', shortcut: 'F3', disabled: !last, action: () => findNext() }, { label: '&Replace...', shortcut: 'Ctrl+H', action: replace }, { sep: true }, { label: '&Object Properties...', shortcut: 'Alt+Enter', disabled: !pics.picked(), action: pics.properties }] },
         { label: '&View', items: [{ label: '&Toolbar', checked: showTools, action: () => { showTools = !showTools; bars(); } }, { label: '&Format Bar', checked: showFormat, action: () => { showFormat = !showFormat; bars(); } }, { label: '&Ruler', checked: showRuler, action: () => { showRuler = !showRuler; bars(); } }, { label: '&Status Bar', checked: showStatus, action: () => { showStatus = !showStatus; bars(); } }] },
-        { label: '&Insert', items: [{ label: '&Date and Time...', action: dateTime }] },
+        { label: '&Insert', items: [{ label: '&Date and Time...', action: dateTime }, { label: '&Picture...', icon: 'image', action: pics.fromDisk }, { label: 'Picture from this &computer...', action: pics.fromComputer }] },
         { label: 'F&ormat', items: [...[['&Bold', 'bold'], ['&Italic', 'italic'], ['&Underline', 'underline'], ['Stri&keout', 'strikeThrough']].map(([label, k]) => ({ label, checked: state(k), action: () => exec(k) })), { sep: true }, { label: 'Bullet St&yle', checked: state('insertUnorderedList'), action: () => exec('insertUnorderedList') }, { sep: true }, ...[['Align &Left', 'justifyLeft'], ['&Center', 'justifyCenter'], ['Align &Right', 'justifyRight']].map(([label, k]) => ({ label, radio: state(k), action: () => exec(k) })), { sep: true }, { label: '&Paragraph...', action: paragraphs }, { label: '&Tabs...', action: tabsBox }] },
         { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }] },
       ];
     });
-    win.keys({ 'Mod+S': save, 'Mod+Shift+S': saveAs, 'Mod+O': open, 'Mod+Alt+N': fresh, 'Mod+P': print, 'Mod+F': find, 'Mod+H': replace, F3: () => findNext(), 'Mod+B': () => exec('bold'), 'Mod+I': () => exec('italic'), 'Mod+U': () => exec('underline') });
+    win.keys({ 'Mod+S': save, 'Mod+Shift+S': saveAs, 'Mod+O': open, 'Mod+Alt+N': fresh, 'Mod+P': print, 'Mod+F': find, 'Mod+H': replace, F3: () => findNext(), 'Mod+B': () => exec('bold'), 'Mod+I': () => exec('italic'), 'Mod+U': () => exec('underline'), 'Alt+Enter': () => pics.properties() });
     s.on(vfs, 'change', () => { const n = fileId && vfs.get(fileId); if (n && n.name !== name) { name = n.name; title(); } });
     win.resume = () => (fileId ? { file: fileId } : {});
     win.beforeClose = settle;
-    win.body.append(tools, format, ruler, page, status);
+    win.body.append(tools, format, ruler, h('div', { class: 'wp-view' }, page, pics.frame), status);
     document.execCommand('defaultParagraphSeparator', false, 'p');
     show([paragraph()]); bars(); settled();
     if (args.file && vfs.get(args.file)) load(vfs.get(args.file));
