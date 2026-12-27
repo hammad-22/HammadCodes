@@ -82,7 +82,7 @@ export function createDialogs(os) {
         win.body.append(h('form', { class: 'dialog-form', onsubmit: submit },
           h('div', { class: 'prompt-main' }, ic ? icon(ic, 32) : null, h('label', { for: id }, text)), input, err,
           h('div', { class: 'button-row' }, h('button', { type: 'submit', class: 'btn' }, ok), button('Cancel', () => done(null)))));
-        setTimeout(() => input.select());
+        input.addEventListener('focus', () => input.select(), { once: true }); // not later: a fast first letter would be typed over
       },
     }),
 

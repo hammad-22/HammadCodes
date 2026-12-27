@@ -123,6 +123,7 @@
 .drive { display: flex; align-items: center; gap: 8px; width: 210px; padding: 3px; outline: none; } .drive b { font-weight: 400; } .drive small { display: block; color: #666; font-size: inherit; } .drive[aria-selected="true"] b { background: var(--select); color: #fff; } .drive:focus-visible b { outline: 1px dotted #000; } .drive b { padding: 0 2px; margin-left: -2px; }
 .explorer .phone-only, .compact .explorer .desk-only { display: none; } .compact .explorer .phone-only { display: inline-flex; }
 .compact .task-pane { width: 44vw; padding: 6px; }
+@media (max-width: 640px) { .folderlike .drives { padding: 4px 8px; } .folderlike .drive { width: 100%; } .folderlike .drive > span:last-child { min-width: 0; overflow-wrap: anywhere; } .folderlike .drive .icon { width: 32px; height: 32px; } }
 .drives[data-view="icons"] .drive { width: 96px; flex-direction: column; text-align: center; } .drives[data-view="icons"] .drive small { display: none; } .companion .task-pane[hidden] { display: none; }
 @media (max-width: 640px) { :is(.explorer, .folderlike) .toolbar .tool-btn span { display: none; } .addressbar > span { display: none; } }
 

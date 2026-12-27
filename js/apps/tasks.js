@@ -1,4 +1,5 @@
 // Scheduled Tasks: opens a program at a set time, while the page is open.
+import { panelBars } from '../shell/navbars.js';
 import { timeText, dateText } from '../core/region.js';
 import { register, launch, allApps, getApp } from '../core/registry.js';
 import { h, formatDate } from '../core/util.js';
@@ -65,7 +66,7 @@ export function startTasks(os) {
 }
 
 register({
-  id: 'tasks', name: 'Scheduled Tasks', icon: 'datetime', category: 'System', width: 680, height: 360, minWidth: 300, minHeight: 260, single: true, keywords: 'schedule timer reminder open program at time',
+  id: 'tasks', name: 'Scheduled Tasks', icon: 'datetime', category: 'System', width: 680, height: 420, minWidth: 300, minHeight: 260, single: true, keywords: 'schedule timer reminder open program at time',
   open(win, args, os) {
     let sel = null; const list = h('div', { class: 'ox-list sched', role: 'listbox', 'aria-label': 'Scheduled tasks', tabIndex: 0, 'data-autofocus': '' }), status = h('div', { class: 'statusbar', role: 'status' }, h('span'));
     const one = () => all().find((t) => t.id === sel), add = () => launch('addtask');
@@ -84,13 +85,13 @@ register({
     list.addEventListener('click', (e) => { if (pick(e) === 'add') add(); }); list.addEventListener('dblclick', (e) => { const id = pick(e); if (id && id !== 'add') props(); });
     list.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); if (pick(e) !== 'add') os.menu(items(), { x: e.clientX, y: e.clientY }, { label: 'Task' }); });
     list.addEventListener('keydown', (e) => { const ids = all().map((t) => t.id), i = ids.indexOf(sel), to = { ArrowDown: i + 1, ArrowUp: i - 1 }[e.key]; if (to !== undefined) { e.preventDefault(); if (ids[to]) { sel = ids[to]; draw(); } } else if (e.key === 'Delete') { e.preventDefault(); remove(); } else if (e.key === 'Enter') { e.preventDefault(); if (one()) props(); else add(); } else if (e.key === 'F2') { e.preventDefault(); rename(); } });
-    win.setMenu(() => [{ label: '&File', items: [{ label: '&Add Scheduled Task...', disabled: all().length >= LIMIT, action: add }, { sep: true }, ...items(), { sep: true }, { label: '&Close', action: () => win.close() }] }, { label: 'Adva&nced', items: [
+    win.branded = true; win.setMenu(() => [{ label: '&File', items: [{ label: '&Add Scheduled Task...', disabled: all().length >= LIMIT, action: add }, { sep: true }, ...items(), { sep: true }, { label: '&Close', action: () => win.close() }] }, { label: 'Adva&nced', items: [
       services.running('schedule') ? { label: '&Stop Using Task Scheduler', action: () => services.stop('schedule') } : { label: '&Start Using Task Scheduler', action: () => services.start('schedule') },
       { label: paused ? '&Continue Task Scheduler' : '&Pause Task Scheduler', disabled: !services.running('schedule'), action: () => { paused = !paused; draw(); } },
       { label: '&Notify Me of Missed Tasks', checked: settings.get('taskNotify'), action: () => settings.set('taskNotify', !settings.get('taskNotify')) }, { sep: true },
       { label: 'View &Log', action: () => { const f = os.vfs.childNamed('system', LOG); if (f) launch('notepad', { file: f.id }); else os.dialogs.alert({ title: 'Scheduled Tasks', owner: win, icon: 'info', text: 'The log is empty. No task has run yet.' }); } }] }, { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }] }]);
     win.scope.add(settings.on('tasks', draw)); win.scope.interval(draw, 30000); tell = draw; win.scope.add(() => { tell = () => {}; });
-    win.body.append(h('div', { class: 'ox-main' }, h('div', { class: 'ox-cols sched', 'aria-hidden': 'true' }, ['Name', 'Schedule', 'Next Run Time', 'Last Run Time', 'Status'].map((t) => h('span', null, t))), list), status); draw();
+    win.body.append(...panelBars(os, win), h('div', { class: 'ox-main' }, h('div', { class: 'ox-cols sched', 'aria-hidden': 'true' }, ['Name', 'Schedule', 'Next Run Time', 'Last Run Time', 'Status'].map((t) => h('span', null, t))), list), status); draw();
   },
 });
 

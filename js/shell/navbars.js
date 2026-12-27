@@ -35,11 +35,10 @@ export function addressBar(os, win, { menu = usual(win), menuLabel = 'Places', t
 
 /**
  * Both bars for a window that opens from Control Panel. Nothing comes before or after it,
- * so Back and Forward stay grey, as in a folder just opened. `views()` are the lines under Views.
+ * so Back and Forward stay grey, as in a folder just opened. `views()`, if any, are the lines under Views.
  */
 export function panelBars(os, win, views) {
   const up = () => launch('control'), find = () => launch('search'), still = (label, ic) => { const b = barButton(label, ic, () => {}); b.disabled = true; return b; }, line = () => h('span', { class: 'tool-sep' });
   win.body.classList.add('folderlike'); win.keys({ 'Alt+ArrowUp': up, F3: find });
-  return [h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Navigation' }, still('Back', 'back'), still('Forward', 'forward'), barButton('Up', 'up', up), line(), barButton('Search', 'search', find, 'Search', { always: true }), line(),
-    barButton('Views', 'pictures', (e) => os.menu(views, { anchor: e.currentTarget, side: 'below' }, { label: 'View' }), 'Views', { menu: true })), addressBar(os, win).el];
+  return [h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Navigation' }, still('Back', 'back'), still('Forward', 'forward'), barButton('Up', 'up', up), line(), barButton('Search', 'search', find, 'Search', { always: true }), ...(views ? [line(), barButton('Views', 'pictures', (e) => os.menu(views, { anchor: e.currentTarget, side: 'below' }, { label: 'View' }), 'Views', { menu: true })] : [])), addressBar(os, win).el];
 }

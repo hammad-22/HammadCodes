@@ -1,4 +1,5 @@
 // The Network Connections folder, and the wizard that adds to it.
+import { panelBars } from '../shell/navbars.js';
 import { register, launch } from '../core/registry.js';
 import { h } from '../core/util.js';
 import { icon } from '../core/icons.js';
@@ -8,7 +9,7 @@ import { wizard } from '../core/wizard.js';
 const LAN = 'Local Area Connection', online = () => navigator.onLine !== false;
 
 register({
-  id: 'netconn', name: 'Network Connections', icon: 'network', category: 'Accessories', width: 640, height: 430, minWidth: 300, minHeight: 280, single: true, keywords: 'internet lan status repair ncpa modem online',
+  id: 'netconn', name: 'Network Connections', icon: 'network', category: 'Accessories', width: 700, height: 500, minWidth: 300, minHeight: 280, single: true, keywords: 'internet lan status repair ncpa modem online',
   open(win, args, os) {
     const { vfs, dialogs } = os; let sel = 'lan', busy = false;
     const pane = h('nav', { class: 'task-pane', 'aria-label': 'Task pane' }), list = h('div', { class: 'drives', role: 'listbox', 'aria-label': 'Connections', tabIndex: 0, 'data-autofocus': '' });
@@ -30,6 +31,7 @@ register({
     const items = () => { const c = one(); return [{ label: c.id === 'lan' ? '&Status' : '&Open', bold: true, action: c.open }, ...(c.id === 'lan' ? [{ label: 'Re&pair', disabled: busy, action: repair }] : c.id === 'new' ? [] : [{ label: 'Open Containing &Folder', action: () => launch('explorer', { folder: vfs.get(c.id).parent }) }])]; };
     const link = (label, ic, fn) => h('button', { type: 'button', class: 'pane-link', onclick: fn }, icon(ic, 16), h('span', null, label)), box = (title, ...kids) => h('details', { class: 'pane-box', open: true }, h('summary', null, title), h('div', null, kids.filter(Boolean)));
     function draw() {
+      const n = all().length; status.firstChild.textContent = `${n} object${n === 1 ? '' : 's'}`;
       const c = one(); sel = c.id; const had = pane.contains(document.activeElement) && document.activeElement.textContent;
       list.replaceChildren(...groups().map(([t, l], i) => h('section', { role: 'group', 'aria-labelledby': `nc${win.id}-g${i}` }, h('h3', { id: `nc${win.id}-g${i}` }, t), h('div', null, l.map((x) => h('div', { class: 'drive', role: 'option', id: `nc${win.id}-${x.id}`, 'aria-selected': String(x.id === sel), dataset: { id: x.id } }, icon(x.icon, 48), h('span', null, h('b', null, x.name), h('small', null, x.state))))))));
       list.setAttribute('aria-activedescendant', `nc${win.id}-${sel}`);
@@ -47,14 +49,16 @@ register({
       if (e.key === 'Enter') { e.preventDefault(); one().open(); return; } if (!/^(Arrow|Home|End)/.test(e.key) || e.altKey) return; e.preventDefault();
       const l = all(), i = l.findIndex((c) => c.id === sel), to = e.key === 'Home' ? 0 : e.key === 'End' ? l.length - 1 : i + (/Up|Left/.test(e.key) ? -1 : 1); sel = l[Math.min(l.length - 1, Math.max(0, to))].id; draw(); list.querySelector('[aria-selected="true"]').scrollIntoView({ block: 'nearest' });
     });
+    let view = 'tiles'; const status = h('div', { class: 'statusbar', role: 'status' }, h('span')), viewItems = () => [['tiles', 'Tile&s'], ['icons', 'Ico&ns']].map(([k, label]) => ({ label, radio: view === k, action: () => { view = list.dataset.view = k; } }));
+    win.branded = true;
     win.setMenu(() => [
       { label: '&File', items: [...items(), { sep: true }, { label: '&New Connection...', action: () => launch('newconn') }, { sep: true }, { label: '&Close', action: () => win.close() }] },
-      { label: '&View', items: [{ label: '&Refresh', shortcut: 'F5', action: draw }] },
+      { label: '&View', items: [...viewItems(), { sep: true }, { label: '&Refresh', shortcut: 'F5', action: draw }] },
       { label: 'Adva&nced', items: [{ label: '&Internet Options...', action: () => launch('inetopt') }, { label: '&Services', action: () => launch('services') }] },
       { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help', { topic: 'network' }) }] },
     ]);
     win.keys({ F5: draw }); for (const t of ['online', 'offline']) win.scope.on(window, t, draw); win.scope.on(vfs, 'change', draw);
-    win.body.append(h('div', { class: 'explorer-main' }, pane, list)); draw();
+    win.body.append(...panelBars(os, win, viewItems), h('div', { class: 'explorer-main' }, pane, list), status); draw();
   },
 });
 

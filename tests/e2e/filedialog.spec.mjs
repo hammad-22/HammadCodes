@@ -18,3 +18,10 @@ test('Save As from a place that is only a list saves to My Documents', async ({ 
   await desk(page); await launch(page, 'notepad'); await page.locator('.window[data-app="notepad"] textarea').fill('kept'); await page.keyboard.press('Control+s'); const d = page.getByRole('dialog', { name: 'Save As' }); await d.getByRole('button', { name: 'My Computer' }).click(); await d.getByLabel('File name:').fill('kept'); await d.getByRole('button', { name: 'Save', exact: true }).click(); await expect(d).toHaveCount(0);
   expect(await page.evaluate(() => XP.os.vfs.childNamed('documents', 'kept.txt')?.content)).toBe('kept');
 });
+
+test('A prompt keeps the first letters when typing starts at once, and typing replaces what was there', async ({ page }) => {
+  await desk(page); const got = await page.evaluate(async () => {
+    const said = XP.os.dialogs.prompt({ title: 'Name', text: 'Name:', value: 'Old name' }), input = document.querySelector('.window.active input'); await new Promise((ok) => { if (document.activeElement === input) ok(); else input.addEventListener('focus', ok, { once: true }); });
+    document.execCommand('insertText', false, 'N'); await new Promise((ok) => setTimeout(ok, 50)); document.execCommand('insertText', false, 'ew'); const v = input.value; input.form.requestSubmit(); return [v, await said];
+  }); expect(got).toEqual(['New', 'New']);
+});

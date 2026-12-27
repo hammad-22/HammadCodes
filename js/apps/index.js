@@ -31,6 +31,7 @@ import './powertoys.js';
 import './slideshow-wizard.js';
 import './inkwell.js';
 import './lightleak.js';
+import './swatchbook.js';
 import './journal.js';
 import './stickynotes.js';
 import './power-calc.js';
