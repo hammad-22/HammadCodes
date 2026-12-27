@@ -1,5 +1,5 @@
 // Character Map: find a character, see it large, copy it.
-import { register } from '../core/registry.js';
+import { register, launch } from '../core/registry.js';
 import { h } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { FONTS } from '../core/rtf.js';
@@ -73,14 +73,19 @@ register({
       else if (e.key === ' ') { e.preventDefault(); zoomed = !zoomed; mark(); }
     });
     const group = h('select', { class: 'field', 'aria-label': 'Group by' }, h('option', { value: '' }, 'All'), BLOCKS.map((b) => h('option', { value: b[0] }, b[0])), h('option', { value: 'private' }, 'Private Characters')), drawn = () => Object.keys(settings.get('eudc')).map((k) => parseInt(k, 16)).sort((a, b) => a - b);
-    const extra = h('div', { class: 'cm-extra' }, h('label', { class: 'cm-row' }, h('span', null, 'Group by:'), group), h('div', { class: 'cm-row' }, find));
+    // Four digits jump to that character, as in Windows.
+    const code = h('input', { type: 'text', class: 'field cm-code', maxLength: 4, 'aria-label': 'Go to Unicode', autocomplete: 'off', spellcheck: false, oninput: () => {
+      if (!/^[0-9a-f]{4}$/i.test(code.value)) return; const want = parseInt(code.value, 16); if (!list.includes(want)) { find.value = ''; group.value = ''; seek(); }
+      const i = list.indexOf(want); if (i < 0) { status.firstChild.textContent = `U+${code.value.toUpperCase()} is not in this list.`; status.lastChild.textContent = ''; return; } at = i; mark();
+    } });
+    const extra = h('div', { class: 'cm-extra' }, h('div', { class: 'cm-row' }, h('label', { class: 'cm-row' }, h('span', null, 'Group by:'), group), h('label', { class: 'cm-row cm-go' }, h('span', null, 'Go to Unicode:'), code)), h('div', { class: 'cm-row' }, find));
     const more = h('input', { type: 'checkbox', checked: settings.get('charmapAdvanced') });
     const advanced = () => { extra.hidden = !more.checked; if (!more.checked && (find.value || group.value)) { find.value = ''; group.value = ''; seek(); } };
     s.on(more, 'change', () => { settings.set('charmapAdvanced', more.checked); advanced(); });
     function seek() { const q = find.value.trim().toLowerCase(), hex = /^(?:u\+)?([0-9a-f]{4})$/.exec(q)?.[1]; const from = group.value === 'private' ? drawn() : inBlock(group.value); list = !q ? from : from.filter((c) => { const t = String.fromCodePoint(c); return t === find.value.trim() || c === parseInt(hex, 16) || charName(t).toLowerCase().includes(q); }); at = 0; zoomed = false; fill(); }
     s.on(find, 'input', seek); s.on(group, 'change', seek);
     s.on(out, 'input', count);
-    win.body.append(h('div', { class: 'cm' }, h('label', { class: 'cm-row' }, h('span', null, 'Font:'), font), grid,
+    win.body.append(h('div', { class: 'cm' }, h('div', { class: 'cm-row' }, h('span', { 'aria-hidden': 'true' }, 'Font:'), font, h('button', { type: 'button', class: 'btn', onclick: () => launch('help', { topic: 'charmap' }) }, 'Help')), grid,
       h('div', { class: 'cm-row' }, h('span', { 'aria-hidden': 'true' }, 'Characters to copy:'), out, h('button', { type: 'button', class: 'btn', onclick: add }, 'Select'), copy), h('label', { class: 'check-row' }, more, ' Advanced view'), extra), big, status);
     const start = (a) => { if (a.group !== 'private') return; more.checked = true; extra.hidden = false; group.value = 'private'; seek(); }; s.on(settings, 'eudc', () => { if (group.value === 'private') seek(); }); win.on('args', start);
     advanced(); look(); fill(); start(args);

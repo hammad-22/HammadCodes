@@ -4,12 +4,13 @@ import { register } from '../core/registry.js';
 import { h, reducedMotion } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { channel } from '../core/sound.js';
+import { bestOf, bestScores, lostTune, wonTune } from './level-game.js';
 import { BOARDS, COLORS, H, INK, InkGame, R, SPILLS, W } from '../core/ink-game.js';
 
 const DYE = [['#f4f5f7', '#a9b0bd', '#5f6877'], ['#ff9d8a', '#dc3a26', '#8c1509'], ['#9cc6ff', '#2f6fd6', '#123c8c'], ['#a9e88f', '#3f9c2c', '#1c5a10'], ['#ffeb9a', '#eab01e', '#94640a']];
 const LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
-const best = (i) => settings.get('inkBest')[i] || 0;
+const best = (i) => bestOf('inkBest', i);
 
 /** A mark for each color, so that the game does not depend on telling colors apart. */
 function mark(x, color, r) {
@@ -67,7 +68,7 @@ register({
       wall: () => tone({ f: 210, to: 140, d: 0.05, v: 0.09, type: 'triangle' }), ink: () => { tone({ f: 640, to: 900, d: 0.09, v: 0.12 }); tone({ f: 1280, d: 0.05, v: 0.03 }); }, knock: () => tone({ f: 900, to: 760, d: 0.04, v: 0.12, type: 'triangle' }),
       ball: () => tone({ f: 330, to: 520, d: 0.14, v: 0.12 }), dye: () => [0, 0.07, 0.14].forEach((t, i) => tone({ f: 440 + i * 110, t, d: 0.1, v: 0.09 })), crack: () => { ch?.noise({ d: 0.09, v: settings.get('inkSound') ? 0.16 : 0, f: 1500 }); tone({ f: 160, to: 90, d: 0.08, v: 0.12 }); },
       well: () => { tone({ f: 520, to: 170, d: 0.22, v: 0.15 }); [659, 880].forEach((f, i) => tone({ f, t: 0.16 + i * 0.09, d: 0.22, v: 0.1 })); }, spill: () => { tone({ f: 240, to: 80, d: 0.4, v: 0.18, type: 'triangle' }); tone({ f: 252, to: 84, d: 0.4, v: 0.12, type: 'triangle' }); },
-      won: () => [523, 659, 784, 1047].forEach((f, i) => tone({ f, t: i * 0.11, d: 0.4, v: 0.12 })), lost: () => [392, 330, 262].forEach((f, i) => tone({ f, t: i * 0.17, d: 0.4, v: 0.12 })),
+      won: () => wonTune(tone), lost: () => lostTune(tone),
     };
 
     // ---- The panels ----
@@ -154,10 +155,7 @@ register({
     win.on('blur', () => { if (!win.children.size) pause(); }); win.on('minimize', pause); s.on(document, 'visibilitychange', () => { if (document.hidden) pause(); });
 
     // ---- Menus ----
-    const scores = () => os.dialogs.modal({ title: 'Best Scores', owner: win, width: 330, build(w, done) {
-      const list = h('table', { class: 'ink-scores' }), draw = () => { const total = BOARDS.reduce((n, _, i) => n + best(i), 0); list.replaceChildren(h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Board'), h('th', { scope: 'col' }, 'Score'))), h('tbody', null, BOARDS.map((b, i) => h('tr', null, h('td', null, `${i + 1}. ${b.name}`), h('td', null, best(i) || '-')))), h('tfoot', null, h('tr', null, h('th', { scope: 'row' }, 'Total'), h('td', null, total)))); };
-      draw(); w.body.append(h('div', { class: 'tool-pad' }, list), h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn', onclick: () => { settings.set('inkBest', {}); draw(); } }, 'Reset Scores'), h('button', { type: 'button', class: 'btn', 'data-autofocus': '', onclick: () => done(true) }, 'OK')));
-    } });
+    const scores = () => bestScores(os, win, 'inkBest', 'Board', BOARDS.map((b) => b.name));
     const help = () => { pause(); os.dialogs.alert({ title: 'How to play Inkwell', owner: win, text: 'Marbles roll across the page and bounce off whatever they meet. Draw lines to turn them, and lead each one to the well of its own color. A line is used up when a marble hits it.\n\nA gray marble may go in any well, and any marble may go in a gray well. The wrong well is a spill, and three spills spoil the page.\n\nColored blocks dye a marble, cracked blocks break, and striped gates let only their own color through.\n\nMouse or finger: drag to draw. Right-click a line, or use Eraser, to rub it out.\nKeyboard: arrow keys move the pen, Space starts and ends a line, Delete rubs out, P pauses.' }); };
     win.setMenu(() => [
       { label: '&Game', items: [

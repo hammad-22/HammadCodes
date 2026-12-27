@@ -33,6 +33,8 @@ const buttons = (v) => record(v) && Array.isArray(v.items) && v.items.length <= 
 const SCHEMA = {
   volume: [0.6, num(0, 1)],
   muted: [false, bool],
+  balance: [0, num(-1, 1)],
+  mixerHidden: [[], (v) => Array.isArray(v) && v.length <= 3 && v.every((id) => ['events', 'music', 'games'].includes(id))],
   mixer: [{}, (v) => record(v) && Object.values(v).every((l) => record(l) && num(0, 1)(l.v) && num(-1, 1)(l.b) && bool(l.m))],
   soundMap: [{}, isMap],
   soundSchemes: [{}, (v) => record(v) && Object.keys(v).length <= 12 && Object.entries(v).every(([k, x]) => k.length <= 40 && record(x) && Array.isArray(x.silent) && x.silent.length < 40 && x.silent.every((s) => typeof s === 'string') && isMap(x.map))],
@@ -216,6 +218,9 @@ const SCHEMA = {
   sticky: [{ notes: [{ s: [], t: '', d: 0 }], at: 0, ink: '#14399a', top: false }, (v) => record(v) && Array.isArray(v.notes) && v.notes.length >= 1 && v.notes.length <= 30 && v.notes.every((n) => record(n) && Array.isArray(n.s) && n.s.length <= 200 && n.s.every(isStroke) && typeof n.t === 'string' && n.t.length <= 1000 && Number.isFinite(n.d)) && Number.isInteger(v.at) && v.at >= 0 && v.at < v.notes.length && /^#[0-9a-f]{6}$/.test(v.ink) && bool(v.top)],
   inkBest: [{}, (v) => record(v) && Object.entries(v).every(([k, n]) => /^\d{1,2}$/.test(k) && Number.isInteger(n) && n >= 0 && n < 1e6)],
   inkSound: [true, bool],
+  leakRoom: [0, (v) => Number.isInteger(v) && v >= 0 && v <= 9],
+  leakBest: [{}, (v) => record(v) && Object.entries(v).every(([k, n]) => /^\d$/.test(k) && Number.isInteger(n) && n >= 0 && n < 1e6)],
+  leakSound: [true, bool],
   helpFavorites: [[], ids],
   helpHistory: [[], ids],
   mailRead: [false, bool],

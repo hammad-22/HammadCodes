@@ -252,6 +252,7 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 
 /* ---- Volume Control, Defragmenter, Cleanup, System Information, About Windows ---- */
 .mix { flex: 1; min-height: 0; overflow: auto; display: flex; padding: 10px 4px; } .mix > section { flex: 1 0 94px; display: flex; flex-direction: column; gap: 7px; align-items: center; padding: 0 9px; border-right: 1px solid var(--panel-line); box-shadow: 1px 0 #fff; text-align: center; } .mix > section:last-child { border: 0; box-shadow: none; }
+.mix > section[hidden] { display: none; } .mix-balance { display: flex; align-items: center; gap: 2px; } .mix-balance svg { width: 12px; height: 12px; flex: none; } .mix-balance svg:first-child { transform: scaleX(-1); } .mix .mix-balance input { width: 58px; margin: 0; } @media (max-width: 480px) { .mix { flex-wrap: wrap; row-gap: 14px; } .mix > section { flex-basis: 45%; } }
 .mix h3 { font: inherit; min-height: 2.600em; } .mix input[type="range"] { width: 76px; } .mix .up { flex: none; position: relative; width: 40px; height: 118px; } .mix .up input { position: absolute; left: -36px; top: 48px; width: 112px; transform: rotate(-90deg); } .mix label { align-self: flex-start; } .mix small { font-size: var(--text-sm); }
 .tool-pad { flex: 1; min-height: 0; overflow: auto; padding: 10px; display: flex; flex-direction: column; gap: 9px; } .tool-pad p { white-space: pre-wrap; }
 .vol-list { flex: none; background: #fff; border: 1px solid var(--field-line); overflow: auto; } .vol-list table { width: 100%; border-collapse: collapse; } .vol-list th { text-align: left; font-weight: 400; background: var(--panel); border-right: 1px solid var(--panel-line); padding: 3px 6px; white-space: nowrap; } .vol-list td { padding: 3px 6px; white-space: nowrap; } .vol-list tbody tr { background: var(--select); color: #fff; } .vol-list td .icon { display: inline-block; vertical-align: -3px; margin-right: 5px; }
@@ -453,6 +454,7 @@ select.field[size], [data-theme] select.field[size] { background: var(--field); 
 /* ---- Narrator, Utility Manager ---- */
 .nr-opts { display: grid; gap: 3px; } .nr-line { min-height: 3.900em; overflow-wrap: anywhere; } .nv-grid { display: grid; grid-template-columns: 60px 1fr; gap: 8px; align-items: center; padding: 12px 12px 0; } .nv-grid > * { min-width: 0; } .um-list { height: auto; } .um-row { justify-content: flex-start; }
 .wp-replace { grid-template-columns: 90px 1fr; } .wp-para { padding: 10px 12px 0; } .wp-para .nv-grid { grid-template-columns: 76px 1fr; padding: 4px 0; }
+.cm-row > .cm-row { flex: 1; min-width: 0; } .cm-row > .cm-go { flex: none; } .cm-row .cm-code { flex: none; width: 52px; text-transform: uppercase; } @media (max-width: 480px) { .cm-extra > .cm-row { flex-wrap: wrap; } }
 .cm-extra { display: grid; gap: 8px; } .cm-extra[hidden] { display: none; } .cm-extra .cm-row > span { white-space: nowrap; }
 
 /* ---- Compressed folders ---- */
@@ -533,6 +535,8 @@ select.field[size], [data-theme] select.field[size] { background: var(--field); 
 .ink-spills { display: flex; gap: 3px; } .ink-spills i { width: 11px; height: 11px; border-radius: 50% 50% 50% 0; transform: rotate(135deg); border: 1px solid #16203a; background: #fff; } .ink-spills .spilled { background: #16203a; }
 .ink-stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; } .ink-page { position: absolute; touch-action: none; border-radius: 2px; box-shadow: 0 0 0 1px #6d4a28; outline: none; cursor: crosshair; } .ink-page:focus-visible { box-shadow: 0 0 0 2px var(--focus); } .ink-page.rubbing { cursor: cell; }
 .ink-note { position: relative; max-width: min(290px, 88%); padding: 14px 18px; display: grid; gap: 8px; justify-items: center; text-align: center; background: #fff; border: 1px solid #16203a; box-shadow: 3px 3px 0 rgba(22, 32, 58, .35); } .ink-note[hidden] { display: none; } .ink-note strong { font-size: 15px; }
+.ink-page.leak-room { cursor: var(--cur-ns); } .ink-page.leak-room.across { cursor: var(--cur-ew); } .leak-count { display: flex; align-items: center; gap: 4px; }
+@media (max-width: 480px) { .leak-count > span { display: none; } }
 .ink-foot { display: flex; gap: 6px; } .ink-scores { width: 100%; border-collapse: collapse; } .ink-scores th { text-align: left; } .ink-scores :is(th, td) { padding: 2px 4px; } .ink-scores :is(td, th):last-child { text-align: right; } .ink-scores tfoot { border-top: 1px solid var(--panel-line); }
 
 /* ---- Power Calculator ---- */

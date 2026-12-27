@@ -6,7 +6,7 @@ import { Emitter } from './util.js';
 import { userSounds } from './user-sounds.js';
 
 let ctx = null;
-let master = null;
+let master = null, side = null;
 let unlocked = false;
 let pending = null; // a system sound asked for before the first interaction
 const lastPlayed = new Map();
@@ -25,7 +25,8 @@ function ensure() {
     const limiter = ctx.createDynamicsCompressor();
     limiter.threshold.value = -8;
     limiter.ratio.value = 8;
-    master.connect(limiter).connect(ctx.destination);
+    side = ctx.createStereoPanner?.() || null; if (side) side.pan.value = settings.get('balance');
+    (side ? master.connect(side) : master).connect(limiter).connect(ctx.destination);
   } catch { ctx = null; }
   return ctx;
 }
@@ -42,6 +43,7 @@ function bus(id) {
 }
 function applyLines(ease = 0.015) { for (const [id, { g, p }] of buses) { const l = line(id), v = l.m ? 0 : l.v ** 1.7; if (ease) { g.gain.setTargetAtTime(v, ctx.currentTime, ease); p?.pan.setTargetAtTime(l.b, ctx.currentTime, ease); } else { g.gain.value = v; if (p) p.pan.value = l.b; } } }
 settings.on('mixer', () => applyLines());
+settings.on('balance', () => side?.pan.setTargetAtTime(settings.get('balance'), ctx.currentTime, 0.015));
 settings.on('volume', applyLevel);
 settings.on('muted', applyLevel);
 services.on('audio', applyLevel);
@@ -242,4 +244,4 @@ export function channel(scope, gain = 1, id = 'games') {
   return ch;
 }
 
-export const soundState = () => ({ available: !!(globalThis.AudioContext || globalThis.webkitAudioContext), unlocked, state: ctx?.state ?? 'none', channels: channels.size, level: level() });
+export const soundState = () => ({ available: !!(globalThis.AudioContext || globalThis.webkitAudioContext), unlocked, state: ctx?.state ?? 'none', channels: channels.size, level: level(), balance: side?.pan.value ?? 0 });

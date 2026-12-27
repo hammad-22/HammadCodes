@@ -16,26 +16,33 @@ const helpMenu = (os, win, name, text) => ({ label: '&Help', items: [{ label: '&
 
 // ---- Volume Control ----
 register({
-  id: 'volume', name: 'Volume Control', icon: 'volume', category: 'Accessories', width: 460, height: 352, minWidth: 300, minHeight: 310, resizable: false, single: true, keywords: 'sound mixer balance mute loud music games',
+  id: 'volume', name: 'Volume Control', icon: 'volume', category: 'Accessories', width: 506, height: 352, minWidth: 300, minHeight: 310, resizable: false, single: true, keywords: 'sound mixer balance mute loud music games',
   open(win, args, os) {
     const get = (id) => ({ v: 1, b: 0, m: false, ...settings.get('mixer')[id] }), put = (id, part) => settings.set('mixer', { ...settings.get('mixer'), [id]: { ...get(id), ...part } });
-    const column = (name, read, write, sample) => {
+    const speaker = () => { const i = icon('volume', 12); i.setAttribute('aria-hidden', 'true'); return i; };
+    const column = (name, read, write, sample, all = false) => {
       const vol = h('input', { type: 'range', min: 0, max: 100, step: 5, 'aria-label': `${name} volume` }), bal = h('input', { type: 'range', min: -100, max: 100, step: 10, 'aria-label': `${name} balance` }), mute = h('input', { type: 'checkbox' });
-      const sync = () => { const l = read(); vol.value = Math.round(l.v * 100); vol.setAttribute('aria-valuetext', `${vol.value}%`); if (l.b === undefined) bal.hidden = true; else bal.value = Math.round(l.b * 100); mute.checked = l.m; };
+      const sync = () => { const l = read(); vol.value = Math.round(l.v * 100); vol.setAttribute('aria-valuetext', `${vol.value}%`); bal.value = Math.round(l.b * 100); mute.checked = l.m; };
       vol.addEventListener('input', () => write({ v: vol.value / 100 })); if (sample) vol.addEventListener('change', () => play('ding'));
       bal.addEventListener('input', () => write({ b: bal.value / 100 })); bal.addEventListener('dblclick', () => write({ b: 0 })); if (sample) bal.addEventListener('change', () => play('ding'));
       mute.addEventListener('change', () => write({ m: mute.checked }));
       sync();
-      return [h('section', null, h('h3', null, name), read().b === undefined ? h('small', null, 'Everything') : [h('small', null, 'Balance:'), bal], h('small', null, 'Volume:'), h('div', { class: 'up' }, vol), h('label', null, mute, read().b === undefined ? ' Mute all' : ' Mute')), sync];
+      return [h('section', null, h('h3', null, name), h('small', null, 'Balance:'), h('div', { class: 'mix-balance' }, speaker(), bal, speaker()), h('small', null, 'Volume:'), h('div', { class: 'up' }, vol), h('label', null, mute, all ? ' Mute all' : ' Mute')), sync];
     };
     const all = [
-      column('Volume Control', () => ({ v: settings.get('volume'), m: settings.get('muted') }), (p) => { if (p.v !== undefined) settings.set('volume', p.v); if (p.m !== undefined) settings.set('muted', p.m); }, true),
+      column('Volume Control', () => ({ v: settings.get('volume'), b: settings.get('balance'), m: settings.get('muted') }), (p) => { if (p.b !== undefined) settings.set('balance', p.b); if (p.v !== undefined) settings.set('volume', p.v); if (p.m !== undefined) settings.set('muted', p.m); }, true, true),
       ...LINES.map(([id, name]) => column(name, () => get(id), (p) => put(id, p), id === 'events')),
     ];
-    for (const k of ['volume', 'muted', 'mixer']) win.scope.on(settings, k, () => all.forEach(([, sync]) => sync()));
-    const reset = () => { settings.set('mixer', {}); settings.set('muted', false); };
-    win.setMenu(() => [{ label: '&Options', items: [{ label: '&Sounds and Audio Devices', action: () => launch('sounds') }, { label: '&Reset balance and lines', action: reset }, { sep: true }, { label: 'E&xit', action: () => win.close() }] }, helpMenu(os, win, 'Volume Control', 'Windows Sounds are the system events, Music is Media Player, and Games are the pinball tables. Double-click a balance slider to center it.')]);
-    win.body.append(h('div', { class: 'mix' }, all.map(([el]) => el)), h('div', { class: 'statusbar' }, h('span', null, 'Windows Audio')));
+    for (const k of ['volume', 'muted', 'balance', 'mixer']) win.scope.on(settings, k, () => all.forEach(([, sync]) => sync()));
+    const reset = () => { settings.set('mixer', {}); settings.set('muted', false); settings.set('balance', 0); };
+    const room = h('div', { class: 'mix' }, all.map(([el]) => el)), lines = () => LINES.forEach(([id], i) => { all[i + 1][0].hidden = settings.get('mixerHidden').includes(id); }); lines(); win.scope.on(settings, 'mixerHidden', lines);
+    const properties = () => os.dialogs.modal({ title: 'Properties', owner: win, width: 320, build(w, done) {
+      const boxes = LINES.map(([id, name]) => [id, h('label', { class: 'check-row' }, h('input', { type: 'checkbox', checked: !settings.get('mixerHidden').includes(id) }), ` ${name}`)]);
+      w.body.append(h('div', { class: 'tool-pad' }, h('p', null, 'Mixer device: Windows Audio'), h('fieldset', null, h('legend', null, 'Show the following volume controls:'), boxes.map(([, el]) => el))),
+        h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn', 'data-autofocus': '', onclick: () => { settings.set('mixerHidden', boxes.filter(([, el]) => !el.firstChild.checked).map(([id]) => id)); done(true); } }, 'OK'), h('button', { type: 'button', class: 'btn', onclick: () => done(false) }, 'Cancel')));
+    } });
+    win.setMenu(() => [{ label: '&Options', items: [{ label: 'P&roperties', action: properties }, { sep: true }, { label: '&Sounds and Audio Devices', action: () => launch('sounds') }, { label: '&Reset balance and lines', action: reset }, { sep: true }, { label: 'E&xit', action: () => win.close() }] }, helpMenu(os, win, 'Volume Control', 'Windows Sounds are the system events, Music is Media Player, and Games are the pinball tables. Double-click a balance slider to center it.')]);
+    win.body.append(room, h('div', { class: 'statusbar' }, h('span', null, 'Windows Audio')));
   },
 });
 
