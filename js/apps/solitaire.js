@@ -39,7 +39,7 @@ const pickGame = async ({ game: now, fresh, os, win }) => {
 const freecellSetup = async (c) => { const o = await freecellOptions(c.os, c.win); if (o) { c.settings.set('freecellOptions', o); c.layout(false); } };
 
 registerCards({
-  id: 'freecell', name: 'FreeCell', icon: 'freecell', width: 720, height: 540, keywords: 'cards solitaire game', newLabel: '&New Game',
+  id: 'freecell', name: 'FreeCell', icon: 'freecell', width: 720, height: 540, keywords: 'cards solitaire game', newLabel: '&New Game', edges: true, king: true,
   piles: [...some('cell', 4), ...some('found', 4), ...some('tab', 8)], cols: 8,
   col: (p) => (p[0] === 'found' ? 4 + p[1] : p[1]),
   deal: (settings, number) => new FreeCell(number ? { number } : {}),

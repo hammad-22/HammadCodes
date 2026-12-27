@@ -3,7 +3,7 @@
 import { register, launch } from '../core/registry.js';
 import { h, formatTime, reducedMotion } from '../core/util.js';
 import { settings } from '../core/settings.js';
-import { cardEl, cardName, INK, PIP, RANK } from './card-art.js';
+import { cardEl, cardName, watcher, INK, PIP, RANK } from './card-art.js';
 import { play } from '../core/sound.js';
 import { started as noteStart, ended, statistics } from './game-options.js';
 
@@ -14,6 +14,7 @@ import { started as noteStart, ended, statistics } from './game-options.js';
  *   deal(settings, choice): a new game, status(game): text, options({ game, fresh, os, win, settings }): menu items,
  *   blocked: why the stock will not deal, tick(game, secs): every second, over(game, secs): the score once won,
  *   look(settings): { bar, clock, outline, still, dealing, suit, resign, double, messages }, keys(ctx), startup(settings), leave(game, secs)
+ *   edges: the top row goes to both edges, king: a king watches from the gap that leaves
  * }
  */
 export const registerCards = (t) => register({
@@ -29,6 +30,9 @@ export const registerCards = (t) => register({
     const slots = PILES.map((p) => { const e = h('div', { class: `slot slot-${p[0]}`, dataset: { pile: key(p) } }); return e; });
     const find = (k) => PILES.find((p) => key(p) === k);
 
+    // The king turns to the side the pointer is on, and has the whole table once the game is won.
+    const king = t.king && h('div', { class: 'card-king', 'aria-hidden': 'true' }, watcher());
+    if (king) s.on(table, 'pointermove', (e) => { const r = table.getBoundingClientRect(); if (e.clientY - r.top < H + 24) king.classList.toggle('left', e.clientX - r.left < r.width / 2); });
     const look = () => ({ bar: true, clock: true, dealing: true, suit: true, ...t.look?.(settings) });
     let savedAt = -1, noted = false, runsWere = 0; // the move a game was saved at, and whether its end is in the statistics
     const live = () => started && !game.won && !noted;
@@ -48,16 +52,18 @@ export const registerCards = (t) => register({
       secs = choice?.secs || 0; started = !!choice?.game?.moves; runsWere = runs(); // a saved game goes on, and was counted when it began
       els.clear();
       for (const p of PILES) for (const c of game.pile(p)) els.set(c.id, cardEl(c));
-      table.replaceChildren(...slots, ...els.values());
+      table.replaceChildren(...slots, ...(king ? [king] : []), ...els.values());
       layout(false);
       play('card');
     }
     const pos = (p) => {
       const gap = Math.max(3, (table.clientWidth - W * COLS) / (COLS + 1)), x = gap + t.col(p) * (W + gap), tab = p[0] === 'tab';
+      if (t.edges && !tab) { const c = t.col(p), w = W + 2; return { x: c < COLS / 2 ? 2 + c * w : table.clientWidth - 2 - (COLS - c) * w + 2, y: 2, gap }; }
       return { x, y: t.bottom ? (tab ? 10 : table.clientHeight - H - 8) : tab ? H + gap * 0.6 + 22 : 10, gap };
     };
     function spread(p) {
       const pile = game.pile(p), base = pos(p);
+      if (p[0] === 'stock') return pile.map((_, i) => ({ x: base.x + Math.floor(i / 10) * (t.bottom ? -W * 0.17 : 2), y: base.y + (t.bottom ? 0 : Math.floor(i / 10)) })); // a thick deck, or one pile for each deal that is left
       if (p[0] !== 'tab') return pile.map((_, i) => ({ x: base.x + (p[0] === 'waste' ? Math.max(0, i - Math.max(0, pile.length - Math.min(3, game.draw))) * (game.draw === 3 ? Math.min(W * 0.24, base.gap + 6) : 0) : 0), y: base.y }));
       const room = table.clientHeight - base.y - H - 8 - (t.bottom ? H + 10 : 0), up = Math.max(W < 45 ? 20 : 16, H * 0.24), down = Math.max(6, H * 0.09);
       const want = pile.slice(0, -1).reduce((t, c) => t + (c.up ? up : down), 0), k = want > room && want ? Math.max(0.25, room / want) : 1;
@@ -67,7 +73,9 @@ export const registerCards = (t) => register({
     function layout(animate = true) {
       W = Math.min(100, Math.max(26, (table.clientWidth - (COLS + 1) * (COLS > 8 ? 4 : 6)) / COLS));
       W = Math.min(W, table.clientHeight / (t.bottom ? 5 : 4.700));
+      if (t.king) W = Math.min(W, (table.clientWidth - 4 - 2 * COLS - (W < 50 ? 34 : 54)) / COLS);
       H = W * 1.400;
+      if (king) { const gap = table.clientWidth - COLS * (W + 2), k = Math.min(gap - 8, H * 0.62); Object.assign(king.style, { width: `${k}px`, height: `${k * 1.150}px`, top: `${(H - k * 1.150) / 2 + 2}px` }); king.classList.toggle('won', !!game.won); }
       table.style.setProperty('--cw', `${W}px`);
       table.style.setProperty('--ch', `${H}px`);
       table.classList.toggle('still', !animate || reducedMotion() || !!look().still);

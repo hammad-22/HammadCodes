@@ -5,7 +5,7 @@ import { TRACKS } from './vfs-seed.js';
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 const seeded = (n) => () => { n = (n * 1664525 + 1013904223) >>> 0; return n / 2 ** 32; };
 
-function build({ bpm, bars, chords, lead, feel, seed }) {
+export function build({ bpm, bars, chords, lead, feel, seed }) {
   const beat = 60 / bpm, bar = beat * 4, ev = [], rnd = seeded(seed);
   const add = (t, fn, o) => ev.push({ t: Math.max(0, t), fn, ...o });
   const swing = (b) => (feel === 'lofi' && (b * 2) % 2 === 1 ? beat * 0.09 : 0);

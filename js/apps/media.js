@@ -4,6 +4,7 @@ import { icon } from '../core/icons.js';
 import { channel } from '../core/sound.js';
 import { settings } from '../core/settings.js';
 import { track, playTrack } from '../core/tracks.js';
+import { STATIONS, radioSong } from '../core/radio.js';
 import { fromM3u, toM3u } from '../core/playlist.js';
 import { extOf } from '../core/vfs.js';
 import { TRACKS } from '../core/vfs-seed.js';
@@ -23,7 +24,7 @@ register({
     const { vfs, dialogs } = os;
     const s = win.scope;
     const ours = () => TRACKS.map((t) => ({ kind: 'track', id: t.id, title: t.title, length: track(t.id).duration })), list = ours();
-    let at = 0, state = 'stopped', pos = 0, run = null, repeat = false, shuffle = false, speed = 1, view = reducedMotion() ? 'none' : 'bars', dragging = false;
+    let at = 0, state = 'stopped', pos = 0, run = null, { repeat, shuffle } = settings.get('mediaOrder'), speed = 1, view = settings.get('mediaView') || (reducedMotion() ? 'none' : 'bars'), dragging = false;
 
     // ---- Transport. A "run" is one stretch of playing; ending it silences everything it made. ----
     const now = () => (run ? clamp(run.audio ? run.audio.currentTime : run.from + (run.ch.ctx.currentTime - run.t0), 0, Infinity) : pos);
@@ -46,8 +47,9 @@ register({
       equalize();
       os.saver?.hold?.(scope);
       state = 'playing';
-      if (item.kind === 'track') {
-        const tr = track(item.id);
+      if (item.kind === 'radio' && (!from || !item.song)) { item.song = radioSong(item.id, item.n++); from = r.from = 0; } // the next song, written now
+      if (item.kind !== 'file') {
+        const tr = item.kind === 'radio' ? item.song : track(item.id);
         playTrack(ch, scope, tr, from, () => ended());
       } else {
         const a = r.audio = item.video ? h('video', { class: 'mp-video', src: item.url, playsInline: true }) : new Audio(item.url); a.defaultPlaybackRate = a.playbackRate = speed;
@@ -69,17 +71,29 @@ register({
     const pause = () => { if (state !== 'playing') return; pos = now(); freeze(); halt(); state = 'paused'; ui(); };
     const stop = () => { halt(); pos = 0; state = 'stopped'; ui(); clearView(); };
     const toggle = () => (state === 'playing' ? pause() : start());
-    const seek = (t) => { pos = clamp(t, 0, Math.max(0, length() - 0.05)); if (state === 'playing') start(pos); else ui(); };
+    const seek = (t) => { if (list[at]?.kind === 'radio') return; pos = clamp(t, 0, Math.max(0, length() - 0.05)); if (state === 'playing') start(pos); else ui(); };
     function go(i, playNow = state === 'playing') { halt(); at = (i + list.length) % list.length; pos = 0; state = 'stopped'; if (playNow) start(0); else ui(); paintList(); }
-    const step = (d) => { if (d < 0 && now() > 3) { seek(0); return; } go(shuffle && list.length > 1 ? (at + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length : at + d); };
-    function ended() { if (!shuffle && !repeat && at === list.length - 1) { stop(); return; } halt(); go(shuffle ? (at + 1 + Math.floor(Math.random() * Math.max(1, list.length - 1))) % list.length : at + 1, true); }
+    const step = (d) => { if (list[at]?.kind === 'radio') { const i = STATIONS.findIndex((x) => x.id === list[at].id); tune(STATIONS[(i + d + STATIONS.length) % STATIONS.length].id); return; } if (d < 0 && now() > 3) { seek(0); return; } go(shuffle && list.length > 1 ? (at + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length : at + d); };
+    function ended() { if (list[at]?.kind === 'radio') { start(0); return; } if (!shuffle && !repeat && at === list.length - 1) { stop(); return; } halt(); go(shuffle ? (at + 1 + Math.floor(Math.random() * Math.max(1, list.length - 1))) % list.length : at + 1, true); }
 
     // ---- Graphic equalizer ----
     let eq = settings.get('mediaEq');
     function equalize() { run?.chain.forEach((q, i) => { q.gain.value = eq.on ? eq.bands[i] : 0; }); }
     const eqOn = h('button', { type: 'button', class: 'mp-link', onclick: () => saveEq({ on: !eq.on }) }), preset = h('select', { class: 'field', 'aria-label': 'Equalizer preset' }, PRESETS.map(([n], i) => h('option', { value: i }, n)), h('option', { value: '', hidden: true }, 'Custom'));
     const faders = BANDS.map((f, i) => { const r = h('input', { type: 'range', min: -12, max: 12, step: 1, 'aria-label': `${f >= 1000 ? `${f / 1000} kilohertz` : `${f} hertz`}`, 'aria-orientation': 'vertical' }); r.addEventListener('input', () => { const b = [...eq.bands]; b[i] = +r.value; saveEq({ bands: b, on: true }); }); return r; });
-    const eqPane = h('div', { class: 'mp-eq', role: 'group', 'aria-label': 'Graphic Equalizer', hidden: true }, h('div', { class: 'mp-eq-head' }, h('strong', null, 'Graphic Equalizer'), eqOn, preset), h('div', { class: 'mp-faders' }, faders.map((r, i) => h('label', null, r, h('span', null, BANDS[i] >= 1000 ? `${BANDS[i] / 1000}K` : BANDS[i])))));
+    // The tools under the picture. One shows at a time, and the arrows turn to the next.
+    const turn = (label, d) => h('button', { type: 'button', class: 'mp-turn', 'aria-label': label, title: label, onclick: () => { const i = (panes.findIndex((p) => !p.hidden) + d + panes.length) % panes.length; tool(i); panes[i].querySelector(d < 0 ? '.mp-turn' : '.mp-turn + .mp-turn').focus(); } }, d < 0 ? '\u2039' : '\u203a');
+    const paneOf = (name, extra, ...rest) => h('div', { class: 'mp-eq', role: 'group', 'aria-label': name, hidden: true }, h('div', { class: 'mp-eq-head' }, turn('Previous tool', -1), turn('Next tool', 1), h('strong', null, name), ...extra), ...rest);
+    const eqPane = paneOf('Graphic Equalizer', [eqOn, preset], h('div', { class: 'mp-faders' }, faders.map((r, i) => h('label', null, r, h('span', null, BANDS[i] >= 1000 ? `${BANDS[i] / 1000}K` : BANDS[i])))));
+    const LOOK = [['Brightness', 0, 200, 'brightness', '%'], ['Contrast', 0, 200, 'contrast', '%'], ['Saturation', 0, 200, 'saturate', '%'], ['Hue', -180, 180, 'hue-rotate', 'deg']];
+    const lookBars = LOOK.map(([n, min, max], i) => { const r = h('input', { type: 'range', min, max, 'aria-label': n }); r.addEventListener('input', () => { const v = [...settings.get('mediaVideo')]; v[i] = +r.value; settings.set('mediaVideo', v); }); return r; });
+    const videoPane = paneOf('Video Settings', [h('button', { type: 'button', class: 'mp-link', onclick: () => settings.set('mediaVideo', [100, 100, 100, 0]) }, 'Reset')], h('div', { class: 'mp-look' }, LOOK.map(([n], i) => h('label', null, h('span', null, n), lookBars[i]))));
+    const facts = h('dl', { class: 'mp-facts' }), infoPane = paneOf('Media Information', [], facts), panes = [eqPane, videoPane, infoPane];
+    const tool = (i) => { panes.forEach((p, k) => { p.hidden = k !== i; }); if (panes[i]) show('now'); if (i === 2) paintFacts(); };
+    const toolItems = () => panes.map((p, i) => ({ label: ['&Graphic Equalizer', '&Video Settings', 'Media &Information'][i], checked: !p.hidden, disabled: small, action: () => tool(p.hidden ? i : -1) }));
+    function paintFacts() { if (infoPane.hidden) return; const it = list[at]; facts.replaceChildren(...(it ? [['Title', it.kind === 'radio' ? it.song?.title || 'Tuning in' : it.title], ...(it.kind === 'radio' ? [['Station', it.title]] : []), ['Length', it.kind === 'radio' ? 'Live' : length() ? formatTime(length()) : 'Not known yet'], ['From', it.kind === 'file' ? (it.node ? 'A file in Windows' : 'Your computer') : 'Played by this page']] : []).flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v)])); }
+    function paintLook() { const v = settings.get('mediaVideo'); lookBars.forEach((r, i) => { r.value = v[i]; }); stage.style.setProperty('--look', LOOK.map(([, , , f, u], i) => `${f}(${v[i]}${u})`).join(' ')); }
+    s.on(settings, 'mediaVideo', paintLook);
     const saveEq = (part) => { settings.set('mediaEq', { ...eq, ...part }); };
     function paintEq() { eq = settings.get('mediaEq'); eqOn.textContent = eq.on ? 'Turn off' : 'Turn on'; faders.forEach((r, i) => { r.value = eq.bands[i]; r.setAttribute('aria-valuetext', `${eq.bands[i]} decibels`); }); const k = PRESETS.findIndex(([, b]) => b.join() === eq.bands.join()); preset.value = k < 0 ? '' : k; eqPane.classList.toggle('off', !eq.on); equalize(); }
     preset.addEventListener('change', () => { const b = PRESETS[preset.value]?.[1]; if (b) saveEq({ bands: b, on: true }); }); s.on(settings, 'mediaEq', paintEq);
@@ -89,6 +103,9 @@ register({
     const canvas = h('canvas', { 'aria-hidden': 'true' }), g = canvas.getContext('2d');
     const art = h('div', { class: 'mp-art' }, icon('media', 48));
     const stage = h('div', { class: 'mp-stage' }, canvas, art);
+    const visName = h('button', { type: 'button', class: 'mp-vis-name', 'aria-haspopup': 'menu', title: 'Choose a visualization', onclick: (e) => os.menu(viewItems(), { anchor: e.currentTarget, side: 'above' }, { label: 'Visualizations' }) }), turnView = (d) => setView(VIEWS[(VIEWS.findIndex((v) => v[0] === view) + d + VIEWS.length) % VIEWS.length][0]);
+    const vis = h('div', { class: 'mp-vis', role: 'group', 'aria-label': 'Visualization' }, h('button', { type: 'button', class: 'mp-turn', 'aria-label': 'Previous visualization', title: 'Previous visualization', onclick: () => turnView(-1) }, '\u2039'), h('button', { type: 'button', class: 'mp-turn', 'aria-label': 'Next visualization', title: 'Next visualization', onclick: () => turnView(1) }, '\u203a'), visName, h('button', { type: 'button', class: 'mp-link', 'aria-haspopup': 'menu', onclick: (e) => os.menu(toolItems(), { anchor: e.currentTarget, side: 'above' }, { label: 'Now Playing Tools' }) }, 'Tools'));
+    const viewItems = () => VIEWS.map(([v, t]) => ({ label: `&${t}`, radio: view === v, action: () => { setView(v); show('now'); } }));
     const bar = h('input', { type: 'range', class: 'mp-seek', min: 0, max: 1000, value: 0, 'aria-label': 'Position' });
     const btn = (n, label, fn, cls = '') => h('button', { type: 'button', class: `mp-btn ${cls}`, 'aria-label': label, title: label, onclick: fn }, glyph(n));
     const playBtn = btn('play', 'Play', () => toggle(), 'mp-play');
@@ -107,11 +124,11 @@ register({
       songs.replaceChildren(...list.map((it, i) => h('div', { class: 'mp-item', role: 'option', 'aria-selected': String(i === at), tabIndex: i === at ? 0 : -1, onclick: () => go(i, true), oncontextmenu: (e) => { e.preventDefault(); e.stopPropagation(); os.menu(songMenu(i), e.clientX ? { x: e.clientX, y: e.clientY } : { anchor: e.currentTarget, side: 'below' }); } }, h('span', null, it.title), h('span', null, it.length ? formatTime(it.length) : ''))));
     }
     s.on(songs, 'keydown', (e) => { const i = [...songs.children].indexOf(document.activeElement); const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d && e.altKey && i >= 0) shift(i, d); else if (e.key === 'Delete' && i >= 0) drop(i); else if (d) { const n = songs.children[clamp(i + d, 0, list.length - 1)]; [...songs.children].forEach((c) => { c.tabIndex = -1; }); n.tabIndex = 0; n.focus(); } else if (e.key === 'Enter' && i >= 0) { go(i, true); songs.children[i]?.focus(); } else return; e.preventDefault(); e.stopPropagation(); });
-    function tick() { const t = now(), l = length(); time.textContent = `${formatTime(t)} / ${formatTime(l)}`; if (!dragging) { bar.value = l ? Math.round(t / l * 1000) : 0; } bar.setAttribute('aria-valuetext', `${formatTime(t)} of ${formatTime(l)}`); }
+    function tick() { const t = now(), l = length(); time.textContent = list[at]?.kind === 'radio' ? `${formatTime(t)} live` : `${formatTime(t)} / ${formatTime(l)}`; if (!dragging) { bar.value = l ? Math.round(t / l * 1000) : 0; } bar.setAttribute('aria-valuetext', `${formatTime(t)} of ${formatTime(l)}`); }
     function ui() {
       const it = list[at];
-      title.textContent = it?.title ?? 'Nothing to play';
-      sub.textContent = { playing: 'Playing', paused: 'Paused', stopped: 'Ready' }[state] + (it?.kind === 'track' ? ', made for this site' : '');
+      title.textContent = (it?.kind === 'radio' && it.song && state !== 'stopped' ? `${it.title}: ${it.song.title}` : it?.title) ?? 'Nothing to play'; bar.disabled = it?.kind === 'radio'; visName.textContent = VIEWS.find((v) => v[0] === view)[1]; vis.classList.toggle('video', !!it?.video); stage.classList.toggle('is-video', !!it?.video); paintFacts();
+      sub.textContent = { playing: 'Playing', paused: 'Paused', stopped: 'Ready' }[state] + (it?.kind === 'track' ? ', made for this site' : it?.kind === 'radio' ? ' live' : '');
       playBtn.replaceChildren(glyph(state === 'playing' ? 'pause' : 'play'));
       playBtn.setAttribute('aria-label', state === 'playing' ? 'Pause' : 'Play'); playBtn.title = state === 'playing' ? 'Pause' : 'Play';
       win.setTitle(it && state !== 'stopped' ? `${it.title} - Media Player` : 'Media Player');
@@ -171,7 +188,7 @@ register({
         return true;
       });
     }
-    const setView = (v) => { view = v; clearView(); ui(); draw(); };
+    const setView = (v) => { view = v; settings.set('mediaView', v); clearView(); ui(); draw(); };
     const full = () => { if (document.fullscreenElement) document.exitFullscreen(); else stage.requestFullscreen?.().catch(() => os.announce('This browser cannot fill the screen.')); };
     stage.addEventListener('dblclick', () => { if (list[at]?.video) full(); else setView(VIEWS[(VIEWS.findIndex((v) => v[0] === view) + 1) % VIEWS.length][0]); });
 
@@ -217,8 +234,10 @@ register({
 
     // ---- Now Playing, Media Library and Skin Chooser down the left side ----
     let page = 'now', small = false, wasBig = null;
-    const library = h('div', { class: 'mp-page scroll', hidden: true }), chooser = h('div', { class: 'mp-page scroll', hidden: true });
-    const nav = h('div', { class: 'mp-nav', role: 'tablist', 'aria-label': 'Media Player', 'aria-orientation': 'vertical' }, [['now', 'Now Playing'], ['library', 'Media Library'], ['skins', 'Skin Chooser']].map(([id, t]) => h('button', { type: 'button', role: 'tab', dataset: { page: id }, onclick: () => show(id) }, t)));
+    const library = h('div', { class: 'mp-page scroll', hidden: true }), chooser = h('div', { class: 'mp-page scroll', hidden: true }), radio = h('div', { class: 'mp-page scroll', hidden: true });
+    const tune = (id) => { show('now'); fill([{ kind: 'radio', id, title: STATIONS.find((x) => x.id === id).name, n: Math.floor(Math.random() * 1e6), length: 0 }]); };
+    const paintRadio = () => radio.replaceChildren(h('p', null, h('strong', null, 'Featured stations')), ...STATIONS.map((x) => h('button', { type: 'button', class: 'mp-station', onclick: () => tune(x.id) }, icon('media', 32), h('span', null, h('b', null, x.name), h('span', null, x.about)), h('span', { class: 'mp-air' }, list[at]?.id === x.id && state === 'playing' ? 'On now' : 'Play'))), h('p', null, 'These stations do not come from the internet. This page writes each song as it plays, so they never run out.'), h('p', null, h('button', { type: 'button', class: 'mp-link', onclick: () => { show('now'); fill(ours()); } }, 'Back to the usual playlist')));
+    const nav = h('div', { class: 'mp-nav', role: 'tablist', 'aria-label': 'Media Player', 'aria-orientation': 'vertical' }, [['now', 'Now Playing'], ['library', 'Media Library'], ['radio', 'Radio Tuner'], ['skins', 'Skin Chooser']].map(([id, t]) => h('button', { type: 'button', role: 'tab', dataset: { page: id }, onclick: () => show(id) }, t)));
     s.on(nav, 'keydown', (e) => { const d = { ArrowDown: 1, ArrowUp: -1, ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); const l = [...nav.children], n = l[(l.indexOf(document.activeElement) + d + l.length) % l.length]; n.click(); n.focus(); });
     const files = () => vfs.search('*', { from: 'root' }).filter((n) => n.type === 'file' && !n.link && AUDIO.includes(extOf(n.name))), lists = () => vfs.search('*.m3u', { from: 'root' }).filter((n) => n.type === 'file' && !n.link);
     function paintLibrary() {
@@ -226,10 +245,10 @@ register({
       library.replaceChildren(h('div', { class: 'mp-song head', 'aria-hidden': 'true' }, h('span', null, 'Title'), h('span', null, 'Where'), h('span', null, 'Length')), ...files().map((n) => row(n.name.replace(/\.[^.]+$/, ''), vfs.path(n.parent), track(String(n.content)) ? formatTime(track(String(n.content)).duration) : '', () => { show('now'); openNode(n.id); })), ...lists().map((n) => row(n.name.replace(/\.[^.]+$/, ''), 'Playlist', `${fromM3u(n.content).length} song${fromM3u(n.content).length === 1 ? '' : 's'}`, () => openNode(n.id))), ...mine.map(([x, i]) => row(x.title, 'Your computer', x.length ? formatTime(x.length) : '', () => { show('now'); go(i, true); })), h('p', null, h('button', { type: 'button', class: 'mp-link', onclick: () => { show('now'); fill([...ours(), ...files().filter((n) => !track(String(n.content))).map(songOf).filter(Boolean)]); } }, 'Play all music')), h('p', null, h('button', { type: 'button', class: 'mp-link', onclick: openLocal }, 'Add music from your computer...'), ' Your files stay on your computer.'));
     }
     const paintSkins = () => chooser.replaceChildren(h('p', null, 'Pick a look for Media Player.'), h('div', { class: 'mp-skins', role: 'radiogroup', 'aria-label': 'Skins' }, SKINS.map(([id, t]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(settings.get('mediaSkin') === id), dataset: { skin: id }, onclick: () => { settings.set('mediaSkin', id); chooser.querySelector(`[data-skin="${id}"]`)?.focus(); } }, h('span', { class: 'mp-swatch', 'aria-hidden': 'true' }), t))), h('p', null, h('button', { type: 'button', class: 'mp-link', onclick: () => setSmall(true) }, 'Switch to skin mode')));
-    function show(id) { page = id; main.hidden = id !== 'now'; library.hidden = id !== 'library'; chooser.hidden = id !== 'skins'; if (id === 'library') paintLibrary(); if (id === 'skins') paintSkins(); for (const b of nav.children) { const on = b.dataset.page === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; } }
+    function show(id) { page = id; main.hidden = id !== 'now'; library.hidden = id !== 'library'; chooser.hidden = id !== 'skins'; radio.hidden = id !== 'radio'; if (id === 'radio') paintRadio(); if (id === 'library') paintLibrary(); if (id === 'skins') paintSkins(); for (const b of nav.children) { const on = b.dataset.page === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; } }
     function setSmall(on) {
       if (on === small) return;
-      if (on) { show('now'); eqPane.hidden = true; if (win.maximized) win.restore(); wasBig = win.rect; }
+      if (on) { show('now'); tool(-1); if (win.maximized) win.restore(); wasBig = win.rect; }
       small = on; root.classList.toggle('small', on); win.shape(on ? root : null);
       const { x, y } = win.rect; win.min.h = on ? 150 : 330; win.setRect(on ? { x, y, w: 340, h: 226 } : { ...wasBig, x, y }); playBtn.focus();
     }
@@ -248,20 +267,24 @@ register({
     s.on(settings, 'mediaSkin', paintSkin); s.on(vfs, 'change', () => page === 'library' && paintLibrary());
 
     const menus = () => [
-      { label: '&File', items: [{ label: '&Open...', shortcut: 'Ctrl+O', action: openFile }, { label: 'Open from this &computer...', action: openLocal }, { label: '&Save Playlist As...', action: saveList }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
-      { label: '&View', items: [{ label: '&Full Mode', radio: !small, action: () => setSmall(false) }, { label: '&Skin Mode', radio: small, disabled: win.maximized || os.wm.compact, action: () => setSmall(true) }, { label: 'F&ull Screen', shortcut: 'Alt+Enter', disabled: !document.fullscreenEnabled || small, action: full }, { sep: true }, ...VIEWS.map(([v, t]) => ({ label: `&${t}`, radio: view === v, action: () => { setView(v); show('now'); } })), { sep: true }, { label: '&Graphic Equalizer', checked: !eqPane.hidden, disabled: small, action: () => { eqPane.hidden = !eqPane.hidden; show('now'); } }, { sep: true }, { label: '&Mini player on the taskbar when minimized', checked: settings.get('miniPlayer'), action: () => settings.set('miniPlayer', !settings.get('miniPlayer')) }] },
-      { label: '&Play', items: [{ label: state === 'playing' ? '&Pause' : '&Play', shortcut: 'Space', action: toggle }, { label: '&Stop', disabled: state === 'stopped', action: stop }, { sep: true }, { label: 'Pre&vious', action: () => step(-1) }, { label: '&Next', action: () => step(1) }, { sep: true }, { label: 'Play Spee&d', items: SPEEDS.map(([v, t]) => ({ label: t, radio: speed === v, disabled: list[at]?.kind === 'track', action: () => { speed = v; if (run?.audio) run.audio.playbackRate = v; } })) }, { label: '&Mute', shortcut: 'F8', checked: settings.get('muted'), action: () => settings.set('muted', !settings.get('muted')) }, { sep: true }, { label: 'S&huffle', checked: shuffle, action: () => { shuffle = !shuffle; } }, { label: '&Repeat', checked: repeat, action: () => { repeat = !repeat; } }] },
+      { label: '&File', items: [{ label: '&Open...', shortcut: 'Ctrl+O', action: openFile }, { label: 'Open from this &computer...', action: openLocal }, { label: '&Save Playlist As...', disabled: list[at]?.kind === 'radio', action: saveList }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
+      { label: '&View', items: [{ label: '&Full Mode', radio: !small, action: () => setSmall(false) }, { label: '&Skin Mode', radio: small, disabled: win.maximized || os.wm.compact, action: () => setSmall(true) }, { label: 'F&ull Screen', shortcut: 'Alt+Enter', disabled: !document.fullscreenEnabled || small, action: full }, { sep: true }, { label: 'Visuali&zations', items: viewItems() }, { label: '&Now Playing Tools', items: toolItems() }, { sep: true }, { label: '&Mini player on the taskbar when minimized', checked: settings.get('miniPlayer'), action: () => settings.set('miniPlayer', !settings.get('miniPlayer')) }] },
+      { label: '&Play', items: [{ label: state === 'playing' ? '&Pause' : '&Play', shortcut: 'Ctrl+P', action: toggle }, { label: '&Stop', shortcut: 'Ctrl+S', disabled: state === 'stopped', action: stop }, { sep: true }, { label: 'Pre&vious', shortcut: 'Ctrl+B', action: () => step(-1) }, { label: '&Next', shortcut: 'Ctrl+F', action: () => step(1) }, { sep: true }, { label: 'Play Spee&d', items: SPEEDS.map(([v, t]) => ({ label: t, radio: speed === v, disabled: list[at]?.kind !== 'file', action: () => { speed = v; if (run?.audio) run.audio.playbackRate = v; } })) }, { label: '&Mute', shortcut: 'F8', checked: settings.get('muted'), action: () => settings.set('muted', !settings.get('muted')) }, { sep: true }, { label: 'S&huffle', shortcut: 'Ctrl+H', checked: shuffle, action: () => order('shuffle') }, { label: '&Repeat', checked: repeat, action: () => order('repeat') }] },
       { label: '&Tools', items: [{ label: '&Search for Media Files...', icon: 'search', action: () => launch('search', { kind: 'media' }) }, { label: '&Volume Control...', icon: 'volume', action: () => launch('volume') }, { label: 'Sounds and &Audio Devices...', icon: 'sounds', action: () => launch('sounds', { tab: 'volume' }) }] },
       { label: '&Help', items: [{ label: '&About the music', icon: 'media', action: () => dialogs.alert({ title: 'Media Player', owner: win, icon: 'media', text: 'Golden Hour, Contact Sheet and Night Exposure are original pieces that Media Player performs live with your browser\'s own synthesizer.\n\nYou can also open your own audio files. They stay on your computer.' }) }, { label: '&All shortcuts', action: () => launch('help') }] },
     ];
+    const flip = (key, label, d) => h('button', { type: 'button', class: 'mp-flip', 'aria-label': label, title: label, onclick: () => order(key) }, svg(`<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.800"/></svg>`));
+    const flips = { shuffle: flip('shuffle', 'Shuffle', 'M2 6h3l7 8h5M2 14h3l7-8h5M14.500 3.500L17 6l-2.500 2.500M14.500 11.500L17 14l-2.500 2.500'), repeat: flip('repeat', 'Repeat', 'M4 11V8q0-3 3-3h9M13.500 2.500L16 5l-2.500 2.500M16 9v3q0 3-3 3H4M6.500 12.500L4 15l2.500 2.500') };
+    const paintOrder = () => { ({ shuffle, repeat } = settings.get('mediaOrder')); flips.shuffle.setAttribute('aria-pressed', String(shuffle)); flips.repeat.setAttribute('aria-pressed', String(repeat)); };
+    const order = (k) => settings.set('mediaOrder', { shuffle, repeat, [k]: k === 'shuffle' ? !shuffle : !repeat }); s.on(settings, 'mediaOrder', paintOrder); paintOrder();
     win.setMenu(menus);
-    win.keys({ F10: () => (small ? skinMenu({ anchor: top.firstChild, side: 'below' }) : false), 'Mod+O': openFile, F8: () => settings.set('muted', !settings.get('muted')), 'Alt+Enter': () => (small ? false : full()), Space: (e) => (e.target.matches('button,input') ? false : toggle()), ArrowRight: (e) => (e.target.matches('input') ? false : seek(now() + 5)), ArrowLeft: (e) => (e.target.matches('input') ? false : seek(now() - 5)) });
+    win.keys({ F10: () => (small ? skinMenu({ anchor: top.firstChild, side: 'below' }) : false), 'Mod+O': openFile, 'Mod+P': toggle, 'Mod+S': stop, 'Mod+B': () => step(-1), 'Mod+F': () => step(1), 'Mod+H': () => order('shuffle'), F8: () => settings.set('muted', !settings.get('muted')), 'Alt+Enter': () => (small ? false : full()), Space: (e) => (e.target.matches('button,input') ? false : toggle()), ArrowRight: (e) => (e.target.matches('input') ? false : seek(now() + 5)), ArrowLeft: (e) => (e.target.matches('input') ? false : seek(now() - 5)) });
     win.on('restore', draw);
     win.on('args', (a) => { if (a.file) openNode(a.file); });
-    const main = h('div', { class: 'mp-main' }, h('div', { class: 'mp-screen' }, h('div', { class: 'mp-now', 'aria-live': 'polite' }, title, sub), stage, eqPane), songs);
-    const root = h('div', { class: 'mp' }, top, h('div', { class: 'mp-top' }, nav, main, library, chooser),
-      h('div', { class: 'mp-deck' }, bar, h('div', { class: 'mp-row' }, btn('prev', 'Previous', () => step(-1)), playBtn, btn('stop', 'Stop', stop), btn('next', 'Next', () => step(1)), time, h('span', { class: 'spacer' }), mute, vol)));
-    win.body.append(root); show('now'); paintSkin(); paintEq();
+    const main = h('div', { class: 'mp-main' }, h('div', { class: 'mp-screen' }, h('div', { class: 'mp-now', 'aria-live': 'polite' }, title, sub), stage, vis, ...panes), songs);
+    const root = h('div', { class: 'mp' }, top, h('div', { class: 'mp-top' }, nav, main, library, radio, chooser),
+      h('div', { class: 'mp-deck' }, bar, h('div', { class: 'mp-row' }, btn('prev', 'Previous', () => step(-1)), playBtn, btn('stop', 'Stop', stop), btn('next', 'Next', () => step(1)), time, h('span', { class: 'spacer' }), flips.shuffle, flips.repeat, mute, vol)));
+    win.body.append(root); show('now'); paintSkin(); paintEq(); paintLook();
     playBtn.setAttribute('data-autofocus', '');
     syncVol(); paintList(); ui();
     win.debug = { get state() { return state; }, now, go, seek, track: () => list[at] };

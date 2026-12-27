@@ -99,3 +99,9 @@ test('Spider: Deal! in the menu bar deals at once, and the score on the table po
   await desk(page); const w = await launch(page, 'spider'); await expect(w.locator('.score-box')).toContainText('500'); await expect(w.locator('.statusbar')).toBeHidden(); await w.locator('.score-box').click(); await expect(w.locator('.card.hint, .slot.hint').first()).toBeVisible();
   await w.getByRole('menuitem', { name: 'Deal!' }).click(); await expect.poll(() => dbg(page, (d) => d.game.stock.length)).toBe(40); await expect(page.locator('.menu')).toHaveCount(0); await w.getByRole('menuitem', { name: 'Game', exact: true }).click(); await page.keyboard.press('ArrowRight'); await expect(page.locator('.menu')).toContainText('How to play');
 });
+
+test('FreeCell keeps a king who watches the pointer, and Spider shows a pile for each deal left', async ({ page }) => {
+  await desk(page); const w = await launch(page, 'freecell'), king = w.locator('.card-king'), b = await w.locator('.cards').boundingBox(); await page.mouse.move(b.x + 40, b.y + 40); await expect(king).toHaveClass(/left/); await page.mouse.move(b.x + b.width - 40, b.y + 40); await expect(king).not.toHaveClass(/left/);
+  const [k, l, r] = await Promise.all([king, w.locator('[data-pile="cell3"]'), w.locator('[data-pile="found0"]')].map((e) => e.boundingBox())); expect(k.x).toBeGreaterThanOrEqual(l.x + l.width - 1); expect(k.x + k.width).toBeLessThanOrEqual(r.x + 1);
+  const s = await launch(page, 'spider'), piles = () => s.locator('.card').evaluateAll((l2) => new Set(l2.filter((e) => e._pile[0] === 'stock').map((e) => e.style.transform)).size); expect(await piles()).toBe(5); await page.keyboard.press('d'); await expect.poll(piles).toBe(4);
+});
