@@ -3,9 +3,9 @@ import { register, launch } from '../core/registry.js';
 import { clamp, download, h, loadImage } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { pictureSrc } from '../core/pictures.js';
-import { TRASH } from '../core/vfs.js';
+import { TRASH, extOf } from '../core/vfs.js';
 
-const NAME = 'Windows Picture and Fax Viewer', SLIDE_MS = 5000;
+const NAME = 'Windows Picture and Fax Viewer', SLIDE_MS = 5000, TURNS = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
 
 register({
   id: 'viewer', name: NAME, icon: 'viewer', width: 640, height: 520, minWidth: 300, minHeight: 260, exts: ['png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp'], keywords: 'picture photo image slide show',
@@ -28,7 +28,7 @@ register({
     win.resume = () => (id ? { file: id } : {});
     const empty = (text) => { stage.replaceChildren(h('p', { class: 'pv-empty' }, text)); id = null; win.setTitle(NAME); sync(); };
     async function load(node) {
-      const mine = ++asked;
+      settle(); if (node) node = vfs.get(node.id); const mine = ++asked;
       if (!node || !pictureSrc(node.content)) { empty(node ? `"${node.name}" is not a picture Windows can show.` : 'No picture to show.'); return; }
       folder = node.parent; id = node.id; turn = 0; zoom = 'fit';
       win.setTitle(`${node.name} - ${NAME}`);
@@ -42,7 +42,18 @@ register({
     const step = (d) => { const l = list(); if (l.length) load(l[(l.findIndex((n) => n.id === id) + d + l.length) % l.length]); };
     const zoomBy = (k) => { zoom = clamp(scale() * k, 0.05, 16); place(); };
     const setZoom = (z) => { zoom = z; place(); };
-    const rotate = (d) => { turn = (turn + d + 360) % 360; place(); };
+    // As in XP, turning a picture changes the file. The pictures that came with the page are only turned on the screen.
+    let later = null;
+    function settle() {
+      later?.(); later = null; const n = id && vfs.get(id), by = turn, type = n && TURNS[extOf(n.name)];
+      if (!by || !type || n.system || n.readOnly || !n.content.startsWith('data:') || !img.isConnected) return;
+      const side = by % 180 !== 0, c = h('canvas', { width: side ? size[1] : size[0], height: side ? size[0] : size[1] }), g = c.getContext('2d'); if (!g) return;
+      g.translate(c.width / 2, c.height / 2); g.rotate((by * Math.PI) / 180); g.drawImage(img, -size[0] / 2, -size[1] / 2, size[0], size[1]);
+      const out = c.toDataURL(type, 0.95); if (!out.startsWith(`data:${type}`)) return;
+      try { vfs.update(n.id, out); } catch (err) { dialogs.error(err.message, NAME, win); return; }
+      turn = 0; size = [c.width, c.height]; img.src = out; if (!win.closed) place();
+    }
+    const rotate = (d) => { turn = (turn + d + 360) % 360; place(); later?.(); later = s.timeout(settle, 700); };
     const node = () => (id ? vfs.get(id) : null);
     async function remove() {
       const n = node(); if (!n || n.system) return;
@@ -51,9 +62,9 @@ register({
       try { vfs.move(n.id, TRASH); } catch (err) { dialogs.error(err.message, NAME, win); return; }
       load(next?.id === n.id ? null : next);
     }
-    const save = async () => { const n = node(); if (n) download(n.name, await (await fetch(img.src)).blob()); };
-    const print = () => { const n = node(); if (n) launch('photoprint', { files: [n.id] }); };
-    const edit = () => { if (id) launch('paint', { file: id }); };
+    const save = async () => { settle(); const n = node(); if (n) download(n.name, await (await fetch(img.src)).blob()); };
+    const print = () => { const n = node(); settle(); if (n) launch('photoprint', { files: [n.id] }); };
+    const edit = () => { settle(); if (id) launch('paint', { file: id }); };
 
     function slideshow() {
       const l = list(); if (!l.length || show) return;
@@ -108,6 +119,7 @@ register({
     const ro = new ResizeObserver(place); ro.observe(stage); s.add(() => { asked++; ro.disconnect(); });
     win.body.append(stage, bar);
     load(args.file ? vfs.get(args.file) : list()[0]);
+    win.on('close', settle);
     if (args.slides) slideshow();
   },
 });

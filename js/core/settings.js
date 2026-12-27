@@ -202,6 +202,7 @@ const SCHEMA = {
   mailItems: [[], (v) => Array.isArray(v) && v.length <= 50 && v.every((m) => record(m) && typeof m.id === 'string' && ['outbox', 'sent', 'drafts', 'trash'].includes(m.folder) && typeof m.subject === 'string' && m.subject.length <= 150 && typeof m.body === 'string' && m.body.length <= 1500 && [m.to, m.cc].every((x) => x === undefined || (typeof x === 'string' && x.length <= 1000)) && Number.isFinite(m.at))],
   printers: [{ text: '', def: 'web' }, (v) => record(v) && typeof v.text === 'string' && v.text.length <= 40 && (v.def === 'web' || (v.def === 'text' && !!v.text))],
   taskNotify: [false, bool],
+  backup: [{ wizard: true, replace: 'never', last: 0, job: null }, (v) => record(v) && bool(v.wizard) && ['never', 'older', 'always'].includes(v.replace) && Number.isFinite(v.last) && (v.job === null || (record(v.job) && Array.isArray(v.job.ids) && v.job.ids.length <= 500 && v.job.ids.every((x) => typeof x === 'string') && bool(v.job.state) && ['normal', 'copy', 'incremental', 'differential', 'daily'].includes(v.job.type)))],
   taskSeen: [0, (v) => Number.isFinite(v) && v >= 0],
   tasks: [[], (v) => Array.isArray(v) && v.length <= 20 && v.every(isTask)],
   fontSize: ['normal', oneOf('normal', 'large', 'xlarge')],

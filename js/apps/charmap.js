@@ -23,6 +23,9 @@ export function charName(ch) {
   return '';
 }
 
+// What Alt and a number on the keypad types in Windows, from 0128 up.
+const ANSI = new TextDecoder('windows-1252').decode(Uint8Array.from({ length: 128 }, (_, i) => i + 128));
+
 register({
   id: 'charmap', name: 'Character Map', icon: 'charmap', category: 'Accessories', width: 500, height: 440, minWidth: 300, minHeight: 320, keywords: 'symbols accents special characters unicode copy',
   open(win, args, os) {
@@ -33,17 +36,17 @@ register({
     const out = h('input', { type: 'text', class: 'field', 'aria-label': 'Characters to copy', autocomplete: 'off', spellcheck: false });
     const big = h('div', { class: 'cm-zoom', hidden: true, 'aria-hidden': 'true' });
     const copy = h('button', { type: 'button', class: 'btn', disabled: true, onclick: doCopy }, 'Copy');
-    const status = h('div', { class: 'statusbar' }, h('span'));
+    const status = h('div', { class: 'statusbar' }, h('span'), h('span'));
     const ch = () => String.fromCodePoint(list[at]);
     const look = () => { for (const e of [grid, out, big]) e.style.fontFamily = `"${font.value}", sans-serif`; };
     const count = () => { copy.disabled = !out.value; };
     function mark(scroll = true) {
       grid.querySelector('.on')?.classList.remove('on');
       const e = grid.children[at];
-      if (!e) { status.firstChild.textContent = 'No characters match.'; grid.removeAttribute('aria-activedescendant'); big.hidden = true; return; }
+      if (!e) { status.firstChild.textContent = 'No characters match.'; status.lastChild.textContent = ''; grid.removeAttribute('aria-activedescendant'); big.hidden = true; return; }
       e.classList.add('on'); grid.setAttribute('aria-activedescendant', e.id); for (const o of grid.querySelectorAll('[aria-selected]')) o.removeAttribute('aria-selected'); e.setAttribute('aria-selected', 'true');
       if (scroll) { if (e.offsetTop < grid.scrollTop + grid.offsetTop) grid.scrollTop = e.offsetTop - grid.offsetTop; else if (e.offsetTop + e.offsetHeight > grid.scrollTop + grid.offsetTop + grid.clientHeight) grid.scrollTop = e.offsetTop + e.offsetHeight - grid.offsetTop - grid.clientHeight; }
-      const name = charName(ch()); status.firstChild.textContent = `U+${list[at].toString(16).toUpperCase().padStart(4, '0')}${name ? `: ${name}` : ''}`;
+      const name = charName(ch()); status.firstChild.textContent = `U+${list[at].toString(16).toUpperCase().padStart(4, '0')}${name ? `: ${name}` : ''}`; const key = ANSI.indexOf(ch()); status.lastChild.textContent = key >= 0 ? `Keystroke: Alt+0${key + 128}` : '';
       big.hidden = !zoomed;
       if (zoomed) { const r = e.getBoundingClientRect(), b = win.body.getBoundingClientRect(); big.textContent = ch(); big.style.left = `${Math.max(2, Math.min(b.width - 62, r.left - b.left + r.width / 2 - 29))}px`; big.style.top = `${Math.max(2, Math.min(b.height - 62, r.top - b.top + r.height / 2 - 29))}px`; }
     }
@@ -77,7 +80,7 @@ register({
     s.on(find, 'input', seek); s.on(group, 'change', seek);
     s.on(out, 'input', count);
     win.body.append(h('div', { class: 'cm' }, h('label', { class: 'cm-row' }, h('span', null, 'Font:'), font), grid,
-      h('div', { class: 'cm-row' }, out, h('button', { type: 'button', class: 'btn', onclick: add }, 'Select'), copy), h('label', { class: 'check-row' }, more, ' Advanced view'), extra), big, status);
+      h('div', { class: 'cm-row' }, h('span', { 'aria-hidden': 'true' }, 'Characters to copy:'), out, h('button', { type: 'button', class: 'btn', onclick: add }, 'Select'), copy), h('label', { class: 'check-row' }, more, ' Advanced view'), extra), big, status);
     advanced(); look(); fill();
     const ro = new ResizeObserver(() => { if ((win.body.clientWidth < 420 ? 8 : 20) !== cols) fill(); }); ro.observe(win.body); s.add(() => ro.disconnect());
   },

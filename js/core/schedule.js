@@ -9,7 +9,7 @@ const some = (min, max) => (v) => Array.isArray(v) && v.length > 0 && v.length <
 const isDate = (v) => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v));
 const flag = (v) => typeof v === 'boolean';
 // What a task may carry besides its name, program, kind, time and day.
-const MORE = { each: whole(1, 365), days: some(0, 6), date: whole(1, 31), nth: whole(0, 5), months: some(0, 11), once: isDate, start: isDate, end: (v) => v === '' || isDate(v), idle: whole(1, 999), note: (v) => typeof v === 'string' && v.length <= 200, stopAfter: whole(0, 5999), remove: flag, onlyIdle: whole(0, 999), noBattery: flag };
+const MORE = { each: whole(1, 365), days: some(0, 6), date: whole(1, 31), nth: whole(0, 5), months: some(0, 11), once: isDate, start: isDate, end: (v) => v === '' || isDate(v), idle: whole(1, 999), note: (v) => typeof v === 'string' && v.length <= 200, stopAfter: whole(0, 5999), remove: flag, job: flag, onlyIdle: whole(0, 999), noBattery: flag };
 export const isTask = (t) => !!t && typeof t === 'object' && ['id', 'name', 'app'].every((k) => typeof t[k] === 'string' && !!t[k] && t[k].length <= 60) && KINDS.some(([k]) => k === t.when) && /^([01]\d|2[0-3]):[0-5]\d$/.test(t.time) && Number.isInteger(t.day) && t.day >= 0 && t.day < 7 && typeof t.on === 'boolean' && Number.isFinite(t.last)
   && Object.entries(MORE).every(([k, ok]) => t[k] === undefined || ok(t[k]));
 

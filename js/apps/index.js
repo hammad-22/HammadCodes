@@ -18,6 +18,7 @@ import './admin.js';
 import './console.js';
 import './msconfig.js';
 import './transfer.js';
+import './backup.js';
 import './shortcut.js';
 import './control.js';
 import './powertoys.js';

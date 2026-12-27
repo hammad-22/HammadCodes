@@ -52,7 +52,7 @@ export function showProperties(os, id, tab) {
           const [files, folders] = count(ROOT), sound = isValidTree(vfs.toJSON());
           dialogs.alert({ title: 'Checking Disk Local Disk (C:)', owner: win, icon: sound ? 'info' : 'warning', text: `${sound ? 'Disk check is complete. No problems were found.' : 'Windows found damage in the list of files. System Restore can take the disk back to an earlier day.'}\n\n${files} files and ${folders} folders were checked.` });
         };
-        return h('div', { class: 'prop-sheet prop-tools' }, part('Error-checking', 'This looks through the list of files for damage.', 'Check Now...', check), part('Defragmentation', 'This shows how the files lie on the disk and tidies them.', 'Defragment Now...', () => launch('defrag')), part('Backup', 'This saves your files and settings to your own computer.', 'Backup Now...', () => launch('transfer')));
+        return h('div', { class: 'prop-sheet prop-tools' }, part('Error-checking', 'This looks through the list of files for damage.', 'Check Now...', check), part('Defragmentation', 'This shows how the files lie on the disk and tidies them.', 'Defragment Now...', () => launch('defrag')), part('Backup', 'This saves your files and settings, and can put them back.', 'Backup Now...', () => launch('backup')));
       };
       const custom = () => {
         const pick = (v) => { draft.icon = v; for (const b of grid.children) b.setAttribute('aria-checked', String(b.dataset.icon === v)); paintPic(); changed(); };

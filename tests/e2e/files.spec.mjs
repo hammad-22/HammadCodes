@@ -99,3 +99,7 @@ test('Properties: rename, read-only, hidden and a folder icon; Folder Options sh
 test('a folder of pictures shows them on its thumbnail; the disk has a pie chart', async ({ page }) => {
   await desk(page); await page.evaluate(() => { const v = XP.os.vfs, f = v.mkdir('documents', 'Shots'), one = v.children('pictures').flatMap((n) => (n.type === 'folder' ? v.children(n.id) : [n])).find((n) => /^asset:|^data:image/.test(n.content)); v.copy(one.id, f.id); XP.os.settings.set('explorerView', 'thumbnails'); XP.launch('explorer', { folder: 'documents' }); }); await expect(page.locator('.fv-item', { hasText: 'Shots' }).locator('.fv-peek img')).toHaveCount(1); await page.evaluate(() => { XP.os.files.properties('root'); }); await expect(page.locator('.prop-pie svg')).toBeVisible();
 });
+
+test('the clock keeps its yellow tip when the minute changes under the mouse', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-05-05T10:00:55') }); await desk(page); const c = page.locator('#clock'), was = await c.textContent(); await c.hover(); await page.clock.runFor(1000); await expect(page.locator('.tooltip')).toHaveCount(1); await page.clock.runFor(4500); await expect(c).not.toHaveText(was); expect(await c.getAttribute('title')).toBe(null); await expect(c).toHaveAttribute('aria-label', /May 5, 2026/);
+});

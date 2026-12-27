@@ -186,7 +186,7 @@ export class Vfs extends Emitter {
     }
     const now = Date.now();
     const id = this.#newId();
-    const node = { id, name, type: props.type || 'file', parent, created: now, modified: now };
+    const node = { id, name, type: props.type || 'file', parent, created: now, modified: Number.isFinite(props.modified) ? props.modified : now };
     if (node.type === 'file') node.content = String(props.content ?? '');
     if (props.app) node.app = structuredClone(props.app);
     if (props.link) node.link = true;
@@ -204,13 +204,13 @@ export class Vfs extends Emitter {
     if (!existing) return this.create(parent, { name, content });
     return this.update(existing.id, content);
   }
-  update(id, content) {
+  update(id, content, modified = Date.now()) {
     const n = this.#need(id);
     if (n.type === 'folder') throw new VfsError('ISDIR', `"${n.name}" is a folder.`);
     this.#guard(n, 'change');
     if (n.readOnly) throw new VfsError('READONLY', `"${n.name}" is read-only. Save it under another name, or clear Read-only in its Properties.`);
     n.content = String(content);
-    n.modified = Date.now();
+    n.modified = modified;
     delete n.app;
     delete n.link;
     this.#commit([id, n.parent]);

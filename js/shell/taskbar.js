@@ -206,8 +206,9 @@ export function createTaskbar(os, bar) {
     const timeZone = settings.get('timeZone') || undefined;
     clock.hidden = !settings.get('showClock');
     clock.textContent = timeText(now, { hour: 'numeric', minute: '2-digit', timeZone });
-    clock.title = dateText(now, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone });
-    clock.setAttribute('aria-label', `${clock.textContent}, ${clock.title}. Open calendar`);
+    const today = dateText(now, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone });
+    if (today !== clock.dataset.day) { clock.dataset.day = today; clock.title = today; } // while the mouse is here the tip has the title
+    clock.setAttribute('aria-label', `${clock.textContent}, ${today}. Open calendar`);
     clearTimeout(clockTimer);
     clockTimer = setTimeout(tick, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 20);
   }

@@ -30,7 +30,7 @@ function run(os, t, byHand = false) {
   if (!byHand && t.noBattery && os.battery?.now && !os.battery.now.charging) { skip('The computer is running on batteries.'); return; }
   if (!byHand && t.onlyIdle && Date.now() - touched < t.onlyIdle * 60000) { skip(`The computer had not been idle for ${t.onlyIdle} minutes.`); return; }
   if (running.has(t.id)) return;
-  const win = launch(t.app); if (!win) { skip('The program could not open.'); return; }
+  const win = launch(t.app, t.job ? { job: true } : {}); if (!win) { skip('The program could not open.'); return; }
   log(os, t.name, 'Started.'); results.delete(t.id); running.set(t.id, win);
   const stop = t.stopAfter ? setTimeout(() => { if (!win.closed) { log(os, t.name, `Stopped after ${t.stopAfter} minutes.`); win.close(); } }, t.stopAfter * 60000) : 0;
   win.on('close', () => { clearTimeout(stop); if (running.get(t.id) !== win) return; running.delete(t.id); log(os, t.name, 'Finished.'); tell(); });
