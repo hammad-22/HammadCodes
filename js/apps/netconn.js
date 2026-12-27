@@ -37,7 +37,7 @@ register({
       list.setAttribute('aria-activedescendant', `nc${win.id}-${sel}`);
       pane.replaceChildren(
         box('Network Tasks', link('Create a new connection', 'link', () => launch('newconn')), c.id === 'lan' ? link('View status of this connection', 'network', c.open) : c.id === 'new' ? null : link('Open this connection', 'hyperterm', c.open), c.id === 'lan' ? link('Repair this connection', 'success', repair) : null),
-        box('See Also', link('Internet Options', 'browser', () => launch('inetopt')), link('Network help', 'help', () => launch('help', { topic: 'network' }))),
+        box('See Also', link('Connect to another computer', 'remote', () => launch('remote')), link('Internet Options', 'browser', () => launch('inetopt')), link('Network help', 'help', () => launch('help', { topic: 'network' }))),
         box('Other Places', link('Control Panel', 'control', () => launch('control')), link('My Network Places', 'network', () => launch('explorer', { folder: 'network' })), link('My Computer', 'computer', () => launch('explorer', { folder: 'computer' }))),
         box('Details', h('p', { class: 'pane-info' }, h('b', null, c.name), h('br'), c.kind, h('br'), c.state, c.id === 'lan' ? [h('br'), `Speed: ${speed()}`] : '')));
       if (had) [...pane.querySelectorAll('button')].find((b) => b.textContent === had)?.focus();

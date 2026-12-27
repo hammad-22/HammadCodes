@@ -15,6 +15,7 @@ import './eudcedit.js';
 import './clipbrd.js';
 import './photoprint.js';
 import './camera.js';
+import './remote.js';
 export { startTasks } from './tasks.js';
 import './security.js';
 import './regedit.js';

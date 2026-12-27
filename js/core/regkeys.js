@@ -40,6 +40,7 @@ const PLACES = {
   [`${USER}\\Software\\Games\\Checkers`]: ['checkersLevel', 'checkersHints'],
   [`${USER}\\Software\\Microsoft\\Dancer`]: ['dancer'],
   [`${USER}\\Software\\Microsoft\\Alarm Clock`]: ['alarms', 'timerRing'],
+  [`${USER}\\Software\\Microsoft\\Terminal Server Client`]: ['remote'],
   [`${USER}\\Software\\Games\\Swatchbook`]: ['swatchMode', 'swatchBest', 'swatchSound'],
   [`${USER}\\Software\\Games\\Light Leak`]: ['leakRoom', 'leakBest', 'leakSound'],
   [`${USER}\\Software\\Games\\Inkwell`]: ['inkBoard', 'inkBest', 'inkSound'],

@@ -1,0 +1,2769 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hammad Shahid | Windows 98 Ed.</title>
+    <style>
+:root {
+    --win98-bg: #008080;
+    --win98-surface: #c0c0c0;
+    --win98-border-light: #dfdfdf;
+    --win98-border-white: #ffffff;
+    --win98-border-dark: #808080;
+    --win98-border-black: #000000;
+    --win98-title-bg: #000080;
+    --win98-title-bg-inactive: #808080;
+    --win98-text: #000000;
+    --win98-text-white: #ffffff;
+    --taskbar-h: 32px;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    cursor: default;
+    /* Increased base font size for legibility */
+    font-family: 'MS Sans Serif', 'Tahoma', 'Arial', sans-serif;
+}
+
+body {
+    background-color: var(--win98-bg);
+    color: var(--win98-text);
+    height: 100vh;
+    overflow: hidden;
+}
+
+/* Base Typographic helpers */
+.text-large {
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.text-bold {
+    font-weight: bold;
+}
+
+/* 3D Border Mixins */
+.outset-border {
+    box-shadow: inset -1px -1px var(--win98-border-black),
+        inset 1px 1px var(--win98-border-light),
+        inset -2px -2px var(--win98-border-dark),
+        inset 2px 2px var(--win98-border-white);
+}
+
+/* --- DESKTOP ICONS --- */
+.desktop {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    flex-wrap: wrap;
+    gap: 30px;
+    align-items: flex-start;
+    align-content: flex-start;
+    height: calc(100vh - 60px);
+}
+
+.icon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 80px;
+    cursor: auto;
+}
+
+.icon img {
+    width: 32px;
+    height: 32px;
+    margin-bottom: 5px;
+    image-rendering: pixelated;
+}
+
+.icon span {
+    color: white;
+    font-size: 13px;
+    text-align: center;
+    text-shadow: 1px 1px 0 #000;
+    padding: 2px 4px;
+}
+
+/* Free layout: icons are absolutely positioned so they can be dragged around */
+.desktop {
+    position: relative;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+}
+
+.desktop.free-layout .icon {
+    position: absolute;
+}
+
+.icon img {
+    -webkit-user-drag: none;
+}
+
+.icon span {
+    border: 1px dotted transparent;
+}
+
+/* Win98 selected icon: navy label with dotted focus border, blue-tinted image */
+.icon.selected span {
+    background-color: var(--win98-title-bg);
+    color: white;
+    border-color: #ffff80;
+    text-shadow: none;
+}
+
+.icon.selected img {
+    filter: sepia(1) hue-rotate(190deg) saturate(4) brightness(0.65);
+}
+
+.icon.dragging {
+    opacity: 0.6;
+    z-index: 5;
+}
+
+/* Win98 rubber-band selection: dotted, no fill */
+.marquee {
+    position: fixed;
+    border: 1px dotted #000;
+    outline: 1px dotted #fff;
+    outline-offset: -1px;
+    pointer-events: none;
+    z-index: 15;
+}
+
+/* --- WINDOWS --- */
+.window {
+    position: absolute;
+    background-color: var(--win98-surface);
+    padding: 2px;
+    width: 350px;
+    font-size: 13px;
+    box-shadow: inset -1px -1px var(--win98-border-black),
+        inset 1px 1px var(--win98-border-light),
+        inset -2px -2px var(--win98-border-dark),
+        inset 2px 2px var(--win98-border-white);
+}
+
+.window.inactive .title-bar {
+    background: var(--win98-title-bg-inactive);
+}
+
+.window.maximized {
+    top: 0 !important;
+    left: 0 !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 100vw !important;
+    max-width: none !important;
+    height: calc(100vh - var(--taskbar-h)) !important;
+    overflow: auto;
+}
+
+.window.minimized {
+    display: none !important;
+}
+
+.title-bar {
+    background: linear-gradient(90deg, var(--win98-title-bg), #1084d0);
+    padding: 2px 2px 2px 3px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: white;
+    font-weight: bold;
+    user-select: none;
+}
+
+.title-bar-text {
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+}
+
+.title-icon {
+    width: 14px;
+    height: 14px;
+    margin-right: 5px;
+    image-rendering: pixelated;
+}
+
+.inline-icon {
+    width: 12px;
+    height: 12px;
+    margin-right: 5px;
+    display: inline-block;
+    image-rendering: pixelated;
+}
+
+.title-bar-controls {
+    display: flex;
+    gap: 2px;
+}
+
+.title-bar-controls button {
+    width: 16px;
+    height: 14px;
+    background-color: var(--win98-surface);
+    border: 0;
+    box-shadow: inset -1px -1px var(--win98-border-black),
+        inset 1px 1px var(--win98-border-white),
+        inset -2px -2px var(--win98-border-dark),
+        inset 2px 2px var(--win98-border-light);
+    font-weight: bold;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 0;
+}
+
+.title-bar-controls button:active {
+    box-shadow: inset -1px -1px var(--win98-border-white),
+        inset 1px 1px var(--win98-border-black),
+        inset -2px -2px var(--win98-border-light),
+        inset 2px 2px var(--win98-border-dark);
+}
+
+.title-bar-controls button[aria-label="Close"]::before {
+    content: "X";
+    font-size: 10px;
+}
+
+.title-bar-controls button[aria-label="Maximize"]::before {
+    content: "□";
+    font-size: 14px;
+    margin-bottom: 2px;
+}
+
+.title-bar-controls button[aria-label="Minimize"]::before {
+    content: "_";
+    font-size: 10px;
+    margin-bottom: 6px;
+}
+
+.window-body {
+    padding: 10px;
+}
+
+.inset-box {
+    background-color: var(--win98-surface);
+    padding: 10px;
+    margin: 10px 0;
+    box-shadow: inset -1px -1px var(--win98-border-white),
+        inset 1px 1px var(--win98-border-dark),
+        inset -2px -2px var(--win98-border-light),
+        inset 2px 2px var(--win98-border-black);
+}
+
+.bg-white {
+    background-color: white;
+}
+
+.font-mono {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 13px;
+}
+
+.pixel-text {
+    font-size: 26px;
+    margin-bottom: 5px;
+    letter-spacing: -0.5px;
+}
+
+.ok-btn,
+.win98-btn {
+    padding: 6px 18px;
+    background-color: var(--win98-surface);
+    border: none;
+    box-shadow: inset -1px -1px var(--win98-border-black),
+        inset 1px 1px var(--win98-border-white),
+        inset -2px -2px var(--win98-border-dark),
+        inset 2px 2px var(--win98-border-light);
+    cursor: auto;
+    font-size: 13px;
+    text-decoration: none;
+    color: black;
+    display: inline-block;
+    font-weight: bold;
+}
+
+.ok-btn:active,
+.win98-btn:active {
+    box-shadow: inset -1px -1px var(--win98-border-white),
+        inset 1px 1px var(--win98-border-black),
+        inset -2px -2px var(--win98-border-light),
+        inset 2px 2px var(--win98-border-dark);
+}
+
+.notepad-menu,
+.file-menu {
+    border-bottom: 1px solid var(--win98-border-dark);
+    padding-bottom: 4px;
+    margin-bottom: 8px;
+    color: var(--win98-text);
+    font-size: 13px;
+}
+
+.file-menu span {
+    margin-right: 15px;
+}
+
+.file-menu span:hover {
+    background-color: var(--win98-title-bg);
+    color: white;
+}
+
+.project-container {
+    max-height: 350px;
+    overflow-y: auto;
+}
+
+.project-item {
+    margin-bottom: 20px;
+}
+
+.project-item h3 {
+    font-size: 16px;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+}
+
+.project-item p {
+    margin-bottom: 8px;
+}
+
+.win98-btn-small {
+    background: var(--win98-surface);
+    color: black;
+    padding: 2px 6px;
+    font-size: 11px;
+    display: inline-block;
+    box-shadow: inset -1px -1px var(--win98-border-black), inset 1px 1px var(--win98-border-white);
+}
+
+.launch-btn {
+    color: blue;
+    text-decoration: underline;
+    font-size: 13px;
+    display: inline-block;
+    margin-top: 10px;
+}
+
+.dialog-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.x-icon {
+    width: 16px;
+    height: 16px;
+    background: black;
+    color: white;
+    font: bold 11px/16px Arial, sans-serif;
+    text-align: center;
+}
+
+.px {
+    padding: 4px 12px;
+}
+
+/* --- TASKBAR --- */
+.taskbar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: var(--taskbar-h);
+    background-color: var(--win98-surface);
+    border-top: 1px solid var(--win98-border-light);
+    box-shadow: inset 0 1px var(--win98-border-white);
+    display: flex;
+    align-items: center;
+    padding: 2px;
+    z-index: 9999;
+}
+
+.start-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    height: 100%;
+    background-color: var(--win98-surface);
+    border: none;
+    font-size: 14px;
+    box-shadow: inset -1px -1px var(--win98-border-black), inset 1px 1px var(--win98-border-white), inset -2px -2px var(--win98-border-dark), inset 2px 2px var(--win98-border-light);
+    font-weight: bold;
+}
+
+.start-btn:active,
+.start-btn.active {
+    box-shadow: inset -1px -1px var(--win98-border-white), inset 1px 1px var(--win98-border-black), inset -2px -2px var(--win98-border-light), inset 2px 2px var(--win98-border-dark);
+}
+
+.taskbar-divider {
+    width: 2px;
+    height: 80%;
+    background-color: var(--win98-border-dark);
+    border-right: 1px solid var(--win98-border-white);
+    margin: 0 6px;
+}
+
+.taskbar-tabs {
+    display: flex;
+    gap: 3px;
+    flex-grow: 1;
+    height: 100%;
+}
+
+.taskbar-tab {
+    padding: 2px 8px;
+    width: 140px;
+    height: 100%;
+    font-weight: bold;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    box-shadow: inset -1px -1px var(--win98-border-black), inset 1px 1px var(--win98-border-white), inset -2px -2px var(--win98-border-dark), inset 2px 2px var(--win98-border-light);
+}
+
+.taskbar-tab span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+    width: 100%;
+}
+
+.taskbar-tab.active {
+    background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAIklEQVQIW2NkQAKrVq36zwjjgzhhYWGMYAEYB8RmROaABADeOQ8CXl/xfgAAAABJRU5ErkJggg==);
+    box-shadow: inset -1px -1px var(--win98-border-white), inset 1px 1px var(--win98-border-black), inset -2px -2px var(--win98-border-light), inset 2px 2px var(--win98-border-dark);
+}
+
+.system-tray {
+    display: flex;
+    align-items: center;
+    padding: 2px 10px;
+    height: 100%;
+    box-shadow: inset -1px -1px var(--win98-border-white), inset 1px 1px var(--win98-border-dark), inset -2px -2px var(--win98-border-light), inset 2px 2px var(--win98-border-black);
+    font-size: 13px;
+}
+
+/* --- START MENU --- */
+.start-menu {
+    position: absolute;
+    bottom: var(--taskbar-h);
+    left: 0;
+    width: 220px;
+    background-color: var(--win98-surface);
+    box-shadow: inset -1px -1px var(--win98-border-black), inset 1px 1px var(--win98-border-white), inset -2px -2px var(--win98-border-dark), inset 2px 2px var(--win98-border-light);
+    display: none;
+    flex-direction: row;
+    z-index: 10000;
+}
+
+.start-sidebar {
+    background: linear-gradient(0deg, var(--win98-title-bg), #1084d0);
+    width: 28px;
+    display: flex;
+    align-items: flex-end;
+    padding-bottom: 5px;
+}
+
+.sidebar-text {
+    color: white;
+    font-weight: bold;
+    transform: rotate(-90deg);
+    white-space: nowrap;
+    transform-origin: left bottom;
+    padding-left: 5px;
+    font-size: 14px;
+}
+
+.start-items {
+    display: flex;
+    flex-direction: column;
+    padding: 2px;
+    flex-grow: 1;
+}
+
+.start-item {
+    padding: 6px 12px;
+    font-size: 13px;
+}
+
+.start-item:hover {
+    background-color: var(--win98-title-bg);
+    color: white;
+}
+
+hr {
+    border: none;
+    border-top: 1px solid var(--win98-border-dark);
+    border-bottom: 1px solid var(--win98-border-white);
+    margin: 3px 0;
+}
+
+/* --- BSOD --- */
+.bsod {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: #0000aa;
+    color: white;
+    font-family: 'Courier New', monospace;
+    font-size: 18px;
+    z-index: 999999;
+    display: none;
+    padding: 10%;
+    flex-direction: column;
+    align-items: center;
+    cursor: none;
+}
+
+.bsod-content {
+    max-width: 800px;
+    line-height: 1.8;
+}
+
+.bsod-bg {
+    background-color: #aaaaaa;
+    color: #0000aa;
+    display: inline-block;
+    padding: 2px 10px;
+    font-weight: bold;
+    margin-bottom: 20px;
+}
+
+.text-center {
+    text-align: center;
+}
+
+.mt-2 {
+    margin-top: 40px;
+}
+
+/* --- MINESWEEPER --- */
+.minesweeper-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #c0c0c0;
+    padding: 4px;
+    margin-bottom: 8px;
+    width: 100%;
+}
+
+.minesweeper-tracker {
+    background: black;
+    color: red;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 20px;
+    font-weight: bold;
+    padding: 2px 4px;
+    letter-spacing: 2px;
+}
+
+.minesweeper-face {
+    width: 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #c0c0c0;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.minesweeper-face:active {
+    box-shadow: inset -1px -1px #fff, inset 1px 1px #000, inset -2px -2px #dfdfdf, inset 2px 2px #808080;
+}
+
+.minesweeper-grid {
+    display: grid;
+    grid-template-columns: repeat(10, 20px);
+    grid-template-rows: repeat(10, 20px);
+    background: #808080;
+    border-top: 2px solid #808080;
+    border-left: 2px solid #808080;
+    border-right: 2px solid #fff;
+    border-bottom: 2px solid #fff;
+}
+
+.ms-cell {
+    width: 20px;
+    height: 20px;
+    background: #c0c0c0;
+    box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 12px;
+    user-select: none;
+    cursor: default;
+}
+
+.ms-cell.revealed {
+    box-shadow: inset 1px 1px #808080;
+    background: #c0c0c0;
+}
+
+.ms-cell.bomb {
+    background: red;
+}
+
+.c1 {
+    color: blue;
+}
+
+.c2 {
+    color: green;
+}
+
+.c3 {
+    color: red;
+}
+
+.c4 {
+    color: darkblue;
+}
+
+.c5 {
+    color: darkred;
+}
+
+.c6 {
+    color: teal;
+}
+
+.c7 {
+    color: black;
+}
+
+.c8 {
+    color: gray;
+}
+
+/* --- CLIPPY --- */
+.clippy-container {
+    position: fixed;
+    bottom: 50px;
+    right: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    z-index: 99999;
+    cursor: pointer;
+    animation: floatClippy 4s ease-in-out infinite;
+}
+
+@keyframes floatClippy {
+    0% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-5px);
+    }
+
+    100% {
+        transform: translateY(0);
+    }
+}
+
+.clippy-speech-bubble {
+    background: #ffffe1;
+    border: 1px solid black;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 13px;
+    margin-bottom: 10px;
+    box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.5);
+    position: relative;
+    max-width: 200px;
+}
+
+.clippy-speech-bubble::after {
+    content: '';
+    position: absolute;
+    bottom: -10px;
+    right: 20px;
+    border-width: 10px 10px 0 0;
+    border-style: solid;
+    border-color: #ffffe1 transparent transparent transparent;
+}
+
+.clippy-speech-bubble::before {
+    content: '';
+    position: absolute;
+    bottom: -12px;
+    right: 19px;
+    border-width: 11px 11px 0 0;
+    border-style: solid;
+    border-color: black transparent transparent transparent;
+    z-index: -1;
+}
+
+.clippy-speech-bubble > p {
+    padding-right: 14px;
+}
+
+.clippy-close {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    cursor: pointer;
+    font-weight: bold;
+    font-family: sans-serif;
+    padding: 2px 5px;
+}
+
+.clippy-close:hover {
+    color: red;
+}
+
+/* --- SNAKE --- */
+.snake-board {
+    grid-template-columns: repeat(15, 15px);
+    grid-template-rows: repeat(15, 15px);
+    background-color: #000;
+}
+
+.snake-cell {
+    width: 15px;
+    height: 15px;
+    background-color: #000;
+}
+
+.snake-body {
+    background-color: #00ff00;
+    border: 1px solid #005500;
+}
+
+.snake-head {
+    background-color: #aaffaa;
+    border: 1px solid #00ff00;
+}
+
+.snake-food {
+    background-color: red;
+    border-radius: 50%;
+    transform: scale(0.8);
+}
+
+/* --- MOBILE OPTIMIZATION --- */
+@media screen and (max-width: 768px) {
+    .desktop {
+        gap: 15px;
+        padding: 10px;
+        align-content: flex-start;
+        align-items: flex-start;
+    }
+
+    .window {
+        width: 85vw !important;
+        max-width: none !important;
+    }
+
+    /* Override inline heights that are too tall for small screens */
+    #window-resume {
+        height: 85vh !important;
+    }
+
+    #content-about-experience,
+    #content-about-education,
+    #content-about-skills,
+    #window-capone .inset-box,
+    #window-projects .inset-box,
+    .project-container,
+    .window-body textarea {
+        height: 60vh !important;
+        max-height: none !important;
+    }
+
+    .title-bar-text {
+        font-size: 14px;
+    }
+
+    /* About.exe tabs: shrink so all four (incl. Skills) fit */
+    #window-about .taskbar-tabs {
+        overflow: visible;
+        gap: 2px;
+    }
+
+    #window-about .taskbar-tabs .taskbar-tab {
+        padding: 0 5px !important;
+        font-size: 12px;
+        flex-shrink: 1;
+    }
+
+    .resume-role {
+        flex-wrap: wrap;
+    }
+
+    /* Taskbar overflow scroll */
+    .taskbar-tabs {
+        overflow-x: auto;
+        white-space: nowrap;
+        padding-right: 5px;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .taskbar-tabs::-webkit-scrollbar {
+        display: none;
+        /* Hide scrollbar for cleaner look */
+    }
+
+    .taskbar-tab {
+        width: auto !important;
+        max-width: 140px;
+        flex-shrink: 0;
+    }
+
+    .system-tray {
+        font-size: 11px;
+        padding: 2px 4px;
+        flex-shrink: 0;
+    }
+
+    .start-btn {
+        padding: 3px 6px;
+        font-size: 13px;
+        flex-shrink: 0;
+    }
+
+    /* Ensure specific Easter eggs fit on screen */
+    #paintCanvas {
+        width: 100%;
+        max-width: 350px;
+    }
+
+    /* Make BSOD text legible without wrapping poorly */
+    .bsod {
+        font-size: 14px;
+        padding: 5%;
+    }
+}
+/* --- RESUME COMPANY LOGOS --- */
+.company-logo {
+    width: 24px;
+    height: 24px;
+    image-rendering: pixelated;
+    vertical-align: middle;
+    margin-right: 6px;
+    flex-shrink: 0;
+}
+
+.resume-role {
+    display: flex;
+    align-items: center;
+    font-size: 16px;
+}
+
+.resume-role-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+/* --- PRINT: only the resume --- */
+@media print {
+    body {
+        height: auto;
+        overflow: visible;
+        background: white !important;
+    }
+
+    body > *:not(#window-resume) {
+        display: none !important;
+    }
+
+    #window-resume {
+        display: block !important;
+        position: static !important;
+        width: auto !important;
+        height: auto !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        background: white !important;
+    }
+
+    #window-resume .title-bar,
+    #window-resume .file-menu {
+        display: none !important;
+    }
+
+    #window-resume .window-body,
+    #window-resume .resume-page {
+        height: auto !important;
+        overflow: visible !important;
+        padding: 0 !important;
+    }
+
+    .company-logo {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+    <!-- FAKE BSOD OVERLAY -->
+    <div id="bsod" class="bsod" onclick="hideBSOD()">
+        <div class="bsod-content">
+            <span class="bsod-bg">Windows</span>
+            <p>A fatal exception QE has occurred at 0028:C0011E36 in UXD VMM(01) + 00010E36. The current application
+                will be terminated.</p>
+            <p>* Press any key to terminate the current application.</p>
+            <p>* Press CTRL+ALT+DEL again to restart your computer. You will lose any unsaved information in all
+                applications.</p>
+            <p class="text-center mt-2">Press anywhere to continue _</p>
+        </div>
+    </div>
+
+    <!-- DESKTOP ICONS -->
+    <div class="desktop">
+        <div class="icon" ondblclick="restoreWindow('window-about')">
+            <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC5ElEQVR4AcyXC3LjIBBE8V6JO8lnMnfiTNl+w2+EoKy4NrVJqTXDfFsIsPIn/Oe/30fgdRxfP4VDtecJP80AjeMRQzyOH8Gh2vTwJDoBHNY4qnkUiVsIQWHfgOqKhJ+JTsCzyjmHHZJ8AyGkfA9Kqy1ilUWsCeDbPFqUXc8RZmgulEXxNQYBhblrScD5i6qnDB6y+iG6TPXK4QhJeGo8PKbZTWZ37QkQ3FAT2hBZTRcR1VzTY3bTTfO3c/aCwAhA8/Bl9rpeQU5yKzPHPnEymI70WBAobqUX5eadeMDkp6yXALSj3qVvCbxLxE/DBsYNWY2BPfIqoAVKdgLEaVyu06CYuGP2wHaCd6KbEwXY4HLrBLynhSMHstYWSJIFOgGCDgxB2QRKlItBQbljRUOesSRASAlvDZ/W1Bq6eWWJxagFF5+yJnHRASaNXPY9h5mMKseWVJy0+doSoFlkS6ngnNTaNMkUQCSKSAhqlgWkyJm9F4BaH5iyIcAUl+DWxEvLnG8lPETZdViW3wfpXNWFesGGAM9UWl4yMFBxBvaKlQububtio3AlMAVYGDYPM5abNze9eKY7zsnEcCLQoiR12etHElnB0KOaPxYTAaZ+1PKNmj68b7SyDVRQmeg1XKOqFXEhgPnQSRb1e3acgOUe7KeaGhXU0wdPWP11AqzeEaASWsr22/+BPJTjwdZgSY/6Q+sEmBo7OIZPmlmrlPgnFzVHoU4gpfTgVUnq8OJUA+ItI8RuQ99oFuukLWYdhMlsOuLUq1HoBDCo+QM8n+kxQzwUwqvho3WNoHfOCUTsU02shpPUBirUrxOBbl0qND+vFB82JpYY4L17/RYB+4xWTZtaPd5K6r2VLWfzHYLl7Pt2z5bA66X/kF6vL2SMfPPyjPcQo35FlUNuQ+84KVsCxPGfzBF1GjhE6fdQXhlbmVo7bAmwgLRgwoyctDtuQTuIVS9Q69sESCDRVnPSrvgQ5FNrh78AAAD///Q+jYIAAAAGSURBVAMAVTBDX05aIc0AAAAASUVORK5CYII=" alt="About">
+            <span>About</span>
+        </div>
+        <div class="icon" ondblclick="restoreWindow('window-capone')">
+            <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC/0lEQVR4AdSWC5LcIAxEtbkSORNzJnOm4UyTfgJsxmPAtZuqVKbc5iepWwKz+8v+8e//FBBifPWFYwzaHH3QxrN2WYG7gWYks7WlgLNzLyjE7QWaDX0wGrf5vh0KIBDAmLbBLDBlcXu+QggWY9BMQYxR47iPWbfF71JAILMaHP+o/rZFA/TbHP0gOh4HC0JAlNDPafryuRSQ0+MLazLYCZgQmCNTD04xhE2ZAzgLgu3ibP67FIBLzplmz1o8hVOdErxshoZu993XUMB3A/Z+d8QtBZQ69GHf+6xTLCoGkga071bj0VwA0auv4hrBU8rWI2sMYTMtZ6bm7o2/PMoz2tsFxuRUQAuKoVmuZyDoU7uAvhQOqBq3s/YTP1+VPiLdGdGeW3j1QqYCjF9VUYIrPwVk+gpUyatRfbDBPFoy/D0JJlioWAjoIsmhEZy34qFtAMxjA5HMayVUOZFSGeZY76NOBfTG7HufHQELgm/JpgsARLUlW/NfyGTvXX8R45HM7xkmpgIwaCDwDjFDUmA102Z5tLrQVPpurIx6clZuC8AYUD7FMTKh5A5tARViGwB9Gci8lF8dH+JHv8dUAGQY0xK0BYe8BdP2epZUgwq1bcj54fP4A3zO2TM/FKDyfenLw8bRgjcCxn4l79txbEXWvrtTfSE2W6yj92YooJiRe+mN3lg4gV5kmVIykwDpchdNl/IPTspCgMdQQD1i6vebLQGfN+H51Jtuga0G+mzuCXA/HSi1ba99C/TJ7a2nLJWyaQ/ZB/2pHiTvZksBhAQQF7jf9auVXg6QYxRCpBliKcA3cOjeL4iVYW04wCFuNMwOsRYwdD0W4GwZZ1HqWrAUNvut88ine1h+9m4JcAL5QuLBNfEAlYDDyAHlK8hZf3pErmWTFkE9HOV/9dwSgCNfF+TEKkTkCg6OZJtOvK6mYiQ3kfPW/5h+r6h/fpYCSiwRqcMFU6DAGvv5oFWqEIxwJu3HUwEEVH56RPgDkp7w3J8KwBgRDYz/NpYCfkq48v8DAAD//24wPMUAAAAGSURBVAMAe2u2UJcqMPgAAAAASUVORK5CYII=" alt="Notepad">
+            <span>CapitalOne.txt</span>
+        </div>
+        <div class="icon" ondblclick="restoreWindow('window-projects')">
+            <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACLUlEQVR4AexWC27DIAz1diV2JnqmcKZypuw9wMGGRG3TSNOkdnnY+PtmaJVv+ePPh8BnAv9jAkuU1eLKL46bQG8S1mUJ670hhCAWGncFEUeABWOMEmOQODS1BBgj+JAIxFvPRODZapYEiczAFGMFJ7kUXdax/mkCLEQSZVqcWEOflAiGWMBY6pQjThHIgr+sEIG6wTaw9swNnDopqOWZCDBQkZCUUpaKBFmRYYOrNi1l7BKwAfAvhzaVOqkFdwtYFkwlCokgUDYC1YBEAZAsIZbAmoyLicS43KWjFosRBR2Qh4scWj7roFA7D7asatWkE6AhoknYkgPylAykEIwiMhaDbRyw5YQzOQL99ehQoDzbBMoOZ4tsqAgcdddkCHGx8L3weALsa5O5V1h70dVBWQxPL8y4JfligiOA4fgBMGIC04nJ8byB02zRjkCZZHN4wYYK73l35wk4BtqQ8t02Pb9MuW/7t4BnUltxJUzUlepQ2k9gcF7Tl0UtfFVPwB2BD3x9p03nTE5brQMBNZ+V2pRyvwZ/5q1nIjBeEhu8r7OZYj+iDPYgZCJQgg/qdLNWo+xWp9GlaA5um7qJmcDmGhWmK0af2R+E0GyiNtURsJejRjBNUS27q4ZA4ilDHCXzeP5jD0dAg+o9wIoq/NU8QkqCd4Qs5b0BQZRssoefW/4am7PfRIBGvnDwJWSvEG0sRtxSLcrCj8C6e5gIPCpE/16hs7aJwNlCR3mP7L8AAAD//8f4DhIAAAAGSURBVAMAyGFqULj33kkAAAAASUVORK5CYII=" alt="Folder">
+            <span>Portfolio</span>
+        </div>
+        <div class="icon" ondblclick="restoreWindow('window-net')">
+            <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADDklEQVR4AeyWYbKbMAyE9Xol90zmTHCmcKZ0P8k2GAMvTKfTPy/D2pIsadcmkPyy//z5EfD8BNL8tiP+4jZ+JqAQpjy/U06WC7BTSpbyaxNlzz73AgoxhPOcRSwkEQomBHn4OWdDUDudD3VcCxB5SmYQQ3Tsp6VjSL7E6HQ8P+lWKfLddS5AxTRhV1uDVSZYNIPVkuHLLWrKZFrQAclTH63eXqMAFbFzjr1WJoOwAlKAj4iaVWcRY2piE35L8C8wCAjyXNKDaK07LdFtEsvmjJaW6Xcnohfgu1eVtwpyuyQnqeZiX+E+pxMQaimo5HdN89XiEI++51/KTYB2r29OKUZAMbsJcRAD7G7xxrnO3QSoPNIgBwp016wv90g8ZhLZo2syOJ0Anp/2aHWpENvNtwFCnopJIsGiOWCJta5Z5xwE9CSUAoR1VXKIA5kqghy0iIdj2MW5zRFsYyfAy9ds6zprt3FDzOTb9iEHtEjntKjqpau69RTW6auG6twJoKT1kxADOkySiQNsBw5ojhs9cYQ0tkTZ/XUQwGK8dqIkoekcpAqRvaUoNF6r+oxRj/QCglULGNEaS4HuIhZgDPKWEKHmhvGJAN2foIySGOlGtAKyiGFtOWHF+YtsEXZpK3ZJOU7jCZwkJ/0YJZvMHMeEpHi5dqZx7BUo0wZLVjcdBExfK3KPHGoQIcbdY0UrQnpSMB1Jv5B6975eswF+0uXqJZvfKeW35+yGXkBZ4MDF2U7ZOcpaTNoqQUCg7RRHZWwiTP2LSvaaZ/M/Nll/WCRiL2QUwFGpsYugya4ZrkPrPndDNj/2EluWPsk9H0pCmUYBLFQRTs5us6KaNZ5fdAZJB5cFs2XhVpl/fk+TLdOiF5y2tS66zUt7IZ0LoAwRmvlO0Np3x4uJ41bcnIYVUDxMYCHWa9mEYuuB2FtouBagRUOEQwTehJldaida994l7noUazWyuQ1A5uV1L6CWuQi9x5mJibQRul/W6rpisWMJlUpshU6vzwTsSyE5Yr/+0H4u4AEBOwd3Jf9UAMTf4Q8AAAD//3bVGJkAAAAGSURBVAMAuBJSUJLgFCcAAAAASUVORK5CYII=" alt="Internet">
+            <span>Connect</span>
+        </div>
+        <div class="icon" ondblclick="restoreWindow('window-paint')">
+            <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADU0lEQVR4AeyVW3LcIBBF29kSe0JrEmuy1uSc0wiNkOXHpCrxT1w00M97G8H4V/zw338CP3ICa4m38eX/OQHBSy2x1pIkniJgUiVxiPq61jfXyUbM6PC6llKiYFRY4ksC5+JBcq01al1jXdeo6yt7dPbqK/aCv8eVJCbIkOwe5A3DtjnH5wTsKuArqAACl1KpTxWKRLSIvVCqmO3QeGMJjF4jQnD2Gba1LZYtXlQ+PAGC32qxOwErsVRnjtiYkW2Auy7Y5sFhxSDiKUrMiAbhAa5+S8AEO8jjjAuwWYNErhjgM53EbmJh6OQcKQN25491jHcE7Lz4LW0hoyiQmansE9X2XedAzK67a5zOhuS6LMGlT6/f/dy9xolAdl48cgEoJXDjiJWFFZNJXYjRnwxqb1FH2gIrweQ9jh4nF7TW/vzQckwESIme4A4/XVDJDRWxqaPlgGiUV4ARCqeNaSNB8X5CkXo91U0xh5jzOAjILMHNMgK8/K50xKCshTTq3MVYZVdd8pUTVsiw3sgd4NqMG3IQsM7k1BCWGaGsNx1g7QNQMMmAAs+MD5l2zf0yp8pUwmZj/zsIdD1R+9bZo1W8kCsl68VvjAiKe6S1hdPucXbfm+o67hxn7UIg/Y+JyAJoEVwSDw/fA+UE7NZbTgqnoDtvAnekEjgPY4flIHA2DqerXXi07nM1UElDHCZVn56rYt589Gll2qK1LX8FUR4/xTLv5TSzA2TZSjSkr90+ZtwJPvS8sKkAAHrh/wPtp4VqrGaww4dyjOkEzr4MZ2IAZFGSSes6m8vo3XvsXEJ+yLr7FM1243fh3L0xB4F0yIBAELMhy+2bjm7GnWSe0f3V+AvYEqxx3C0EluByOvpR5iCgwRKK+7xzklFBUmf9aGwE2MSdCKzc5U4EDPAmu3onxgvkIRy/5/quImmBr/bv6BMBi0hAMTlJMNGc6o14RMqN65umiYA5kvAbDhLaZhFwyMNz/nV7WL/evSNgiiS8NMp8+wQ2Yhbu/Wx4QrslYH4nwfPjNr8nYsRDvAMP7bndhwQsIwnFz+GzyufUgOPZaUvZdePMeVY+JTCKWVzxKS2tvSTwTkJd34h9dv0WgWtRAYdcfc/qf0TgWZDP4v86gc/A9f0GAAD//2FLJYUAAAAGSURBVAMAtGe6UByreMAAAAAASUVORK5CYII=" alt="Paint">
+            <span>Paint</span>
+        </div>
+        <div class="icon" ondblclick="restoreWindow('window-minesweeper')">
+            <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADIElEQVR4AcyWi5XdMAhE2bSk1CTXZPXkmjZzwfr5m+Rkk7wjJAQDjGXk3W/2j3//F4Gc8+ffkPHQ2wlQ2CxZStmkf4mklFQ7kfvT9l8j4MVzkhMSvy5irhQqQBHEpB8kpewwAa3+BgKjubqf1+/LYotkG2FskNE26k6uGyYC3fyueY1ts03iaAyIb35++i0CpzonwxUBQMjseyWwLKU9JeGIp2iK706TzsZKWWQHiEi9GI8EON5tK/Ge61EryVaKFdml+kAH5xtNxBV6QzEastyPRwJcGzqXcG+2sllPrKeioSQbdlXiiSHCSgyxcqN2UVjfmF0SAFMlr7o6OXtMTcx90UW1dtGkaOhVmY69ODbpymVda988TCcCFG54NpKsZG7T49TEkZyyZoK4mG99svB71ON0IuDoltF3eio1E8VVwRNL54vCAjRQmodNUZ/I8jrOBIYkEa1+1vuN54qndfuOS6xV3MGU9DoUhzoIsNh27UxACLp4FJn2oaQ8mQjZtljWTVjTZjlegB1/NOd1no48EeDoaLYu0VRwRoqK821IWmuauddAITotEYx8urYizvWtMXU9EeDq8X6b6L1XsD9o5Ha12juX3VkdvvLyQjy32/p0SWDNq605u3ANHX7Irauvj5Gunez9jBzZpqw8xLsoH9dX59L8KCcCAVBWvBK4R6A2w9h0MhRGOnoAyM/wo7oGOHgicIfjH5SZGEjEc1xOfl2fIR43EXDL5RSZxvkSJmNggq62r+OVANeITiZT5suD8iC10eh4XdoHZLgeCdDdtTiJkxqJxkKP8D5jw8dnGx0PJI5nUU8IPzITOHpBSEhIcanej+gU870m9JSytBiu76fVU6IhganzTKBa66orkNfVKFhNvp7zuHmcOAkn5sb7gIHADJp3nsXertSO2hcyIPv2ZhkI6HFVgRBkwmNAJuPdBiBy4z+4BgLqWTnpevHoT0snzgZlFlA2Xg0CWNGyMLO7EcKEUoI2GgF1+4eHCcS/VV2UVCQgdhT9zVVI+Kv+uO7Fo1ZwaATY4tBfwY9Yy5et1KoyEajGP7m+5foBAAD//8YH070AAAAGSURBVAMAQxr1UCzS/hcAAAAASUVORK5CYII=" alt="Minesweeper">
+            <span>Minesweeper</span>
+        </div>
+        <div class="icon" ondblclick="restoreWindow('window-snake')">
+            <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACgElEQVR4AexWW2KDIBDc9EpwJjgTnEnOZGcgwIKamsSmP00cgX2OvL/kj3//BE73gHNudS6cAO0eIax61AcCJQGdp0QBTsYIngmU3eGMuAyH8hiMwTxy/zUCFFIZQpAQ3AiHNoBemIIbtI0YJDbGSGMnqB8g20n/NQIUzUrKfkLSBmwQWjbVZ/VAYLI9bDJIRTYaGlmCVxUmyf9U21CpZ5dAgnGMUTS8j+K9z4goCW/RthayDou2tTcppc2lt0Wv8rbqLgE612S1jNEPhEgupSgkqyH43hb9RGWXwAm/1004Esr78wRUclY3BDRBg6X3yspg4LPYENCOAQSWZRGHvUHLr6xvCagu4ATkBCORACLv9kYP3WtbAurzmNxyqWFJOux0ISzY7JyyeL/6kEAJnySveZAABwzHxwkYnAuLcBjYIyRTiL3wzj2fX835YQ9wzJcl5AOHGw+HgySa9wWVHQKdIU9GkqjbsBztchgb2lU8w2sg0FOXEPmrue9jGy6S8nYuCJdnxrrKihWS6yhJulidew8EZhcSSJh8s5xtksWZJdTTjvCwZW9RfxYPCRwF4cFUTzjuFRWcoDygjvz25CMBftae1WUy3gzGYCOBUfdca5qIxjjhWdKvcWE33gEBgx1PY75kYmnifOCEK1iwT0CGyckJWgAfo2Pc80+9rAgUDd+Bax8JeAgV4Gv4RQ0ILPXiycDsWgXMTu4XKHBhweJF0NJGBUsZE/ZGL0IRoCEMlFd1ShHBIW/tXOdtiCg6lYlxAcTKyfwNkxaIDVC2pxEorEqwmqgFRSDQw5WsBmPZA9J3RNe3TAeVRoD6Mcg2AW2uxkDg6uBn4v06gZ9IfAMAAP//BUjqqwAAAAZJREFUAwCE68JQ40mRewAAAABJRU5ErkJggg==" alt="Snake">
+            <span>Snake.exe</span>
+        </div>
+        <div class="icon" ondblclick="restoreWindow('window-cmd')">
+            <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACgElEQVR4AexWW2KDIBDc9EpwJjgTnEnOZGcgwIKamsSmP00cgX2OvL/kj3//BE73gHNudS6cAO0eIax61AcCJQGdp0QBTsYIngmU3eGMuAyH8hiMwTxy/zUCFFIZQpAQ3AiHNoBemIIbtI0YJDbGSGMnqB8g20n/NQIUzUrKfkLSBmwQWjbVZ/VAYLI9bDJIRTYaGlmCVxUmyf9U21CpZ5dAgnGMUTS8j+K9z4goCW/RthayDou2tTcppc2lt0Wv8rbqLgE612S1jNEPhEgupSgkqyH43hb9RGWXwAm/1004Esr78wRUclY3BDRBg6X3yspg4LPYENCOAQSWZRGHvUHLr6xvCagu4ATkBCORACLv9kYP3WtbAurzmNxyqWFJOux0ISzY7JyyeL/6kEAJnySveZAABwzHxwkYnAuLcBjYIyRTiL3wzj2fX835YQ9wzJcl5AOHGw+HgySa9wWVHQKdIU9GkqjbsBztchgb2lU8w2sg0FOXEPmrue9jGy6S8nYuCJdnxrrKihWS6yhJulidew8EZhcSSJh8s5xtksWZJdTTjvCwZW9RfxYPCRwF4cFUTzjuFRWcoDygjvz25CMBftae1WUy3gzGYCOBUfdca5qIxjjhWdKvcWE33gEBgx1PY75kYmnifOCEK1iwT0CGyckJWgAfo2Pc80+9rAgUDd+Bax8JeAgV4Gv4RQ0ILPXiycDsWgXMTu4XKHBhweJF0NJGBUsZE/ZGL0IRoCEMlFd1ShHBIW/tXOdtiCg6lYlxAcTKyfwNkxaIDVC2pxEorEqwmqgFRSDQw5WsBmPZA9J3RNe3TAeVRoD6Mcg2AW2uxkDg6uBn4v06gZ9IfAMAAP//BUjqqwAAAAZJREFUAwCE68JQ40mRewAAAABJRU5ErkJggg==" alt="Command Prompt">
+            <span>MS-DOS Prompt</span>
+        </div>
+        <div class="icon" ondblclick="restoreWindow('window-notepad')">
+            <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACcElEQVR4AcSWAZakIAxE03sl5kx6Jj1Te6be+kHoRgUz83be9qMEQ0iVCfD6j/3n3z8XMC3L6zvf9CMBkByxLM8XMEvGnAV/XQEE+QTBHc/na0rJpjTZNE227Jgm2YRkksC8BGl427oCWAnJkQDyJAI1fSteB6BAJnz4AA2HbShguHI0ue2TSVm62RNjAfvX7OFCHUvgB3lBGu6JsQD7/o/U+6pNEoC/pK6IsQDFsB/8Fm1GNW1UE5LDOr+xgM6iiJlMZHAq+it+TUCfsp35NQFUD7R057eQAAJt2lBgVV+xbrZ2sMmO/5mytYQEmBSo0fnlkxQjaZRrrJF2XLkJm57bSr6jFhJAHG5AUEmlArtjxHAzFxJADGXe3tg0fmNUEtaOEBJALVuYl+NUlpoVlUWpSSrNiJy5kADS3tRWgSlHAfMt8tmXHjiGCAnoRfAM6JFLcy4JWeutLfaQAAiujls5ahBJRy0LwT+/njlsVwgJUDnNU0zqe5BTKQm9+8s2IkdQSACOiqWTz6gPyBx6kDXQ984zIQGKV49dPXKKfiyLl2S/AXNZWJmJes+QAIpLKEBtK5SWkmrvVR6OXoXme8TFHhJAHOoKnEiG3O/HrSgqUY89yo+2/T0kAF9l/FwGpbuUQZO4nTEgxzkkwOspBWoNjxKh00EWLlIAMYBlgJAA0t3chGLGtrNLgRjQoM5bgNj99AgJkF/ThvEvJy+NHvNGQLuQN8rAqaAWtTTaC+UI5mO62rp9Qn9c5vnhjIdHV8CqBQSbFXxeVwOr+nfg990/z1+PglVjX8v6Dxx462tXAB450Ncj93O3x7eHO/tfAAAA//95F7rLAAAABklEQVQDAPwsoFCO6ZDoAAAAAElFTkSuQmCC" alt="Notepad">
+            <span>Notepad</span>
+        </div>
+        <div class="icon" ondblclick="restoreWindow('window-resume')">
+            <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACuElEQVR4AdSWAXLjIBAE1/cl8iZ4k3iTeZOvZ4EzUgmZ2FeVCmEELLAzwILzx344/XcBcdse31nTWwJEcsS23R+CWTD12WKaCpCTEXLuuN8fMQSLIVqM0baGGLGBYEhQP4KovsxTAZopkiOByAMEZNaqUQdIASaN0QKoXuZLAZczrzpL6wzs0ouYuBbQVtPcLRWaIn6hTgiXMXEtwL6ftPU+qyBB8EaYirgWgA87pBPTYYQRmIEgtQbVg83StYBhVoY5ZbMMVPbFZTrSDtkSA2TnPpgH65zflgTAbZ2wGH80Euj65N/BR0dQr2R08j5mVi4JgFMZEUghu7NWVrJgXrLc8ZraQloTwMpg37mTaWd4s7EkQGQbr1znYKG+4t7+pFwSIAKR3rdggsSoLfunWBbwKdFs/u8RoFv3RL2KBUMewXug+595LCraVZktH/vSDohoD6vXEgfKClIHn2CJX8nckKxkYPO0JOD5uASP/vHOP+897AVyolPjK4zELiCCymleEnA6EyOu/XngFCjVwuhZdUGPsQy1rtoRSwJEUM+28FvwROHMx6OpzudktX//XRLArvKuBws8RoIfAfWx1JZ7YHT/0oFywrVbTsslAZoZOGIywaXWE42HvaaXrB3hPBjQqDXAIu3zvCSAheCTrafi146t70fSj4EBMEBUglcZatqRQttCpO88LwkwPGkhLNB3QNvtaMegY+GMYGAEA4NIO7Be5SUBIhuvW4DHgWf4+LaMXbWdTYYLLAk4my8S4djXbbWs3+OYsf2WgFduC9sTto2Da1tCbSQd6y8E7KnU6sGlSFPEOwjKf8EIuQQoWAvB1+s5pdtI3OtTAZogJ/UfTv7R7D8wJVt2cM1QIwEpfd0q0i3lfPO5EOacbvwoebsTHsupAA2sjr7cQa3jUI4P0NgZXtn/AgAA//+0OAOkAAAABklEQVQDAICYgFD40/2iAAAAAElFTkSuQmCC" alt="Resume">
+            <span>Resume.doc</span>
+        </div>
+        <div class="icon" ondblclick="restoreWindow('window-recycle')">
+            <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC7UlEQVR4AcSWDbKkIAyE8/ZKzJnwTHqm4Uyz/YWfUUsBt7bqWQYCJOkmBGf+2C8//51AXN+fJ3t6RGBV8B6Arwezns2Z3DQBgoYQLEocSGSsPOsaPz4Xg2FTpqe6aQJEE7YAtEMBVSKAB0sWbLG0bZaS9GDTzzQBwAmObAJJAnWUZNJAhIZm06aJzSDm64OmSyDE9VNl25K5AC5QoebQIaqPtikH2rsyEGxLWaqvDG7fWwLurI1FpXtF1qjikgiQ9HPWe4k+r3Vsi7idoIM2ou7yvSSAA84EVVnJUUzarqty18u8vBxbEJncr5fX85IA/n7OSrd5rvdgrB5lv+q6GlyzUBdH+/3okkDalh+MKLhFZ4/U84eYpnTWotaAACmiRfyyHXNEkm2JmUff9pJAXY46d1WzrTGap1KFZi4EVlFqiwCpc0KeLJ0Wd7XWR5RvjXfVdwl4QLwUlFogaKsNBSb4XoLmgooRuyqiSoRb6RJwZ6W5ESlhmCrquBsY9wmcnBk6qQabZ3TCbeap0iVQg1UYxlta9KF5FUGv8lId6CuI0QO5JcBNoJoB38cLpoLYT+x0lWUjgZ+LKpRYO7ODekvgYLUfhC+BGFb9Or5dgooPMydxLhoWbuQxgWC6kgKL4W35SqrzV/NaQ038IKFMyJAAx3COEwqQlYdUu9qyU2aUfp/vNEMCZ9/9LQAGOdv4+HbBV1vTJZCL5xsJ8OS3YLk+5YkdN+SidAlgc4xZC1CkzucsQwoQn1COSFY2eoYECEAgBD3YSqcM8PeLu69sJPX6S+YLBklEI0jd/Ahp1d8pArrcbuyNCq2S8LGo5J42Cj5KgUClrGHnnSNwDuAk3gIjGwACvGqMjjHVQj+W5wTYGOKx+S4CfgRuy27Tb4YEuAntW3AbOS/ktg94Xh0SaA6X0ZnM6UZrtigqQLqRTBPg8woU2XBd1zDrggbsLEIme+q67xQBArksr5+0IYv6sXSRy+IUgWL7T93I6S8AAAD//+V+UD4AAAAGSURBVAMADx2UUIS5VfEAAAAASUVORK5CYII=" alt="Recycle Bin">
+            <span>Recycle Bin</span>
+        </div>
+        <div class="icon" ondblclick="triggerBSOD()">
+            <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACP0lEQVR4AeyWXXKDMAyE1V6JnomeKdyJM6X6ZMsI28RAM9OXZrJI1s9q7ZCET/nj17+A2yfwmOUZcfeTvCWAwdM0yTzPhkkmISY3XrcEMAcBWDDNE+YWLgtgp3G4TyVGztdn7SUBPoBh9QCPeU2dP1pfEgCJD8Kv8SpX1/r6tADfWTtkzVyr6H1pvtfaYnA5LQCeOHxdV/n6XhSr4JMHsYb1CKcEsCPu80i++MZ1QvQ5BWrp0dTwfUoALNtXjcl63AQzGJjdZFCRvOF1KICdbDtneI9zH2c+oujtVcfYUADFEGKvYBP9uuulAHZwTLTfdTNGjwDhcDS5EDgU4I2QhPpzLtoU/EfQ4Fz4NQ4FUHi8e7Id6FABITXaQFeAKx41hzlSD/acfhLmOqctwqUrgPzl3dNUwDE4pPxClnRwGgEoRfVo9wikxrFxMnhb4cGHhRsb0QiwJKzmVBe4MyB9aB3AT58ByaonL7U0e3uzE4BCyLrFDfcqi/4fgD1lu/JWuJkRK3YCSHC0WAOdDgv4heGiAjZ4JtqmFQWxQP0iAGW2cy+iWwvad0rEP6DoU08FwK8BPbM8XgQQsB8OOgGBAgKOFHzAlFxxf1+Rk7UJfaRMAIqqOLkMaLMbDKelfTwN6/cs3YIhPXS190mRCdDnig/G6KMFMUVaXafV1tEbaq1hphoxAThAb2p7uklWx2vx230GBRQBKAJfi+TTUAFaqBrsV7ZnNX3pDb/DG4sAD2C96N0W7hpdAXXRb9aj3h8AAAD//4A3YzYAAAAGSURBVAMARS7sQdtrZW0AAAAASUVORK5CYII=" alt="System">
+            <span>System32</span>
+        </div>
+    </div>
+
+    <!-- WINDOW 1: ABOUT (Open by default) -->
+    <div class="window" id="window-about" style="top: 15%; left: 30%; width: 600px;">
+        <div class="title-bar" onmousedown="dragStart(event, 'window-about')">
+            <div class="title-bar-text">
+                <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC5ElEQVR4AcyXC3LjIBBE8V6JO8lnMnfiTNl+w2+EoKy4NrVJqTXDfFsIsPIn/Oe/30fgdRxfP4VDtecJP80AjeMRQzyOH8Gh2vTwJDoBHNY4qnkUiVsIQWHfgOqKhJ+JTsCzyjmHHZJ8AyGkfA9Kqy1ilUWsCeDbPFqUXc8RZmgulEXxNQYBhblrScD5i6qnDB6y+iG6TPXK4QhJeGo8PKbZTWZ37QkQ3FAT2hBZTRcR1VzTY3bTTfO3c/aCwAhA8/Bl9rpeQU5yKzPHPnEymI70WBAobqUX5eadeMDkp6yXALSj3qVvCbxLxE/DBsYNWY2BPfIqoAVKdgLEaVyu06CYuGP2wHaCd6KbEwXY4HLrBLynhSMHstYWSJIFOgGCDgxB2QRKlItBQbljRUOesSRASAlvDZ/W1Bq6eWWJxagFF5+yJnHRASaNXPY9h5mMKseWVJy0+doSoFlkS6ngnNTaNMkUQCSKSAhqlgWkyJm9F4BaH5iyIcAUl+DWxEvLnG8lPETZdViW3wfpXNWFesGGAM9UWl4yMFBxBvaKlQububtio3AlMAVYGDYPM5abNze9eKY7zsnEcCLQoiR12etHElnB0KOaPxYTAaZ+1PKNmj68b7SyDVRQmeg1XKOqFXEhgPnQSRb1e3acgOUe7KeaGhXU0wdPWP11AqzeEaASWsr22/+BPJTjwdZgSY/6Q+sEmBo7OIZPmlmrlPgnFzVHoU4gpfTgVUnq8OJUA+ItI8RuQ99oFuukLWYdhMlsOuLUq1HoBDCo+QM8n+kxQzwUwqvho3WNoHfOCUTsU02shpPUBirUrxOBbl0qND+vFB82JpYY4L17/RYB+4xWTZtaPd5K6r2VLWfzHYLl7Pt2z5bA66X/kF6vL2SMfPPyjPcQo35FlUNuQ+84KVsCxPGfzBF1GjhE6fdQXhlbmVo7bAmwgLRgwoyctDtuQTuIVS9Q69sESCDRVnPSrvgQ5FNrh78AAAD///Q+jYIAAAAGSURBVAMAVTBDX05aIc0AAAAASUVORK5CYII=" class="title-icon">
+                About.exe
+            </div>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize" onclick="minimizeWindow('window-about')"></button>
+                <button aria-label="Maximize"></button>
+                <button aria-label="Close" onclick="closeWindow('window-about')"></button>
+            </div>
+        </div>
+        <div class="window-body" style="padding: 10px;">
+            <div class="taskbar-tabs" style="height:25px; margin-bottom: 10px;">
+                <div class="taskbar-tab active" onclick="switchAboutTab('summary')" id="tab-about-summary"
+                    style="width: auto; height:100%; padding:0 10px;">Summary</div>
+                <div class="taskbar-tab" onclick="switchAboutTab('experience')" id="tab-about-experience"
+                    style="width: auto; height:100%; padding:0 10px;">Experience</div>
+                <div class="taskbar-tab" onclick="switchAboutTab('education')" id="tab-about-education"
+                    style="width: auto; height:100%; padding:0 10px;">Education</div>
+                <div class="taskbar-tab" onclick="switchAboutTab('skills')" id="tab-about-skills"
+                    style="width: auto; height:100%; padding:0 10px;">Skills</div>
+            </div>
+
+            <!-- Summary Tab -->
+            <div id="content-about-summary" style="display:block;">
+                <div style="display:flex; gap: 15px; align-items:flex-start;">
+                    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACc0lEQVR4AdSWC5KkIBBEmb0Sd2LOpGfSM/XmKylFEaGnJ2JjJ0jqQ1GZoNPdf8I//vs/BcQYXyU+ucS3bsBJQ4waG+RopF3Qu2KGBWRykYm4YIn4TBIVgtZ0O6RGMSTAyb3pKqdE8ED5d0UMCaCvc2B3QgJAwQWIvqRuw66ArZHuGCJH1coX3FYFzURXQHNncQ2SF6YUDGX9Jr7M1P6gAD/ZYXnnkpiNeNKTl0+OGBoqsT10BaS4BohSPiEEiwix5CAtSaTDbgJb5lt+VwAbIUEEFpCrwJGBFqIez5QQnhPKtcaQgNZmy8MBLGA6BSQe0RXwPYevoBPddjlxEYBcKXfbm+OG6Qpg36pmJw2n+BRQbqVkLehMQwI4yYwKugJrigMssInIoIk9luxMQwK8ByLWxvnEaU8KnV4/YocFcCIAwQ4xQFzG1AAtDY1hAd6N5nOIAayr/uEE85VjzetG7biAOOk7f3pNy/JKaQkgygJ8ME3LK6jOMKigL0ANY5pEqu96ffRxaj6MrtAF6O3YaiKfWtozIuRZgMiTmsWYdJ7jw1VXrfg85jlIwJHTF5H9eOmJaAsQuZ0kHMTenhevFIG//3fYG6lKimQQ8iTiXgDk4tWFqsV2Mvo5yEA4KwHWC6ltKif1aom4F8BmPWT1L67VI1kNFmaxA8qf4Ae5q7kVIO5cm5nKE5LKq79hagG6fv284JYPfMCEXmAtrLd5+1QL2Jd+7kDo2LoQbd51/hUBtC9xXJ2y/viuzDm+FcBbzVteQc1s7WKD4jPUXdy8qPIeRy1g/f4KBu3zJm6V+vGwnup9aVAL8ALf8KHdDlMTO81fAAAA//9Vo+OUAAAABklEQVQDACQtPlCDCcw9AAAAAElFTkSuQmCC" alt="Hammad Shahid"
+                        style="width: 64px; height: 64px; image-rendering: pixelated; border: 2px solid var(--win98-border-dark);">
+                    <div style="flex: 1; font-size: 14px;">
+                        <h1 class="pixel-text" style="font-size: 20px; margin-bottom:5px;">Hammad Shahid</h1>
+                        <p><strong>Platform Engineer</strong> | ResortPass</p>
+                        <p style="margin-top: 10px;">I build scalable backend APIs, immersive frontends, and AI-powered
+                            observability platforms. Based in New York City.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Experience Tab -->
+            <div id="content-about-experience" class="inset-box bg-white"
+                style="display:none; height: 180px; overflow-y: scroll; padding: 10px; color: black; font-size: 14px; box-sizing: border-box;">
+                <div style="margin-bottom: 15px;">
+                    <strong>ResortPass</strong> — Platform Engineer<br>
+                    <span style="font-size: 12px; color: #555;">May 2026 - Present</span>
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <strong>Capital One</strong> — Sr. SWE, Enterprise Observability<br>
+                    <span style="font-size: 12px; color: #555;">2022 - 2026 | New York, NY</span>
+                    <ul style="margin-top: 5px; padding-left: 15px; font-size: 12px;">
+                        <li>Led observability rollout for Capital One's $35B Discover Financial acquisition,
+                            implementing APM-level tracing and comprehensive monitoring across distributed banking
+                            services.</li>
+                        <li>Built and scaled a full-stack AI-powered reliability platform (React, TypeScript, Node.js,
+                            Python, PostgreSQL) aggregating telemetry from CloudWatch, Splunk, and New Relic.</li>
+                        <li>Acted as an internal forward-deployed AI engineer, partnering with 15+ product and platform
+                            teams to identify high-value AI use cases, translate business workflows into AI solution
+                            designs.</li>
+                        <li>Designed and shipped an AI agent that analyzes application reliability scores and generates
+                            personalized, context-aware recommendations for engineering teams.</li>
+                        <li>Reduced false-positive PagerDuty alerts by 50% by designing and deploying a context-aware
+                            alert suppression platform that eliminated 90+ engineering hours per month.</li>
+                        <li>Accelerated team development velocity by 25% by pioneering AI-assisted engineering workflows
+                            using Claude Code, Cursor, and Copilot.</li>
+                    </ul>
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <strong>Capital One</strong> — Android Engineer, Eno AI<br>
+                    <span style="font-size: 12px; color: #555;">2021 - 2022</span>
+                    <ul style="margin-top: 5px; padding-left: 15px; font-size: 12px;">
+                        <li>Delivered bi-weekly releases to millions of active users by building customer-facing
+                            features for Capital One’s AI assistant (Kotlin, Jetpack Compose, XML), reducing mean
+                            customer issue resolution time by 35%.</li>
+                        <li>Reduced fraudulent transaction exposure by 18% and improved transaction categorization
+                            accuracy to 94% by integrating AI-driven fraud detection and NLP-powered workflows.</li>
+                        <li>Led development of Eno Search and Eno Translate for Android, driving 40% feature adoption
+                            within 3 months.</li>
+                        <li>Migrated 60% of the Eno Android frontend from XML to Jetpack Compose, reducing UI build
+                            times by 40%.</li>
+                    </ul>
+                </div>
+                <div style="margin-bottom: 5px;">
+                    <strong>Capital One</strong> — SWE, Fraud Platforms<br>
+                    <span style="font-size: 12px; color: #555;">2020 - 2021</span>
+                    <ul style="margin-top: 5px; padding-left: 15px; font-size: 12px;">
+                        <li>Improved fraud detection latency by 50% by building data ingestion and transformation
+                            pipelines (Java Spark, AWS SQS, Lambda, Neptune) processing 10M+ daily transactions,
+                            replacing a legacy batch system and enabling sub-5-minute detection.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Education Tab -->
+            <div id="content-about-education" class="inset-box bg-white"
+                style="display:none; height: 180px; overflow-y: scroll; padding: 10px; color: black; font-size: 14px; box-sizing: border-box;">
+                <p><strong>University of Illinois Urbana-Champaign</strong></p>
+                <p style="font-size: 12px; margin-bottom: 15px;">MBA, AI & Analytics (2026-Present)</p>
+                <p><strong>University of Maryland</strong></p>
+                <p style="font-size: 12px; margin-bottom: 15px;">BS Computer Science, History Minor (2017-2021)</p>
+                <p><strong>Certifications:</strong></p>
+                <ul style="padding-left: 15px; font-size: 12px; margin-top:5px;">
+                    <li>AWS Certified AI Practitioner (2025)</li>
+                    <li>Observe Certified (2025)</li>
+                    <li>AWS Solutions Architect (2023)</li>
+                </ul>
+            </div>
+
+            <!-- Skills Tab -->
+            <div id="content-about-skills" class="inset-box bg-white"
+                style="display:none; height: 180px; overflow-y: scroll; padding: 10px; color: black; font-size: 14px; box-sizing: border-box;">
+                <p><strong>Frontend:</strong> React, Next.JS, Tailwind CSS, Jetpack Compose, Vue.js</p>
+                <p style="margin-top: 5px;"><strong>Backend:</strong> Node.js, Spring Boot, FastAPI, Java, Node, Express
+                </p>
+                <p style="margin-top: 5px;"><strong>Cloud/Infra:</strong> AWS (Lambda, ECS, Bedrock), Docker, K8s,
+                    Jenkins</p>
+                <p style="margin-top: 5px;"><strong>Data/AI:</strong> PostgreSQL, MongoDB, Snowflake, LangChain, RAG</p>
+                <p style="margin-top: 5px;"><strong>Languages:</strong> TS/JS, Python, Java, Kotlin, Swift, C/C++</p>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap: 5px; margin-top: 10px;">
+                <button class="ok-btn" onclick="restoreWindow('window-resume')">View Resume</button>
+                <button class="ok-btn" onclick="closeWindow('window-about')">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- WINDOW 2: CAPITAL ONE (Open by default) -->
+    <div class="window" id="window-capone" style="top: 50%; left: 8%;">
+        <div class="title-bar" onmousedown="dragStart(event, 'window-capone')">
+            <div class="title-bar-text">
+                <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC/0lEQVR4AdSWC5LcIAxEtbkSORNzJnOm4UyTfgJsxmPAtZuqVKbc5iepWwKz+8v+8e//FBBifPWFYwzaHH3QxrN2WYG7gWYks7WlgLNzLyjE7QWaDX0wGrf5vh0KIBDAmLbBLDBlcXu+QggWY9BMQYxR47iPWbfF71JAILMaHP+o/rZFA/TbHP0gOh4HC0JAlNDPafryuRSQ0+MLazLYCZgQmCNTD04xhE2ZAzgLgu3ibP67FIBLzplmz1o8hVOdErxshoZu993XUMB3A/Z+d8QtBZQ69GHf+6xTLCoGkga071bj0VwA0auv4hrBU8rWI2sMYTMtZ6bm7o2/PMoz2tsFxuRUQAuKoVmuZyDoU7uAvhQOqBq3s/YTP1+VPiLdGdGeW3j1QqYCjF9VUYIrPwVk+gpUyatRfbDBPFoy/D0JJlioWAjoIsmhEZy34qFtAMxjA5HMayVUOZFSGeZY76NOBfTG7HufHQELgm/JpgsARLUlW/NfyGTvXX8R45HM7xkmpgIwaCDwDjFDUmA102Z5tLrQVPpurIx6clZuC8AYUD7FMTKh5A5tARViGwB9Gci8lF8dH+JHv8dUAGQY0xK0BYe8BdP2epZUgwq1bcj54fP4A3zO2TM/FKDyfenLw8bRgjcCxn4l79txbEXWvrtTfSE2W6yj92YooJiRe+mN3lg4gV5kmVIykwDpchdNl/IPTspCgMdQQD1i6vebLQGfN+H51Jtuga0G+mzuCXA/HSi1ba99C/TJ7a2nLJWyaQ/ZB/2pHiTvZksBhAQQF7jf9auVXg6QYxRCpBliKcA3cOjeL4iVYW04wCFuNMwOsRYwdD0W4GwZZ1HqWrAUNvut88ine1h+9m4JcAL5QuLBNfEAlYDDyAHlK8hZf3pErmWTFkE9HOV/9dwSgCNfF+TEKkTkCg6OZJtOvK6mYiQ3kfPW/5h+r6h/fpYCSiwRqcMFU6DAGvv5oFWqEIxwJu3HUwEEVH56RPgDkp7w3J8KwBgRDYz/NpYCfkq48v8DAAD//24wPMUAAAAGSURBVAMAe2u2UJcqMPgAAAAASUVORK5CYII=" class="title-icon">
+                Notepad - CapitalOne.txt
+            </div>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize" onclick="minimizeWindow('window-capone')"></button>
+                <button aria-label="Maximize"></button>
+                <button aria-label="Close" onclick="closeWindow('window-capone')"></button>
+            </div>
+        </div>
+        <div class="window-body">
+            <div class="notepad-menu">File Edit Search Help</div>
+            <div class="inset-box bg-white font-mono text-large"
+                style="height: 300px; overflow-y: auto; overflow-x: hidden; padding: 10px;">
+                <p><strong>EMPLOYER:</strong> Capital One</p>
+                <p><strong>ROLE:</strong> Senior Software Engineer, Enterprise Observability</p>
+                <p><strong>DATE:</strong> 2022 - 2026</p>
+                <br>
+                <p><strong>DETAILS:</strong></p>
+                <p>- Led observability rollout for Discover Financial acquisition ($35B), implementing APM-level tracing
+                    and comprehensive monitoring.</p>
+                <p>- Built and scaled a full-stack AI-powered reliability platform utilizing React, Node.js, Python,
+                    PostgreSQL, and Snowflake telemetry.</p>
+                <p>- Acted as an internal forward-deployed AI engineer, partnering with 15+ product teams for high-value
+                    AI tooling, reducing SEVs by 35%.</p>
+                <p>- Designed an AI agent that analyzes application reliability scores and generates context-aware
+                    recommendations for teams.</p>
+                <p>- Reduced false-positive PagerDuty alerts by 50% via a context-aware alert suppression platform
+                    eliminating 90+ engineering hours/month.</p>
+                <br>
+                <p><strong>ROLE:</strong> Android Engineer, Eno AI Assistant (2021-2022)</p>
+                <p>- Delivered bi-weekly releases (Kotlin, Compose) reducing mean customer issue resolution time by 35%
+                    via self-service workflows.</p>
+                <p>- Migrated 60% of Eno Android frontend from XML to Jetpack Compose, cutting UI build times by 40%.
+                </p>
+                <br>
+                <p><strong>ROLE:</strong> Software Engineer, Fraud & Data Platforms (2020-2021)</p>
+                <p>- Improved fraud detection latency by 50% by building data ingestion pipelines (Java Spark, DynamoDB)
+                    processing 10M+ daily transactions.</p>
+                <br>
+                <p>--- End of File ---</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- WINDOW 3: PROJECTS (Open by default) -->
+    <div class="window" id="window-projects" style="top: 10%; left: 60%; width: 450px;">
+        <div class="title-bar" onmousedown="dragStart(event, 'window-projects')">
+            <div class="title-bar-text">
+                <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACLUlEQVR4AexWC27DIAz1diV2JnqmcKZypuw9wMGGRG3TSNOkdnnY+PtmaJVv+ePPh8BnAv9jAkuU1eLKL46bQG8S1mUJ670hhCAWGncFEUeABWOMEmOQODS1BBgj+JAIxFvPRODZapYEiczAFGMFJ7kUXdax/mkCLEQSZVqcWEOflAiGWMBY6pQjThHIgr+sEIG6wTaw9swNnDopqOWZCDBQkZCUUpaKBFmRYYOrNi1l7BKwAfAvhzaVOqkFdwtYFkwlCokgUDYC1YBEAZAsIZbAmoyLicS43KWjFosRBR2Qh4scWj7roFA7D7asatWkE6AhoknYkgPylAykEIwiMhaDbRyw5YQzOQL99ehQoDzbBMoOZ4tsqAgcdddkCHGx8L3weALsa5O5V1h70dVBWQxPL8y4JfligiOA4fgBMGIC04nJ8byB02zRjkCZZHN4wYYK73l35wk4BtqQ8t02Pb9MuW/7t4BnUltxJUzUlepQ2k9gcF7Tl0UtfFVPwB2BD3x9p03nTE5brQMBNZ+V2pRyvwZ/5q1nIjBeEhu8r7OZYj+iDPYgZCJQgg/qdLNWo+xWp9GlaA5um7qJmcDmGhWmK0af2R+E0GyiNtURsJejRjBNUS27q4ZA4ilDHCXzeP5jD0dAg+o9wIoq/NU8QkqCd4Qs5b0BQZRssoefW/4am7PfRIBGvnDwJWSvEG0sRtxSLcrCj8C6e5gIPCpE/16hs7aJwNlCR3mP7L8AAAD//8f4DhIAAAAGSURBVAMAyGFqULj33kkAAAAASUVORK5CYII=" class="title-icon">
+                C:\My_Projects\
+            </div>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize" onclick="minimizeWindow('window-projects')"></button>
+                <button aria-label="Maximize"></button>
+                <button aria-label="Close" onclick="closeWindow('window-projects')"></button>
+            </div>
+        </div>
+        <div class="window-body">
+            <div class="file-menu">
+                <span><u>F</u>ile</span>
+                <span><u>E</u>dit</span>
+                <span><u>V</u>iew</span>
+                <span><u>H</u>elp</span>
+            </div>
+            <div class="inset-box bg-white flex-col project-container text-large">
+
+                <!-- EMULSION -->
+                <div class="project-item">
+                    <h3><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADDklEQVR4AeyWYZbbIAyEtb0SORM+kzmTOZM7nwQYO0k3eX3d/knWA0ISMEjC3l/2n38fAp8IvBWBlPOev0FKeX+nrt8iYNUs59XyKtCfkGXL7+ztvg8J6Jj7ntO+pQCenCznhGhWxQQ2J0gta0rJ8JX40nMiwMSc8l60QdEeeqxoGfTqrEi5LIstS3mIIn3VXHyZ8wzYOwYBd9YJ85otKcQdhHuV7m/Amo6stS8RmgiYrcOBMD6HWaSCw4I4jXRaPGyS3Sf61FKFWUUcLjHJnEBS2Mld0/2xK6UoFYtAckhSdRl9le1+suxKZKlFNMKfvdgTXyeA8ArIPX6rUgQ4DUAmRdggQj8jWTbVliX92eX3LYHgbF50iRpRmtjkdlvsdrs1LB4FyHA67HEnmE3Ek7ZOx9ah9vGJwKIQOlTNnBZQ2UWV7/lTw+JU+rqttm2brQKF6jdH87mqcnNC+AJfU7be+86tGQScFA1oxrnjdCzGRoSc8+DaizDn1bDhgy9zsQEl/wgIk1yBh0URuugGJIQr0JtOVXVTVh+wMPBBa5Knh7lN8UI3IhC+MZl2AIGYukN17nofee+q1uBGtvFwYmMODlhnoAucCLiLNzL2XiLhVvfwmdwizHdeeNwph+JE4O5YzY2iCzHJJRakBa5HALJ6vcPYw+BKd3nWTARmZ+QZMZ0Kr7ohWEKjdgwUfFW6+8xqyddnTJFhIpD0Oe3Ikg+Q217dvoGupX8RfSVtrJPzFsQWhVj83qfEu/8B7PhNBLSNCocXyRUsTET5GnLFfKzTlnLTzVi4HoaOzav0kLuuMY+P7edrOGsnmUOCpLdg1fu8R8JfROtmm4DM5tioF04+LdFEVuloKnWnCGg8nntXRUj3HD3/E/B25APjUEoYKxP8MzLWCIEZIEa0jHSYL2QnwADmDmlxUHc8KBqiysmrSr3rptTFXWwGGB2ruEQqZ7UTcIsachzvfn1yVe1DVl4J7xkqPq0GaZ+nt1PYq+riOfDXVuMZBCIK5eun+s5gEOiKn+4/BP55BL5L6W8AAAD//0hdtXwAAAAGSURBVAMAri08X6Nk5XEAAAAASUVORK5CYII="
+                            class="inline-icon"> emulsion</h3>
+                    <p>A free, open-source film lab for iPhone and Mac. Shoot or import RAW and log footage and develop
+                        it through a simulated negative → print film process instead of a filter.</p>
+                    <div class="tags">
+                        <span class="win98-btn-small">Swift</span>
+                        <span class="win98-btn-small">Metal</span>
+                        <span class="win98-btn-small">Open Source</span>
+                    </div>
+                    <a href="https://github.com/hammad-22/emulsion" target="_blank" rel="noopener"
+                        class="launch-btn text-bold">View Source</a>
+                </div>
+
+                <hr>
+
+                <!-- RENTBACK -->
+                <div class="project-item">
+                    <h3><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACYklEQVR4AeyUAY7jIAxF3b2S50zkTOFM5UzZ96FkCZA2q6k00qhRfgBjf3/A4Y/98PMR8NmBt+yAh7CFsA5wbB7uW0HYZvV+KuCMNEAY1vvWwn215KGDm7lgtMDoq+lwEJBXkcm3TaQGaYuSxC1B9g/GOEELUotiYlIODObvQQDheClBidG4IMFTenZIgo2XyRJA9P++BwEKVqpvJ2G3/YFAG0Jh1rfHICCvpvdqxxDu5BAHMqzC6navYFztaoMCWo6mPwiQL/Em1QqekWcbTiKm2Wut4bVl+bIlLrsJ3Xu/7XQCVFpGcrdn5HbxSSki4uuxqT6N6gTIR1Wl9vtwtkds2g1+HPMw3gUHASnGmwKupFaxJv6IM1QOZ+FCSjqOkf0gIAeNPtncf5ZlsQXSM2jFe0wWwYfD8GDbbqczCsAJ+6VXKyu14qUQySFbRU/imsDYihgEXNwAaMqbj+JMtMgqirtlpfSriEEAc/keUvsSIp85yS40cxoKjSl3pwLsbEU55MlHGYTGRUNhN1G46vOH3tQOAjhG2S9BXBDZDjJlW217Fk1Snfjn5JoeBBB76QjWsFqPgK1C5DsepG4BsWlPbjyDAGy8iqB59qqiO6jK+R9YYxOYV03tkVxW7y6jQUC+jE7yyyy+fPlE6j9GVhQtLgL3gu4G7v8Fe64jOWc5bjHGmyB+CakYBJSJRICguxyQIF88TYLIQUYSCEjBn1uUJEogFB5kxHRrx9Ve26kArbQmyKvlr6jqRTZDJawt+khsh/Ouc207F9CspCZrg97Znwp4Z4JXXB8Bv38HXtXAXwAAAP///ZdJSQAAAAZJREFUAwDXKXtQnd1m6AAAAABJRU5ErkJggg=="
+                            class="inline-icon"> rentback.nyc</h3>
+                    <p>A highly-specialized NYC tenant rights platform. Integrating live property data and connecting
+                        multiple APIs to power an LLM-driven negotiation engine.</p>
+                    <div class="tags">
+                        <span class="win98-btn-small">Live Data</span>
+                        <span class="win98-btn-small">LLMs</span>
+                    </div>
+                    <a href="https://rentback.nyc" target="_blank" rel="noopener" class="launch-btn text-bold">Execute Program</a>
+                </div>
+
+                <hr>
+
+                <!-- FOREMAN -->
+                <div class="project-item">
+                    <h3><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACYklEQVR4AeyUAY7jIAxF3b2S50zkTOFM5UzZ96FkCZA2q6k00qhRfgBjf3/A4Y/98PMR8NmBt+yAh7CFsA5wbB7uW0HYZvV+KuCMNEAY1vvWwn215KGDm7lgtMDoq+lwEJBXkcm3TaQGaYuSxC1B9g/GOEELUotiYlIODObvQQDheClBidG4IMFTenZIgo2XyRJA9P++BwEKVqpvJ2G3/YFAG0Jh1rfHICCvpvdqxxDu5BAHMqzC6navYFztaoMCWo6mPwiQL/Em1QqekWcbTiKm2Wut4bVl+bIlLrsJ3Xu/7XQCVFpGcrdn5HbxSSki4uuxqT6N6gTIR1Wl9vtwtkds2g1+HPMw3gUHASnGmwKupFaxJv6IM1QOZ+FCSjqOkf0gIAeNPtncf5ZlsQXSM2jFe0wWwYfD8GDbbqczCsAJ+6VXKyu14qUQySFbRU/imsDYihgEXNwAaMqbj+JMtMgqirtlpfSriEEAc/keUvsSIp85yS40cxoKjSl3pwLsbEU55MlHGYTGRUNhN1G46vOH3tQOAjhG2S9BXBDZDjJlW217Fk1Snfjn5JoeBBB76QjWsFqPgK1C5DsepG4BsWlPbjyDAGy8iqB59qqiO6jK+R9YYxOYV03tkVxW7y6jQUC+jE7yyyy+fPlE6j9GVhQtLgL3gu4G7v8Fe64jOWc5bjHGmyB+CakYBJSJRICguxyQIF88TYLIQUYSCEjBn1uUJEogFB5kxHRrx9Ve26kArbQmyKvlr6jqRTZDJawt+khsh/Ouc207F9CspCZrg97Znwp4Z4JXXB8Bv38HXtXAXwAAAP///ZdJSQAAAAZJREFUAwDXKXtQnd1m6AAAAABJRU5ErkJggg=="
+                            class="inline-icon"> foreman.build</h3>
+                    <p>Streamlined construction management tooling engineered for scale and speed. Reimagining legacy
+                        workflows with a lightning-fast enterprise SaaS platform.</p>
+                    <div class="tags">
+                        <span class="win98-btn-small">SaaS</span>
+                        <span class="win98-btn-small">Enterprise</span>
+                    </div>
+                    <a href="https://foreman.build" target="_blank" rel="noopener" class="launch-btn text-bold">Execute Program</a>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- WINDOW 4: CONNECT / LINKS (Open by default) -->
+    <div class="window" id="window-net" style="top: 55%; left: 50%; width: 440px;">
+        <div class="title-bar" onmousedown="dragStart(event, 'window-net')">
+            <div class="title-bar-text">
+                <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADDklEQVR4AeyWYbKbMAyE9Xol90zmTHCmcKZ0P8k2GAMvTKfTPy/D2pIsadcmkPyy//z5EfD8BNL8tiP+4jZ+JqAQpjy/U06WC7BTSpbyaxNlzz73AgoxhPOcRSwkEQomBHn4OWdDUDudD3VcCxB5SmYQQ3Tsp6VjSL7E6HQ8P+lWKfLddS5AxTRhV1uDVSZYNIPVkuHLLWrKZFrQAclTH63eXqMAFbFzjr1WJoOwAlKAj4iaVWcRY2piE35L8C8wCAjyXNKDaK07LdFtEsvmjJaW6Xcnohfgu1eVtwpyuyQnqeZiX+E+pxMQaimo5HdN89XiEI++51/KTYB2r29OKUZAMbsJcRAD7G7xxrnO3QSoPNIgBwp016wv90g8ZhLZo2syOJ0Anp/2aHWpENvNtwFCnopJIsGiOWCJta5Z5xwE9CSUAoR1VXKIA5kqghy0iIdj2MW5zRFsYyfAy9ds6zprt3FDzOTb9iEHtEjntKjqpau69RTW6auG6twJoKT1kxADOkySiQNsBw5ojhs9cYQ0tkTZ/XUQwGK8dqIkoekcpAqRvaUoNF6r+oxRj/QCglULGNEaS4HuIhZgDPKWEKHmhvGJAN2foIySGOlGtAKyiGFtOWHF+YtsEXZpK3ZJOU7jCZwkJ/0YJZvMHMeEpHi5dqZx7BUo0wZLVjcdBExfK3KPHGoQIcbdY0UrQnpSMB1Jv5B6975eswF+0uXqJZvfKeW35+yGXkBZ4MDF2U7ZOcpaTNoqQUCg7RRHZWwiTP2LSvaaZ/M/Nll/WCRiL2QUwFGpsYugya4ZrkPrPndDNj/2EluWPsk9H0pCmUYBLFQRTs5us6KaNZ5fdAZJB5cFs2XhVpl/fk+TLdOiF5y2tS66zUt7IZ0LoAwRmvlO0Np3x4uJ41bcnIYVUDxMYCHWa9mEYuuB2FtouBagRUOEQwTehJldaida994l7noUazWyuQ1A5uV1L6CWuQi9x5mJibQRul/W6rpisWMJlUpshU6vzwTsSyE5Yr/+0H4u4AEBOwd3Jf9UAMTf4Q8AAAD//3bVGJkAAAAGSURBVAMAuBJSUJLgFCcAAAAASUVORK5CYII=" class="title-icon">
+                Connect.exe
+            </div>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize" onclick="minimizeWindow('window-net')"></button>
+                <button aria-label="Maximize"></button>
+                <button aria-label="Close" onclick="closeWindow('window-net')"></button>
+            </div>
+        </div>
+        <div class="window-body text-center">
+            <p class="text-large">Establish a secure connection?</p>
+            <div class="dialog-buttons" style="flex-wrap: wrap;">
+                <a href="https://linkedin.com/in/shahid-hammad" target="_blank" rel="noopener" class="win98-btn px text-large"
+                    style="display:flex;align-items:center;gap:8px;">
+                    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACtklEQVR4AdyVXZakIAyFU7Mlak24JllTuSbnfijKT7Ttnoc5p+vkSkhIcolQ/rH//PuFBGJcbUfYx7smX3egBN+MFDgwxzXM8xpCsAIpkmCZ0AWLkYAKRiWKShRjUGzMmGO0HlE2EbCMEHOxUvwc7fbXEqB4CBZUOCNID2YSN8niWr9nbAmk9GqSMgFdTkygMzvTxVgX9ZxjWM35tQRYsBAiZR+kHYIJHIZLhcJgW0AH6ehnDusnWkNkJECMU6U2kTCfEb0ivS0iKpyFi5FYYjgXxVbGgQCLi5OROUAHFKR4TiiDTonNIiJVjR6Ly4jrEgOBemVduNgpWPR6hFQ9z4WHBIPBXAIsA01CTdi1BlcanxOckrojvJO96gQugXrBt3WvuC7ylJZXX5zcFwScLFrtW+WQaH+W2y69F7rDNeQGgNrvE7istFgq17TOIj1dxsgpZpxTriKzGi6BMRf7A2ZJySaRWIB0CE2LrJrXiVudHrSWMnMJFOc2boU33fQ2g0XTT1viRnD6Z30H+E5491wrb+WGAIXBFs8eciEKg818PDd/OP4TDkeleE0aCeh7YGpt/xqidkmRKp+r0gW60js5I+9pvAkjASK76jE3Hscz9ARIB7xol0CzWBN25QXf2c5uLaJvOjeLfWZ7+DEiswrrTaDlBFl5+CB0W3pq2/GVNQiVuB2o/FnNV04niCtXwNXLSMneDSab0iTudXHS7PN9wAIeEeDeg1KcUXwsgywHuuzYZZKgiVQemscjAk2EO6EEqJxMBcluVO/PyW4z/2t4eB8pTlaZJM2Ok3LxMQJSD/mHDvQllFOm8bXILtnugpRObggoW7f4nDo+mSTnkofaNYHLbHIgPb4qmNLLW+IT0GLl1ylfHPBH7aRSjN3BCcHkE8Bzl8zzEfMDXBP4QTIv5CvbXwAAAP//RKKm2gAAAAZJREFUAwDje0BQsR4c+AAAAABJRU5ErkJggg==" style="width:16px;">
+                    LinkedIn
+                </a>
+                <a href="https://github.com/hammad-22" target="_blank" rel="noopener" class="win98-btn px text-large"
+                    style="display:flex;align-items:center;gap:8px;">
+                    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC5ElEQVR4AcyXC3LjIBBE8V6JO8lnMnfiTNl+w2+EoKy4NrVJqTXDfFsIsPIn/Oe/30fgdRxfP4VDtecJP80AjeMRQzyOH8Gh2vTwJDoBHNY4qnkUiVsIQWHfgOqKhJ+JTsCzyjmHHZJ8AyGkfA9Kqy1ilUWsCeDbPFqUXc8RZmgulEXxNQYBhblrScD5i6qnDB6y+iG6TPXK4QhJeGo8PKbZTWZ37QkQ3FAT2hBZTRcR1VzTY3bTTfO3c/aCwAhA8/Bl9rpeQU5yKzPHPnEymI70WBAobqUX5eadeMDkp6yXALSj3qVvCbxLxE/DBsYNWY2BPfIqoAVKdgLEaVyu06CYuGP2wHaCd6KbEwXY4HLrBLynhSMHstYWSJIFOgGCDgxB2QRKlItBQbljRUOesSRASAlvDZ/W1Bq6eWWJxagFF5+yJnHRASaNXPY9h5mMKseWVJy0+doSoFlkS6ngnNTaNMkUQCSKSAhqlgWkyJm9F4BaH5iyIcAUl+DWxEvLnG8lPETZdViW3wfpXNWFesGGAM9UWl4yMFBxBvaKlQububtio3AlMAVYGDYPM5abNze9eKY7zsnEcCLQoiR12etHElnB0KOaPxYTAaZ+1PKNmj68b7SyDVRQmeg1XKOqFXEhgPnQSRb1e3acgOUe7KeaGhXU0wdPWP11AqzeEaASWsr22/+BPJTjwdZgSY/6Q+sEmBo7OIZPmlmrlPgnFzVHoU4gpfTgVUnq8OJUA+ItI8RuQ99oFuukLWYdhMlsOuLUq1HoBDCo+QM8n+kxQzwUwqvho3WNoHfOCUTsU02shpPUBirUrxOBbl0qND+vFB82JpYY4L17/RYB+4xWTZtaPd5K6r2VLWfzHYLl7Pt2z5bA66X/kF6vL2SMfPPyjPcQo35FlUNuQ+84KVsCxPGfzBF1GjhE6fdQXhlbmVo7bAmwgLRgwoyctDtuQTuIVS9Q69sESCDRVnPSrvgQ5FNrh78AAAD///Q+jYIAAAAGSURBVAMAVTBDX05aIc0AAAAASUVORK5CYII=" style="width:16px;">
+                    GitHub
+                </a>
+                <a href="https://x.com/hammadfilm" target="_blank" rel="noopener" class="win98-btn px text-large"
+                    style="display:flex;align-items:center;gap:8px;">
+                    <span class="x-icon" aria-hidden="true">X</span>
+                    X
+                </a>
+                <a href="mailto:hammadshahid22@gmail.com" class="win98-btn px text-large"
+                    style="display:flex;align-items:center;gap:8px;">
+                    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACLUlEQVR4AeyVAY7jIAxF3b0ScyZypnCmcqbuf06gEMKkHa200qgjDATb/39cYP7Yf/77CPhU4HdXIMb1UW19ztuL9+MKdMDr/RFla7H7/bHKQoxWzCy0vHV+KsDBC1g7ChRgLT0KcAgiCcGCTJ14ICq28eScfRIi6z6tXRUQKZfKBEGU8ihAQFsTuhJHEC1OWyFfRX6WWQWAoH1YTtmSFKP5aMS8Yy35LK8TYJK4rtFjc04akaDhzUbWlm/Gzp/pInh++KwXQKaWSeInoBplF1qeNtJaUxkVGw7kvqSub1VASssNkOLmt6caaM4pWSuEuNZKjvkilTshVxBYGrpWBWyrIGyz0kcdHsyEjgis+LpR58ZsTt7FNh+9gJHfQ70auhm+A4jc5CLeTR1rOkT8fPLMm4M83b0ArQtK/XmjElxRqrHtlmiZyDeRB/RzmG51EKBKdwHHDz0POlxRb47IRKzD4XPEHWPPvrnq7foo4ErBns0toRqhnpHdMRlUp4oc9eiVsEEAgcV5NVINhHwXBx42ixkEVJmzjBfXIcWuwjsBvAVXCd/5ISw2jdPRaX2dABz5zRIUQkbyTw2nmzq1NmYQ8Co/OJiDMdlvBA+VP+H8U9MLmpZkidFN21NcW+lRgBDB01CbcnTb9mR9JIFD4sCVYP8vKt+yfN2wtCw3yI5WgTU5FwCIW7LlHYKdULgvt0EAajf1X7dhBz8guFIyCLhK+Nf+j4DfX4GrM/MXAAD//yU6ezMAAAAGSURBVAMAqVw/UNASkf0AAAAASUVORK5CYII="
+                        style="width:16px;">
+                    Email
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- WINDOW 5: PAINT (Easter Egg) -->
+    <div class="window hidden" id="window-paint" style="top: 20%; left: 15%; width: 400px; display: none;">
+        <div class="title-bar" onmousedown="dragStart(event, 'window-paint')">
+            <div class="title-bar-text">
+                <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADU0lEQVR4AeyVW3LcIBBF29kSe0JrEmuy1uSc0wiNkOXHpCrxT1w00M97G8H4V/zw338CP3ICa4m38eX/OQHBSy2x1pIkniJgUiVxiPq61jfXyUbM6PC6llKiYFRY4ksC5+JBcq01al1jXdeo6yt7dPbqK/aCv8eVJCbIkOwe5A3DtjnH5wTsKuArqAACl1KpTxWKRLSIvVCqmO3QeGMJjF4jQnD2Gba1LZYtXlQ+PAGC32qxOwErsVRnjtiYkW2Auy7Y5sFhxSDiKUrMiAbhAa5+S8AEO8jjjAuwWYNErhjgM53EbmJh6OQcKQN25491jHcE7Lz4LW0hoyiQmansE9X2XedAzK67a5zOhuS6LMGlT6/f/dy9xolAdl48cgEoJXDjiJWFFZNJXYjRnwxqb1FH2gIrweQ9jh4nF7TW/vzQckwESIme4A4/XVDJDRWxqaPlgGiUV4ARCqeNaSNB8X5CkXo91U0xh5jzOAjILMHNMgK8/K50xKCshTTq3MVYZVdd8pUTVsiw3sgd4NqMG3IQsM7k1BCWGaGsNx1g7QNQMMmAAs+MD5l2zf0yp8pUwmZj/zsIdD1R+9bZo1W8kCsl68VvjAiKe6S1hdPucXbfm+o67hxn7UIg/Y+JyAJoEVwSDw/fA+UE7NZbTgqnoDtvAnekEjgPY4flIHA2DqerXXi07nM1UElDHCZVn56rYt589Gll2qK1LX8FUR4/xTLv5TSzA2TZSjSkr90+ZtwJPvS8sKkAAHrh/wPtp4VqrGaww4dyjOkEzr4MZ2IAZFGSSes6m8vo3XvsXEJ+yLr7FM1243fh3L0xB4F0yIBAELMhy+2bjm7GnWSe0f3V+AvYEqxx3C0EluByOvpR5iCgwRKK+7xzklFBUmf9aGwE2MSdCKzc5U4EDPAmu3onxgvkIRy/5/quImmBr/bv6BMBi0hAMTlJMNGc6o14RMqN65umiYA5kvAbDhLaZhFwyMNz/nV7WL/evSNgiiS8NMp8+wQ2Yhbu/Wx4QrslYH4nwfPjNr8nYsRDvAMP7bndhwQsIwnFz+GzyufUgOPZaUvZdePMeVY+JTCKWVzxKS2tvSTwTkJd34h9dv0WgWtRAYdcfc/qf0TgWZDP4v86gc/A9f0GAAD//2FLJYUAAAAGSURBVAMAtGe6UByreMAAAAAASUVORK5CYII=" class="title-icon">
+                untitled - Paint
+            </div>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize" onclick="minimizeWindow('window-paint')"></button>
+                <button aria-label="Maximize"></button>
+                <button aria-label="Close" onclick="closeWindow('window-paint')"></button>
+            </div>
+        </div>
+        <div class="window-body">
+            <div class="file-menu">
+                <span onclick="clearPaint()" style="cursor: pointer; padding: 2px 4px;"><u>C</u>lear Canvas</span>
+            </div>
+            <div class="inset-box bg-white">
+                <canvas id="paintCanvas" width="350" height="200"
+                    style="border: 1px dashed #ccc; cursor: crosshair;"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- WINDOW 6: MINESWEEPER (Easter Egg) -->
+    <div class="window hidden" id="window-minesweeper" style="top: 25%; left: 25%; width: auto; display: none;">
+        <div class="title-bar" onmousedown="dragStart(event, 'window-minesweeper')">
+            <div class="title-bar-text">
+                <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADIElEQVR4AcyWi5XdMAhE2bSk1CTXZPXkmjZzwfr5m+Rkk7wjJAQDjGXk3W/2j3//F4Gc8+ffkPHQ2wlQ2CxZStmkf4mklFQ7kfvT9l8j4MVzkhMSvy5irhQqQBHEpB8kpewwAa3+BgKjubqf1+/LYotkG2FskNE26k6uGyYC3fyueY1ts03iaAyIb35++i0CpzonwxUBQMjseyWwLKU9JeGIp2iK706TzsZKWWQHiEi9GI8EON5tK/Ge61EryVaKFdml+kAH5xtNxBV6QzEastyPRwJcGzqXcG+2sllPrKeioSQbdlXiiSHCSgyxcqN2UVjfmF0SAFMlr7o6OXtMTcx90UW1dtGkaOhVmY69ODbpymVda988TCcCFG54NpKsZG7T49TEkZyyZoK4mG99svB71ON0IuDoltF3eio1E8VVwRNL54vCAjRQmodNUZ/I8jrOBIYkEa1+1vuN54qndfuOS6xV3MGU9DoUhzoIsNh27UxACLp4FJn2oaQ8mQjZtljWTVjTZjlegB1/NOd1no48EeDoaLYu0VRwRoqK821IWmuauddAITotEYx8urYizvWtMXU9EeDq8X6b6L1XsD9o5Ha12juX3VkdvvLyQjy32/p0SWDNq605u3ANHX7Irauvj5Gunez9jBzZpqw8xLsoH9dX59L8KCcCAVBWvBK4R6A2w9h0MhRGOnoAyM/wo7oGOHgicIfjH5SZGEjEc1xOfl2fIR43EXDL5RSZxvkSJmNggq62r+OVANeITiZT5suD8iC10eh4XdoHZLgeCdDdtTiJkxqJxkKP8D5jw8dnGx0PJI5nUU8IPzITOHpBSEhIcanej+gU870m9JSytBiu76fVU6IhganzTKBa66orkNfVKFhNvp7zuHmcOAkn5sb7gIHADJp3nsXertSO2hcyIPv2ZhkI6HFVgRBkwmNAJuPdBiBy4z+4BgLqWTnpevHoT0snzgZlFlA2Xg0CWNGyMLO7EcKEUoI2GgF1+4eHCcS/VV2UVCQgdhT9zVVI+Kv+uO7Fo1ZwaATY4tBfwY9Yy5et1KoyEajGP7m+5foBAAD//8YH070AAAAGSURBVAMAQxr1UCzS/hcAAAAASUVORK5CYII=" class="title-icon">
+                Minesweeper
+            </div>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize" onclick="minimizeWindow('window-minesweeper')"></button>
+                <button aria-label="Maximize"></button>
+                <button aria-label="Close" onclick="closeWindow('window-minesweeper')"></button>
+            </div>
+        </div>
+        <div class="window-body">
+            <div class="file-menu">
+                <span onclick="initMinesweeper()" style="cursor: pointer; padding: 2px 4px;"><u>G</u>ame</span>
+                <span style="cursor: pointer; padding: 2px 4px;"><u>H</u>elp</span>
+            </div>
+            <div class="inset-box bg-silver flex-col align-center" style="padding: 10px;">
+                <div class="minesweeper-header outset-border">
+                    <div class="minesweeper-tracker inset-border text-red" id="mineCount">010</div>
+                    <div class="minesweeper-face outset-border" id="minesweeperFace" onclick="initMinesweeper()">🙂
+                    </div>
+                    <div class="minesweeper-tracker inset-border text-red" id="mineTimer">000</div>
+                </div>
+                <div id="minesweeperGrid" class="minesweeper-grid inset-border">
+                    <!-- generated by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- WINDOW 7: SNAKE (Easter Egg) -->
+    <div class="window hidden" id="window-snake" style="top: 30%; left: 35%; width: auto; display: none;">
+        <div class="title-bar" onmousedown="dragStart(event, 'window-snake')">
+            <div class="title-bar-text">
+                <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACgElEQVR4AexWW2KDIBDc9EpwJjgTnEnOZGcgwIKamsSmP00cgX2OvL/kj3//BE73gHNudS6cAO0eIax61AcCJQGdp0QBTsYIngmU3eGMuAyH8hiMwTxy/zUCFFIZQpAQ3AiHNoBemIIbtI0YJDbGSGMnqB8g20n/NQIUzUrKfkLSBmwQWjbVZ/VAYLI9bDJIRTYaGlmCVxUmyf9U21CpZ5dAgnGMUTS8j+K9z4goCW/RthayDou2tTcppc2lt0Wv8rbqLgE612S1jNEPhEgupSgkqyH43hb9RGWXwAm/1004Esr78wRUclY3BDRBg6X3yspg4LPYENCOAQSWZRGHvUHLr6xvCagu4ATkBCORACLv9kYP3WtbAurzmNxyqWFJOux0ISzY7JyyeL/6kEAJnySveZAABwzHxwkYnAuLcBjYIyRTiL3wzj2fX835YQ9wzJcl5AOHGw+HgySa9wWVHQKdIU9GkqjbsBztchgb2lU8w2sg0FOXEPmrue9jGy6S8nYuCJdnxrrKihWS6yhJulidew8EZhcSSJh8s5xtksWZJdTTjvCwZW9RfxYPCRwF4cFUTzjuFRWcoDygjvz25CMBftae1WUy3gzGYCOBUfdca5qIxjjhWdKvcWE33gEBgx1PY75kYmnifOCEK1iwT0CGyckJWgAfo2Pc80+9rAgUDd+Bax8JeAgV4Gv4RQ0ILPXiycDsWgXMTu4XKHBhweJF0NJGBUsZE/ZGL0IRoCEMlFd1ShHBIW/tXOdtiCg6lYlxAcTKyfwNkxaIDVC2pxEorEqwmqgFRSDQw5WsBmPZA9J3RNe3TAeVRoD6Mcg2AW2uxkDg6uBn4v06gZ9IfAMAAP//BUjqqwAAAAZJREFUAwCE68JQ40mRewAAAABJRU5ErkJggg==" class="title-icon">
+                Snake.exe
+            </div>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize" onclick="minimizeWindow('window-snake')"></button>
+                <button aria-label="Maximize"></button>
+                <button aria-label="Close" onclick="closeWindow('window-snake')"></button>
+            </div>
+        </div>
+        <div class="window-body">
+            <div class="file-menu">
+                <span onclick="initSnake()" style="cursor: pointer; padding: 2px 4px;"><u>N</u>ew Game</span>
+            </div>
+            <div class="inset-box bg-silver flex-col align-center" style="padding: 10px;">
+                <div class="minesweeper-header outset-border">
+                    <div class="minesweeper-tracker inset-border text-red" id="snakeScore">000</div>
+                    <div style="font-size:11px; font-weight:bold;">SNAKE</div>
+                    <div class="minesweeper-tracker inset-border text-red" id="snakeHigh">000</div>
+                </div>
+                <!-- Important: Use tabindex to capture key strokes when focused -->
+                <div id="snakeGrid" class="minesweeper-grid inset-border snake-board" tabindex="0"
+                    onkeydown="handleSnakeKey(event)" style="outline:none;">
+                    <!-- generated by JS -->
+                </div>
+                <p style="font-size:10px; margin-top:5px; text-align:center;">Press an arrow key (or swipe) to start.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- WINDOW 8: RECYCLE BIN -->
+    <div class="window hidden" id="window-recycle" style="top: 40%; left: 45%; display: none;">
+        <div class="title-bar" onmousedown="dragStart(event, 'window-recycle')">
+            <div class="title-bar-text">
+                <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC7UlEQVR4AcSWDbKkIAyE8/ZKzJnwTHqm4Uyz/YWfUUsBt7bqWQYCJOkmBGf+2C8//51AXN+fJ3t6RGBV8B6Arwezns2Z3DQBgoYQLEocSGSsPOsaPz4Xg2FTpqe6aQJEE7YAtEMBVSKAB0sWbLG0bZaS9GDTzzQBwAmObAJJAnWUZNJAhIZm06aJzSDm64OmSyDE9VNl25K5AC5QoebQIaqPtikH2rsyEGxLWaqvDG7fWwLurI1FpXtF1qjikgiQ9HPWe4k+r3Vsi7idoIM2ou7yvSSAA84EVVnJUUzarqty18u8vBxbEJncr5fX85IA/n7OSrd5rvdgrB5lv+q6GlyzUBdH+/3okkDalh+MKLhFZ4/U84eYpnTWotaAACmiRfyyHXNEkm2JmUff9pJAXY46d1WzrTGap1KFZi4EVlFqiwCpc0KeLJ0Wd7XWR5RvjXfVdwl4QLwUlFogaKsNBSb4XoLmgooRuyqiSoRb6RJwZ6W5ESlhmCrquBsY9wmcnBk6qQabZ3TCbeap0iVQg1UYxlta9KF5FUGv8lId6CuI0QO5JcBNoJoB38cLpoLYT+x0lWUjgZ+LKpRYO7ODekvgYLUfhC+BGFb9Or5dgooPMydxLhoWbuQxgWC6kgKL4W35SqrzV/NaQ038IKFMyJAAx3COEwqQlYdUu9qyU2aUfp/vNEMCZ9/9LQAGOdv4+HbBV1vTJZCL5xsJ8OS3YLk+5YkdN+SidAlgc4xZC1CkzucsQwoQn1COSFY2eoYECEAgBD3YSqcM8PeLu69sJPX6S+YLBklEI0jd/Ahp1d8pArrcbuyNCq2S8LGo5J42Cj5KgUClrGHnnSNwDuAk3gIjGwACvGqMjjHVQj+W5wTYGOKx+S4CfgRuy27Tb4YEuAntW3AbOS/ktg94Xh0SaA6X0ZnM6UZrtigqQLqRTBPg8woU2XBd1zDrggbsLEIme+q67xQBArksr5+0IYv6sXSRy+IUgWL7T93I6S8AAAD//+V+UD4AAAAGSURBVAMADx2UUIS5VfEAAAAASUVORK5CYII=" class="title-icon">
+                Recycle Bin
+            </div>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize" onclick="minimizeWindow('window-recycle')"></button>
+                <button aria-label="Maximize"></button>
+                <button aria-label="Close" onclick="closeWindow('window-recycle')"></button>
+            </div>
+        </div>
+        <div class="window-body">
+            <div class="file-menu">
+                <span><u>F</u>ile</span>
+                <span><u>E</u>dit</span>
+                <span><u>V</u>iew</span>
+                <span><u>H</u>elp</span>
+            </div>
+            <div class="inset-box bg-white flex-col project-container text-large"
+                style="display:flex; flex-direction:row; gap: 20px; padding: 20px; align-items:flex-start;">
+                <div class="icon" ondblclick="playWin98Sound()" style="color:black;">
+                    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABjklEQVR4AeyUUXLDIAxESa+knkl3MmcqZ0p3lcIYIjA208mPM1kbBNI+Cydf4cOfG+DuwHIHRPW58h4vAayaE/wywIy56M8zi2aeTgPQmFKRsOnm1SyxFL8fZdIZnAKgMeuoaBAohMTplNgJb+M0AM0FFTalOUe+eWt01IUKwEzwVrv3IEFhHuzjm9sSLoKzx+3t68ULgJkiRWD0Jpy3Kp8aGya/e7NRFwoA64po0A3Ck+peiHN9RiMzL78CsJfqrbsMUF76eqwBaAuOjcerbS1/PgAYlx+v+mZetAPQL88VyoqVgc0uXRyAftVqpZpc8rakCiClFGL0VflVE6tTLtL5DygbmkEBSDE+WDfh79VVjPYjwXJTwp/uf44Zah/LWQWAAYOIAPGEDTEBYoLAM0K6+60A3B1/QcJxGHFM7BDHr5a8Rvnamo+enjnTANycIfiuUIyt6hQAzQhhwlGgGQx1dfT0TDwNwCQqQ3DcE4+D6q0zfhmAyYTgfUVLADRehVgGIMSKboB/78DR8fwCAAD//9PGm1EAAAAGSURBVAMAUZG+QUKfI14AAAAASUVORK5CYII=" alt="Sound">
+                    <span style="color:black; text-shadow:none;">startup.wav</span>
+                </div>
+                <div class="icon" ondblclick="alert('File is corrupted!')" style="color:black;">
+                    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABaElEQVR4AeyWXZKDIBCEx70SOROcCc4kZ3K7EXfVdcafxeRFyg7CMNMfFEnlSz7cmgP4GIcze7oEQJO1YuwHSsQJY3KwqQAsMheLF/X94J0T77x47yVWeY85yAkQGAcQXncfFYCZNFkb0NzBAA/2ylUrkQBTXMMN4NV8TAAz0wrmGnQ4pZ07YQPU3dRyhzqm0J8aE5x5J2wAOd949CUrA4EqA6dC2ACoIRdaxGXEg4sqkCsSpdkAStKRaZ7EKH4r9IzbAHTLZeQBeE7gOYHnBN5yAtYv+u0Aljl/E28DoDFFE0vNAWhKWabzWFOAM8YTRDMA09wINgEw6ouYQZF/A6j1GaCms1b6ywCsTW3WVQN/V18CMOtvBjcnC80OwDKRo/JHt75kDIpSllyVMJdykqWypBC64rj6UAGYwGIBhUNKQiX0v4VhCjMChPDqJiW8l1wYzvuV789QBeCKscCrG/ug9lyraW/+GwAA//9/ptlCAAAABklEQVQDAPjztkHxduCXAAAAAElFTkSuQmCC" alt="File">
+                    <span style="color:black; text-shadow:none;">my_social_life.txt</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- WINDOW 12: COMMAND PROMPT -->
+    <div class="window hidden" id="window-cmd" style="top: 15%; left: 25%; width: 500px; display: none;">
+        <div class="title-bar" onmousedown="dragStart(event, 'window-cmd')">
+            <div class="title-bar-text">
+                <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACgElEQVR4AexWW2KDIBDc9EpwJjgTnEnOZGcgwIKamsSmP00cgX2OvL/kj3//BE73gHNudS6cAO0eIax61AcCJQGdp0QBTsYIngmU3eGMuAyH8hiMwTxy/zUCFFIZQpAQ3AiHNoBemIIbtI0YJDbGSGMnqB8g20n/NQIUzUrKfkLSBmwQWjbVZ/VAYLI9bDJIRTYaGlmCVxUmyf9U21CpZ5dAgnGMUTS8j+K9z4goCW/RthayDou2tTcppc2lt0Wv8rbqLgE612S1jNEPhEgupSgkqyH43hb9RGWXwAm/1004Esr78wRUclY3BDRBg6X3yspg4LPYENCOAQSWZRGHvUHLr6xvCagu4ATkBCORACLv9kYP3WtbAurzmNxyqWFJOux0ISzY7JyyeL/6kEAJnySveZAABwzHxwkYnAuLcBjYIyRTiL3wzj2fX835YQ9wzJcl5AOHGw+HgySa9wWVHQKdIU9GkqjbsBztchgb2lU8w2sg0FOXEPmrue9jGy6S8nYuCJdnxrrKihWS6yhJulidew8EZhcSSJh8s5xtksWZJdTTjvCwZW9RfxYPCRwF4cFUTzjuFRWcoDygjvz25CMBftae1WUy3gzGYCOBUfdca5qIxjjhWdKvcWE33gEBgx1PY75kYmnifOCEK1iwT0CGyckJWgAfo2Pc80+9rAgUDd+Bax8JeAgV4Gv4RQ0ILPXiycDsWgXMTu4XKHBhweJF0NJGBUsZE/ZGL0IRoCEMlFd1ShHBIW/tXOdtiCg6lYlxAcTKyfwNkxaIDVC2pxEorEqwmqgFRSDQw5WsBmPZA9J3RNe3TAeVRoD6Mcg2AW2uxkDg6uBn4v06gZ9IfAMAAP//BUjqqwAAAAZJREFUAwCE68JQ40mRewAAAABJRU5ErkJggg==" class="title-icon">
+                MS-DOS Prompt
+            </div>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize" onclick="minimizeWindow('window-cmd')"></button>
+                <button aria-label="Maximize"></button>
+                <button aria-label="Close" onclick="closeWindow('window-cmd')"></button>
+            </div>
+        </div>
+        <div class="window-body"
+            style="padding:0; margin:0; background: black; color: #c0c0c0; font-family: 'Courier New', Courier, monospace; font-size: 14px; height: 350px; overflow-y: scroll; display: flex; flex-direction: column;"
+            id="cmd-container" onclick="document.getElementById('cmd-input').focus()">
+            <div style="padding: 10px;" id="cmd-output">
+                <div>Microsoft(R) Windows 98</div>
+                <div> (C)Copyright Microsoft Corp 1981-1999.</div>
+                <br>
+            </div>
+            <div style="padding: 0 10px 10px 10px; display: flex;">
+                <span id="cmd-prompt-path">C:\WINDOWS></span>
+                <input type="text" id="cmd-input" autocomplete="off" spellcheck="false"
+                    style="background: transparent; border: none; color: #c0c0c0; font-family: 'Courier New', Courier, monospace; font-size: 14px; outline: none; flex: 1; margin-left: 5px;">
+            </div>
+        </div>
+    </div>
+
+    <!-- WINDOW 9: DISPLAY PROPERTIES -->
+    <div class="window hidden" id="window-display" style="top: 20%; left: 20%; width: 300px; display: none;">
+        <div class="title-bar" onmousedown="dragStart(event, 'window-display')">
+            <div class="title-bar-text">
+                <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADDklEQVR4AcyXAZakIAxE03sl7oRnkjt5ptlfgSAqTjv7dt5MvxQJSUhKlG77j/3w5/cRWHP++C5kap83/LADapxyspTztyBTWz1GEp2AAt440TxB4hHMSPsCqAuJcSc6gZHVtm22bWXAYlupKKVYIV5h2G9QiAtbdEhhuJ4SMNtMacl1s3GkFDZXwqWnANl4fGRPKEwyM7fJ0RbBGf9VbggosVNmIlvAhJRGV3IBpE89djco8RS7ITBmjrb2hgq4kEdNI49VTeRpJmpCgASktnKDNESm0EzUVJQywpPkwGgKa5cJgT3YLV+pQejebsgb+NzZo924IaBy5EgJvtl1T/C6yB1wh4ZwSGvu6zhR6O5y/z50ApcEd2gQrs17CYUD7qyT2va4zsOnoRMY/TpsheNT+FJyWOYaAkbVZYctHLgyZBh2YMPewcqLTAno3B4yE7MGeHG8uUq+E6zBQwyKOUjPjgQBcyjVJp85Aa53kos3NnaIwqXPZAvukCEwacqowOwgcwJ9gZbUphr7SsUDOGXutTUTWgAT2cO4R5kSqAvUUtaQrqnQXDKFOpUlMJMCyNBYsxZDhVwJtLxI8AryCTilAkyrhAOt73yUL6tBjfJIX3EiEIloJKqEKX0tUT2KCXUWozwAiVoRCX0ioHteQ7FGunrOIxG/XPSheszRyCFECblQXS4EFMmcf15LOD7pgPjJrZoM8hLQsd0S5B37j/ju4+Rmgnb9dALHMC0orOI7kmUO+Qy4xWFHVkOBOjTWa54dG1h8OgFtjd6EIlC1ezGlUf9FjrU6AV61Xrql6OFVjKOIU8Qeo7Q1E13cp1e08opr6QTkoPlLWJbyOgMepLCll1szPgvae54BLnIprcagVVugUJcDge6dGmp+cyPJpyejRDmC7Pd4RMBfo6n52W3gvpmjnTtf876/3RJYV/4hreuHtD/lXljX+R6Jnz6t0drAHZdbAlqgfzKZez4iMX+Gesv06q5ad7gloIeQB8bO2Ap/WB6B06CnHqjWlwlogRb601x4ov8RWq9ad/gLAAD///b+dUMAAAAGSURBVAMAtItJXxN9/usAAAAASUVORK5CYII=" class="title-icon">
+                Display Properties
+            </div>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize" onclick="minimizeWindow('window-display')"></button>
+                <button aria-label="Maximize"></button>
+                <button aria-label="Close" onclick="closeWindow('window-display')"></button>
+            </div>
+        </div>
+        <div class="window-body">
+            <div class="taskbar-tabs" style="height:25px; margin-bottom: 5px;">
+                <div class="taskbar-tab active" style="width: auto; height:100%; padding:0 10px;">Background</div>
+            </div>
+            <div class="inset-box bg-silver flex-col align-center text-center" style="padding: 10px;">
+                <p>Select a background color:</p>
+                <select id="desktop-bg" style="width: 100%; padding: 2px; margin: 10px 0;">
+                    <option value="#008080">Classic Teal (Default)</option>
+                    <option value="#000000">Midnight Black</option>
+                    <option value="#000080">Deep Blue</option>
+                    <option value="#c0c0c0">Silver</option>
+                </select>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:5px; margin-top:5px;">
+                <button class="ok-btn" onclick="applyDisplaySettings()">Apply</button>
+                <button class="ok-btn" onclick="closeWindow('window-display')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- WINDOW 10: NOTEPAD -->
+    <div class="window hidden" id="window-notepad" style="top: 25%; left: 35%; width: 400px; display: none;">
+        <div class="title-bar" onmousedown="dragStart(event, 'window-notepad')">
+            <div class="title-bar-text">
+                <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACcElEQVR4AcSWAZakIAxE03sl5kx6Jj1Te6be+kHoRgUz83be9qMEQ0iVCfD6j/3n3z8XMC3L6zvf9CMBkByxLM8XMEvGnAV/XQEE+QTBHc/na0rJpjTZNE227Jgm2YRkksC8BGl427oCWAnJkQDyJAI1fSteB6BAJnz4AA2HbShguHI0ue2TSVm62RNjAfvX7OFCHUvgB3lBGu6JsQD7/o/U+6pNEoC/pK6IsQDFsB/8Fm1GNW1UE5LDOr+xgM6iiJlMZHAq+it+TUCfsp35NQFUD7R057eQAAJt2lBgVV+xbrZ2sMmO/5mytYQEmBSo0fnlkxQjaZRrrJF2XLkJm57bSr6jFhJAHG5AUEmlArtjxHAzFxJADGXe3tg0fmNUEtaOEBJALVuYl+NUlpoVlUWpSSrNiJy5kADS3tRWgSlHAfMt8tmXHjiGCAnoRfAM6JFLcy4JWeutLfaQAAiujls5ahBJRy0LwT+/njlsVwgJUDnNU0zqe5BTKQm9+8s2IkdQSACOiqWTz6gPyBx6kDXQ984zIQGKV49dPXKKfiyLl2S/AXNZWJmJes+QAIpLKEBtK5SWkmrvVR6OXoXme8TFHhJAHOoKnEiG3O/HrSgqUY89yo+2/T0kAF9l/FwGpbuUQZO4nTEgxzkkwOspBWoNjxKh00EWLlIAMYBlgJAA0t3chGLGtrNLgRjQoM5bgNj99AgJkF/ThvEvJy+NHvNGQLuQN8rAqaAWtTTaC+UI5mO62rp9Qn9c5vnhjIdHV8CqBQSbFXxeVwOr+nfg990/z1+PglVjX8v6Dxx462tXAB450Ncj93O3x7eHO/tfAAAA//95F7rLAAAABklEQVQDAPwsoFCO6ZDoAAAAAElFTkSuQmCC" class="title-icon">
+                Untitled - Notepad
+            </div>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize" onclick="minimizeWindow('window-notepad')"></button>
+                <button aria-label="Maximize"></button>
+                <button aria-label="Close" onclick="closeWindow('window-notepad')"></button>
+            </div>
+        </div>
+        <div class="window-body" style="padding:0; margin:0;">
+            <div class="file-menu" style="border-bottom: 2px solid var(--win98-border-light);">
+                <span><u>F</u>ile</span>
+                <span><u>E</u>dit</span>
+                <span><u>S</u>earch</span>
+                <span><u>H</u>elp</span>
+            </div>
+            <textarea spellcheck="false"
+                style="width: 100%; height: 250px; box-sizing: border-box; border: none; border-top: 1px solid var(--win98-border-dark); font-family: 'Courier New', Courier, monospace; font-size: 14px; padding: 4px; resize: none; outline: none; background: white; color: black;"></textarea>
+        </div>
+    </div>
+
+    <!-- WINDOW 11: RESUME.DOC -->
+    <div class="window hidden" id="window-resume"
+        style="top: 10%; left: 15%; width: 750px; height: 600px; display: none;">
+        <div class="title-bar" onmousedown="dragStart(event, 'window-resume')">
+            <div class="title-bar-text">
+                <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAChklEQVR4AcyWC5rbIAyElV6JngmfyZxpOVM6P48Yb2SbpM3X9SIjyaAZiUf2l/3n5+cSiHG9/63MFNetQIzxHoJZjOEtYS5CAnbxuATqnGBBUd4Rs1BC1ATWezEOXicEDma85A6tgsckPkogG3+qhyp5tBwfISA8QZvlLAJIscx9PkQg2BrjTlx0OT9CQHGn2yUBVdCWlKcCJo2bHdsDXhJIYqBmBO+TvL6MEU967/uR75JAPdFsqH0IMlXCDycb7mE4SrCkPWFPd8I1Aba0Aio5vWujGmRKXz0i2BRdnk3bupySLjXTnRDtaw07EhME7PH0jHvPB4iMPTcndpeck1QIBPW5EPmKWyUuCWhWmURPmTsgNsIeGQm1gvGp3QOAY241DCrT2khMEoC9yqwYABKuC4Qghv0EnhYTFp92wtItyW44pwiMQQBk4jo4u28sf06/teaM3MsIzpcpAgysNUCrQrZIteq722kB/PsMK0e5Z15nmM0TGOJ1oNiVFo0hicxRmq933zPv/hcIbFE78IjPimSteRlVXh1CeydJLG6OQXuBgJXTACjSY7AXqi0U/epVvX81nQTp+mHSbCnPbZoAUwFD0LsAGAFGxsx1YurmjMKWmP9MEeCYHYpuOW2vUp0HBOAydO1YOQqyZbptioA7szn1L4e0hkAnUaMeIqXMMTTiqE0R4Hx7IgSrixzUV4hSKf1TGuIqh/x6n7VLAiTA7edJLncwI4SvBWeMhVW8BF7dZ9jl2yUBcghk5EpFEbY2moCjfuhCLIFnXycEtLqKTElNK+oKR4CMKTf60bji9ym5BFJKN2GXq5Mb7Exmx/nwJ1dxSsvtX4tHwq2AN/Bd39W8PwAAAP//BuswrgAAAAZJREFUAwAvJ5JQWy09DwAAAABJRU5ErkJggg==" class="title-icon">
+                Resume.doc - WordPad
+            </div>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize" onclick="minimizeWindow('window-resume')"></button>
+                <button aria-label="Maximize"></button>
+                <button aria-label="Close" onclick="closeWindow('window-resume')"></button>
+            </div>
+        </div>
+        <div class="window-body"
+            style="padding:0; margin:0; display:flex; flex-direction:column; height: calc(100% - 22px);">
+            <div class="file-menu" style="border-bottom: 2px solid var(--win98-border-light);">
+                <span onclick="window.print()" style="cursor:pointer;"><u>F</u>ile > Print/Save PDF</span>
+                <span><u>E</u>dit</span>
+                <span><u>V</u>iew</span>
+                <span><u>H</u>elp</span>
+            </div>
+            <div class="resume-page"
+                style="flex:1; padding: 20px; background: white; color: black; overflow-y: scroll; font-family: 'Times New Roman', Times, serif; font-size: 14px; line-height: 1.5; overflow-x: hidden;">
+                <h1 style="text-align:center; font-size: 24px; margin-bottom: 5px;">Hammad Shahid</h1>
+                <p style="text-align:center; margin-top: 5px;"><a href="mailto:hammadshahid22@gmail.com">hammadshahid22@gmail.com</a> |
+                    <a href="https://linkedin.com/in/shahid-hammad" target="_blank" rel="noopener">linkedin.com/in/shahid-hammad</a> |
+                    <a href="https://github.com/hammad-22" target="_blank" rel="noopener">github.com/hammad-22</a></p>
+                <hr style="border: none; border-top: 1px solid black; margin: 15px 0;">
+
+                <h2 style="font-size: 18px; text-transform: uppercase;">Experience</h2>
+
+                <div style="margin-bottom: 10px;">
+                    <div class="resume-role-row">
+                        <strong class="resume-role"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiBzaGFwZS1yZW5kZXJpbmc9ImNyaXNwRWRnZXMiPjxyZWN0IHg9IjIiIHk9IjAiIHdpZHRoPSIxMiIgaGVpZ2h0PSIxIiBmaWxsPSIjMWIyYTNhIi8+PHJlY3QgeD0iMSIgeT0iMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFiMmEzYSIvPjxyZWN0IHg9IjIiIHk9IjEiIHdpZHRoPSI5IiBoZWlnaHQ9IjEiIGZpbGw9IiM4ZmQzZmYiLz48cmVjdCB4PSIxMSIgeT0iMSIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2ZmZDIzZiIvPjxyZWN0IHg9IjEzIiB5PSIxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGZkM2ZmIi8+PHJlY3QgeD0iMTQiIHk9IjEiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYjJhM2EiLz48cmVjdCB4PSIwIiB5PSIyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWIyYTNhIi8+PHJlY3QgeD0iMSIgeT0iMiIgd2lkdGg9IjkiIGhlaWdodD0iMSIgZmlsbD0iIzhmZDNmZiIvPjxyZWN0IHg9IjEwIiB5PSIyIiB3aWR0aD0iNCIgaGVpZ2h0PSIxIiBmaWxsPSIjZmZkMjNmIi8+PHJlY3QgeD0iMTQiIHk9IjIiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiM4ZmQzZmYiLz48cmVjdCB4PSIxNSIgeT0iMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFiMmEzYSIvPjxyZWN0IHg9IjAiIHk9IjMiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYjJhM2EiLz48cmVjdCB4PSIxIiB5PSIzIiB3aWR0aD0iMyIgaGVpZ2h0PSIxIiBmaWxsPSIjOGZkM2ZmIi8+PHJlY3QgeD0iNCIgeT0iMyIgd2lkdGg9IjQiIGhlaWdodD0iMSIgZmlsbD0iI2ZmNmI0YSIvPjxyZWN0IHg9IjgiIHk9IjMiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiM4ZmQzZmYiLz48cmVjdCB4PSIxMCIgeT0iMyIgd2lkdGg9IjQiIGhlaWdodD0iMSIgZmlsbD0iI2ZmZDIzZiIvPjxyZWN0IHg9IjE0IiB5PSIzIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGZkM2ZmIi8+PHJlY3QgeD0iMTUiIHk9IjMiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYjJhM2EiLz48cmVjdCB4PSIwIiB5PSI0IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWIyYTNhIi8+PHJlY3QgeD0iMSIgeT0iNCIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iIzhmZDNmZiIvPjxyZWN0IHg9IjMiIHk9IjQiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiNmZjZiNGEiLz48cmVjdCB4PSI1IiB5PSI0IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjZmZmZmZmIi8+PHJlY3QgeD0iNiIgeT0iNCIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iI2ZmNmI0YSIvPjxyZWN0IHg9IjkiIHk9IjQiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiM4ZmQzZmYiLz48cmVjdCB4PSIxMSIgeT0iNCIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2ZmZDIzZiIvPjxyZWN0IHg9IjEzIiB5PSI0IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjOGZkM2ZmIi8+PHJlY3QgeD0iMTUiIHk9IjQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYjJhM2EiLz48cmVjdCB4PSIwIiB5PSI1IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWIyYTNhIi8+PHJlY3QgeD0iMSIgeT0iNSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzhmZDNmZiIvPjxyZWN0IHg9IjIiIHk9IjUiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiNmZjZiNGEiLz48cmVjdCB4PSI0IiB5PSI1IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjZmZmZmZmIi8+PHJlY3QgeD0iNiIgeT0iNSIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2ZmNmI0YSIvPjxyZWN0IHg9IjgiIHk9IjUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSI5IiB5PSI1IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjZmY2YjRhIi8+PHJlY3QgeD0iMTAiIHk9IjUiIHdpZHRoPSI1IiBoZWlnaHQ9IjEiIGZpbGw9IiM4ZmQzZmYiLz48cmVjdCB4PSIxNSIgeT0iNSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFiMmEzYSIvPjxyZWN0IHg9IjAiIHk9IjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYjJhM2EiLz48cmVjdCB4PSIxIiB5PSI2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGZkM2ZmIi8+PHJlY3QgeD0iMiIgeT0iNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjMiIHk9IjYiIHdpZHRoPSIzIiBoZWlnaHQ9IjEiIGZpbGw9IiNmZjZiNGEiLz48cmVjdCB4PSI2IiB5PSI2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjZmZmZmZmIi8+PHJlY3QgeD0iNyIgeT0iNiIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iI2ZmNmI0YSIvPjxyZWN0IHg9IjEwIiB5PSI2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjZmZmZmZmIi8+PHJlY3QgeD0iMTEiIHk9IjYiIHdpZHRoPSI0IiBoZWlnaHQ9IjEiIGZpbGw9IiM4ZmQzZmYiLz48cmVjdCB4PSIxNSIgeT0iNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFiMmEzYSIvPjxyZWN0IHg9IjAiIHk9IjciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYjJhM2EiLz48cmVjdCB4PSIxIiB5PSI3IiB3aWR0aD0iNSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGZkM2ZmIi8+PHJlY3QgeD0iNiIgeT0iNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzdhNTIzMCIvPjxyZWN0IHg9IjciIHk9IjciIHdpZHRoPSI4IiBoZWlnaHQ9IjEiIGZpbGw9IiM4ZmQzZmYiLz48cmVjdCB4PSIxNSIgeT0iNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFiMmEzYSIvPjxyZWN0IHg9IjAiIHk9IjgiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYjJhM2EiLz48cmVjdCB4PSIxIiB5PSI4IiB3aWR0aD0iNSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGZkM2ZmIi8+PHJlY3QgeD0iNiIgeT0iOCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzdhNTIzMCIvPjxyZWN0IHg9IjciIHk9IjgiIHdpZHRoPSI4IiBoZWlnaHQ9IjEiIGZpbGw9IiM4ZmQzZmYiLz48cmVjdCB4PSIxNSIgeT0iOCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFiMmEzYSIvPjxyZWN0IHg9IjAiIHk9IjkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYjJhM2EiLz48cmVjdCB4PSIxIiB5PSI5IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjNjNjMmVmIi8+PHJlY3QgeD0iMyIgeT0iOSIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzhmZDNmZiIvPjxyZWN0IHg9IjYiIHk9IjkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiM3YTUyMzAiLz48cmVjdCB4PSI3IiB5PSI5IiB3aWR0aD0iMyIgaGVpZ2h0PSIxIiBmaWxsPSIjOGZkM2ZmIi8+PHJlY3QgeD0iMTAiIHk9IjkiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiM2M2MyZWYiLz48cmVjdCB4PSIxMiIgeT0iOSIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzhmZDNmZiIvPjxyZWN0IHg9IjE1IiB5PSI5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWIyYTNhIi8+PHJlY3QgeD0iMCIgeT0iMTAiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYjJhM2EiLz48cmVjdCB4PSIxIiB5PSIxMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFlODhjNyIvPjxyZWN0IHg9IjIiIHk9IjEwIiB3aWR0aD0iNCIgaGVpZ2h0PSIxIiBmaWxsPSIjNjNjMmVmIi8+PHJlY3QgeD0iNiIgeT0iMTAiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiM3YTUyMzAiLz48cmVjdCB4PSI3IiB5PSIxMCIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzYzYzJlZiIvPjxyZWN0IHg9IjEwIiB5PSIxMCIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iIzFlODhjNyIvPjxyZWN0IHg9IjEyIiB5PSIxMCIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzYzYzJlZiIvPjxyZWN0IHg9IjE1IiB5PSIxMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFiMmEzYSIvPjxyZWN0IHg9IjAiIHk9IjExIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWIyYTNhIi8+PHJlY3QgeD0iMSIgeT0iMTEiIHdpZHRoPSI1IiBoZWlnaHQ9IjEiIGZpbGw9IiMxZTg4YzciLz48cmVjdCB4PSI2IiB5PSIxMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzdhNTIzMCIvPjxyZWN0IHg9IjciIHk9IjExIiB3aWR0aD0iOCIgaGVpZ2h0PSIxIiBmaWxsPSIjMWU4OGM3Ii8+PHJlY3QgeD0iMTUiIHk9IjExIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWIyYTNhIi8+PHJlY3QgeD0iMCIgeT0iMTIiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYjJhM2EiLz48cmVjdCB4PSIxIiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFlODhjNyIvPjxyZWN0IHg9IjIiIHk9IjEyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNjNjMmVmIi8+PHJlY3QgeD0iMyIgeT0iMTIiIHdpZHRoPSIzIiBoZWlnaHQ9IjEiIGZpbGw9IiMxZTg4YzciLz48cmVjdCB4PSI2IiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzdhNTIzMCIvPjxyZWN0IHg9IjciIHk9IjEyIiB3aWR0aD0iMyIgaGVpZ2h0PSIxIiBmaWxsPSIjMWU4OGM3Ii8+PHJlY3QgeD0iMTAiIHk9IjEyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNjNjMmVmIi8+PHJlY3QgeD0iMTEiIHk9IjEyIiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjMWU4OGM3Ii8+PHJlY3QgeD0iMTMiIHk9IjEyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNjNjMmVmIi8+PHJlY3QgeD0iMTQiIHk9IjEyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWU4OGM3Ii8+PHJlY3QgeD0iMTUiIHk9IjEyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWIyYTNhIi8+PHJlY3QgeD0iMCIgeT0iMTMiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYjJhM2EiLz48cmVjdCB4PSIxIiB5PSIxMyIgd2lkdGg9IjUiIGhlaWdodD0iMSIgZmlsbD0iI2YyZDM5MSIvPjxyZWN0IHg9IjYiIHk9IjEzIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjN2E1MjMwIi8+PHJlY3QgeD0iNyIgeT0iMTMiIHdpZHRoPSI4IiBoZWlnaHQ9IjEiIGZpbGw9IiNmMmQzOTEiLz48cmVjdCB4PSIxNSIgeT0iMTMiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYjJhM2EiLz48cmVjdCB4PSIxIiB5PSIxNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFiMmEzYSIvPjxyZWN0IHg9IjIiIHk9IjE0IiB3aWR0aD0iMTIiIGhlaWdodD0iMSIgZmlsbD0iI2YyZDM5MSIvPjxyZWN0IHg9IjE0IiB5PSIxNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFiMmEzYSIvPjxyZWN0IHg9IjIiIHk9IjE1IiB3aWR0aD0iMTIiIGhlaWdodD0iMSIgZmlsbD0iIzFiMmEzYSIvPjwvc3ZnPgo=" class="company-logo" alt="ResortPass logo">ResortPass — Platform
+                            Engineer</strong>
+                        <span style="font-style: italic; white-space: nowrap;">May 2026 - Present</span>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 10px;">
+                    <div class="resume-role-row">
+                        <strong class="resume-role"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiBzaGFwZS1yZW5kZXJpbmc9ImNyaXNwRWRnZXMiPjxyZWN0IHg9IjIiIHk9IjEiIHdpZHRoPSIxMiIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMSIgeT0iMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjIiIHk9IjIiIHdpZHRoPSIxMiIgaGVpZ2h0PSIxIiBmaWxsPSIjMDA0ODc5Ii8+PHJlY3QgeD0iMTQiIHk9IjIiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDI2NGQiLz48cmVjdCB4PSIxIiB5PSIzIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMiIgeT0iMyIgd2lkdGg9IjciIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjkiIHk9IjMiIHdpZHRoPSI0IiBoZWlnaHQ9IjEiIGZpbGw9IiNkMDMwMjciLz48cmVjdCB4PSIxMyIgeT0iMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSIzIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMSIgeT0iNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjIiIHk9IjQiIHdpZHRoPSI1IiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI3IiB5PSI0IiB3aWR0aD0iMyIgaGVpZ2h0PSIxIiBmaWxsPSIjZDAzMDI3Ii8+PHJlY3QgeD0iMTAiIHk9IjQiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSIxMiIgeT0iNCIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2QwMzAyNyIvPjxyZWN0IHg9IjE0IiB5PSI0IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMSIgeT0iNSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjIiIHk9IjUiIHdpZHRoPSI0IiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI2IiB5PSI1IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjZDAzMDI3Ii8+PHJlY3QgeD0iOCIgeT0iNSIgd2lkdGg9IjYiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSI1IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMSIgeT0iNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjIiIHk9IjYiIHdpZHRoPSIzIiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI1IiB5PSI2IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjZDAzMDI3Ii8+PHJlY3QgeD0iNyIgeT0iNiIgd2lkdGg9IjciIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSI2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMSIgeT0iNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjIiIHk9IjciIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI0IiB5PSI3IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjZDAzMDI3Ii8+PHJlY3QgeD0iNiIgeT0iNyIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjkiIHk9IjciIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSIxMSIgeT0iNyIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSI3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMSIgeT0iOCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjIiIHk9IjgiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSIzIiB5PSI4IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjZDAzMDI3Ii8+PHJlY3QgeD0iNSIgeT0iOCIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjgiIHk9IjgiIHdpZHRoPSIzIiBoZWlnaHQ9IjEiIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSIxMSIgeT0iOCIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMSIgeT0iOSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjIiIHk9IjkiIHdpZHRoPSI3IiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI5IiB5PSI5IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjZmZmZmZmIi8+PHJlY3QgeD0iMTEiIHk9IjkiIHdpZHRoPSIzIiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSIxNCIgeT0iOSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjEiIHk9IjEwIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMiIgeT0iMTAiIHdpZHRoPSI3IiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI5IiB5PSIxMCIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjExIiB5PSIxMCIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSIxMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjEiIHk9IjExIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMiIgeT0iMTEiIHdpZHRoPSI3IiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI5IiB5PSIxMSIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjExIiB5PSIxMSIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSIxMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjEiIHk9IjEyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMiIgeT0iMTIiIHdpZHRoPSI3IiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI5IiB5PSIxMiIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjExIiB5PSIxMiIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjEiIHk9IjEzIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMiIgeT0iMTMiIHdpZHRoPSI2IiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI4IiB5PSIxMyIgd2lkdGg9IjQiIGhlaWdodD0iMSIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjEyIiB5PSIxMyIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSIxMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjIiIHk9IjE0IiB3aWR0aD0iMTIiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjwvc3ZnPgo=" class="company-logo" alt="Capital One logo">Capital One — Senior Software
+                            Engineer, Enterprise Observability</strong>
+                        <span style="font-style: italic; white-space: nowrap;">New York, NY | 2022 - 2026</span>
+                    </div>
+                    <ul style="padding-left: 20px; margin-top: 5px;">
+                        <li>Led observability rollout for Capital One's $35B Discover Financial acquisition,
+                            implementing APM-level tracing and comprehensive monitoring across distributed banking
+                            services supporting 5M+ customers and $10B+ daily transactions.</li>
+                        <li>Built and scaled a full-stack AI-powered reliability platform (React, TypeScript, Node.js,
+                            Python, PostgreSQL, Snowflake) aggregating telemetry from CloudWatch, Splunk, and New Relic;
+                            embedded LLM-based summarization (AWS Bedrock) to surface plain-language reliability
+                            insights and automated scoring across 20+ enterprise banking teams.</li>
+                        <li>Acted as an internal forward-deployed AI engineer, partnering with 15+ product and platform
+                            teams to identify high-value AI use cases, translate business workflows into AI solution
+                            designs, and ship production agents and tooling, reducing SEV incidents by 35% across
+                            partner teams.</li>
+                        <li>Designed and shipped an AI agent that analyzes application reliability scores and generates
+                            personalized, context-aware recommendations for engineering teams on how to improve system
+                            health, translating raw telemetry into actionable guidance without requiring manual triage.
+                        </li>
+                        <li>Reduced false-positive PagerDuty alerts by 50% by designing and deploying a context-aware
+                            alert suppression platform (TypeScript, Node, PostgreSQL) that eliminated 90+ engineering
+                            hours per month across the enterprise.</li>
+                        <li>Accelerated team development velocity by 25% by pioneering AI-assisted engineering workflows
+                            using Claude Code, Cursor, and Copilot for automated code generation, debugging, & technical
+                            documentation.</li>
+                    </ul>
+                </div>
+
+                <div style="margin-bottom: 10px;">
+                    <div class="resume-role-row">
+                        <strong class="resume-role"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiBzaGFwZS1yZW5kZXJpbmc9ImNyaXNwRWRnZXMiPjxyZWN0IHg9IjIiIHk9IjEiIHdpZHRoPSIxMiIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMSIgeT0iMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjIiIHk9IjIiIHdpZHRoPSIxMiIgaGVpZ2h0PSIxIiBmaWxsPSIjMDA0ODc5Ii8+PHJlY3QgeD0iMTQiIHk9IjIiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDI2NGQiLz48cmVjdCB4PSIxIiB5PSIzIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMiIgeT0iMyIgd2lkdGg9IjciIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjkiIHk9IjMiIHdpZHRoPSI0IiBoZWlnaHQ9IjEiIGZpbGw9IiNkMDMwMjciLz48cmVjdCB4PSIxMyIgeT0iMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSIzIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMSIgeT0iNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjIiIHk9IjQiIHdpZHRoPSI1IiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI3IiB5PSI0IiB3aWR0aD0iMyIgaGVpZ2h0PSIxIiBmaWxsPSIjZDAzMDI3Ii8+PHJlY3QgeD0iMTAiIHk9IjQiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSIxMiIgeT0iNCIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2QwMzAyNyIvPjxyZWN0IHg9IjE0IiB5PSI0IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMSIgeT0iNSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjIiIHk9IjUiIHdpZHRoPSI0IiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI2IiB5PSI1IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjZDAzMDI3Ii8+PHJlY3QgeD0iOCIgeT0iNSIgd2lkdGg9IjYiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSI1IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMSIgeT0iNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjIiIHk9IjYiIHdpZHRoPSIzIiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI1IiB5PSI2IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjZDAzMDI3Ii8+PHJlY3QgeD0iNyIgeT0iNiIgd2lkdGg9IjciIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSI2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMSIgeT0iNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjIiIHk9IjciIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI0IiB5PSI3IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjZDAzMDI3Ii8+PHJlY3QgeD0iNiIgeT0iNyIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjkiIHk9IjciIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSIxMSIgeT0iNyIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSI3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMSIgeT0iOCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjIiIHk9IjgiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSIzIiB5PSI4IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjZDAzMDI3Ii8+PHJlY3QgeD0iNSIgeT0iOCIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjgiIHk9IjgiIHdpZHRoPSIzIiBoZWlnaHQ9IjEiIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSIxMSIgeT0iOCIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMSIgeT0iOSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjIiIHk9IjkiIHdpZHRoPSI3IiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI5IiB5PSI5IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjZmZmZmZmIi8+PHJlY3QgeD0iMTEiIHk9IjkiIHdpZHRoPSIzIiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSIxNCIgeT0iOSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjEiIHk9IjEwIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMiIgeT0iMTAiIHdpZHRoPSI3IiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI5IiB5PSIxMCIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjExIiB5PSIxMCIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSIxMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjEiIHk9IjExIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMiIgeT0iMTEiIHdpZHRoPSI3IiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI5IiB5PSIxMSIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjExIiB5PSIxMSIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSIxMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjEiIHk9IjEyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMiIgeT0iMTIiIHdpZHRoPSI3IiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI5IiB5PSIxMiIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjExIiB5PSIxMiIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjEiIHk9IjEzIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMiIgeT0iMTMiIHdpZHRoPSI2IiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI4IiB5PSIxMyIgd2lkdGg9IjQiIGhlaWdodD0iMSIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjEyIiB5PSIxMyIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSIxMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjIiIHk9IjE0IiB3aWR0aD0iMTIiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjwvc3ZnPgo=" class="company-logo" alt="Capital One logo">Capital One — Android Engineer, Eno AI
+                            Assistant</strong>
+                        <span style="font-style: italic; white-space: nowrap;">2021 - 2022</span>
+                    </div>
+                    <ul style="padding-left: 20px; margin-top: 5px;">
+                        <li>Delivered bi-weekly releases to millions of active users by building customer-facing
+                            features for Capital One’s AI assistant (Kotlin, Jetpack Compose, XML), reducing mean
+                            customer issue resolution time by 35% by streamlining self-service workflows.</li>
+                        <li>Reduced fraudulent transaction exposure by 18% and improved transaction categorization
+                            accuracy to 94% by integrating AI-driven fraud detection and NLP-powered categorization into
+                            mobile workflows handling 2M+ daily user interactions.</li>
+                        <li>Led development of Eno Search and Eno Translate for Android, driving 40% feature adoption
+                            within 3 months.</li>
+                        <li>Migrated 60% of the Eno Android frontend from XML to Jetpack Compose, reducing UI build
+                            times by 40%.</li>
+                    </ul>
+                </div>
+
+                <div style="margin-bottom: 10px;">
+                    <div class="resume-role-row">
+                        <strong class="resume-role"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiBzaGFwZS1yZW5kZXJpbmc9ImNyaXNwRWRnZXMiPjxyZWN0IHg9IjIiIHk9IjEiIHdpZHRoPSIxMiIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMSIgeT0iMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjIiIHk9IjIiIHdpZHRoPSIxMiIgaGVpZ2h0PSIxIiBmaWxsPSIjMDA0ODc5Ii8+PHJlY3QgeD0iMTQiIHk9IjIiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDI2NGQiLz48cmVjdCB4PSIxIiB5PSIzIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMiIgeT0iMyIgd2lkdGg9IjciIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjkiIHk9IjMiIHdpZHRoPSI0IiBoZWlnaHQ9IjEiIGZpbGw9IiNkMDMwMjciLz48cmVjdCB4PSIxMyIgeT0iMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSIzIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMSIgeT0iNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjIiIHk9IjQiIHdpZHRoPSI1IiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI3IiB5PSI0IiB3aWR0aD0iMyIgaGVpZ2h0PSIxIiBmaWxsPSIjZDAzMDI3Ii8+PHJlY3QgeD0iMTAiIHk9IjQiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSIxMiIgeT0iNCIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2QwMzAyNyIvPjxyZWN0IHg9IjE0IiB5PSI0IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMSIgeT0iNSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjIiIHk9IjUiIHdpZHRoPSI0IiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI2IiB5PSI1IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjZDAzMDI3Ii8+PHJlY3QgeD0iOCIgeT0iNSIgd2lkdGg9IjYiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSI1IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMSIgeT0iNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjIiIHk9IjYiIHdpZHRoPSIzIiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI1IiB5PSI2IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjZDAzMDI3Ii8+PHJlY3QgeD0iNyIgeT0iNiIgd2lkdGg9IjciIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSI2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMSIgeT0iNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjIiIHk9IjciIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI0IiB5PSI3IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjZDAzMDI3Ii8+PHJlY3QgeD0iNiIgeT0iNyIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjkiIHk9IjciIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSIxMSIgeT0iNyIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSI3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMSIgeT0iOCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjIiIHk9IjgiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSIzIiB5PSI4IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjZDAzMDI3Ii8+PHJlY3QgeD0iNSIgeT0iOCIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjgiIHk9IjgiIHdpZHRoPSIzIiBoZWlnaHQ9IjEiIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSIxMSIgeT0iOCIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMSIgeT0iOSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjIiIHk9IjkiIHdpZHRoPSI3IiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI5IiB5PSI5IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjZmZmZmZmIi8+PHJlY3QgeD0iMTEiIHk9IjkiIHdpZHRoPSIzIiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSIxNCIgeT0iOSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjEiIHk9IjEwIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMiIgeT0iMTAiIHdpZHRoPSI3IiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI5IiB5PSIxMCIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjExIiB5PSIxMCIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSIxMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjEiIHk9IjExIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMiIgeT0iMTEiIHdpZHRoPSI3IiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI5IiB5PSIxMSIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjExIiB5PSIxMSIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSIxMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjEiIHk9IjEyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMiIgeT0iMTIiIHdpZHRoPSI3IiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI5IiB5PSIxMiIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjExIiB5PSIxMiIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjEiIHk9IjEzIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMDAyNjRkIi8+PHJlY3QgeD0iMiIgeT0iMTMiIHdpZHRoPSI2IiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDQ4NzkiLz48cmVjdCB4PSI4IiB5PSIxMyIgd2lkdGg9IjQiIGhlaWdodD0iMSIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjEyIiB5PSIxMyIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iIzAwNDg3OSIvPjxyZWN0IHg9IjE0IiB5PSIxMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjxyZWN0IHg9IjIiIHk9IjE0IiB3aWR0aD0iMTIiIGhlaWdodD0iMSIgZmlsbD0iIzAwMjY0ZCIvPjwvc3ZnPgo=" class="company-logo" alt="Capital One logo">Capital One — Software Engineer,
+                            Fraud and Data Platforms</strong>
+                        <span style="font-style: italic; white-space: nowrap;">2020 - 2021</span>
+                    </div>
+                    <ul style="padding-left: 20px; margin-top: 5px;">
+                        <li>Improved fraud detection latency by 50% by building data ingestion and transformation
+                            pipelines (Java Spark, AWS SQS, Lambda, Neptune) processing 10M+ daily transactions,
+                            replacing a legacy batch system and enabling sub-5-minute detection.</li>
+                        <li>Increased deployment frequency from 2x/week to 8x/week and reduced deployment failures by
+                            70% by designing and automating CI/CD pipelines for data services using Jenkins and
+                            CloudFormation.</li>
+                        <li>Reduced fraud investigation time from 1.5 hours to 45 minutes by building a full-stack
+                            internal application (React, Python, MongoDB) that visualized call center and fraud data.
+                        </li>
+                    </ul>
+                </div>
+
+                <hr style="border: none; border-top: 1px solid black; margin: 15px 0;">
+                <h2 style="font-size: 18px; text-transform: uppercase;">Side Projects</h2>
+                <ul style="padding-left: 20px;">
+                    <li><strong>RentBack (rentback.nyc):</strong> Built and deployed a production AI-powered rent
+                        negotiation platform for NYC renters. React/Next.js frontend, Python/FastAPI backend deployed on
+                        Google Cloud Run, with a multi-provider LLM pipeline (Groq, OpenAI, Mistral, Ollama). Supports
+                        multi-provider LLM routing with graceful fallback.</li>
+                    <li><strong>Foreman (foreman.build):</strong> AI-powered construction budgeting and automation
+                        platform for NYC contractors. LLM-driven cost estimation, automated contract generation, and a
+                        RAG pipeline indexing NYC DOB regulations. Core differentiator is an autonomous voice agent that
+                        calls suppliers to gather real-time material estimates. Stack: Python/FastAPI, React/Next.js,
+                        LangChain, PostgreSQL/pgvector, Twilio, OpenAI Whisper.</li>
+                    <li><strong>Emulsion (github.com/hammad-22/emulsion):</strong> Free, open-source film lab for iPhone
+                        and Mac that develops RAW and log footage through a simulated negative → print film process.
+                        Scene-referred input transforms (ProRAW, Apple Log, S-Log3, LogC, ACEScct, HLG), a
+                        photochemical negative/print model, halation and grain, built on Swift, Core Image and Metal.
+                    </li>
+                </ul>
+
+                <hr style="border: none; border-top: 1px solid black; margin: 15px 0;">
+                <h2 style="font-size: 18px; text-transform: uppercase;">Skills</h2>
+                <p><strong>Languages:</strong> JavaScript, TypeScript, Python, NodeJS, Java, Kotlin, Swift, C, C++<br>
+                    <strong>Frontend:</strong> React, Redux, Next.JS, Tailwind CSS, Jetpack Compose, SwiftUI<br>
+                    <strong>Backend/Cloud:</strong> Node.js, Spring Boot, FastAPI, AWS (Lambda, ECS, S3, DynamoDB,
+                    Bedrock), GCP<br>
+                    <strong>Databases:</strong> PostgreSQL, MongoDB, DynamoDB, Snowflake, pgvector<br>
+                    <strong>AI & Data:</strong> SageMaker, LangChain, RAG, LLM Agents, PyTorch, Prompt Engineering,
+                    Claude/Cursor
+                </p>
+
+                <hr style="border: none; border-top: 1px solid black; margin: 15px 0;">
+                <h2 style="font-size: 18px; text-transform: uppercase;">Education & Certifications</h2>
+                <p><strong>University of Illinois Urbana-Champaign</strong> — Masters in Business Administration - AI &
+                    Analytics (2026 - Present)<br>
+                    <strong>University of Maryland</strong> — Bachelor of Science in Computer Science, Minor in History
+                    (2017 - 2021)<br>
+                    <strong>Certs:</strong> AWS Certified AI Practitioner (2025), Observe Certified (2025), AWS
+                    Solutions Architect (2023)
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- TASKBAR -->
+    <div class="taskbar">
+        <button class="start-btn" onclick="toggleStartMenu()">
+            <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACG0lEQVR4AeyWDXKEIAyFtVdyz2TPtHumcib7PrJRgij2Z6bTTjs8EpKQPCLafRl++O+fwO/qwHKfl2UGk+S0fMf1udQBLzykpJpAQmOZv06kS4AT14VVO4xl+nw3ugSGYTtxqMoCF0AX7m/zAqReHqcEaHEzE0WBnIgxpVHqOiBxf5tEZsOstWMNlHJKQP44qAaeVlNtfpokWAOpGmhAanNcI0AGoBQIg80y5cGJy8cVvTkkT49b7NY5gSLLpm5azlhNh94DxyEBv9nbvk0ra97SkJ9/khFIxIERROu6OiTAHmBtNW3ddUVhC+jEHhK46WYbhpFT1ijzcrvXNUXBanAlDY/X+PzxHBLAOd/1xa2AHTgh9PypoCjIhnLCmHJIaXW9ScALe1Ap8U0iBdzeOpk/OivvkXvZJLAPM0tMxsrszJBwcF68Ga/DmJ4grsYlAjnRulOrBMyw6PMLbGWzF0Sa5XjeEaDFHq4yxbPTqiicHrf8+nksJAz6D6nP7lLB42q5I0CASh0Wxt9G3NWO2Vt3BEhjYdKKE5stzpzYL1v0xJXe49Ct0hsI2M3uF97ar9gyW1M/jwkE8g+P8/hmibZRiTodZF8kgEXghCVk+sCIhUe9gmebAwEvWm9wO9J93HLXTcbCZuvPgUA/XFeuev1k0aD4ld37mA8T8BT5Zneeca/95Po0ATZT4AzE9PAlAr3kV/x/n0CvC+8AAAD//+8c5cMAAAAGSURBVAMAa+woUMyLzfYAAAAASUVORK5CYII=" alt="Win"
+                style="width:16px; height:16px;">
+            <strong>Start</strong>
+        </button>
+        <div class="taskbar-divider"></div>
+
+        <div id="taskbar-tabs" class="taskbar-tabs">
+            <!-- Dynamically populated -->
+        </div>
+
+        <div class="system-tray">
+            <span id="clock" class="clock">12:00 PM</span>
+        </div>
+    </div>
+
+    <!-- START MENU -->
+    <div class="start-menu" id="start-menu">
+        <div class="start-sidebar">
+            <span class="sidebar-text">Windows 98</span>
+        </div>
+        <div class="start-items">
+            <div class="start-item" onclick="restoreWindow('window-about'); toggleStartMenu()"><u>P</u>rograms > About
+            </div>
+            <div class="start-item" onclick="restoreWindow('window-projects'); toggleStartMenu()"><u>D</u>ocuments >
+                Projects</div>
+            <div class="start-item" onclick="restoreWindow('window-paint'); toggleStartMenu()"><u>A</u>ccessories >
+                Paint</div>
+            <div class="start-item" onclick="restoreWindow('window-notepad'); toggleStartMenu()"><u>A</u>ccessories >
+                Notepad</div>
+            <div class="start-item" onclick="restoreWindow('window-resume'); toggleStartMenu()"><u>D</u>ocuments >
+                Resume.doc</div>
+            <div class="start-item" onclick="restoreWindow('window-minesweeper'); toggleStartMenu()"><u>G</u>ames >
+                Minesweeper</div>
+            <div class="start-item" onclick="restoreWindow('window-snake'); toggleStartMenu()"><u>G</u>ames >
+                Snake.exe</div>
+            <div class="start-item" onclick="restoreWindow('window-cmd'); toggleStartMenu()"><u>P</u>rograms >
+                MS-DOS Prompt</div>
+            <hr>
+            <div class="start-item" onclick="restoreWindow('window-net'); toggleStartMenu()"><u>S</u>ettings > Connect
+            </div>
+            <div class="start-item" onclick="restoreWindow('window-display'); toggleStartMenu()"><u>S</u>ettings >
+                Display
+            </div>
+            <hr>
+            <div class="start-item" onclick="triggerBSOD(); toggleStartMenu()"><u>S</u>hut Down...</div>
+        </div>
+    </div>
+
+    <script>
+  window.alert = (text) => {
+    const box = document.createElement('div'); box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-label', text);
+    box.style.cssText = 'position:fixed;inset:0;z-index:99999;display:grid;place-items:center';
+    box.innerHTML = '<div class="window" style="position:static;display:block;width:270px"><div class="title-bar"><div class="title-bar-text">Windows 98</div></div><div class="window-body" style="padding:14px;text-align:center"><p style="margin-bottom:14px"></p><button class="win98-btn" style="min-width:76px">OK</button></div></div>';
+    box.querySelector('p').textContent = text; const ok = box.querySelector('button'); ok.onclick = () => box.remove(); document.body.append(box); ok.focus();
+  };
+  window.print = () => alert('This computer has no printer. The resume on Windows XP can be printed.');
+  if (window.name === 'quiet') window.AudioContext = window.webkitAudioContext = undefined;
+  addEventListener('click', (e) => { if (e.target.closest('a[href^="mailto:"]')) { e.preventDefault(); parent.postMessage({ remote: 'mail' }, '*'); } });
+  addEventListener('keydown', (e) => { if (e.key === 'F11') { e.preventDefault(); parent.postMessage({ remote: 'full' }, '*'); } });
+</script>
+    <script>
+// --- WINDOW STATE MANAGEMENT ---
+let zIndexCounter = 20;
+
+// All primary windows start open. Store them in state.
+// We keep track of which windows exist, and which are in the taskbar.
+const windowRegistry = ['window-about', 'window-capone', 'window-projects', 'window-net', 'window-paint', 'window-minesweeper', 'window-snake', 'window-recycle', 'window-display', 'window-notepad', 'window-resume', 'window-cmd'];
+
+const isMobile = window.innerWidth <= 768;
+
+// State object mapped ID -> { isOpen: Boolean, isMinimized: Boolean }
+const winState = {
+  'window-about': { isOpen: true, isMinimized: false },
+  'window-capone': { isOpen: !isMobile, isMinimized: false },
+  'window-projects': { isOpen: !isMobile, isMinimized: false },
+  'window-net': { isOpen: true, isMinimized: false },
+  'window-paint': { isOpen: false, isMinimized: false },
+  'window-minesweeper': { isOpen: false, isMinimized: false },
+  'window-snake': { isOpen: false, isMinimized: false },
+  'window-recycle': { isOpen: false, isMinimized: false },
+  'window-display': { isOpen: false, isMinimized: false },
+  'window-notepad': { isOpen: false, isMinimized: false },
+  'window-resume': { isOpen: false, isMinimized: false },
+  'window-cmd': { isOpen: false, isMinimized: false }
+};
+
+if (isMobile) {
+  const caponeWin = document.getElementById('window-capone');
+  const projectsWin = document.getElementById('window-projects');
+  if (caponeWin) caponeWin.style.display = 'none';
+  if (projectsWin) projectsWin.style.display = 'none';
+
+  // Update Clippy to point to projects instead of connect on mobile
+  document.addEventListener('DOMContentLoaded', () => {
+    const clippyP = document.querySelector('.clippy-speech-bubble p');
+    if (clippyP) clippyP.innerText = "Interested in what I'm building?";
+
+    const clippyBtn = document.querySelector('.clippy-speech-bubble button');
+    if (clippyBtn) {
+      clippyBtn.innerText = "View Projects";
+      clippyBtn.onclick = function () {
+        dismissClippy();
+        restoreWindow('window-projects');
+        setTimeout(() => {
+          const win = document.getElementById('window-projects');
+          const rect = win.getBoundingClientRect();
+          win.style.left = `calc(50vw - ${rect.width / 2}px)`;
+          win.style.top = `calc(50vh - ${rect.height / 2}px)`;
+          zIndexCounter++;
+          win.style.zIndex = zIndexCounter;
+        }, 10);
+      };
+    }
+  });
+
+  // Position windows dynamically for mobile
+  document.querySelectorAll('.window').forEach((win, idx) => {
+    if (win.id === 'window-about') {
+      win.style.top = '25vh';
+      win.style.bottom = 'auto';
+      win.style.left = '7.5vw';
+    } else if (win.id === 'window-net') {
+      win.style.top = '5vh';
+      win.style.left = '7.5vw';
+    } else {
+      win.style.left = `${5 + (idx % 3) * 3}vw`;
+      win.style.top = `${5 + (idx % 3) * 3}vh`;
+    }
+  });
+}
+
+// Ensure dragging works on mobile by firing on touchstart
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.title-bar').forEach(bar => {
+    const win = bar.closest('.window');
+    if (win) {
+      bar.addEventListener('touchstart', (e) => dragStart(e, win.id), { passive: false });
+    }
+  });
+
+  // Explicitly handle touch on window controls to ensure they fire
+  document.querySelectorAll('.title-bar-controls button').forEach(btn => {
+    btn.addEventListener('touchend', function (e) {
+      e.preventDefault(); // Prevent default ghost clicks
+      this.click(); // Trigger the onclick perfectly
+    });
+  });
+});
+
+const TASKBAR_H = 32;
+const WINDOWS = document.querySelectorAll('.window');
+
+// Clamp a window position so it stays on the desktop. `margin` is how much of the
+// window must remain visible (a full window on restore, just the title bar while dragging).
+function clampWindowPos(left, top, width, height, margin) {
+  const minLeft = margin === undefined ? 0 : margin - width;
+  const maxLeft = window.innerWidth - (margin === undefined ? width : margin);
+  const maxTop = window.innerHeight - TASKBAR_H - (margin === undefined ? height : 20);
+  return {
+    left: Math.max(minLeft, Math.min(left, Math.max(minLeft, maxLeft))),
+    top: Math.max(0, Math.min(top, Math.max(0, maxTop)))
+  };
+}
+
+function focusWindow(win) {
+  zIndexCounter++;
+  win.style.zIndex = zIndexCounter;
+  WINDOWS.forEach(w => w.classList.toggle('inactive', w !== win));
+  updateTaskbar();
+}
+
+function dragStart(e, windowId) {
+  if (e.target.closest('button')) return;
+
+  const win = document.getElementById(windowId);
+  focusWindow(win);
+  if (win.classList.contains('maximized')) return;
+
+  const rect = win.getBoundingClientRect();
+  const startX = e.clientX || (e.touches && e.touches.length > 0 ? e.touches[0].clientX : 0);
+  const startY = e.clientY || (e.touches && e.touches.length > 0 ? e.touches[0].clientY : 0);
+
+  // Pin to the current absolute position and clear bottom/right so dragging only moves top/left
+  win.style.top = `${rect.top}px`;
+  win.style.left = `${rect.left}px`;
+  win.style.bottom = 'auto';
+  win.style.right = 'auto';
+
+  function dragMove(ev) {
+    if (ev.type === 'touchmove') ev.preventDefault();
+    const clientX = ev.clientX || (ev.touches ? ev.touches[0].clientX : 0);
+    const clientY = ev.clientY || (ev.touches ? ev.touches[0].clientY : 0);
+    const pos = clampWindowPos(rect.left + clientX - startX, rect.top + clientY - startY, rect.width, rect.height, 60);
+    win.style.left = `${pos.left}px`;
+    win.style.top = `${pos.top}px`;
+  }
+
+  function dragEnd() {
+    document.removeEventListener('mousemove', dragMove);
+    document.removeEventListener('mouseup', dragEnd);
+    document.removeEventListener('touchmove', dragMove);
+    document.removeEventListener('touchend', dragEnd);
+  }
+
+  document.addEventListener('mousemove', dragMove);
+  document.addEventListener('mouseup', dragEnd);
+  document.addEventListener('touchmove', dragMove, { passive: false });
+  document.addEventListener('touchend', dragEnd);
+}
+
+// Per-window lifecycle hooks (games pause while hidden). Filled in next to each game below.
+const windowHooks = {};
+
+// Bring to front on any click inside window, and wire maximize (button + title-bar double-click)
+WINDOWS.forEach(win => {
+  win.addEventListener('mousedown', () => focusWindow(win));
+  win.querySelector('.title-bar-controls button[aria-label="Maximize"]')
+    .addEventListener('click', () => toggleMaximize(win.id));
+  win.querySelector('.title-bar').addEventListener('dblclick', (e) => {
+    if (!e.target.closest('button')) toggleMaximize(win.id);
+  });
+});
+
+// Windows open/restore via icons or taskbar
+function restoreWindow(id) {
+  const win = document.getElementById(id);
+  winState[id].isOpen = true;
+  winState[id].isMinimized = false;
+  win.style.display = 'block';
+  keepInViewport(win);
+  focusWindow(win);
+  windowHooks[id]?.show?.();
+}
+
+function hideWindow(id, keepInTaskbar) {
+  winState[id].isOpen = keepInTaskbar;
+  winState[id].isMinimized = keepInTaskbar;
+  document.getElementById(id).style.display = 'none';
+  windowHooks[id]?.hide?.();
+  updateTaskbar();
+}
+
+function minimizeWindow(id) {
+  hideWindow(id, true);
+}
+
+function closeWindow(id) {
+  hideWindow(id, false);
+}
+
+// The .maximized class overrides geometry, so removing it restores the old position
+function toggleMaximize(id) {
+  document.getElementById(id).classList.toggle('maximized');
+  restoreWindow(id);
+}
+
+// Pull a window fully back inside the visible desktop (above the taskbar)
+function keepInViewport(win) {
+  if (win.classList.contains('maximized') || win.style.display === 'none') return;
+  const rect = win.getBoundingClientRect();
+  const pos = clampWindowPos(rect.left, rect.top, rect.width, rect.height);
+  if (pos.left !== rect.left || pos.top !== rect.top) {
+    win.style.left = `${pos.left}px`;
+    win.style.top = `${pos.top}px`;
+    win.style.bottom = 'auto';
+    win.style.right = 'auto';
+  }
+}
+
+let resizeQueued = false;
+function onViewportChange() {
+  if (resizeQueued) return;
+  resizeQueued = true;
+  requestAnimationFrame(() => {
+    resizeQueued = false;
+    WINDOWS.forEach(keepInViewport);
+    layoutIcons();
+  });
+}
+window.addEventListener('load', onViewportChange);
+window.addEventListener('resize', onViewportChange);
+
+// ==================================
+//   DESKTOP ICONS: select, marquee, move
+// ==================================
+const desktopEl = document.querySelector('.desktop');
+const desktopIcons = [...desktopEl.querySelectorAll('.icon')];
+const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
+const ICON_POS_KEY = 'desktop-icon-positions';
+let savedIconPos = {};
+try { savedIconPos = JSON.parse(localStorage.getItem(ICON_POS_KEY)) || {}; } catch (e) { /* ignore */ }
+
+const iconKey = icon => icon.querySelector('span').textContent.trim();
+
+// Icons start in the CSS flex flow; snapshot that into absolute positions so they can be moved.
+function layoutIcons() {
+  desktopEl.classList.remove('free-layout');
+  const origin = desktopEl.getBoundingClientRect();
+  const flow = desktopIcons.map(icon => {
+    const r = icon.getBoundingClientRect();
+    return { left: r.left - origin.left, top: r.top - origin.top };
+  });
+  desktopEl.classList.add('free-layout');
+  desktopIcons.forEach((icon, i) => {
+    const pos = clampIconPos(savedIconPos[iconKey(icon)] || flow[i], icon);
+    icon.style.left = `${pos.left}px`;
+    icon.style.top = `${pos.top}px`;
+  });
+}
+
+function clampIconPos(pos, icon) {
+  return {
+    left: Math.max(0, Math.min(pos.left, desktopEl.clientWidth - icon.offsetWidth)),
+    top: Math.max(0, Math.min(pos.top, desktopEl.clientHeight - icon.offsetHeight))
+  };
+}
+
+function setSelected(icons) {
+  desktopIcons.forEach(icon => icon.classList.toggle('selected', icons.includes(icon)));
+}
+
+// Touch screens: open icons with a single tap (double-tap zooms on phones)
+function openIcon(icon) {
+  if (icon.ondblclick) icon.ondblclick();
+}
+
+desktopEl.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  const icon = e.target.closest('.icon');
+  if (icon) startIconDrag(e, icon);
+  else startMarquee(e);
+});
+
+function startIconDrag(e, icon) {
+  e.preventDefault();
+  if (e.ctrlKey || e.metaKey) {
+    icon.classList.toggle('selected');
+    return;
+  }
+  if (!icon.classList.contains('selected')) setSelected([icon]);
+
+  const moving = desktopIcons.filter(i => i.classList.contains('selected'));
+  const starts = moving.map(i => ({ left: i.offsetLeft, top: i.offsetTop }));
+  let dragged = false;
+
+  function move(ev) {
+    const dx = ev.clientX - e.clientX;
+    const dy = ev.clientY - e.clientY;
+    if (!dragged && Math.hypot(dx, dy) < 4) return;
+    dragged = true;
+    moving.forEach((i, n) => {
+      const pos = clampIconPos({ left: starts[n].left + dx, top: starts[n].top + dy }, i);
+      i.style.left = `${pos.left}px`;
+      i.style.top = `${pos.top}px`;
+      i.classList.add('dragging');
+    });
+  }
+
+  function up() {
+    document.removeEventListener('pointermove', move);
+    document.removeEventListener('pointerup', up);
+    if (!dragged) {
+      if (isCoarsePointer) openIcon(icon);
+      return;
+    }
+    moving.forEach(i => {
+      i.classList.remove('dragging');
+      savedIconPos[iconKey(i)] = { left: i.offsetLeft, top: i.offsetTop };
+    });
+    try { localStorage.setItem(ICON_POS_KEY, JSON.stringify(savedIconPos)); } catch (err) { /* ignore */ }
+  }
+
+  document.addEventListener('pointermove', move);
+  document.addEventListener('pointerup', up);
+}
+
+function startMarquee(e) {
+  e.preventDefault();
+  const additive = e.ctrlKey || e.metaKey;
+  const before = additive ? desktopIcons.filter(i => i.classList.contains('selected')) : [];
+  setSelected(before);
+
+  const box = document.createElement('div');
+  box.className = 'marquee';
+  document.body.appendChild(box);
+  const iconRects = desktopIcons.map(i => i.getBoundingClientRect());
+
+  function move(ev) {
+    const x1 = Math.min(e.clientX, ev.clientX);
+    const y1 = Math.min(e.clientY, ev.clientY);
+    const x2 = Math.max(e.clientX, ev.clientX);
+    const y2 = Math.max(e.clientY, ev.clientY);
+    Object.assign(box.style, { left: `${x1}px`, top: `${y1}px`, width: `${x2 - x1}px`, height: `${y2 - y1}px` });
+    const hit = desktopIcons.filter((_, n) => {
+      const r = iconRects[n];
+      return r.left < x2 && r.right > x1 && r.top < y2 && r.bottom > y1;
+    });
+    setSelected([...new Set([...before, ...hit])]);
+  }
+
+  function up() {
+    document.removeEventListener('pointermove', move);
+    document.removeEventListener('pointerup', up);
+    box.remove();
+  }
+
+  document.addEventListener('pointermove', move);
+  document.addEventListener('pointerup', up);
+}
+
+// Clicking a window or the taskbar deselects desktop icons, like Windows
+document.addEventListener('pointerdown', (e) => {
+  if (!desktopEl.contains(e.target)) setSelected([]);
+});
+
+// Recycle Bin items: single tap opens on touch screens
+if (isCoarsePointer) {
+  document.querySelectorAll('#window-recycle .icon').forEach(icon => {
+    icon.addEventListener('click', () => openIcon(icon));
+  });
+}
+
+layoutIcons();
+
+// --- TASKBAR ---
+function updateTaskbar() {
+  const taskbarTabs = document.getElementById('taskbar-tabs');
+  taskbarTabs.innerHTML = '';
+
+  windowRegistry.forEach(id => {
+    if (!winState[id].isOpen) return; // Skip closed windows
+
+    const win = document.getElementById(id);
+    const titleText = win.querySelector('.title-bar-text').innerText.trim();
+
+    const tab = document.createElement('div');
+    tab.className = 'taskbar-tab';
+
+    // Active logic: Window is active if it's NOT minimized AND it's NOT inactive
+    const isActive = !winState[id].isMinimized && !win.classList.contains('inactive');
+    if (isActive) tab.classList.add('active');
+
+    // Tab Text
+    const textSpan = document.createElement('span');
+    textSpan.innerText = titleText;
+    tab.appendChild(textSpan);
+
+    // Tab Click logic
+    tab.onclick = () => {
+      if (winState[id].isMinimized) {
+        restoreWindow(id);
+      } else if (isActive) {
+        // If it's already active, clicking the taskbar minimizes it
+        minimizeWindow(id);
+      } else {
+        restoreWindow(id);
+      }
+    };
+
+    taskbarTabs.appendChild(tab);
+  });
+}
+
+// Initial draw
+updateTaskbar();
+
+
+// --- START MENU LOGIC ---
+function toggleStartMenu() {
+  const menu = document.getElementById('start-menu');
+  const startBtn = document.querySelector('.start-btn');
+  if (menu.style.display === 'flex') {
+    menu.style.display = 'none';
+    startBtn.classList.remove('active');
+  } else {
+    menu.style.display = 'flex';
+    startBtn.classList.add('active');
+  }
+}
+
+document.addEventListener('mousedown', function (event) {
+  const menu = document.getElementById('start-menu');
+  const startBtn = document.querySelector('.start-btn');
+  if (menu.style.display === 'flex' && !menu.contains(event.target) && !startBtn.contains(event.target)) {
+    menu.style.display = 'none';
+    startBtn.classList.remove('active');
+  }
+});
+
+
+// --- SYSTEM CLOCK ---
+function updateClock() {
+  const now = new Date();
+  let hours = now.getHours();
+  let minutes = now.getMinutes();
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  hours = hours % 12;
+  hours = hours ? hours : 12;
+  minutes = minutes < 10 ? '0' + minutes : minutes;
+  document.getElementById('clock').innerText = `${hours}:${minutes} ${ampm}`;
+}
+
+setInterval(updateClock, 1000);
+updateClock();
+
+
+// --- EASTER EGGS ---
+
+// 1. Fake BSOD (Blue Screen of Death)
+function triggerBSOD() {
+  document.getElementById('bsod').style.display = 'flex';
+  // Hide native cursor to make it authentic
+  document.body.style.cursor = 'none';
+}
+
+function hideBSOD() {
+  document.getElementById('bsod').style.display = 'none';
+  document.body.style.cursor = '';
+}
+
+document.addEventListener('keydown', () => {
+  if (document.getElementById('bsod').style.display === 'flex') hideBSOD();
+});
+
+// 2. Functional MS Paint
+const paintCanvas = document.getElementById('paintCanvas');
+const ctx = paintCanvas.getContext('2d');
+let painting = false;
+
+function getCoords(e) {
+  const rect = paintCanvas.getBoundingClientRect();
+  const scaleX = paintCanvas.width / rect.width;
+  const scaleY = paintCanvas.height / rect.height;
+  let clientX = e.clientX;
+  let clientY = e.clientY;
+  if (e.touches && e.touches.length > 0) {
+    clientX = e.touches[0].clientX;
+    clientY = e.touches[0].clientY;
+  }
+  return {
+    x: (clientX - rect.left) * scaleX,
+    y: (clientY - rect.top) * scaleY
+  };
+}
+
+function startPosition(e) {
+  if (e.type === 'touchstart') e.preventDefault();
+  painting = true;
+  draw(e);
+}
+function endPosition(e) {
+  painting = false;
+  ctx.beginPath();
+}
+function draw(e) {
+  if (!painting) return;
+  if (e.type === 'touchmove') e.preventDefault();
+
+  const coords = getCoords(e);
+
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.lineTo(coords.x, coords.y);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(coords.x, coords.y);
+}
+
+// Basic white background for canvas
+ctx.fillStyle = "white";
+ctx.fillRect(0, 0, paintCanvas.width, paintCanvas.height);
+
+paintCanvas.addEventListener('mousedown', startPosition);
+paintCanvas.addEventListener('mouseup', endPosition);
+paintCanvas.addEventListener('mousemove', draw);
+paintCanvas.addEventListener('mouseout', endPosition);
+
+paintCanvas.addEventListener('touchstart', startPosition, { passive: false });
+paintCanvas.addEventListener('touchend', endPosition, { passive: false });
+paintCanvas.addEventListener('touchmove', draw, { passive: false });
+paintCanvas.addEventListener('touchcancel', endPosition, { passive: false });
+
+function clearPaint() {
+  ctx.fillStyle = 'white';
+  ctx.fillRect(0, 0, paintCanvas.width, paintCanvas.height);
+}
+
+// 3. Functional Minesweeper Clone
+const COLS = 10;
+const ROWS = 10;
+const MINES = 10;
+let grid = [];
+let gameOver = false;
+let revealedCount = 0;
+let msFirstClick = true;
+let msFlags = 0;
+let msSeconds = 0;
+let msTimerId = null;
+
+// 3-digit LCD counter used by Minesweeper and Snake
+function pad3(n) {
+  return String(Math.max(0, n)).padStart(3, '0');
+}
+
+function stopMsTimer() {
+  if (msTimerId) clearInterval(msTimerId);
+  msTimerId = null;
+}
+
+windowHooks['window-minesweeper'] = {
+  show: () => { if (!msFirstClick && !gameOver && !msTimerId) startMsTimer(); },
+  hide: stopMsTimer
+};
+
+function startMsTimer() {
+  stopMsTimer();
+  msTimerId = setInterval(() => {
+    msSeconds = Math.min(999, msSeconds + 1);
+    document.getElementById('mineTimer').innerText = pad3(msSeconds);
+  }, 1000);
+}
+
+function placeMines(safeR, safeC) {
+  let placed = 0;
+  while (placed < MINES) {
+    const r = Math.floor(Math.random() * ROWS);
+    const c = Math.floor(Math.random() * COLS);
+    // Keep the first clicked cell and its neighbours clear, like real Minesweeper
+    if (Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1) continue;
+    if (!grid[r][c].mine) {
+      grid[r][c].mine = true;
+      placed++;
+    }
+  }
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (grid[r][c].mine) continue;
+      let count = 0;
+      for (let i = -1; i <= 1; i++) {
+        for (let j = -1; j <= 1; j++) {
+          if (r + i >= 0 && r + i < ROWS && c + j >= 0 && c + j < COLS && grid[r + i][c + j].mine) count++;
+        }
+      }
+      grid[r][c].count = count;
+    }
+  }
+}
+
+function initMinesweeper() {
+  const container = document.getElementById('minesweeperGrid');
+  document.getElementById('minesweeperFace').innerText = '🙂';
+  container.innerHTML = '';
+  grid = [];
+  gameOver = false;
+  revealedCount = 0;
+
+  // Initialize empty grid
+  for (let r = 0; r < ROWS; r++) {
+    grid[r] = [];
+    for (let c = 0; c < COLS; c++) {
+      grid[r][c] = { mine: false, revealed: false, flagged: false, count: 0 };
+      const cell = document.createElement('div');
+      cell.className = 'ms-cell';
+      cell.id = `ms_${r}_${c}`;
+      cell.onmousedown = (e) => handleMsClick(r, c, e);
+      cell.oncontextmenu = (e) => { e.preventDefault(); }; // prevent default right click
+      container.appendChild(cell);
+    }
+  }
+
+  msFirstClick = true;
+  msFlags = 0;
+  msSeconds = 0;
+  stopMsTimer();
+  document.getElementById('mineCount').innerText = pad3(MINES);
+  document.getElementById('mineTimer').innerText = pad3(0);
+}
+
+function handleMsClick(r, c, e) {
+  if (gameOver || grid[r][c].revealed) return;
+
+  if (e.button === 2) { // Right click
+    grid[r][c].flagged = !grid[r][c].flagged;
+    msFlags += grid[r][c].flagged ? 1 : -1;
+    document.getElementById(`ms_${r}_${c}`).innerText = grid[r][c].flagged ? '🚩' : '';
+    document.getElementById('mineCount').innerText = pad3(MINES - msFlags);
+    return;
+  }
+
+  if (grid[r][c].flagged) return; // Cant left click flagged
+
+  if (msFirstClick) {
+    msFirstClick = false;
+    placeMines(r, c);
+    startMsTimer();
+  }
+
+  revealCell(r, c);
+
+  if (grid[r][c].mine) {
+    gameOver = true;
+    stopMsTimer();
+    document.getElementById('minesweeperFace').innerText = '😵';
+    // Reveal all mines
+    for (let i = 0; i < ROWS; i++) {
+      for (let j = 0; j < COLS; j++) {
+        if (grid[i][j].mine) {
+          const el = document.getElementById(`ms_${i}_${j}`);
+          el.classList.add('revealed');
+          el.innerText = '💣';
+          if (i === r && j === c) el.classList.add('bomb');
+        }
+      }
+    }
+  } else if (revealedCount === (ROWS * COLS) - MINES) {
+    gameOver = true;
+    stopMsTimer();
+    document.getElementById('minesweeperFace').innerText = '😎';
+    document.getElementById('mineCount').innerText = pad3(0);
+  }
+}
+
+function revealCell(r, c) {
+  if (r < 0 || r >= ROWS || c < 0 || c >= COLS || grid[r][c].revealed || grid[r][c].flagged) return;
+
+  grid[r][c].revealed = true;
+  revealedCount++;
+  const el = document.getElementById(`ms_${r}_${c}`);
+  el.classList.add('revealed');
+
+  if (grid[r][c].count > 0) {
+    el.innerText = grid[r][c].count;
+    el.classList.add(`c${grid[r][c].count}`);
+  } else if (!grid[r][c].mine) {
+    // Flood fill zeros
+    for (let i = -1; i <= 1; i++) {
+      for (let j = -1; j <= 1; j++) {
+        revealCell(r + i, c + j);
+      }
+    }
+  }
+}
+
+// Ensure init happens on load
+setTimeout(initMinesweeper, 500);
+
+// 4. Clippy
+function dismissClippy() {
+  const el = document.getElementById('clippy');
+  el.style.display = 'none';
+}
+
+function centerAndOpenConnect() {
+  dismissClippy();
+  restoreWindow('window-net');
+
+  setTimeout(() => {
+    const win = document.getElementById('window-net');
+    const rect = win.getBoundingClientRect();
+    win.style.left = `calc(50vw - ${rect.width / 2}px)`;
+    win.style.top = `calc(50vh - ${rect.height / 2}px)`;
+
+    zIndexCounter++;
+    win.style.zIndex = zIndexCounter;
+  }, 10);
+}
+
+let chimeCtx = null;
+
+function playWin98Sound() {
+  // The old hosted MP3 is gone (404), so synthesize a short startup chime instead
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) {
+    alert('*BEEP*');
+    return;
+  }
+  chimeCtx = chimeCtx || new AudioCtx();
+  chimeCtx.resume();
+  const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+  const start = chimeCtx.currentTime + 0.05;
+  notes.forEach((freq, i) => {
+    const osc = chimeCtx.createOscillator();
+    const gain = chimeCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = freq;
+    const t = start + i * 0.18;
+    const len = i === notes.length - 1 ? 1.2 : 0.4;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.25, t + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    osc.connect(gain).connect(chimeCtx.destination);
+    osc.start(t);
+    osc.stop(t + len + 0.05);
+  });
+}
+
+// 5. Display Properties
+function applyDisplaySettings() {
+  const bgSelect = document.getElementById('desktop-bg');
+  document.body.style.backgroundColor = bgSelect.value;
+}
+
+// 6. About Me Tabs
+function switchAboutTab(tabName) {
+  const tabs = ['summary', 'experience', 'education', 'skills'];
+  tabs.forEach(t => {
+    document.getElementById(`tab-about-${t}`).classList.remove('active');
+    document.getElementById(`content-about-${t}`).style.display = 'none';
+  });
+
+  document.getElementById(`tab-about-${tabName}`).classList.add('active');
+  document.getElementById(`content-about-${tabName}`).style.display = 'block';
+}
+
+// ==================================
+//         SNAKE GAME LOGIC
+// ==================================
+let snakeBoardWidth = 15;
+let snakeBoardHeight = 15;
+let snakeArr = [];
+let snakeDirection = 'right';
+let snakeNextDirection = 'right';
+let snakeFoodPos = null;
+let snakeIntervalId = null;
+let snakeGameScore = 0;
+let snakeGameHighScore = 0;
+let snakeIsOver = false;
+const SNAKE_TICK_MS = 150;
+
+windowHooks['window-snake'] = {
+  // New game on first open or after a crash; otherwise stay paused until the next key press
+  show: () => (!snakeArr.length || snakeIsOver ? initSnake() : document.getElementById('snakeGrid').focus()),
+  hide: () => pauseSnake()
+};
+
+function pauseSnake() {
+  if (snakeIntervalId) clearInterval(snakeIntervalId);
+  snakeIntervalId = null;
+}
+
+function resumeSnake() {
+  if (snakeIsOver || snakeIntervalId) return;
+  snakeIntervalId = setInterval(snakeLoop, SNAKE_TICK_MS);
+  const grid = document.getElementById('snakeGrid');
+  if (grid) grid.focus();
+}
+
+function initSnake() {
+  const grid = document.getElementById('snakeGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  // Create DOM cells
+  for (let i = 0; i < snakeBoardWidth * snakeBoardHeight; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'snake-cell bg-silver';
+    grid.appendChild(cell);
+  }
+
+  snakeArr = [
+    { x: 5, y: 7 },
+    { x: 4, y: 7 },
+    { x: 3, y: 7 }
+  ];
+  snakeDirection = 'right';
+  snakeNextDirection = 'right';
+  snakeGameScore = 0;
+  snakeIsOver = false;
+
+  const scoreEl = document.getElementById('snakeScore');
+  if (scoreEl) scoreEl.innerText = pad3(0);
+
+  spawnSnakeFood();
+  renderSnake();
+
+  // Wait for the first arrow key / swipe before moving
+  pauseSnake();
+  grid.focus();
+}
+
+function spawnSnakeFood() {
+  while (true) {
+    const x = Math.floor(Math.random() * snakeBoardWidth);
+    const y = Math.floor(Math.random() * snakeBoardHeight);
+    const onSnake = snakeArr.some(segment => segment.x === x && segment.y === y);
+    if (!onSnake) {
+      snakeFoodPos = { x, y };
+      break;
+    }
+  }
+}
+
+function renderSnake() {
+  const grid = document.getElementById('snakeGrid');
+  const cells = grid.children;
+  if (cells.length === 0) return;
+
+  // clear all
+  for (let i = 0; i < cells.length; i++) {
+    cells[i].className = 'snake-cell bg-silver';
+  }
+
+  // draw food
+  if (snakeFoodPos) {
+    const fIdx = snakeFoodPos.y * snakeBoardWidth + snakeFoodPos.x;
+    if (cells[fIdx]) cells[fIdx].classList.add('snake-food');
+  }
+
+  // draw snake
+  for (let i = 0; i < snakeArr.length; i++) {
+    const seg = snakeArr[i];
+    const idx = seg.y * snakeBoardWidth + seg.x;
+    if (cells[idx]) {
+      if (i === 0) cells[idx].classList.add('snake-head');
+      else cells[idx].classList.add('snake-body');
+    }
+  }
+}
+
+function snakeLoop() {
+  snakeDirection = snakeNextDirection;
+  const head = Object.assign({}, snakeArr[0]);
+
+  if (snakeDirection === 'right') head.x++;
+  else if (snakeDirection === 'left') head.x--;
+  else if (snakeDirection === 'up') head.y--;
+  else if (snakeDirection === 'down') head.y++;
+
+  // Check collisions wall
+  if (head.x < 0 || head.x >= snakeBoardWidth || head.y < 0 || head.y >= snakeBoardHeight) {
+    return gameOverSnake();
+  }
+  // Check collision self
+  for (let i = 0; i < snakeArr.length; i++) {
+    if (head.x === snakeArr[i].x && head.y === snakeArr[i].y) {
+      return gameOverSnake();
+    }
+  }
+
+  snakeArr.unshift(head);
+
+  // Check food
+  if (snakeFoodPos && head.x === snakeFoodPos.x && head.y === snakeFoodPos.y) {
+    snakeGameScore += 10;
+    const scoreEl = document.getElementById('snakeScore');
+    if (scoreEl) scoreEl.innerText = pad3(snakeGameScore);
+    if (snakeGameScore > snakeGameHighScore) {
+      snakeGameHighScore = snakeGameScore;
+      const highEl = document.getElementById('snakeHigh');
+      if (highEl) highEl.innerText = pad3(snakeGameHighScore);
+    }
+    spawnSnakeFood();
+  } else {
+    snakeArr.pop();
+  }
+
+  renderSnake();
+}
+
+function gameOverSnake() {
+  pauseSnake();
+  snakeIsOver = true;
+  alert('Snake.exe CRASH! Final Score: ' + snakeGameScore);
+}
+
+function handleSnakeKey(e) {
+  if ((e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') && snakeDirection !== 'down') snakeNextDirection = 'up';
+  if ((e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') && snakeDirection !== 'up') snakeNextDirection = 'down';
+  if ((e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') && snakeDirection !== 'right') snakeNextDirection = 'left';
+  if ((e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') && snakeDirection !== 'left') snakeNextDirection = 'right';
+  e.preventDefault();
+  resumeSnake();
+}
+
+// Mobile swipe support for Snake
+let touchStartX = null;
+let touchStartY = null;
+
+const snakeGridEl = document.getElementById('snakeGrid');
+if (snakeGridEl) {
+  snakeGridEl.addEventListener('touchstart', function (e) {
+    if (e.touches.length > 0) {
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  snakeGridEl.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+
+  snakeGridEl.addEventListener('touchend', function (e) {
+    if (touchStartX === null || touchStartY === null) return;
+    const touchEndX = e.changedTouches[0].clientX;
+    const touchEndY = e.changedTouches[0].clientY;
+
+    const dx = touchEndX - touchStartX;
+    const dy = touchEndY - touchStartY;
+
+    if (Math.abs(dx) > Math.abs(dy)) {
+      if (dx > 30 && snakeDirection !== 'left') snakeNextDirection = 'right';
+      else if (dx < -30 && snakeDirection !== 'right') snakeNextDirection = 'left';
+    } else {
+      if (dy > 30 && snakeDirection !== 'up') snakeNextDirection = 'down';
+      else if (dy < -30 && snakeDirection !== 'down') snakeNextDirection = 'up';
+    }
+    resumeSnake();
+    touchStartX = null;
+    touchStartY = null;
+  }, { passive: false });
+}
+
+// ==================================
+//         COMMAND PROMPT LOGIC
+// ==================================
+const cmdInput = document.getElementById('cmd-input');
+const cmdOutput = document.getElementById('cmd-output');
+const cmdContainer = document.getElementById('cmd-container');
+let currentPath = "C:\\WINDOWS>";
+
+if (cmdInput) {
+  cmdInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      const val = this.value.trim();
+      this.value = '';
+
+      // Print command
+      const cmdLine = document.createElement('div');
+      cmdLine.innerText = currentPath + val;
+      cmdOutput.appendChild(cmdLine);
+
+      processCommand(val);
+
+      // Scroll to bottom
+      if (cmdContainer) {
+        cmdContainer.scrollTop = cmdContainer.scrollHeight;
+      }
+    }
+  });
+}
+
+function processCommand(cmd) {
+  if (!cmd) return;
+
+  let args = cmd.split(' ');
+  let command = args[0].toLowerCase();
+
+  let output = '';
+
+  switch (command) {
+    case 'help':
+      output = `Supported commands:
+HELP    - Provides Help information for Windows commands.
+DIR     - Displays a list of files and subdirectories in a directory.
+ECHO    - Displays messages.
+CLS     - Clears the screen.
+DATE    - Displays the date.
+TIME    - Displays the system time.
+EXIT    - Quits the CMD.EXE program (command interpreter).`;
+      break;
+    case 'dir':
+      output = ` Volume in drive C is WINDOWS98
+ Volume Serial Number is 1F5Q-0418
+ Directory of C:\\WINDOWS
+ 
+03/03/2026  01:29 PM    <DIR>          .
+03/03/2026  01:29 PM    <DIR>          ..
+03/03/2026  10:14 AM    <DIR>          SYSTEM
+03/03/2026  10:14 AM    <DIR>          SYSTEM32
+03/03/2026  11:22 AM             1,452 NOTEPAD.EXE
+03/03/2026  11:22 AM             2,185 CALC.EXE
+03/03/2026  01:25 PM               402 CONFIG.SYS
+               3 File(s)          4,039 bytes
+               4 Dir(s)   2,147,483,648 bytes free`;
+      break;
+    case 'echo':
+      output = args.slice(1).join(' ');
+      break;
+    case 'cls':
+    case 'clear':
+      cmdOutput.innerHTML = '';
+      return;
+    case 'date':
+      let today = new Date();
+      output = `The current date is: ${today.toLocaleDateString('en-US', { weekday: 'short', month: '2-digit', day: '2-digit', year: 'numeric' }).replace(/,/g, '')}`;
+      break;
+    case 'time':
+      let now = new Date();
+      output = `The current time is: ${now.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 2 })}`;
+      break;
+    case 'exit':
+      closeWindow('window-cmd');
+      return;
+    default:
+      output = `'${command}' is not recognized as an internal or external command,
+operable program or batch file.`;
+  }
+
+  if (output) {
+    const outDiv = document.createElement('div');
+    outDiv.style.whiteSpace = 'pre-wrap';
+    outDiv.innerText = output;
+    cmdOutput.appendChild(outDiv);
+  }
+
+  const br = document.createElement('br');
+  cmdOutput.appendChild(br);
+}
+
+</script>
+
+    <!-- CLIPPY -->
+    <div id="clippy" class="clippy-container">
+        <div class="clippy-speech-bubble">
+            <span class="clippy-close" onclick="dismissClippy()">X</span>
+            <p style="font-size:15px; font-weight:bold; margin-bottom:5px;">Interested in connecting?</p>
+            <div style="margin-top: 15px; text-align: center;">
+                <button onclick="centerAndOpenConnect()" class="win98-btn" style="text-decoration:none;">Yes, let's
+                    connect!</button>
+            </div>
+        </div>
+        <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACzUlEQVR4AdSW6XXbMBCEkbSEnuiarJrCmpL59iAuiqTzx895GOzuYI8hJCr+Xb753w8UUD//lit88Uaf30AMrRpQay11q2ULWFw5KeUQJ/fJuheQgzVg27ZSQZWAwkBHCuAcUcRPhVwL0HDN0pNqMM78SMyfOQlDADdkJeqxpHTEewEqtEZ1O9JpOEAnQzwIUqBazu02lHu2zgXYcH2cVNMnkA2g9fGXHnCcYw0KVKYm3B6Bvrwy81oFHMP9ya1JV8XQmeMYjjN8gAhsKbsMp5hVxCqAvKgOI8ZXPwBmV2+An+hzGMvXlTM+TuyMUYA9vZfNibDJMfTFcBEyxXwcxcdSrOVhFmM1w0nfRwHi8qnTilrW0bg76TnmzDGpeRv4iSbgUEZ5Hj+0/bTTkqnnMauUJkCF/VNzzUC0LWYQc91GsBmJoy+7G9uhzbFtLzuF5q/bIGBs499fagGlQ+MIMAgH5ADP98Huwwamy5gEeBJNAREWvNTJIWEitPwFU8N++IeuiCdWOuW3WATQeKyCAcGqsw+A2+3HKE6KD8/omV0EjGUMCQYXRIjZukf/n+H0mAQwoYdSMpQ7r5xvKWxzwlk85Q0CdLtjyZQ8HrZoqWtHt14TsH/8smyGJox4v+W1v/TFe5/VTmhrUc5S0AQoYOnlwTwCT46Iu2QGA/0gLKmjAJRZ5pK3Enr9/nzWAvRH0noeTGsXHjPiDDMKgBF4zWQu1/C/Xn4bo4JRiaD043F4g7MKCIV3Irj+oxPTIujcxmRy9I4DM6sA6Ei8EkFPPv8EgwHlDWK0LI6e5nfbuQASouBOBC9AzqDM71oMCmWMi17mT9t7ASRGISIMcAF6gwjDBBPGyOhh/sl2LYACGgDz9ZLqyRDjr5QmKTbfrJJEaddF6Hcl64w43+4FZB3NQMbYHIafIAdkfGOfC8hGNL9C5j20XxfwsHGm3dl/AAAA///p14tTAAAABklEQVQDANt/MlCegX8eAAAAAElFTkSuQmCC" alt="Clippy"
+            style="width: 48px; height: 48px; image-rendering: pixelated; cursor: pointer;" onclick="dismissClippy()"
+            title="Dismiss">
+    </div>
+</body>
+
+</html>

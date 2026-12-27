@@ -227,6 +227,7 @@ const SCHEMA = {
   swatchMode: ['classic', oneOf('classic', 'timed')],
   swatchBest: [{}, (v) => record(v) && Object.entries(v).every(([k, n]) => ['classic', 'timed'].includes(k) && Number.isInteger(n) && n >= 0 && n < 1e9)],
   swatchSound: [true, bool],
+  remote: [{ size: 1, sound: 'here' }, (v) => record(v) && [0, 1, 2, 3].includes(v.size) && ['here', 'none'].includes(v.sound)],
   leakRoom: [0, (v) => Number.isInteger(v) && v >= 0 && v <= 9],
   leakBest: [{}, (v) => record(v) && Object.entries(v).every(([k, n]) => /^\d$/.test(k) && Number.isInteger(n) && n >= 0 && n < 1e6)],
   leakSound: [true, bool],

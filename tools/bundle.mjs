@@ -16,6 +16,7 @@ const pictures = {};
 for (const f of await readdir(join(root, 'assets/wallpapers'))) {
   if (f.endsWith('.webp')) pictures[`assets/wallpapers/${f}`] = `data:image/webp;base64,${await read(`assets/wallpapers/${f}`, 'base64')}`;
 }
+pictures['assets/old/windows98.html'] = `data:text/html;base64,${await read('assets/old/windows98.html', 'base64')}`;
 
 for (const [tag, file, media] of [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"(?: media="([^"]+)")?>/g)]) {
   let css = await read(file);

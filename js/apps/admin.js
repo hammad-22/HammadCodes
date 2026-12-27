@@ -1,6 +1,7 @@
 // Administrative Tools: Services and Performance, and the window that lists them all.
 import { register, launch, getApp } from '../core/registry.js';
 import { h, download } from '../core/util.js';
+import { panelBars } from '../shell/navbars.js';
 import { icon } from '../core/icons.js';
 import { tabs } from '../core/tabs.js';
 import { live } from '../core/scope.js';
@@ -15,10 +16,12 @@ const btn = (label, onclick, props = {}) => h('button', { type: 'button', class:
 const help = { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }] };
 
 register({
-  id: 'admintools', name: 'Administrative Tools', icon: 'admintools', category: null, width: 480, height: 300, minWidth: 280, minHeight: 200, single: true, keywords: 'manage computer mmc',
-  open(win) {
-    win.setMenu(() => [{ label: '&File', items: [{ label: '&Close', action: () => win.close() }] }, help]);
-    win.body.append(h('div', { class: 'cp-main' }, h('div', { class: 'cp-icons' }, ['compmgmt', 'devmgr', 'eventvwr', 'perfmon', 'services', 'msinfo', 'taskmgr'].map((id, i) => h('button', { type: 'button', class: 'cp-applet', onclick: () => launch(id), ...(i ? {} : { 'data-autofocus': '' }) }, icon(getApp(id).icon, 32), h('span', null, getApp(id).name))))));
+  id: 'admintools', name: 'Administrative Tools', icon: 'admintools', category: null, width: 660, height: 440, minWidth: 300, minHeight: 240, single: true, keywords: 'manage computer mmc',
+  open(win, args, os) {
+    const link = (label, ic, fn) => h('button', { type: 'button', class: 'pane-link', onclick: fn }, icon(ic, 16), h('span', null, label)), go = (folder) => () => launch('explorer', { folder });
+    const pane = h('nav', { class: 'task-pane', 'aria-label': 'Task pane' }, h('details', { class: 'pane-box', open: true }, h('summary', null, 'Other Places'), h('div', null, link('Control Panel', 'control', () => launch('control')), link('My Documents', 'documents', go('documents')), link('Shared Documents', 'folder', go('shared')), link('My Computer', 'computer', go('computer')))), h('details', { class: 'pane-box', open: true }, h('summary', null, 'Details'), h('div', null, h('p', { class: 'pane-info' }, h('b', null, 'Administrative Tools'), h('br'), 'System Folder'))));
+    win.branded = true; win.setMenu(() => [{ label: '&File', items: [{ label: '&Close', action: () => win.close() }] }, { label: '&Tools', items: [{ label: 'Folder &Options...', action: () => launch('folderopts') }] }, help]);
+    win.body.append(...panelBars(os, win), h('div', { class: 'explorer-main' }, pane, h('div', { class: 'cp-main' }, h('div', { class: 'cp-icons' }, ['compmgmt', 'devmgr', 'eventvwr', 'perfmon', 'services', 'msinfo', 'taskmgr'].map((id, i) => h('button', { type: 'button', class: 'cp-applet', onclick: () => launch(id), ...(i ? {} : { 'data-autofocus': '' }) }, icon(getApp(id).icon, 32), h('span', null, getApp(id).name)))))), h('div', { class: 'statusbar', role: 'status' }, h('span', null, '7 objects')));
   },
 });
 

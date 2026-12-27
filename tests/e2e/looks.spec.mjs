@@ -42,7 +42,8 @@ test('the keyboard focus can be seen on every control, and no two parts share an
     for (let k = 0; k < 40; k++) {
       await page.keyboard.press('Tab');
       const r = await page.evaluate(() => {
-        const e = document.activeElement, w = XP.os.wm.active; if (!w?.el.contains(e) || e.dataset.seen) return null; e.dataset.seen = 1; if (e.matches('input:not([type=checkbox], [type=radio], [type=range], [type=color]), textarea, [contenteditable]')) return ''; // a caret shows
+        const e = document.activeElement, w = XP.os.wm.active; if (!w?.el.contains(e) || e.dataset.seen) return null; e.dataset.seen = 1; if (e.tagName === 'IFRAME') return ''; // the page inside has the focus then, and a frame never matches :focus
+        if (e.matches('input:not([type=checkbox], [type=radio], [type=range], [type=color]), textarea, [contenteditable]')) return ''; // a caret shows
         const look = () => [e.parentElement, e, ...e.querySelectorAll('*')].slice(0, 30).map((x) => { const s = getComputedStyle(x); return [s.outlineStyle === 'none' ? '' : s.outline, s.boxShadow, s.backgroundColor, s.backgroundImage, s.borderColor, s.color].join('|'); }).join('~');
         const on = look(); e.blur(); const off = look(); e.focus({ focusVisible: true }); return on === off ? `${e.tagName}.${e.className} "${(e.getAttribute('aria-label') || e.textContent).slice(0, 30)}"` : '';
       });
