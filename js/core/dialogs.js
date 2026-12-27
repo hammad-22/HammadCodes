@@ -4,6 +4,7 @@ import { h, formatBytes } from './util.js';
 import { icon } from './icons.js';
 import { accessLabel, accessKey, openMenu } from './menu.js';
 import { settings } from './settings.js';
+import { noteRecent } from './recent.js';
 import { dateTimeText } from './region.js';
 import { play } from './sound.js';
 import { checkName, extOf, ROOT } from './vfs.js';
@@ -146,7 +147,7 @@ export function createDialogs(os) {
           if (mode === 'open') {
             const ends = filters[type.value]?.exts || [defaultExt], node = hit || ends.map((x) => x && vfs.childNamed(base_(), `${raw}.${x}`)).find(Boolean); // the ending may be left out
             if (!node) { dialogs.error(`${raw}\nFile not found.\nCheck the file name and try again.`, title, win); return; }
-            done({ node });
+            noteRecent(node); done({ node });
             return;
           }
           try {
@@ -158,7 +159,7 @@ export function createDialogs(os) {
             if (clash?.type === 'folder') { open(clash.id); return; }
             if (clash?.system) { dialogs.error(`"${base}" is a system file and cannot be replaced.`, title, win); return; }
             if (clash && !(await dialogs.confirm({ title, owner: win, icon: 'warning', text: `${base} already exists.\nDo you want to replace it?` }))) return;
-            done({ parent: parent.id, name: base });
+            done({ parent: parent.id, name: base }); setTimeout(() => noteRecent(vfs.childNamed(parent.id, base)), 0); // the program writes it as soon as this closes
           } catch (err) { dialogs.error(err.message, title, win); }
         }
         where.addEventListener('change', () => open(where.value));

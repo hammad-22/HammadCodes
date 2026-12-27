@@ -31,3 +31,9 @@ test('Movie Maker: the player buttons step through frames and clips, split and t
   await press('Take a picture of this frame'); await expect(w.locator('.mm-list')).toContainText('Movie Still');
   await press('Full Screen'); await expect.poll(() => page.evaluate(() => document.fullscreenElement?.localName)).toBe('canvas'); await page.evaluate(() => document.exitFullscreen());
 });
+test('Explorer Bar: Favorites, History and Folders take turns at the left', async ({ page }) => {
+  await desk(page); await page.evaluate(() => { XP.os.settings.set('webHistory', [{ url: 'https://github.com/hammad-22', title: 'GitHub', at: Date.now() }]); }); const w = await launch(page, 'explorer', { folder: 'documents' }), side = w.locator('.web-side'), pane = w.locator('.task-pane'), tree = w.locator('.folder-tree, [role="tree"]').first(); await expect(pane).toBeVisible();
+  await page.keyboard.press('Control+i'); await expect(side.locator('strong')).toHaveText('Favorites'); await expect(pane).toBeHidden(); await side.getByRole('button', { name: 'Add...' }).click(); await page.keyboard.press('Enter'); await expect(side.getByRole('button', { name: 'My Documents' })).toBeVisible(); await expect(page.locator('.window[data-app="explorer"].active')).toBeVisible();
+  await page.keyboard.press('Control+h'); await expect(side.locator('strong')).toHaveText('History'); await expect(side).toContainText('github.com'); await w.getByRole('button', { name: 'Folders', exact: true }).click(); await expect(tree).toBeVisible(); await expect(side).toBeHidden();
+  await menu(page, 'View', 'Explorer Bar'); await page.getByRole('menuitemcheckbox', { name: 'Favorites' }).click(); await expect(tree).toBeHidden(); await side.getByLabel('Close Favorites').click(); await expect(pane).toBeVisible(); expect(await page.evaluate(() => XP.os.wm.active.el.contains(document.activeElement))).toBe(true);
+});

@@ -1,5 +1,6 @@
 // App registry. Apps describe themselves here; the shell and window manager
 // only ever talk to this description, never to a particular app.
+import { noteRecent } from './recent.js';
 import { isText } from './pictures.js';
 import { settings } from './settings.js';
 import { extOf, splitName } from './vfs.js';
@@ -39,7 +40,7 @@ export function launch(id, args = {}, { force = false } = {}) {
     return null;
   }
   const doc = args.file && host.os.vfs.get(args.file);
-  if (doc?.type === 'file' && !doc.app) settings.set('recentDocs', [doc.id, ...settings.get('recentDocs').filter((x) => x !== doc.id)].slice(0, 15));
+  if (doc) noteRecent(doc);
   if (app.single) {
     const open = host.wm.windows.find((w) => w.appId === id && !w.closing);
     if (open) { open.focus(); open.emit('args', args); return open; }

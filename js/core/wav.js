@@ -14,6 +14,9 @@ export function resample(input, from, to) {
   for (let i = 0; i < n; i++) { const a = i * k, b = Math.min(input.length, Math.max(a + 1, a + k)); let sum = 0, c = 0; for (let j = Math.floor(a); j < b; j++) { sum += input[j]; c++; } out[i] = c ? sum / c : 0; }
   return out;
 }
+/** `add` put into `x` at `at`, and `add` laid over `x` from `at` on. */
+export function insertAt(x, add, at) { const o = new Float32Array(x.length + add.length); o.set(x.subarray(0, at)); o.set(add, at); o.set(x.subarray(at), at + add.length); return o; }
+export function mixAt(x, add, at) { const o = new Float32Array(Math.max(x.length, at + add.length)); o.set(x); for (let i = 0; i < add.length; i++) o[at + i] = Math.max(-1, Math.min(1, o[at + i] + add[i])); return o; }
 export const EFFECTS = {
   louder: (x) => x.map((v) => Math.max(-1, Math.min(1, v * 1.25))), softer: (x) => x.map((v) => v * 0.8), reverse: (x) => Float32Array.from(x).reverse(),
   faster: (x) => resample(x, 2, 1), slower: (x) => { const o = new Float32Array(x.length * 2); for (let i = 0; i < x.length; i++) { o[i * 2] = x[i]; o[i * 2 + 1] = (x[i] + (x[i + 1] ?? x[i])) / 2; } return o; },

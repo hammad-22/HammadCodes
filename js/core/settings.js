@@ -25,6 +25,8 @@ const record = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /** Events that play the sound of another event. */
 const isMap = (v) => record(v) && Object.keys(v).length < 40 && Object.values(v).every((x) => typeof x === 'string' && x.length <= 30);
+/** How WordPad shows one kind of document. */
+const wordLook = (v) => record(v) && ['none', 'window', 'ruler'].includes(v.wrap) && ['tools', 'format', 'ruler', 'status'].every((k) => bool(v[k]));
 /** Which buttons a toolbar has, and how they look. */
 const buttons = (v) => record(v) && Array.isArray(v.items) && v.items.length <= 40 && v.items.every((x) => typeof x === 'string' && x.length <= 20) && ['all', 'selective', 'none'].includes(v.text) && ['small', 'large'].includes(v.size);
 const SCHEMA = {
@@ -181,6 +183,9 @@ const SCHEMA = {
   webLevels: [{ ...USUAL }, isLevels],
   webPopups: [false, bool],
   webComplete: [true, bool],
+  wordUnit: ['in', oneOf('in', 'cm', 'pt', 'pi')],
+  wordText: [{ wrap: 'window', tools: true, format: false, ruler: false, status: true }, wordLook],
+  wordRich: [{ wrap: 'window', tools: true, format: true, ruler: true, status: true }, wordLook],
   webEditor: ['notepad', oneOf('notepad', 'wordpad')],
   webText: ['medium', oneOf('largest', 'larger', 'medium', 'smaller', 'smallest')],
   webLook: [{ ...LOOK }, isLook],
@@ -191,6 +196,7 @@ const SCHEMA = {
   explorerAddress: [true, bool],
   explorerStatus: [true, bool],
   explorerFolders: [false, bool],
+  explorerBar: ['', oneOf('', 'favorites', 'history')],
   notepadWrap: [true, bool],
   notepadFont: [{ family: 'Lucida Console', points: 10, bold: false, italic: false }, (v) => record(v) && typeof v.family === 'string' && v.family.length > 0 && v.family.length <= 60 && !/["\\;{}<]/.test(v.family) && Number.isFinite(v.points) && v.points >= 6 && v.points <= 72 && typeof v.bold === 'boolean' && typeof v.italic === 'boolean'],
   pageSetup: [PAGE, isPage],

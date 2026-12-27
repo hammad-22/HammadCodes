@@ -23,4 +23,5 @@ export const useRegion = (choices) => { now = writer(choices); };
 export const dateText = (ms, o) => now.date(ms, o);
 export const timeText = (ms, o) => now.time(ms, o);
 export const dateTimeText = (ms, o) => now.both(ms, o);
+export const numberText = (n, o) => now.number(n, o);
 export const firstDay = () => now.firstDay();

@@ -1,15 +1,19 @@
 // Sound Recorder: up to sixty seconds from the microphone, saved as a .wav file.
 import { register, launch } from '../core/registry.js';
 import { h, download, pickFiles } from '../core/util.js';
+import { numberText } from '../core/region.js';
+import { icon } from '../core/icons.js';
 import { channel, decode } from '../core/sound.js';
-import { EFFECTS, encodeWav, fromBase64, resample, toBase64 } from '../core/wav.js';
+import { EFFECTS, encodeWav, fromBase64, insertAt, mixAt, resample, toBase64 } from '../core/wav.js';
 
 const RATE = 11025, RATE_IN = 44100, MAX = 60, SHAPES = { start: 'M2 4v14h3V4zM21 4L7 11l14 7z', end: 'M2 4l14 7-14 7zM17 4h3v14h-3z', play: 'M6 3l12 8-12 8z', stop: 'M5 5h12v12H5z', record: 'M11 4a7 7 0 1 0 .01 0z' };
+
+let held = null; // the last sound copied, in any Sound Recorder window
 
 register({
   id: 'recorder', name: 'Sound Recorder', icon: 'recorder', category: 'Accessories', width: 340, height: 0, resizable: false, keywords: 'microphone record voice wav',
   open(win, args, os) {
-    const { vfs, dialogs } = os, s = win.scope; let data = new Float32Array(0), pos = 0, state = 'stopped', fileId = null, name = 'Sound', dirty = false, job = null;
+    const { vfs, dialogs } = os, s = win.scope; let data = new Float32Array(0), pos = 0, state = 'stopped', fileId = null, name = 'Sound', dirty = false, job = null, first = data;
     const wave = h('canvas', { width: 220, height: 64, class: 'rec-wave', role: 'img', 'aria-label': 'Waveform' }), slider = h('input', { type: 'range', min: 0, max: 1000, value: 0, 'aria-label': 'Position' });
     const now = h('b'), len = h('b'), note = h('p', { class: 'rec-note', role: 'status' });
     const secs = (n) => `${(n / RATE).toFixed(2)} sec.`, title = () => win.setTitle(`${name} - Sound Recorder`);
@@ -72,22 +76,31 @@ register({
       try {
         const content = `data:audio/wav;base64,${toBase64(wav())}`;
         if (to && !vfs.isInside(to.id, 'trash')) vfs.update(to.id, content); else { const r = await dialogs.file({ mode: 'save', owner: win, folder: 'music', name: fileId ? name : '', filters: [{ label: 'Sounds (*.wav)', exts: ['wav'] }], defaultExt: 'wav' }); if (!r || win.closed) return false; to = vfs.write(r.parent, r.name, content); fileId = to.id; name = to.name; }
-        dirty = false; title(); return true;
+        dirty = false; first = data; title(); return true;
       } catch (err) { await dialogs.error(err.message, 'Sound Recorder', win); return false; }
     }
-    async function take(bytes, label, id = null) { try { const b = await decode(bytes.buffer || bytes); if (win.closed) return; data = resample(b.getChannelData(0), b.sampleRate, RATE).subarray(0, MAX * RATE); pos = 0; fileId = id; name = label; dirty = false; title(); paint(); if (b.duration > MAX) note.textContent = 'Only the first 60 seconds were opened.'; } catch { dialogs.error(`Sound Recorder cannot read "${label}".`, 'Sound Recorder', win); } }
+    async function read(bytes, label) { try { const b = await decode(bytes.buffer || bytes); return resample(b.getChannelData(0), b.sampleRate, RATE); } catch { if (!win.closed) dialogs.error(`Sound Recorder cannot read "${label}".`, 'Sound Recorder', win); return null; } }
+    async function take(bytes, label, id = null) { const got = await read(bytes, label); if (!got || win.closed) return; data = first = got.subarray(0, MAX * RATE); pos = 0; fileId = id; name = label; dirty = false; title(); paint(); note.textContent = got.length > MAX * RATE ? 'Only the first 60 seconds were opened.' : ''; }
+    /** Puts a sound in at the position, or plays it over what follows. */
+    const add = (how, x) => { if (state !== 'stopped' || !x?.length) return; const all = how(data, x, pos); data = all.subarray(0, MAX * RATE); dirty = true; paint(); note.textContent = all.length > data.length ? 'A sound can last 60 seconds. The end was left out.' : ''; };
+    const addFile = async (title, how) => { const r = await dialogs.file({ mode: 'open', title, owner: win, folder: 'music', filters: [{ label: 'Sounds (*.wav)', exts: ['wav', 'mp3'] }] }), m = r && /^data:audio\/[^,]*;base64,/.exec(r.node.content); if (!r || win.closed) return; if (!m) { dialogs.error(`"${r.node.name}" is not a sound that Sound Recorder can open.`, 'Sound Recorder', win); return; } add(how, await read(fromBase64(r.node.content.slice(m[0].length)), r.node.name)); };
+    const revert = async () => { if (!await dialogs.confirm({ title: 'Sound Recorder', owner: win, icon: 'question', text: 'Are you sure you want to revert to the last saved version of the sound?', buttons: [{ label: '&Yes', value: true }, { label: '&No', value: false }] }) || win.closed) return; await stop(); data = first; pos = 0; dirty = false; note.textContent = ''; paint(); };
+    const properties = () => dialogs.modal({ title: `Properties for ${name}`, owner: win, width: 330, build(box, done) {
+      box.body.append(h('div', { class: 'rec-props' }, icon('audio', 32), h('dl', null, [['Copyright:', 'No Copyright Information'], ['Length:', secs(data.length)], ['Data Size:', `${numberText(data.length)} bytes`], ['Audio Format:', `PCM ${numberText(RATE)} Hz, 8 Bit, Mono`]].map(([k, v]) => [h('dt', null, k), h('dd', null, v)]))), h('div', { class: 'button-row' }, dialogs.button('OK', () => done(null), { 'data-autofocus': '' })));
+    } });
     const load = (n) => { const m = /^data:audio\/[^,]*;base64,/.exec(n.content); if (!m) { dialogs.error(`"${n.name}" is not a sound that Sound Recorder can open.`, 'Sound Recorder', win); return; } take(fromBase64(n.content.slice(m[0].length)), n.name, n.id); };
-    const fresh = async () => { if (await settle()) { data = new Float32Array(0); pos = 0; fileId = null; name = 'Sound'; dirty = false; title(); paint(); } };
+    const fresh = async () => { if (await settle()) { data = new Float32Array(0); pos = 0; fileId = null; name = 'Sound'; dirty = false; first = data; title(); paint(); } };
     const open = async () => { if (!(await settle())) return; const r = await dialogs.file({ mode: 'open', owner: win, folder: 'music', filters: [{ label: 'Sounds (*.wav)', exts: ['wav', 'mp3'] }] }); if (r && !win.closed) load(r.node); };
     const upload = async () => { if (!(await settle())) return; const [f] = await pickFiles('audio/*'); if (f && !win.closed) take(await f.arrayBuffer(), f.name); };
+    const copy = () => { if (data.length && state === 'stopped') { held = data.slice(); note.textContent = 'The sound was copied.'; } };
     win.setMenu(() => { const none = !data.length || state !== 'stopped', fx = (label, k) => ({ label, disabled: none, action: () => change(EFFECTS[k]) }); return [
-      { label: '&File', items: [{ label: '&New', action: fresh }, { label: '&Open...', shortcut: 'Ctrl+O', action: open }, { label: '&Save', shortcut: 'Ctrl+S', disabled: none, action: () => save() }, { label: 'Save &As...', disabled: none, action: () => save(true) }, { sep: true }, { label: 'Open from this &computer...', action: upload }, { label: '&Download a copy', disabled: none, action: () => download(/\.wav$/i.test(name) ? name : `${name}.wav`, new Blob([wav()], { type: 'audio/wav' })) }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
-      { label: '&Edit', items: [{ label: 'Delete &Before Current Position', disabled: none || !pos, action: () => { change((x) => x.slice(pos)); seek(0); } }, { label: 'Delete &After Current Position', disabled: none || pos >= data.length, action: () => change((x) => x.slice(0, pos)) }] },
+      { label: '&File', items: [{ label: '&New', action: fresh }, { label: '&Open...', shortcut: 'Ctrl+O', action: open }, { label: '&Save', shortcut: 'Ctrl+S', disabled: none, action: () => save() }, { label: 'Save &As...', disabled: none, action: () => save(true) }, { label: '&Revert...', disabled: !dirty || state !== 'stopped', action: revert }, { label: '&Properties', disabled: none, action: properties }, { sep: true }, { label: 'Open from this &computer...', action: upload }, { label: '&Download a copy', disabled: none, action: () => download(/\.wav$/i.test(name) ? name : `${name}.wav`, new Blob([wav()], { type: 'audio/wav' })) }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
+      { label: '&Edit', items: [{ label: '&Copy', icon: 'copy', shortcut: 'Ctrl+C', disabled: none, action: copy }, { label: '&Paste Insert', icon: 'paste', shortcut: 'Ctrl+V', disabled: !held || state !== 'stopped', action: () => add(insertAt, held) }, { label: 'Paste Mi&x', disabled: !held || state !== 'stopped', action: () => add(mixAt, held) }, { sep: true }, { label: '&Insert File...', disabled: state !== 'stopped', action: () => addFile('Insert File', insertAt) }, { label: '&Mix with File...', disabled: state !== 'stopped', action: () => addFile('Mix with File', mixAt) }, { sep: true }, { label: 'Delete &Before Current Position', disabled: none || !pos, action: () => { change((x) => x.slice(pos)); seek(0); } }, { label: 'Delete &After Current Position', disabled: none || pos >= data.length, action: () => change((x) => x.slice(0, pos)) }, { sep: true }, { label: 'A&udio Properties', action: () => launch('sounds', { tab: 'volume' }) }] },
       { label: 'Effect&s', items: [fx('&Increase Volume (by 25%)', 'louder'), fx('&Decrease Volume', 'softer'), { sep: true }, fx('Increase &Speed (by 100%)', 'faster'), fx('Decrease S&peed', 'slower'), { sep: true }, fx('&Add Echo', 'echo'), fx('&Reverse', 'reverse')] },
       { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }, { sep: true }, { label: '&About Sound Recorder', action: () => dialogs.alert({ title: 'Sound Recorder', owner: win, text: 'Records up to 60 seconds. Recordings stay in this browser and are never sent anywhere.' }) }] },
     ]; });
     slider.addEventListener('input', () => seek((slider.value / 1000) * data.length));
-    win.keys({ 'Mod+S': () => { if (data.length) save(); }, 'Mod+O': open }); win.beforeClose = settle;
+    win.keys({ 'Mod+C': copy, 'Mod+V': () => add(insertAt, held), 'Mod+S': () => { if (data.length) save(); }, 'Mod+O': open }); win.beforeClose = settle;
     s.on(vfs, 'change', () => { const n = fileId && vfs.get(fileId); if (n && n.name !== name) { name = n.name; title(); } });
     win.body.append(h('div', { class: 'rec' }, h('div', { class: 'rec-top' }, h('p', null, 'Position:', h('br'), now), wave, h('p', null, 'Length:', h('br'), len)), slider, h('div', { class: 'rec-buttons' }, B.start, B.end, B.play, B.stop, B.record), note));
     title(); paint(); if (args.file && vfs.get(args.file)) load(vfs.get(args.file));

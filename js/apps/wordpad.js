@@ -1,8 +1,12 @@
 // WordPad: rich text, saved as real .rtf files.
+import { UNITS, fromInches, readLength, rulerMarks, showLength, toInches } from '../core/measure.js';
+import { noteRecent, recentItems } from '../core/recent.js';
 import { dateText, dateTimeText, timeText } from '../core/region.js';
 import { pageSetup, printPreview } from '../shell/paper.js';
 import { register, launch } from '../core/registry.js';
 import { h, download, pickFiles, svg } from '../core/util.js';
+import { settings } from '../core/settings.js';
+import { tabs } from '../core/tabs.js';
 import { icon } from '../core/icons.js';
 import { isText } from '../core/pictures.js';
 import { TRASH, extOf } from '../core/vfs.js';
@@ -85,7 +89,9 @@ register({
   id: 'wordpad', name: 'WordPad', icon: 'wordpad', category: 'Accessories', width: 640, height: 480, minWidth: 300, minHeight: 260, exts: ['rtf', 'doc'], keywords: 'write rich text document word processor',
   open(win, args, os) {
     const { vfs, dialogs } = os, s = win.scope;
-    let fileId = null, name = 'Document', saved = '', plain = false, range = null, showRuler = win.body.clientWidth > 500, showStatus = true, showTools = true, showFormat = true;
+    let fileId = null, name = 'Document', saved = '', plain = false, range = null, askedRuler = win.body.clientWidth > 500;
+    /** How this kind of document is shown: a text file and a rich one each have their own bars and wrapping. */
+    const lookKey = () => (plain ? 'wordText' : 'wordRich'), look = () => settings.get(lookKey()), unit = () => settings.get('wordUnit');
     const page = h('div', { class: 'wp-page scroll', contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Document', spellcheck: false, 'data-autofocus': '' });
     const doc = () => fromPage(page);
     const body = () => (plain ? toText(doc()) : toRtf(doc()));
@@ -93,7 +99,7 @@ register({
     win.unsaved = dirty;
     const title = () => { const t = `${name} - WordPad`; if (win.title !== t) win.setTitle(t); };
     const show = (d) => { page.replaceChildren(...toNodes(d)); page.scrollTop = 0; range = null; layTabs(page.children); };
-    const settled = () => { saved = toRtf(doc()); title(); sync(); };
+    const settled = () => { saved = toRtf(doc()); title(); bars(); sync(); };
     function load(n) {
       if (!isText(n.content)) { dialogs.error(`"${n.name}" is not a document WordPad can read.`, 'WordPad', win); return; }
       fileId = n.id; name = n.name; const rich = isRtf(n.content); plain = !rich && extOf(n.name) !== 'rtf';
@@ -118,7 +124,7 @@ register({
       try { const n = vfs.write(r.parent, r.name, body()); fileId = n.id; name = n.name; settled(); return true; } catch (err) { await dialogs.error(err.message, 'WordPad', win); return false; }
     }
     const fresh = async () => { if (await settle()) { fileId = null; name = 'Document'; plain = false; show([paragraph()]); settled(); page.focus(); } };
-    const open = async () => { if (!(await settle())) return; const r = await dialogs.file({ mode: 'open', owner: win, filters: [{ label: 'Documents', exts: ['rtf', 'txt', 'doc'] }, { label: 'All Files', exts: null }] }); if (r && !win.closed) load(r.node); };
+    const open = async () => { if (!(await settle())) return; const r = await dialogs.file({ mode: 'open', owner: win, filters: [{ label: 'Documents', exts: ['rtf', 'txt', 'doc'] }, { label: 'All Files', exts: null }] }); if (r && !win.closed) load(r.node); }, reopen = async (n) => { if ((await settle()) && !win.closed && vfs.get(n.id)) { noteRecent(n); load(n); } };
     const upload = async () => { if (!(await settle())) return; const [f] = await pickFiles('.rtf,.txt,text/plain,text/rtf'); if (!f || win.closed) return; if (f.size > 1_000_000) { dialogs.error('That file is larger than 1 MB, which is too big for WordPad.', 'WordPad', win); return; } const t = await f.text(); if (win.closed) return; fileId = null; name = f.name; plain = !isRtf(t); show(plain ? fromText(t) : fromRtf(t)); settled(); };
     const sheet = () => { const a = h('article', { class: 'wp-print wp-measure' }, toNodes(doc())); win.body.append(a); layTabs(a.children); a.remove(); a.classList.remove('wp-measure'); return a; }, print = () => os.print(sheet(), name);
     const preview = () => printPreview(os, win, { title: name, node: sheet(), print });
@@ -179,12 +185,12 @@ register({
       const got = await dialogs.modal({ title: 'Tabs', owner: win, width: 280, build(w, done) {
         let stops = stopsOf(blocks[0]);
         const at = h('input', { class: 'field', id: `wp-tab-${w.id}`, autocomplete: 'off', inputmode: 'decimal', 'data-autofocus': '' }), list = h('select', { class: 'field', size: 6, 'aria-label': 'Tab stops' }), bad = h('p', { class: 'field-error', role: 'alert' });
-        const value = () => (/^\s*\d*\.?\d+\s*("|in|inch|inches)?\s*$/i.test(at.value) ? tabStops([parseFloat(at.value)])[0] : undefined);
-        const draw = () => { list.replaceChildren(...stops.map((t) => h('option', { value: t }, `${t}"`))); bSet.disabled = !at.value.trim(); bClear.disabled = !stops.includes(value()); bAll.disabled = !stops.length; };
-        const put = () => { const v = value(); if (v === undefined) { bad.textContent = 'Type a number of inches between 0 and 20.'; at.select(); at.focus(); return false; } stops = tabStops([...stops, v]); at.value = ''; bad.textContent = ''; draw(); at.focus(); return true; };
+        const value = () => { const v = readLength(at.value, unit()); return v === undefined ? undefined : stops.find((t) => Math.abs(t - v) < 0.02) ?? tabStops([v])[0]; };
+        const draw = () => { list.replaceChildren(...stops.map((t) => h('option', { value: t }, showLength(t, unit())))); bSet.disabled = !at.value.trim(); bClear.disabled = !stops.includes(value()); bAll.disabled = !stops.length; };
+        const put = () => { const v = value(); if (v === undefined) { bad.textContent = `Type a number of ${UNITS[unit()][0].toLowerCase()} between 0 and ${fromInches(20, unit())}.`; at.select(); at.focus(); return false; } stops = tabStops([...stops, v]); at.value = ''; bad.textContent = ''; draw(); at.focus(); return true; };
         const bSet = dialogs.button('&Set', put), bClear = dialogs.button('Cl&ear', () => { const v = value(); stops = stops.filter((t) => t !== v); at.value = ''; draw(); at.focus(); }), bAll = dialogs.button('Clear &All', () => { stops = []; draw(); at.focus(); });
-        at.addEventListener('input', () => { bad.textContent = ''; draw(); }); list.addEventListener('change', () => { at.value = `${list.value}"`; bad.textContent = ''; draw(); });
-        w.body.append(h('form', { class: 'wp-tabs', onsubmit: (e) => { e.preventDefault(); if (!at.value.trim() || put()) done(stops); } }, h('div', null, h('label', { for: at.id }, 'Tab stop position (inches):'), at, list, bad), h('div', { class: 'wp-tabs-side' }, h('button', { type: 'submit', class: 'btn' }, 'OK'), dialogs.button('Cancel', () => done(null)), bSet, bClear, bAll))); draw();
+        at.addEventListener('input', () => { bad.textContent = ''; draw(); }); list.addEventListener('change', () => { at.value = showLength(+list.value, unit()); bad.textContent = ''; draw(); });
+        w.body.append(h('form', { class: 'wp-tabs', onsubmit: (e) => { e.preventDefault(); if (!at.value.trim() || put()) done(stops); } }, h('div', null, h('label', { for: at.id }, `Tab stop position (${UNITS[unit()][0].toLowerCase()}):`), at, list, bad), h('div', { class: 'wp-tabs-side' }, h('button', { type: 'submit', class: 'btn' }, 'OK'), dialogs.button('Cancel', () => done(null)), bSet, bClear, bAll))); draw();
       } });
       if (got && !win.closed) { setStops(blocks, got); page.focus(); }
     };
@@ -193,10 +199,10 @@ register({
       const blocks = chosenBlocks();
       const now = blocks[0] ? indentOf(blocks[0], page) : { left: 0, right: 0, first: 0 }, align = state('justifyCenter') ? 'justifyCenter' : state('justifyRight') ? 'justifyRight' : 'justifyLeft';
       const got = await dialogs.modal({ title: 'Paragraph', owner: win, width: 290, build(w, done) {
-        const f = {}, line = (k, label, min, max) => { f[k] = h('input', { class: 'field', id: `wp-${k}-${w.id}`, type: 'number', step: 0.1, min, max, value: now[k], disabled: !blocks.length }); return [h('label', { for: f[k].id }, label), f[k]]; };
+        const f = {}, line = (k, label, min, max) => { f[k] = h('input', { class: 'field', id: `wp-${k}-${w.id}`, type: 'number', step: unit() === 'pt' ? 1 : 0.1, min: fromInches(min, unit()), max: fromInches(max, unit()), value: fromInches(now[k] || 0, unit()), disabled: !blocks.length }); return [h('label', { for: f[k].id }, label), f[k]]; };
         const a = h('select', { class: 'field', id: `wp-a-${w.id}` }, [['justifyLeft', 'Left'], ['justifyRight', 'Right'], ['justifyCenter', 'Center']].map(([v, t]) => h('option', { value: v, selected: v === align }, t)));
         const fields = [line('left', 'Left:', 0, 4), line('right', 'Right:', 0, 2), line('first', 'First line:', -4, 2)]; f.left.dataset.autofocus = '';
-        w.body.append(h('form', { onsubmit: (e) => { e.preventDefault(); done({ align: a.value, ...indents({ left: f.left.valueAsNumber, right: f.right.valueAsNumber, first: f.first.valueAsNumber }) }); } }, h('div', { class: 'wp-para' }, h('fieldset', null, h('legend', null, 'Indentation (inches)'), h('div', { class: 'nv-grid' }, fields)), h('div', { class: 'nv-grid' }, h('label', { for: a.id }, 'Alignment:'), a)), h('div', { class: 'button-row' }, h('button', { type: 'submit', class: 'btn' }, 'OK'), h('button', { type: 'button', class: 'btn', onclick: () => done('tabs') }, 'Tabs...'), dialogs.button('Cancel', () => done(null)))));
+        w.body.append(h('form', { noValidate: true, onsubmit: (e) => { e.preventDefault(); done({ align: a.value, ...indents(Object.fromEntries(Object.entries(f).map(([k, el]) => [k, el.valueAsNumber === fromInches(now[k] || 0, unit()) ? now[k] || 0 : toInches(el.valueAsNumber, unit())]))) }); } }, h('div', { class: 'wp-para' }, h('fieldset', null, h('legend', null, `Indentation (${UNITS[unit()][0].toLowerCase()})`), h('div', { class: 'nv-grid' }, fields)), h('div', { class: 'nv-grid' }, h('label', { for: a.id }, 'Alignment:'), a)), h('div', { class: 'button-row' }, h('button', { type: 'submit', class: 'btn' }, 'OK'), h('button', { type: 'button', class: 'btn', onclick: () => done('tabs') }, 'Tabs...'), dialogs.button('Cancel', () => done(null)))));
       } });
       if (!got || win.closed) return;
       if (got === 'tabs') { tabsBox(); return; }
@@ -222,11 +228,13 @@ register({
     const T = { bold: tool(h('b', null, 'B'), 'Bold', () => exec('bold'), 'Ctrl+B'), italic: tool(h('em', null, 'I'), 'Italic', () => exec('italic'), 'Ctrl+I'), underline: tool(h('u', null, 'U'), 'Underline', () => exec('underline'), 'Ctrl+U'), justifyLeft: tool('align-left', 'Align Left', () => exec('justifyLeft')), justifyCenter: tool('align-center', 'Center', () => exec('justifyCenter')), justifyRight: tool('align-right', 'Align Right', () => exec('justifyRight')), insertUnorderedList: tool('bullets', 'Bullets', () => exec('insertUnorderedList')) };
     const tools = h('div', { class: 'toolbar wp-tools', role: 'toolbar', 'aria-label': 'Standard' }, tool('file', 'New', fresh), tool('folder-open', 'Open', open, 'Ctrl+O'), tool('save', 'Save', save, 'Ctrl+S'), gap(), tool('print', 'Print', print, 'Ctrl+P'), tool('viewer', 'Print Preview', preview), tool('search', 'Find', find, 'Ctrl+F'), gap(), tool('cut', 'Cut', () => exec('cut'), 'Ctrl+X'), tool('copy', 'Copy', () => exec('copy'), 'Ctrl+C'), tool('paste', 'Paste', paste, 'Ctrl+V'), gap(), tool('datetime', 'Date and Time', dateTime));
     const format = h('div', { class: 'toolbar wp-tools', role: 'toolbar', 'aria-label': 'Formatting' }, font, size, gap(), T.bold, T.italic, T.underline, color, gap(), T.justifyLeft, T.justifyCenter, T.justifyRight, T.insertUnorderedList);
-    const inch = 96, ruler = h('div', { class: 'wp-ruler', 'aria-hidden': 'true' }, svg(`<svg width="${inch * 20}" height="22"><rect x="14" y="4" width="${inch * 20}" height="14" fill="#fff" stroke="#aca899"/>${Array.from({ length: 160 }, (_, i) => (i % 8 ? `<path d="M${14 + i * 12} ${i % 4 ? 10 : 8}v${i % 4 ? 3 : 6}" stroke="#555"/>` : i ? `<text x="${14 + i * 12}" y="15" font-size="10" text-anchor="middle" fill="#222">${i / 8}</text>` : '')).join('')}</svg>`));
+    const inch = 96, ruler = h('div', { class: 'wp-ruler', 'aria-hidden': 'true' });
+    const drawRuler = () => { ruler.querySelector('svg')?.remove(); ruler.prepend(svg(`<svg width="${inch * 20}" height="22"><rect x="14" y="4" width="${inch * 20}" height="14" fill="#fff" stroke="#aca899"/>${rulerMarks(unit(), 20).map(([x, size, n]) => (size === 2 ? `<text x="${14 + x * inch}" y="15" font-size="10" text-anchor="middle" fill="#222">${n}</text>` : `<path d="M${14 + x * inch} ${size ? 8 : 10}v${size ? 6 : 3}" stroke="#555"/>`)).join('')}</svg>`)); };
+    drawRuler();
     // The ruler is a mouse shortcut for Paragraph and Tabs: click for a tab stop, drag it along or off, and drag the indents.
     const marks = h('div', { class: 'wp-marks' }); ruler.append(marks);
     const here = () => { const n = range?.startContainer, el = n && (n.nodeType === 3 ? n.parentElement : n)?.closest('p, div'); return el && el !== page && page.contains(el) ? el : null; };
-    const wide = () => (page.clientWidth - 28) / inch;
+    const wide = () => (page.clientWidth - 14 - parseFloat(getComputedStyle(page).paddingRight)) / inch;
     function drawMarks(p = indentOf(here(), page)) {
       const { left = 0, right = 0, first = 0, tabs = [] } = p, at = (x) => `${14 + x * inch}px`;
       marks.replaceChildren(...[['first', left + first], ['left', left], ['right', wide() - right], ...tabs.map((t) => ['tab', t])].map(([k, x]) => h('i', { class: `wp-mark ${k}`, 'data-kind': k, 'data-at': x, style: { left: at(x) } })));
@@ -261,13 +269,24 @@ register({
     s.on(page, 'keydown', (e) => { if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); exec('insertHTML', '<span>\t</span>'); } });
     s.on(page, 'input', () => { const sel = getSelection(); if (sel.rangeCount && page.contains(sel.anchorNode)) range = sel.getRangeAt(0).cloneRange(); /* the news of a moved caret can come after the letter */ const at = range && [...page.children].filter((el) => range.intersectsNode(el)); if (at) layTabs(at); });
     const ro = new ResizeObserver(() => { layTabs(page.children); drawMarks(); pics.place(); }); ro.observe(page); s.add(() => ro.disconnect());
-    const bars = () => { ruler.hidden = !showRuler; status.hidden = !showStatus; tools.hidden = !showTools; format.hidden = !showFormat; };
+    function bars() { const v = look(); ruler.hidden = !v.ruler || !askedRuler; status.hidden = !v.status; tools.hidden = !v.tools; format.hidden = !v.format; if (page.dataset.wrap !== v.wrap) { page.dataset.wrap = v.wrap; layTabs(page.children); } }
+    const flipBar = (k) => { if (k === 'ruler' && !askedRuler) { askedRuler = true; settings.set(lookKey(), { ...look(), ruler: true }); bars(); } else settings.set(lookKey(), { ...look(), [k]: !look()[k] }); };
+    for (const k of ['wordText', 'wordRich']) s.on(settings, k, () => { bars(); drawMarks(); }); s.on(settings, 'wordUnit', drawRuler);
+    const options = () => dialogs.modal({ title: 'Options', owner: win, width: 380, build(w, done) {
+      const next = { unit: unit(), wordText: { ...settings.get('wordText') }, wordRich: { ...settings.get('wordRich') } };
+      const radio = (group, value, now, label, set) => h('label', { class: 'check-row' }, h('input', { type: 'radio', name: `${group}-${w.id}`, checked: value === now, onchange: () => set(value) }), ` ${label}`);
+      const kind = (k) => () => h('div', { class: 'display-tab wp-options' }, h('fieldset', null, h('legend', null, 'Word wrap'), [['none', 'No wrap'], ['window', 'Wrap to window'], ['ruler', 'Wrap to ruler']].map(([v, l]) => radio('wrap', v, next[k].wrap, l, (x) => { next[k].wrap = x; }))),
+        h('fieldset', null, h('legend', null, 'Toolbars'), [['tools', 'Toolbar'], ['format', 'Format bar'], ['ruler', 'Ruler'], ['status', 'Status bar']].map(([b, l]) => h('label', { class: 'check-row' }, h('input', { type: 'checkbox', checked: next[k][b], onchange: (e) => { next[k][b] = e.target.checked; } }), ` ${l}`))));
+      const t = tabs([{ id: 'options', label: 'Options', build: () => h('div', { class: 'display-tab' }, h('fieldset', null, h('legend', null, 'Measurement units'), Object.entries(UNITS).map(([v, [l]]) => radio('unit', v, next.unit, l, (x) => { next.unit = x; })))) }, { id: 'text', label: 'Text', build: kind('wordText') }, { id: 'rich', label: 'Rich Text', build: kind('wordRich') }], { label: 'Options' });
+      w.body.append(t.strip, t.panel, h('div', { class: 'button-row' }, dialogs.button('OK', () => { settings.set('wordUnit', next.unit); settings.set('wordText', next.wordText); settings.set('wordRich', next.wordRich); done(null); }), dialogs.button('Cancel', () => done(null)))); t.show(plain ? 'text' : 'options');
+    } });
+    const send = () => launch('compose', { to: '', subject: name.replace(/\.\w+$/, ''), body: toText(doc()) });
     win.setMenu(() => {
       const sel = !getSelection().isCollapsed && page.contains(getSelection().anchorNode);
       return [
-        { label: '&File', items: [{ label: '&New', shortcut: 'Ctrl+Alt+N', action: fresh }, { label: '&Open...', shortcut: 'Ctrl+O', action: open }, { label: '&Save', shortcut: 'Ctrl+S', action: save }, { label: 'Save &As...', shortcut: 'Ctrl+Shift+S', action: saveAs }, { sep: true }, { label: 'Open from this &computer...', action: upload }, { label: '&Download a copy', action: () => download(plain || /\.rtf$/i.test(name) ? name : `${name.replace(/\.\w+$/, '')}.rtf`, new Blob([body()], { type: plain ? 'text/plain' : 'application/rtf' })) }, { sep: true }, { label: '&Print...', icon: 'print', shortcut: 'Ctrl+P', action: print }, { label: 'Print Pre&view', action: preview }, { label: 'Page Set&up...', action: () => pageSetup(os, win) }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
+        { label: '&File', items: [{ label: '&New', shortcut: 'Ctrl+Alt+N', action: fresh }, { label: '&Open...', shortcut: 'Ctrl+O', action: open }, { label: '&Save', shortcut: 'Ctrl+S', action: save }, { label: 'Save &As...', shortcut: 'Ctrl+Shift+S', action: saveAs }, { sep: true }, { label: 'Open from this &computer...', action: upload }, { label: '&Download a copy', action: () => download(plain || /\.rtf$/i.test(name) ? name : `${name.replace(/\.\w+$/, '')}.rtf`, new Blob([body()], { type: plain ? 'text/plain' : 'application/rtf' })) }, { sep: true }, { label: '&Print...', icon: 'print', shortcut: 'Ctrl+P', action: print }, { label: 'Print Pre&view', action: preview }, { label: 'Page Set&up...', action: () => pageSetup(os, win) }, { sep: true }, ...recentItems(vfs, ['rtf', 'txt', 'doc'], reopen), { sep: true }, { label: 'Sen&d...', icon: 'mail', action: send }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
         { label: '&Edit', items: [{ label: '&Undo', shortcut: 'Ctrl+Z', action: () => exec('undo') }, { label: '&Redo', shortcut: 'Ctrl+Y', action: () => exec('redo') }, { sep: true }, { label: 'Cu&t', icon: 'cut', shortcut: 'Ctrl+X', disabled: !sel, action: () => exec('cut') }, { label: '&Copy', icon: 'copy', shortcut: 'Ctrl+C', disabled: !sel, action: () => exec('copy') }, { label: '&Paste', icon: 'paste', shortcut: 'Ctrl+V', action: paste }, { label: 'Cle&ar', shortcut: 'Del', disabled: !sel, action: () => exec('delete') }, { label: 'Select A&ll', shortcut: 'Ctrl+A', action: () => exec('selectAll') }, { sep: true }, { label: '&Find...', shortcut: 'Ctrl+F', action: find }, { label: 'Find &Next', shortcut: 'F3', disabled: !last, action: () => findNext() }, { label: '&Replace...', shortcut: 'Ctrl+H', action: replace }, { sep: true }, { label: '&Object Properties...', shortcut: 'Alt+Enter', disabled: !pics.picked(), action: pics.properties }] },
-        { label: '&View', items: [{ label: '&Toolbar', checked: showTools, action: () => { showTools = !showTools; bars(); } }, { label: '&Format Bar', checked: showFormat, action: () => { showFormat = !showFormat; bars(); } }, { label: '&Ruler', checked: showRuler, action: () => { showRuler = !showRuler; bars(); } }, { label: '&Status Bar', checked: showStatus, action: () => { showStatus = !showStatus; bars(); } }] },
+        { label: '&View', items: [...[['tools', '&Toolbar', tools], ['format', '&Format Bar', format], ['ruler', '&Ruler', ruler], ['status', '&Status Bar', status]].map(([k, label, el]) => ({ label, checked: !el.hidden, action: () => flipBar(k) })), { sep: true }, { label: '&Options...', action: options }] },
         { label: '&Insert', items: [{ label: '&Date and Time...', action: dateTime }, { label: '&Picture...', icon: 'image', action: pics.fromDisk }, { label: 'Picture from this &computer...', action: pics.fromComputer }] },
         { label: 'F&ormat', items: [...[['&Bold', 'bold'], ['&Italic', 'italic'], ['&Underline', 'underline'], ['Stri&keout', 'strikeThrough']].map(([label, k]) => ({ label, checked: state(k), action: () => exec(k) })), { sep: true }, { label: 'Bullet St&yle', checked: state('insertUnorderedList'), action: () => exec('insertUnorderedList') }, { sep: true }, ...[['Align &Left', 'justifyLeft'], ['&Center', 'justifyCenter'], ['Align &Right', 'justifyRight']].map(([label, k]) => ({ label, radio: state(k), action: () => exec(k) })), { sep: true }, { label: '&Paragraph...', action: paragraphs }, { label: '&Tabs...', action: tabsBox }] },
         { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }] },

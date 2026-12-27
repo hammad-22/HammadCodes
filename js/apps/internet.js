@@ -57,6 +57,8 @@ export function organizeFavorites(os, owner) {
 /** The bar at the left of the window. `kind()` is 'favorites', 'history' or ''. */
 export function sideBar({ kind, go, close, add, organize, search }) {
   const el = h('aside', { class: 'web-side', hidden: true });
+  // Kept between redraws, so that focus has somewhere to return to.
+  const toolRow = h('div', { class: 'web-side-tools' }, h('button', { type: 'button', class: 'tool-btn', onclick: add }, icon('star', 16), 'Add...'), h('button', { type: 'button', class: 'tool-btn', onclick: organize }, icon('folder-open', 16), 'Organize...'));
   const row = (label, ic, url) => h('button', { type: 'button', class: 'web-side-link', title: url, onclick: () => go(url) }, icon(ic, 16), h('span', null, label));
   function draw() {
     const k = kind(); el.hidden = !k; if (!k) { el.replaceChildren(); delete el.dataset.kind; return; }
@@ -64,11 +66,14 @@ export function sideBar({ kind, go, close, add, organize, search }) {
     if (was && k === 'search') return; // what was found stays
     el.dataset.kind = k; el.setAttribute('aria-label', title);
     const body = k === 'search' ? [search.el] : k === 'favorites'
-      ? [h('div', { class: 'web-side-tools' }, h('button', { type: 'button', class: 'tool-btn', onclick: add }, icon('star', 16), 'Add...'), h('button', { type: 'button', class: 'tool-btn', onclick: organize }, icon('folder-open', 16), 'Organize...')), builtIn().map((f) => row(f.name, f.icon, f.url)), ownFavorites().map((f) => row(f.name, placeIcon(f.url), f.url))]
+      ? [toolRow, builtIn().map((f) => row(f.name, f.icon, f.url)), ownFavorites().map((f) => row(f.name, placeIcon(f.url), f.url))]
       : byDay(settings.get('webHistory')).map(([day, sites], i) => h('details', { open: seen.get(day) ?? i === 0, 'data-key': day }, h('summary', null, icon('datetime', 16), day), sites.map(([site, pages]) => h('details', { open: seen.get(`${day}/${site}`) ?? false, 'data-key': `${day}/${site}` }, h('summary', null, icon('folder', 16), site), pages.map((v) => row(v.title, 'link', v.url))))));
     if (k === 'history' && !body.length) body.push(h('p', { class: 'empty-note' }, 'No pages yet. Sites you open here are listed by day, only in this browser.'));
+    const held = el.contains(document.activeElement) ? document.activeElement : null, says = held && (held.title || held.textContent);
     el.replaceChildren(h('header', null, h('strong', null, title), h('button', { type: 'button', class: 'web-side-close', 'aria-label': `Close ${title}`, onclick: close }, '\u00d7')), h('div', { class: 'web-side-body' }, body));
     el.lastElementChild.scrollTop = was ? top : 0;
+    // Drawing again must not drop the keyboard.
+    if (held) (held.isConnected ? held : [...el.querySelectorAll('summary, button')].find((b) => (b.title || b.textContent) === says) || el.querySelector('button')).focus({ preventScroll: true });
   }
   return { el, draw };
 }
