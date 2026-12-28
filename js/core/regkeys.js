@@ -43,6 +43,7 @@ const PLACES = {
   [`${USER}\\Software\\Microsoft\\Alarm Clock`]: ['alarms', 'timerRing'],
   [`${USER}\\Software\\Microsoft\\Terminal Server Client`]: ['remote'],
   [`${USER}\\Software\\Games\\Swatchbook`]: ['swatchMode', 'swatchBest', 'swatchSound'],
+  [`${USER}\\Software\\Regedit`]: ['regFavorites'],
   [`${USER}\\Software\\Games\\Canister Lanes`]: ['bowlMode', 'bowlBest', 'bowlSound'],
   [`${USER}\\Software\\Games\\Light Leak`]: ['leakRoom', 'leakBest', 'leakSound'],
   [`${USER}\\Software\\Games\\Inkwell`]: ['inkBoard', 'inkBest', 'inkSound'],
@@ -86,4 +87,24 @@ const q = (s) => `"${String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 /** One key and what is below it, in the format of a .reg file. */
 export function regFile(entries) {
   return `Windows Registry Editor Version 5.00\r\n${entries.map(([path, values]) => `\r\n[${path}]\r\n${values.map(([n, v]) => `${q(n)}=${typeOf(v) === 'REG_DWORD' && +v >= 0 ? `dword:${(+v).toString(16).padStart(8, '0')}` : q(edit(v))}\r\n`).join('')}`).join('')}`;
+}
+const unq = (s) => s.replace(/\\(["\\])/g, '$1');
+/** Reads a .reg file: a list of { path, name, text }, where text is null for a value to delete. Null when it is not one. */
+export function readReg(file) {
+  const [head, ...rows] = file.replace(/^\ufeff/, '').split(/\r?\n/); if (!/^(Windows Registry Editor Version 5\.00|REGEDIT4)\s*$/.test(head)) return null;
+  const out = []; let path = '';
+  for (const row of rows) {
+    const key = /^\[([^-].*)\]\s*$/.exec(row), m = /^"((?:[^"\\]|\\.)*)"\s*=\s*(?:dword:([0-9a-f]{1,8})|"((?:[^"\\]|\\.)*)"|(-))\s*$/i.exec(row);
+    if (key) path = key[1]; else if (m && path) out.push({ path, name: unq(m[1]), text: m[4] ? null : m[2] ? String(parseInt(m[2], 16)) : unq(m[3]) });
+  }
+  return out;
+}
+/** What of it this Windows can take: [name, value] pairs, and how many lines it cannot. `keys` is what filed() gave. */
+export function sortReg(items, keys, settings) {
+  const good = []; let left = 0; const at = new Map([...keys].map(([p, names]) => [p.toLowerCase(), names]));
+  for (const { path, name, text } of items) {
+    if (!at.get(path.toLowerCase())?.includes(name)) { left++; continue; }
+    try { const v = text === null ? settings.default(name) : parse(text, settings.get(name)); if (settings.accepts(name, v)) good.push([name, v]); else left++; } catch { left++; }
+  }
+  return { good, left };
 }

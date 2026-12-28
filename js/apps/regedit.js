@@ -5,7 +5,7 @@ import { h, download } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
 import { openMenu } from '../core/menu.js';
-import { filed, typeOf, show, edit, parse, regFile } from '../core/regkeys.js';
+import { filed, typeOf, show, edit, parse, readReg, regFile, sortReg } from '../core/regkeys.js';
 import { person } from '../content.js';
 
 const machine = () => ({
@@ -58,7 +58,22 @@ export const app = {
       if (await os.dialogs.confirm({ title: 'Confirm Value Delete', owner: win, icon: 'warning', text: `Are you sure you want to delete "${name}"?\n\nWindows will go back to its standard value: ${show(settings.default(name)) || 'empty'}` })) settings.set(name, settings.default(name));
     }
     const copyName = () => navigator.clipboard?.writeText(at).then(() => os.announce('Key name copied.'), () => os.dialogs.error('Your browser did not allow copying.', 'Registry Editor', win));
-    const save = () => download(`${at.split('\\').pop() || 'Registry'}.reg`, new Blob([regFile(paths.filter((p) => !at || p === at || p.startsWith(`${at}\\`)).sort().map((p) => [p, values(p)]))], { type: 'text/plain' }));
+    const branch = () => regFile(paths.filter((p) => !at || p === at || p.startsWith(`${at}\\`)).sort().map((p) => [p, values(p)])), nameHere = () => at.split('\\').pop() || 'Registry', REG = [{ label: 'Registration Files (*.reg)', exts: ['reg'] }];
+    const save = () => download(`${nameHere()}.reg`, new Blob([branch()], { type: 'text/plain' }));
+    async function put() { const to = await os.dialogs.file({ mode: 'save', title: 'Export Registry File', owner: win, folder: 'documents', name: `${nameHere()}.reg`, filters: REG, defaultExt: 'reg' }); if (!to || win.closed) return; try { os.vfs.write(to.parent, to.name, branch()); } catch (e) { os.dialogs.error(e.message, 'Registry Editor', win); } }
+    /** Adds what a .reg file holds, after asking. Lines this Windows has no setting for are counted, never guessed at. */
+    async function take(node) {
+      const say = (text, ic = 'info') => os.dialogs.alert({ title: 'Registry Editor', owner: win, icon: ic, text }), found = readReg(node.content || ''); if (!found) { say(`Cannot import ${node.name}: The specified file is not a registration file.\n\nYou can only import registration files.`, 'error'); return; }
+      if (!(await os.dialogs.confirm({ title: 'Registry Editor', owner: win, icon: 'question', text: `Are you sure you want to add the information in ${node.name} to the registry?`, buttons: [{ label: '&Yes', value: true }, { label: '&No', value: false }] })) || win.closed) return;
+      const { good, left } = sortReg(found, user, settings); for (const [n, v] of good) settings.set(n, v); draw();
+      if (left) say(`${good.length ? `${good.length} value${good.length === 1 ? ' was' : 's were'} entered. ` : `Cannot import ${node.name}. `}${left} ${left === 1 ? 'value is' : 'values are'} not in this registry or cannot be held by it.`, 'warning'); else say(`Information in ${node.name} has been successfully entered into the registry.`);
+    }
+    const bring = async () => { const r = await os.dialogs.file({ mode: 'open', title: 'Import Registry File', owner: win, folder: 'documents', filters: [...REG, { label: 'All Files', exts: null }] }); if (r?.node && !win.closed) take(r.node); };
+    // ---- Favorites: keys worth coming back to ----
+    const favs = () => settings.get('regFavorites'), exists = (p) => p === '' || paths.some((x) => x === p || x.startsWith(`${p}\\`));
+    const visit = (p) => { if (!exists(p)) { os.dialogs.error('Registry Editor cannot find this key. It may have been removed.', 'Registry Editor', win); return; } const parts = p.split('\\'); opened.add(''); parts.slice(0, -1).forEach((_, i) => opened.add(parts.slice(0, i + 1).join('\\'))); go(p); tree.focus(); };
+    async function addFav() { const here = at, t = await os.dialogs.prompt({ title: 'Add to Favorites', owner: win, text: 'Favorite name:', value: here.split('\\').pop() || 'My Computer', validate: (v) => (!v.trim() ? 'Type a name.' : favs().some(([n]) => n.toLowerCase() === v.trim().toLowerCase()) ? 'There is already a favorite with that name.' : '') }); if (t?.trim()) settings.set('regFavorites', [...favs(), [t.trim().slice(0, 60), here]]); }
+    async function dropFav() { const list = h('select', { class: 'field', size: 8, multiple: true, 'aria-label': 'Favorites', 'data-autofocus': '' }, favs().map(([n], i) => h('option', { value: i }, n))); await os.dialogs.modal({ title: 'Remove Favorites', owner: win, width: 300, build(w, done) { w.body.append(h('div', { class: 'tool-pad' }, h('p', null, 'Select Favorite(s):'), list), h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn', onclick: () => { const gone = new Set([...list.selectedOptions].map((o) => +o.value)); settings.set('regFavorites', favs().filter((_, i) => !gone.has(i))); done(true); } }, 'OK'), h('button', { type: 'button', class: 'btn', onclick: () => done(false) }, 'Cancel'))); } }); }
     /** Goes through keys, then names and data, starting after the place we are at. */
     function next() {
       if (!query) { find(); return; }
@@ -89,13 +104,15 @@ export const app = {
     const items = () => [{ label: '&Modify', bold: true, disabled: locked(), shortcut: 'Enter', action: modify }, { label: '&Delete', disabled: locked(), shortcut: 'Del', action: remove }];
     win.scope.on(grid, 'contextmenu', (e) => { e.preventDefault(); const r = e.target.closest('[role=option]') || grid.querySelector('[aria-selected=true]'), b = r.getBoundingClientRect(); choose(r.dataset.name); openMenu(items(), { x: e.clientX || b.left + 20, y: e.clientY || b.bottom }, { label: 'Value menu' }); });
     win.setMenu(() => [
-      { label: '&File', items: [{ label: '&Export...', action: save }, { label: '&Print...', icon: 'print', shortcut: 'Ctrl+P', action: () => os.printText('Registry', regFile([[at, values(at)]])) }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
+      { label: '&File', items: [{ label: '&Import...', action: bring }, { label: '&Export...', action: put }, { label: '&Download a copy', action: save }, { sep: true }, { label: '&Print...', icon: 'print', shortcut: 'Ctrl+P', action: () => os.printText('Registry', regFile([[at, values(at)]])) }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
       { label: '&Edit', items: [...items(), { sep: true }, { label: '&Copy Key Name', disabled: !at, action: copyName }, { sep: true }, { label: '&Find...', shortcut: 'Ctrl+F', action: find }, { label: 'Find Ne&xt', shortcut: 'F3', action: next }] },
-      { label: '&View', items: [{ label: '&Refresh', shortcut: 'F5', action: draw }] },
+      { label: '&View', items: [{ label: '&Status Bar', checked: !status.hidden, action: () => { status.hidden = !status.hidden; } }, { sep: true }, { label: '&Refresh', shortcut: 'F5', action: draw }] },
+      { label: 'F&avorites', items: [{ label: '&Add to Favorites...', disabled: favs().length >= 20, action: addFav }, { label: '&Remove Favorite...', disabled: !favs().length, action: dropFav }, ...(favs().length ? [{ sep: true }] : []), ...favs().map(([n, p]) => ({ label: n.replace(/&/g, '&&'), action: () => visit(p) }))] },
       { label: '&Help', items: [{ label: '&Help Topics', icon: 'help', action: () => launch('help', { topic: 'undo' }) }, { sep: true }, { label: '&About Registry Editor', action: () => launch('winver') }] },
     ]);
     win.keys({ 'Mod+F': find, F3: next, F5: draw, 'Mod+P': () => os.printText('Registry', regFile([[at, values(at)]])) });
     for (const n of settings.keys()) win.scope.add(settings.on(n, () => { if (values(at).some(([x]) => x === n)) drawValues(); }));
     win.body.append(h('div', { class: 'reg-main' }, tree, grid), status); draw();
+    const given = (a) => { const n = a.file && os.vfs.get(a.file); if (n) take(n); }; given(args); win.on('args', given);
   },
 };

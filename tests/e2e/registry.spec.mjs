@@ -1,4 +1,4 @@
-import { test, expect, desk, launch } from './helpers.mjs';
+import { test, expect, desk, launch, menu } from './helpers.mjs';
 import { readFile } from 'node:fs/promises';
 
 const get = (page, k) => page.evaluate((key) => XP.os.settings.get(key), k);
@@ -20,10 +20,22 @@ test('Registry Editor: tree keys, find and export', async ({ page }) => {
   await w.getByRole('option', { name: 'RegisteredOwner' }).click({ button: 'right' }); await expect(page.getByRole('menuitem', { name: /Modify/ })).toHaveAttribute('aria-disabled', 'true'); await page.keyboard.press('Escape');
   await tree.getByRole('treeitem', { name: 'Software' }).first().dblclick(); await expect(tree.getByRole('treeitem', { name: 'Games' })).toBeVisible();
   await tree.getByRole('treeitem', { name: 'My Computer' }).click();
-  const [d] = await Promise.all([page.waitForEvent('download'), (async () => { await w.getByRole('menuitem', { name: 'File' }).click(); await page.getByRole('menuitem', { name: 'Export...' }).click(); })()]);
+  const [d] = await Promise.all([page.waitForEvent('download'), (async () => { await w.getByRole('menuitem', { name: 'File' }).click(); await page.getByRole('menuitem', { name: 'Download a copy' }).click(); })()]);
   const text = await readFile(await d.path(), 'utf8'); expect(text).toMatch(/^Windows Registry Editor Version 5\.00/); expect(text).toContain('"showClock"=dword:00000001');
 });
 
+test('Registry Editor: a .reg file is saved, opened from its folder, and only what fits is taken', async ({ page }) => {
+  await desk(page); await launch(page, 'regedit'); const w = page.locator('[data-app="regedit"]'), dlg = page.locator('.window.modal'), ask = page.getByRole('alertdialog'); await page.evaluate(() => XP.os.settings.set('desktopColor', '#112233'));
+  await menu(page, 'File', 'Export...'); await page.keyboard.press('Enter'); await expect.poll(() => page.evaluate(() => XP.os.vfs.childNamed('documents', 'Desktop.reg')?.content)).toContain('"desktopColor"="#112233"');
+  await page.evaluate(() => { XP.os.settings.set('desktopColor', '#445566'); XP.os.files.open(XP.os.vfs.childNamed('documents', 'Desktop.reg')); }); await expect(ask).toContainText('Are you sure you want to add the information in Desktop.reg'); await ask.getByRole('button', { name: 'No' }).click(); expect(await get(page, 'desktopColor')).toBe('#445566');
+  await page.evaluate(() => XP.os.files.open(XP.os.vfs.childNamed('documents', 'Desktop.reg'))); await ask.getByRole('button', { name: 'Yes' }).click(); await expect(ask).toContainText('successfully entered'); await page.keyboard.press('Enter'); expect(await get(page, 'desktopColor')).toBe('#112233');
+  await page.evaluate(() => { const key = '[HKEY_CURRENT_USER\\Control Panel\\Desktop]'; XP.os.vfs.write('documents', 'odd.reg', `REGEDIT4\n\n${key}\n"desktopColor"=-\n"screensaverWait"=dword:00000005\n"wallpaperFit"="sideways"\n"nothing"="x"\n`); XP.os.vfs.write('documents', 'bad.reg', 'hello'); });
+  await menu(page, 'File', 'Import...'); await dlg.getByLabel('File name:').fill('odd.reg'); await page.keyboard.press('Enter'); await ask.getByRole('button', { name: 'Yes' }).click(); await expect(ask).toContainText('2 values were entered. 2 values are not in this registry'); await page.keyboard.press('Enter'); expect([await get(page, 'desktopColor'), await get(page, 'screensaverWait')]).toEqual(['#3a6ea8', 5]);
+  await page.evaluate(() => XP.os.files.open(XP.os.vfs.childNamed('documents', 'bad.reg'))); await expect(ask).toContainText('not a registration file'); await page.keyboard.press('Enter');
+  // Favorites
+  await menu(page, 'Favorites', 'Add to Favorites...'); await dlg.getByRole('textbox').fill('My desk'); await page.keyboard.press('Enter'); await w.getByRole('treeitem', { name: 'Mouse' }).click(); await menu(page, 'Favorites', 'My desk'); await expect(w.locator('.statusbar')).toHaveText(/Control Panel\\Desktop$/);
+  await menu(page, 'Favorites', 'Remove Favorite...'); await dlg.getByLabel('Favorites').selectOption({ label: 'My desk' }); await dlg.getByRole('button', { name: 'OK' }).click(); expect(await get(page, 'regFavorites')).toEqual([]); await menu(page, 'View', 'Status Bar'); await expect(w.locator('.statusbar')).toBeHidden();
+});
 test('Files and Settings Transfer: a file saved here brings everything to a fresh Windows, and can be undone', async ({ page, browser }) => {
   await desk(page); await page.evaluate(() => { XP.os.vfs.write('documents', 'Trip plan.txt', 'Pack the camera'); XP.os.settings.set('theme', 'graphite'); });
   await launch(page, 'transfer'); const w = page.locator('[data-app="transfer"]'), next = (l) => l.getByRole('button', { name: /^(Next|Finish)$/ }).click();
