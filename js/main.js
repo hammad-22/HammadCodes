@@ -74,7 +74,7 @@ settings.on('restoreOff', (off) => off && trimPoints(true)); settings.on('restor
 os.reload = (point) => { try { sessionStorage.setItem('xp.restored', point); } catch { /* the message is skipped */ } location.reload(); };
 try { os.restored = sessionStorage.getItem('xp.restored'); sessionStorage.removeItem('xp.restored'); } catch { /* storage is blocked */ }
 setTimeout(() => { if (services.running('restore') && !settings.get('restoreOff')) checkpoint(os.vfs.toJSON()); }, 9000);
-os.reset = async () => { storage.clear(); await userSounds.clear(); location.reload(); };
+os.reset = async () => { storage.clear(); await userSounds.clear(); await (await import('./core/user-fonts.js')).userFonts.clear(); location.reload(); };
 
 if (damaged) setTimeout(() => os.notify({ title: 'Windows repaired its disk', icon: 'warning', text: 'The saved files could not be read, so the original files were put back.' }), 5000);
 

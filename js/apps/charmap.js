@@ -3,6 +3,7 @@ import { launch } from '../core/registry.js';
 import { h } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { FONTS } from '../core/rtf.js';
+import { withInstalled } from '../core/user-fonts.js';
 import { FALLBACK, FIRST, COUNT } from '../core/eudc.js';
 
 const RANGES = [[0x21, 0x7e], [0xa1, 0x17f], [0x192, 0x192], [0x2c6, 0x2dd], [0x384, 0x386], [0x388, 0x38a], [0x38c, 0x38c], [0x38e, 0x3a1], [0x3a3, 0x3ce], [0x401, 0x45f], [0x2013, 0x2026], [0x2030, 0x2030], [0x2032, 0x2033], [0x2039, 0x203a], [0x20ac, 0x20ac], [0x2116, 0x2122], [0x215b, 0x215e], [0x2190, 0x2195], [0x2200, 0x2212], [0x2219, 0x221f], [0x2227, 0x222b], [0x2248, 0x2248], [0x2260, 0x2265], [0x2500, 0x2502], [0x2550, 0x256c], [0x2580, 0x2593], [0x25a0, 0x25cf], [0x263a, 0x263c], [0x2640, 0x2642], [0x2660, 0x2666], [0x266a, 0x266b]];
@@ -30,7 +31,7 @@ const ANSI = new TextDecoder('windows-1252').decode(Uint8Array.from({ length: 12
 export const app = {
   open(win, args, os) {
     const s = win.scope; let at = 0, list = CHARS, cols = 20, zoomed = false;
-    const font = h('select', { class: 'field', 'aria-label': 'Font', onchange: () => { look(); } }, FONTS.map((f) => h('option', { value: f }, f))); font.value = 'Arial';
+    const font = h('select', { class: 'field', 'aria-label': 'Font', onchange: () => { look(); } }, withInstalled(FONTS).map((f) => h('option', { value: f }, f))); font.value = 'Arial';
     const find = h('input', { type: 'text', class: 'field', 'aria-label': 'Search for a character by name', placeholder: 'Search, for example: heart', autocomplete: 'off', spellcheck: false });
     const grid = h('div', { class: 'cm-grid scroll', tabIndex: 0, role: 'listbox', 'aria-label': 'Characters', 'data-autofocus': '' });
     const out = h('input', { type: 'text', class: 'field', 'aria-label': 'Characters to copy', autocomplete: 'off', spellcheck: false });

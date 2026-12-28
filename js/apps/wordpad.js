@@ -10,6 +10,7 @@ import { tabs } from '../core/tabs.js';
 import { icon } from '../core/icons.js';
 import { isText } from '../core/pictures.js';
 import { TRASH, extOf } from '../core/vfs.js';
+import { withInstalled } from '../core/user-fonts.js';
 import { FONTS, PLAIN, fromRtf, fromText, isRtf, paragraph, run, tidy, toRtf, toText, indents, tabStops, nextStop } from '../core/rtf.js';
 import { pictureNode, pictureRun, pictures } from './wp-pictures.js';
 
@@ -220,7 +221,7 @@ export const app = {
 
     const tool = (ic, label, fn, key) => { const b = h('button', { type: 'button', class: 'tool-btn', 'aria-label': label, title: key ? `${label} (${key})` : label, onclick: fn }, typeof ic === 'string' ? icon(ic, 16) : ic); b.addEventListener('pointerdown', (e) => e.preventDefault()); return b; };
     const gap = () => h('i', { 'aria-hidden': 'true' });
-    const font = h('select', { class: 'field', 'aria-label': 'Font', onchange: () => exec('fontName', font.value) }, FONTS.map((f) => h('option', { value: f }, f)));
+    const fontList = withInstalled(FONTS), font = h('select', { class: 'field', 'aria-label': 'Font', onchange: () => exec('fontName', font.value) }, fontList.map((f) => h('option', { value: f }, f)));
     const size = h('select', { class: 'field', 'aria-label': 'Font size', onchange: () => exec('fontSize', String(SIZES.findIndex((x) => x[0] === +size.value) + 1)) }, SIZES.map(([p]) => h('option', { value: p }, String(p))));
     const pen = h('input', { type: 'color', value: '#000000', 'aria-label': 'Color', oninput: () => exec('foreColor', pen.value) });
     const color = h('label', { class: 'tool-btn wp-color', title: 'Color' }, h('span', { 'aria-hidden': 'true' }, 'A'), pen);
@@ -255,7 +256,7 @@ export const app = {
     function sync() {
       for (const [k, b] of Object.entries(T)) b.setAttribute('aria-pressed', String(state(k)));
       const sel = getSelection(), at = sel.rangeCount && page.contains(sel.anchorNode) ? (sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement : sel.anchorNode) : page, st = getComputedStyle(at);
-      drawMarks(); const f = family(st.fontFamily); font.value = FONTS.includes(f) ? f : PLAIN.font; size.value = String(near(parseFloat(st.fontSize))[0]); const c = hex(st.color); pen.value = c; color.style.setProperty('--pen', c);
+      drawMarks(); const f = family(st.fontFamily); font.value = fontList.includes(f) ? f : PLAIN.font; size.value = String(near(parseFloat(st.fontSize))[0]); const c = hex(st.color); pen.value = c; color.style.setProperty('--pen', c);
     }
     // Coming back from a menu or a dialog, the caret returns to where it was, not to the top.
     let kept = null, pressed = false;

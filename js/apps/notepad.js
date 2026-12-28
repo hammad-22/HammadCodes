@@ -4,6 +4,7 @@ import { register, launch } from '../core/registry.js';
 import { h, download, pickFiles } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { TRASH } from '../core/vfs.js';
+import { withInstalled } from '../core/user-fonts.js';
 import { pageSetup, chooseFont } from '../shell/paper.js';
 
 const FILTERS = [{ label: 'Text Documents (*.txt)', exts: ['txt'] }, { label: 'All Files', exts: null }];
@@ -24,7 +25,7 @@ register({
     const fontCss = () => { const f = settings.get('notepadFont'); return `${f.italic ? 'italic ' : ''}${f.bold ? 700 : 400} ${f.points}pt/1.4 "${f.family}", "XP Private", ${/Console|Courier/.test(f.family) ? 'var(--font-mono)' : 'sans-serif'}`; };
     const dress = () => { area.style.font = fontCss(); };
     const print = () => os.print(h('article', { class: 'print-text' }, h('pre', { style: { font: fontCss() } }, area.value)), name);
-    const fonts = async () => { const f = await chooseFont(os, win, settings.get('notepadFont'), FAMILIES); if (f) settings.set('notepadFont', f); };
+    const fonts = async () => { const f = await chooseFont(os, win, settings.get('notepadFont'), withInstalled(FAMILIES)); if (f) settings.set('notepadFont', f); };
     const goTo = async () => {
       const lines = area.value.split('\n');
       const n = await dialogs.prompt({ title: 'Go To Line', owner: win, text: 'Line number:', value: String(area.value.slice(0, area.selectionStart).split('\n').length), validate: (v) => (!/^\d+$/.test(v.trim()) || +v < 1 ? 'Type a line number.' : +v > lines.length ? `The last line is ${lines.length}.` : null) });

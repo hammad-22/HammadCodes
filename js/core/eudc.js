@@ -38,12 +38,12 @@ function glyph(grid) {
 const sum = (b) => { let s = 0; for (let i = 0; i < b.length; i += 4) s = (s + ((b[i] << 24) | (b[i + 1] << 16) | ((b[i + 2] || 0) << 8) | (b[i + 3] || 0))) >>> 0; return s; };
 
 /** A TrueType font with one glyph for each drawn character. `chars` is { E000: packed grid }. */
-export function buildFont(chars) {
+export function buildFont(chars, family = FAMILY, style = 'Regular') {
   const codes = Object.keys(chars).map((k) => parseInt(k, 16)).sort((a, b) => a - b), n = codes.length + 1, glyphs = [glyph(null), ...codes.map((c) => glyph(unpack(chars[c.toString(16).toUpperCase()])))];
   const loca = new Out(), glyf = new Out(); let points = 4, contours = 1; for (const g of glyphs) { loca.u32(glyf.b.length); for (const v of g.b) glyf.b.push(v); if (g.b.length) { const c = (g.b[0] << 8) | g.b[1]; contours = Math.max(contours, c); points = Math.max(points, c * 4); } } loca.u32(glyf.b.length);
   const hmtx = new Out(); glyphs.forEach((g) => hmtx.many(EM, g.b.length ? (g.b[2] << 8) | g.b[3] : 0));
   const seg = codes.length + 1, k = Math.floor(Math.log2(seg)), cmap = new Out().many(0, 1, 3, 1).u32(12).many(4, 16 + seg * 8, 0, seg * 2, 2 ** k * 2, k, seg * 2 - 2 ** k * 2, ...codes, 0xffff, 0, ...codes, 0xffff, ...codes.map((c, i) => i + 1 - c), 1, ...Array(seg).fill(0));
-  const names = [[1, FAMILY], [2, 'Regular'], [3, FAMILY], [4, FAMILY], [5, 'Version 1.0'], [6, 'XPPrivate']], name = new Out().many(0, names.length, 6 + names.length * 12); let at = 0; for (const [id, t] of names) { name.many(3, 1, 0x409, id, t.length * 2, at); at += t.length * 2; } for (const [, t] of names) for (const c of t) name.u16(c.charCodeAt(0));
+  const names = [[1, family], [2, style], [3, family], [4, family], [5, 'Version 1.0'], [6, 'XPPrivate']], name = new Out().many(0, names.length, 6 + names.length * 12); let at = 0; for (const [id, t] of names) { name.many(3, 1, 0x409, id, t.length * 2, at); at += t.length * 2; } for (const [, t] of names) for (const c of t) name.u16(c.charCodeAt(0));
   const last = codes.at(-1) || FIRST, os2 = new Out().many(3, EM, 400, 5, 0, 1000, 1000, 0, 200, 1000, 1000, 0, 600, 100, 600, 0).many(0, 0, 0, 0, 0).u32(0).u32(0x10000000).u32(0).u32(0).text('XP  ').many(0x40, codes[0] || FIRST, last, EM - DROP, -DROP, 0, EM - DROP, DROP).u32(1).u32(0).many(1000, 1400, 0, 32, 1);
   const head = new Out().u32(0x10000).u32(0x10000).u32(0).u32(0x5f0f3cf5).many(3, EM).u32(0).u32(0).u32(0).u32(0).many(0, -DROP, EM, EM - DROP, 0, 8, 2, 1, 0);
   const T = { 'OS/2': os2, cmap, glyf: glyf.b.length ? glyf : new Out().u32(0), head, hhea: new Out().u32(0x10000).many(EM - DROP, -DROP, 0, EM, 0, 0, EM, 1, 0, 0, 0, 0, 0, 0, 0, n), hmtx, loca, maxp: new Out().u32(0x10000).many(n, points, contours, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0), name, post: new Out().u32(0x30000).u32(0).many(-200, 100).u32(1).u32(0).u32(0).u32(0).u32(0) };

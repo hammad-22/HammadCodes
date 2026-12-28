@@ -3,6 +3,7 @@ import { launch } from '../core/registry.js';
 import { h } from '../core/util.js';
 import { settings } from '../core/settings.js';
 import { FONTS } from '../core/rtf.js';
+import { withInstalled } from '../core/user-fonts.js';
 import { SIZE, FIRST, COUNT, blank, codeName, pack, unpack } from '../core/eudc.js';
 
 const NAME = 'Private Character Editor', keyOf = (c) => c.toString(16).toUpperCase(), chars = () => settings.get('eudc');
@@ -70,7 +71,7 @@ export const app = {
     win.beforeClose = settle;
     /** A letter of an ordinary font, as something to start from. */
     async function copyLetter() {
-      const got = await dialogs.modal({ title: 'Copy Character', owner: win, width: 290, build(w, done) { const c = h('input', { class: 'field', id: `eu-c-${w.id}`, maxLength: 2, value: 'A', autocomplete: 'off', 'data-autofocus': '' }), f = h('select', { class: 'field', id: `eu-f-${w.id}` }, FONTS.map((n) => h('option', { value: n }, n))); w.body.append(h('form', { onsubmit: (e) => { e.preventDefault(); const [ch] = c.value.trim(); if (ch) done([ch, f.value]); else c.focus(); } }, h('div', { class: 'wp-para' }, h('div', { class: 'nv-grid' }, h('label', { for: c.id }, 'Character:'), c, h('label', { for: f.id }, 'Font:'), f)), h('div', { class: 'button-row' }, h('button', { type: 'submit', class: 'btn' }, 'OK'), dialogs.button('Cancel', () => done(null))))); } });
+      const got = await dialogs.modal({ title: 'Copy Character', owner: win, width: 290, build(w, done) { const c = h('input', { class: 'field', id: `eu-c-${w.id}`, maxLength: 2, value: 'A', autocomplete: 'off', 'data-autofocus': '' }), f = h('select', { class: 'field', id: `eu-f-${w.id}` }, withInstalled(FONTS).map((n) => h('option', { value: n }, n))); w.body.append(h('form', { onsubmit: (e) => { e.preventDefault(); const [ch] = c.value.trim(); if (ch) done([ch, f.value]); else c.focus(); } }, h('div', { class: 'wp-para' }, h('div', { class: 'nv-grid' }, h('label', { for: c.id }, 'Character:'), c, h('label', { for: f.id }, 'Font:'), f)), h('div', { class: 'button-row' }, h('button', { type: 'submit', class: 'btn' }, 'OK'), dialogs.button('Cancel', () => done(null))))); } });
       if (!got || win.closed) return; const k = 4, c = h('canvas', { width: SIZE * k, height: SIZE * k }), g = c.getContext('2d', { willReadFrequently: true }); g.font = `${SIZE * k * 0.9}px "${got[1]}", sans-serif`; g.textAlign = 'center'; g.fillText(got[0], c.width / 2, c.height * 0.8);
       const d = g.getImageData(0, 0, c.width, c.height).data; change(Uint8Array.from({ length: SIZE * SIZE }, (_, i) => { let a = 0; for (let y = 0; y < k; y++) for (let q = 0; q < k; q++) a += d[((Math.floor(i / SIZE) * k + y) * c.width + (i % SIZE) * k + q) * 4 + 3]; return a / k / k > 127 ? 1 : 0; }));
     }

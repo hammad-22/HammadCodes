@@ -2,7 +2,8 @@
 import { panelBars } from '../shell/navbars.js';
 import { register, launch, everyApp, isRemovable, appForFile, openers } from '../core/registry.js';
 import { dateText } from '../core/region.js';
-import { h, formatDate } from '../core/util.js';
+import { h, formatBytes, formatDate, pickFiles } from '../core/util.js';
+import { userFonts, withInstalled, readFont, faceName, MAX_FONT, MAX_FONTS } from '../core/user-fonts.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
 import { dress, wizard } from '../core/wizard.js';
@@ -124,16 +125,34 @@ const FONTS = ['Tahoma', 'Verdana', 'Trebuchet MS', 'Franklin Gothic Medium', 'A
 /** The width of each letter in a font, at one size. */
 function letterWidths(f) { const g = document.createElement('canvas').getContext('2d'); g.font = `100px "${f}"`; return [...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'].map((c) => g.measureText(c).width); }
 /** A font is here if text set in it measures differently from every plain fallback. */
-function installed() { const g = document.createElement('canvas').getContext('2d'), text = 'mmwwWQli10@&', size = (f) => { g.font = `72px ${f}`; return g.measureText(text).width; }, base = ['monospace', 'serif', 'sans-serif'].map((f) => [f, size(f)]); return FONTS.filter((n) => base.some(([f, w]) => size(`"${n}", ${f}`) !== w)); }
+function installed() { const g = document.createElement('canvas').getContext('2d'), text = 'mmwwWQli10@&', size = (f) => { g.font = `72px ${f}`; return g.measureText(text).width; }, base = ['monospace', 'serif', 'sans-serif'].map((f) => [f, size(f)]); return withInstalled(FONTS).filter((n) => userFonts.of(n).length || base.some(([f, w]) => size(`"${n}", ${f}`) !== w)); }
+/** What an installed font's own file says, as at the top of XP's font sheet. */
+const about = (family) => { const list = userFonts.of(family), [f] = list; return f ? h('p', { class: 'font-about' }, ...[['Typeface name', list.map(faceName).join(', ')], ['Kind', f.kind], ['File size', formatBytes(list.reduce((t, x) => t + x.bytes.byteLength, 0))], ['Version', f.version], ['', f.copyright]].filter(([, v]) => v).map(([k, v]) => h('span', null, k ? `${k}: ${v}` : v))) : ''; };
+/** Reads font files and puts them to use. Shows one message about any that were left out. */
+async function installFonts(os, win, files, here) {
+  const bad = []; let done = null, kept = true;
+  for (const file of files) {
+    if (file.size > MAX_FONT) { bad.push(`${file.name}: larger than ${formatBytes(MAX_FONT)}`); continue; }
+    if (userFonts.files.size >= MAX_FONTS) { bad.push(`${file.name}: ${MAX_FONTS} fonts are the most this folder keeps`); continue; }
+    try {
+      const bytes = await file.arrayBuffer(), f = readFont(bytes, file.name); if (!f) { bad.push(`${file.name}: not a font file`); continue; }
+      if (userFonts.files.has(faceName(f)) || (here.includes(f.family) && !userFonts.of(f.family).length)) { bad.push(`${faceName(f)}: already installed. To install a new version, first remove the old one.`); continue; }
+      kept = (await userFonts.add({ ...f, file: file.name.slice(0, 120), bytes })) && kept; done = f.family;
+    } catch { bad.push(`${file.name}: this browser cannot use it`); }
+  }
+  if (win.closed) return done;
+  if (bad.length) os.dialogs.error(`These fonts were not installed:\n\n${bad.slice(0, 8).join('\n')}`, 'Install Font', win); else if (done && !kept) os.dialogs.alert({ title: 'Install Font', owner: win, text: 'The font is in use, but this browser could not save it for your next visit.' });
+  return done;
+}
 register({
   id: 'fonts', name: 'Fonts', icon: 'fonts', category: null, width: 600, height: 470, minWidth: 300, minHeight: 260, keywords: 'typeface text letters',
   open(win, args, os) {
     if (args.font) {
       const f = args.font; win.setTitle(`${f} (Font sample)`); const line = (n) => h('p', { style: { font: `${n}px "${f}"` } }, h('small', { 'aria-hidden': 'true' }, n), 'The quick brown fox jumps over the lazy dog. 1234567890');
-      win.body.append(h('div', { class: 'font-sheet scroll', tabIndex: 0, 'data-autofocus': '' }, h('h2', { style: { fontFamily: `"${f}"` } }, f), h('p', { class: 'font-set', style: { fontFamily: `"${f}"` } }, 'abcdefghijklmnopqrstuvwxyz', h('br'), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', h('br'), '1234567890.:,;(\'"*!?\')'), [12, 18, 24, 36, 48, 60, 72].map(line)), h('div', { class: 'button-row' }, btn('Print', () => os.print(h('article', { class: 'print-text' }, win.body.querySelector('.font-sheet').cloneNode(true)), `${f} font sample`)), btn('Done', () => win.close()))); win.keys({ Escape: () => { win.close(); } }); return;
+      win.body.append(h('div', { class: 'font-sheet scroll', tabIndex: 0, 'data-autofocus': '' }, h('h2', { style: { fontFamily: `"${f}"` } }, f), about(f), h('p', { class: 'font-set', style: { fontFamily: `"${f}"` } }, 'abcdefghijklmnopqrstuvwxyz', h('br'), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', h('br'), '1234567890.:,;(\'"*!?\')'), [12, 18, 24, 36, 48, 60, 72].map(line)), h('div', { class: 'button-row' }, btn('Print', () => os.print(h('article', { class: 'print-text' }, win.body.querySelector('.font-sheet').cloneNode(true)), `${f} font sample`)), btn('Done', () => win.close()))); win.keys({ Escape: () => { win.close(); } }); return;
     }
-    const all = installed().sort((a, b) => a.localeCompare(b)), s = win.scope, find = h('input', { type: 'search', class: 'field', 'aria-label': 'Find a font', placeholder: 'Find a font' }), grid = h('div', { role: 'listbox', tabIndex: 0, 'aria-label': 'Fonts', 'data-autofocus': '' }), status = h('div', { class: 'statusbar', role: 'status' }, h('span'));
-    const like = h('select', { class: 'field', 'aria-label': 'List fonts by similarity to' }, all.map((f) => h('option', { value: f }, f))), likeRow = h('div', { class: 'font-like' }, h('span', { 'aria-hidden': 'true' }, 'List fonts by similarity to:'), like), shapes = new Map();
+    let all = installed(); const s = win.scope, find = h('input', { type: 'search', class: 'field', 'aria-label': 'Find a font', placeholder: 'Find a font' }), grid = h('div', { role: 'listbox', tabIndex: 0, 'aria-label': 'Fonts', 'data-autofocus': '' }), status = h('div', { class: 'statusbar', role: 'status' }, h('span'));
+    const like = h('select', { class: 'field', 'aria-label': 'List fonts by similarity to' }), likeRow = h('div', { class: 'font-like' }, h('span', { 'aria-hidden': 'true' }, 'List fonts by similarity to:'), like), shapes = new Map();
     let sel = all[0], shown = all; const view = () => settings.get('fontsView'), open = () => sel && launch('fonts', { font: sel });
     /** How far apart two fonts are: the mean difference between the widths of their letters. */
     const apart = (a, b) => { const x = shapeOf(a), y = shapeOf(b); return x.reduce((t, w, i) => t + Math.abs(w - y[i]), 0) / x.length; }, shapeOf = (f) => { if (!shapes.has(f)) shapes.set(f, letterWidths(f)); return shapes.get(f); };
@@ -144,22 +163,30 @@ register({
       grid.replaceChildren(...shown.map((f) => h('div', { class: 'font-card', role: 'option', id: `fn${win.id}-${all.indexOf(f)}`, 'aria-selected': 'false', dataset: { font: f } }, h('span', { class: 'aa', 'aria-hidden': 'true', style: { fontFamily: `"${f}"` } }, 'Aa'), h('b', null, f), near ? h('small', null, words(apart(f, like.value))) : h('small', { 'aria-hidden': 'true', style: { fontFamily: `"${f}"` } }, 'The quick brown fox jumps over the lazy dog'))));
       if (!shown.length) grid.append(h('p', { class: 'empty-note' }, 'No font has that name.')); status.firstChild.textContent = `${shown.length} font${shown.length === 1 ? '' : 's'}`; mark();
     };
+    const fill = () => { const was = like.value; like.replaceChildren(...all.map((f) => h('option', { value: f }, f))); if (all.includes(was)) like.value = was; };
+    const mine = () => !!sel && userFonts.of(sel).length > 0;
+    const install = async (files) => { const last = await installFonts(os, win, files, all); if (!last || win.closed) return; find.value = ''; sel = last; draw(); mark(true); grid.focus(); os.announce(`${last} was installed.`); };
+    const choose = async () => { const files = await pickFiles('.ttf,.otf,.woff,.woff2,font/*', true); if (files.length && !win.closed) install(files); };
+    const remove = async () => { if (!mine()) return; const f = sel; if (await os.dialogs.confirm({ title: 'Windows Fonts Folder', owner: win, icon: 'question', text: `Are you sure you want to delete the font ${f}?`, buttons: [{ label: '&Yes', value: true }, { label: '&No', value: false }] })) { await userFonts.remove(f); os.announce(`${f} was deleted.`); } if (!win.closed) grid.focus(); };
     const pick = (e) => { const o = e.target.closest('[role="option"]'); if (o) { sel = o.dataset.font; mark(); } return o; };
     s.on(grid, 'click', (e) => { if (pick(e) && (os.wm.compact || settings.get('singleClick'))) open(); }); s.on(grid, 'dblclick', (e) => { if (pick(e) && !os.wm.compact && !settings.get('singleClick')) open(); });
-    s.on(grid, 'contextmenu', (e) => { if (!pick(e)) return; e.preventDefault(); e.stopPropagation(); os.menu([{ label: '&Open', bold: true, action: open }], { x: e.clientX, y: e.clientY }, { label: sel }); });
+    s.on(grid, 'contextmenu', (e) => { if (!pick(e)) return; e.preventDefault(); e.stopPropagation(); os.menu([{ label: '&Open', bold: true, action: open }, { sep: true }, { label: '&Delete', disabled: !mine(), action: remove }], { x: e.clientX, y: e.clientY }, { label: sel }); });
     s.on(grid, 'keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); open(); return; } if (!shown.length) return;
+      if (e.key === 'Enter') { e.preventDefault(); open(); return; } if (e.key === 'Delete') { e.preventDefault(); remove(); return; } if (!shown.length) return;
       const tiles = [...grid.querySelectorAll('[role="option"]')], row = Math.max(1, tiles.filter((o) => o.offsetTop === tiles[0].offsetTop).length), i = shown.indexOf(sel), to = { ArrowRight: i + 1, ArrowLeft: i - 1, ArrowDown: i + row, ArrowUp: i - row, Home: 0, End: shown.length - 1 }[e.key];
       if (to !== undefined) { e.preventDefault(); if (shown[to]) { sel = shown[to]; mark(true); } } else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) { const next = [...shown.slice(i + 1), ...shown.slice(0, i + 1)].find((f) => f.toLowerCase().startsWith(e.key.toLowerCase())); if (next) { sel = next; mark(true); } }
     });
     const viewItems = () => [['icons', 'Lar&ge Icons'], ['list', '&List'], ['similar', 'List Fonts By &Similarity'], ['details', '&Details']].map(([id, label]) => ({ label, radio: view() === id, action: () => settings.set('fontsView', id) }));
     win.branded = true;
     win.setMenu(() => [
-      { label: '&File', items: [{ label: '&Open', disabled: !sel, action: open }, { sep: true }, { label: '&Close', action: () => win.close() }] },
+      { label: '&File', items: [{ label: '&Open', disabled: !sel, action: open }, { label: '&Delete', shortcut: 'Del', disabled: !mine(), action: remove }, { sep: true }, { label: '&Install New Font...', action: choose }, { sep: true }, { label: '&Close', action: () => win.close() }] },
       { label: '&View', items: viewItems() },
       { label: '&Tools', items: [{ label: 'Folder &Options...', action: () => launch('folderopts') }] },
       { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }] },
     ]);
+    s.on(win.body, 'dragover', (e) => { if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); e.stopPropagation(); } });
+    s.on(win.body, 'drop', (e) => { if (e.dataTransfer?.files.length) { e.preventDefault(); e.stopPropagation(); install([...e.dataTransfer.files]); } });
+    s.on(userFonts, 'change', () => { all = installed(); shapes.clear(); fill(); draw(); }); fill();
     s.on(settings, 'fontsView', draw); like.addEventListener('change', draw);
     find.addEventListener('input', draw); win.body.append(...panelBars(os, win, viewItems), h('div', { class: 'toolbar' }, find), likeRow, grid, status); draw();
   },

@@ -1,5 +1,6 @@
 // The parts of Paint that hold something above the page until it is set down:
 // selections, text, polygons and curves.
+import { withInstalled } from '../core/user-fonts.js';
 import { dropColor, hexToRgb } from '../core/paint-engine.js';
 import { h, clamp } from '../core/util.js';
 
@@ -46,7 +47,7 @@ export function createExtras(p) {
   const drop = () => { sel = text = pts = curve = null; frame.hidden = true; paper.querySelector('.paint-text')?.remove(); p.bar.hidden = true; wipe(); };
 
   // ---- Text ----
-  const font = h('select', { class: 'field', 'aria-label': 'Font' }, FONTS.map((f) => h('option', null, f))), size = h('select', { class: 'field', 'aria-label': 'Font size' }, [8, 10, 12, 14, 18, 24, 36, 48, 72].map((n) => h('option', { selected: n === 18 }, n)));
+  const font = h('select', { class: 'field', 'aria-label': 'Font' }, withInstalled(FONTS).map((f) => h('option', null, f))), size = h('select', { class: 'field', 'aria-label': 'Font size' }, [8, 10, 12, 14, 18, 24, 36, 48, 72].map((n) => h('option', { selected: n === 18 }, n)));
   const flag = (label, t, st) => { const b = h('button', { type: 'button', class: 'tool-btn', 'aria-label': label, title: label, 'aria-pressed': 'false', style: st }, t); b.addEventListener('click', () => { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); styleText(); text?.area.focus(); }); return b; };
   const bold = flag('Bold', 'B', { fontWeight: 700 }), italic = flag('Italic', 'I', { fontStyle: 'italic' }), on = (b) => b.getAttribute('aria-pressed') === 'true';
   p.bar.append(font, size, bold, italic);
