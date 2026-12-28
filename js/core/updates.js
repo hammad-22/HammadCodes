@@ -17,6 +17,7 @@ export async function check({ protocol = location.protocol, get = fetch, wait = 
 
 /** What was added, newest first. */
 export const HISTORY = [
+  ['2026-12-28', 'Tilt Tray', 'Roll a steel ball through a tray full of drain holes. There are 9,999 boards, in Start, Games.'],
   ['2026-12-28', 'Battery alarms', 'On a laptop, Power Options can warn you when the battery runs low, and stand by or hibernate then.'],
   ['2026-12-28', 'Pointers of your own', 'Mouse Properties can change each pointer, add a shadow, save schemes, and find the pointer when you press Ctrl.'],
   ['2026-12-28', 'Command Prompt Properties', 'Set the cursor, font, size and colors from the menu under its icon. F7 lists the commands you typed, and XCOPY, FC and DOSKEY are new.'],
