@@ -271,18 +271,27 @@ register({
 // ---- Folder Options ----
 /** Every kind of file, and the program that opens it. */
 function fileTypes(os, win, s) {
-  const all = knownTypes(); let at = all.includes('txt') ? 'txt' : all[0];
+  const types = () => [...new Set([...knownTypes(), ...Object.keys(s.draft.fileTypes)])].sort(); let all = types(), at = all.includes('txt') ? 'txt' : all[0];
   const list = h('div', { class: 'ft-list scroll', role: 'listbox', 'aria-label': 'Registered file types', tabIndex: 0 }), name = h('legend'), pic = h('span'), opens = h('b');
   const kind = (ext) => kindOf({ type: 'file', name: `x.${ext}` }), app = () => appForFile(`x.${at}`, s.draft.fileTypes);
-  const change = btn('Change...', async () => { const got = await chooseProgram(os, { type: 'file', name: `x.${at}`, content: null }, { owner: win, kind: true, now: app()?.id }); if (got && !win.closed) { s.set('fileTypes', associate(s.draft.fileTypes, at, got.id)); draw(); } });
+  const change = btn('Change...', async () => { const got = await chooseProgram(os, { type: 'file', name: `x.${at}`, content: 'x' }, { owner: win, kind: true, now: app()?.id }); if (got && !win.closed) { s.set('fileTypes', associate(s.draft.fileTypes, at, got.id)); draw(); } });
   const restore = btn('Restore', () => { s.set('fileTypes', associate(s.draft.fileTypes, at, null)); draw(); (restore.disabled ? change : restore).focus(); });
+  /** A new ending, such as .foo, and the program that opens it. It is kept with OK or Apply. */
+  const add = btn('New...', async () => {
+    const got = await os.dialogs.prompt({ title: 'Create New Extension', text: 'File extension:', owner: win, validate: (v) => { const e = v.trim().replace(/^\./, '').toLowerCase(); return !/^[a-z0-9]{1,12}$/.test(e) ? 'An extension is 1 to 12 letters or digits.' : all.includes(e) ? `Windows already knows .${e} files.` : ''; } });
+    if (got == null || win.closed) return; const e = got.trim().replace(/^\./, '').toLowerCase();
+    const pick = await chooseProgram(os, { type: 'file', name: `x.${e}`, content: 'x' }, { owner: win, kind: true }); if (!pick || win.closed) return;
+    s.set('fileTypes', associate(s.draft.fileTypes, e, pick.id)); at = e; draw(); list.querySelector('[aria-selected="true"]').scrollIntoView({ block: 'nearest' }); list.focus();
+  });
+  const drop = btn('Delete', () => { const i = all.indexOf(at); s.set('fileTypes', associate(s.draft.fileTypes, at, null)); at = types()[Math.max(0, i - 1)]; draw(); list.focus(); });
   const draw = () => {
+    all = types(); const mine = !knownTypes().includes(at); drop.disabled = !mine;
     const top = list.scrollTop; list.replaceChildren(...all.map((e) => h('div', { class: 'pick', role: 'option', id: `ft${win.id}-${e}`, 'aria-selected': String(e === at), onclick: () => { at = e; draw(); } }, icon(iconFor({ type: 'file', name: `x.${e}` }), 16), h('span', null, e.toUpperCase()), h('span', null, kind(e))))); list.scrollTop = top;
-    list.setAttribute('aria-activedescendant', `ft${win.id}-${at}`); const a = app(); name.textContent = `Details for "${at.toUpperCase()}" files`; pic.replaceChildren(icon(a?.icon || 'file', 16)); opens.textContent = a?.name || 'No program'; restore.disabled = !Object.hasOwn(s.draft.fileTypes, at); change.disabled = openers(`x.${at}`).length < 2;
+    list.setAttribute('aria-activedescendant', `ft${win.id}-${at}`); const a = app(); name.textContent = `Details for "${at.toUpperCase()}" files`; pic.replaceChildren(icon(a?.icon || 'file', 16)); opens.textContent = a?.name || 'No program'; restore.disabled = mine || !Object.hasOwn(s.draft.fileTypes, at); change.disabled = openers(`x.${at}`, 'x').length < 2;
   };
   listKeys(list, () => all, () => at, (e) => { at = e; draw(); list.querySelector('[aria-selected="true"]').scrollIntoView({ block: 'nearest' }); });
   draw(); win.scope.timeout(() => list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }), 0);
-  return h('div', { class: 'display-tab' }, h('div', { class: 'ft-head', 'aria-hidden': 'true' }, h('span', null, 'Extensions'), h('span', null, 'File Types')), list, h('fieldset', null, name, h('p', { class: 'ft-opens' }, 'Opens with:', pic, opens), h('div', { class: 'button-row' }, change, restore)));
+  return h('div', { class: 'display-tab' }, h('p', { class: 'ft-title', 'aria-hidden': 'true' }, 'Registered file types:'), h('div', { class: 'ft-head', 'aria-hidden': 'true' }, h('span', null, 'Extensions'), h('span', null, 'File Types')), list, h('div', { class: 'button-row' }, add, drop), h('fieldset', null, name, h('p', { class: 'ft-opens' }, 'Opens with:', pic, opens), h('div', { class: 'button-row' }, change, restore)));
 }
 register({
   id: 'folderopts', name: 'Folder Options', icon: 'folder-open', category: null, width: 440, height: 500, minWidth: 300, minHeight: 340, resizable: false, sheet: true, single: true, keywords: 'extension hidden files single click tasks view',

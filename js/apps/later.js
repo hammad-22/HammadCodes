@@ -4,7 +4,7 @@
 // Each file exports `app`, with the open() that js/core/registry.js describes.
 import { later } from '../core/registry.js';
 
-later(() => import('./media.js'), { id: 'media', name: 'Media Player', icon: 'media', category: 'Accessories', width: 640, height: 460, minWidth: 310, minHeight: 330, exts: ['track', 'mp3', 'wav', 'ogg', 'm4a', 'flac', 'm3u'], keywords: 'playlist music audio sound mp3 visualizer video movie film mp4' });
+later(() => import('./media.js'), { id: 'media', name: 'Windows Media Player', icon: 'media', category: 'Accessories', width: 640, height: 460, minWidth: 310, minHeight: 330, exts: ['track', 'mp3', 'wav', 'ogg', 'm4a', 'flac', 'm3u'], keywords: 'playlist music audio sound mp3 visualizer video movie film mp4' });
 later(() => import('./wordpad.js'), { id: 'wordpad', name: 'WordPad', icon: 'wordpad', category: 'Accessories', width: 640, height: 480, minWidth: 300, minHeight: 260, exts: ['rtf', 'doc'], keywords: 'write rich text document word processor' });
 later(() => import('./paint.js'), { id: 'paint', name: 'Paint', icon: 'paint', category: 'Accessories', width: 720, height: 560, minWidth: 310, minHeight: 300, keywords: 'draw picture image' });
 later(() => import('./sounds.js'), { id: 'sounds', name: 'Sounds and Audio Devices', icon: 'sounds', category: null, width: 480, height: 540, minWidth: 320, minHeight: 440, resizable: false, sheet: true, single: true, keywords: 'volume mute sound scheme wav speakers microphone voice hardware' });

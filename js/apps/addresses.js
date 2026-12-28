@@ -91,7 +91,7 @@ register({
       if (c) list.setAttribute('aria-activedescendant', `ab${win.id}-${c.id}`); else list.removeAttribute('aria-activedescendant');
       tree.hidden = !settings.get('contactTree'); bProps.disabled = bSend.disabled = !c; bDelete.disabled = !c || c === HAMMAD;
       status.firstChild.textContent = query ? `${items.length} item${items.length === 1 ? '' : 's'} with "${query}"` : `${items.length} item${items.length === 1 ? '' : 's'}`;
-      win.setTitle(group ? `Address Book - ${own().find((x) => x.id === group).name}` : 'Address Book');
+      win.setTitle(group ? `Address Book - ${own().find((x) => x.id === group).name}` : 'Address Book - Main Identity');
     }
     const walk = (ids, id, k) => { const i = ids.indexOf(id), to = { ArrowUp: i - 1, ArrowDown: i + 1, Home: 0, End: ids.length - 1 }[k]; return to === undefined || !ids.length ? undefined : ids[Math.max(0, Math.min(ids.length - 1, to))]; };
     tree.addEventListener('click', (e) => { const o = e.target.closest('[role="option"]'); if (o) { group = o.dataset.id || null; query = null; draw(); } }); tree.addEventListener('dblclick', () => group && launch('contactprops', { id: group }));

@@ -34,7 +34,7 @@ export const app = {
       if (!item) return;
       halt();
       const scope = s.child('playback'), ch = channel(scope, 0.0001, 'music');
-      if (!ch) { scope.dispose(); dialogs.error('This browser cannot play sound.', 'Media Player', win); return; }
+      if (!ch) { scope.dispose(); dialogs.error('This browser cannot play sound.', 'Windows Media Player', win); return; }
       if (ch.ctx.state !== 'running') ch.ctx.resume?.().catch(() => {});
       ch.fade(1, 0.02);
       const an = ch.ctx.createAnalyser();
@@ -60,7 +60,7 @@ export const app = {
         scope.add(() => { a.pause(); a.removeAttribute('src'); a.load(); src.disconnect(); });
         scope.on(a, 'ended', () => ended());
         scope.on(a, 'loadedmetadata', () => { item.length = a.duration; if (from) a.currentTime = Math.min(from, a.duration || from); paintList(); });
-        const bad = () => { if (run !== r) return; stop(); dialogs.error(`Media Player cannot play "${item.title}". The file may be damaged, or this browser may not support its format.`, 'Media Player', win); };
+        const bad = () => { if (run !== r) return; stop(); dialogs.error(`Windows Media Player cannot play "${item.title}". The file may be damaged, or this browser may not support its format.`, 'Windows Media Player', win); };
         scope.on(a, 'error', bad);
         a.play().catch((err) => { if (err.name === 'NotAllowedError') { if (run === r) pause(); } else if (err.name !== 'AbortError') bad(); });
       }
@@ -132,7 +132,7 @@ export const app = {
       sub.textContent = { playing: 'Playing', paused: 'Paused', stopped: 'Ready' }[state] + (it?.kind === 'track' ? ', made for this site' : it?.kind === 'radio' ? ' live' : '');
       playBtn.replaceChildren(glyph(state === 'playing' ? 'pause' : 'play'));
       playBtn.setAttribute('aria-label', state === 'playing' ? 'Pause' : 'Play'); playBtn.title = state === 'playing' ? 'Pause' : 'Play';
-      win.setTitle(it && state !== 'stopped' ? `${it.title} - Media Player` : 'Media Player');
+      win.setTitle(it && state !== 'stopped' ? `${it.title} - Windows Media Player` : 'Windows Media Player');
       stage.classList.toggle('show-art', state === 'stopped' || (view === 'none' && !it?.video));
       tick(); band();
     }
@@ -197,7 +197,7 @@ export const app = {
     function addFiles(files, playNow = true) {
       const isVideo = (f) => f.type.startsWith('video/') || VIDEO.some((e) => f.name.toLowerCase().endsWith(`.${e}`));
       const ok = [...files].filter((f) => f.type.startsWith('audio/') || isVideo(f) || AUDIO.slice(1).some((e) => f.name.toLowerCase().endsWith(`.${e}`)));
-      if (!ok.length) { if (files.length) dialogs.error('Media Player cannot play those files. Try MP3, WAV, OGG, M4A, MP4 or WebM.', 'Media Player', win); return; }
+      if (!ok.length) { if (files.length) dialogs.error('Windows Media Player cannot play those files. Try MP3, WAV, OGG, M4A, MP4 or WebM.', 'Windows Media Player', win); return; }
       const first = list.length;
       for (const f of ok) { const url = URL.createObjectURL(f); s.add(() => URL.revokeObjectURL(url)); list.push({ kind: 'file', url, video: isVideo(f), title: f.name.replace(/\.[^.]+$/, ''), length: 0 }); }
       paintList();
@@ -211,15 +211,15 @@ export const app = {
     const fill = (songList) => { halt(); list.splice(0, list.length, ...songList); at = 0; pos = 0; state = 'stopped'; paintList(); start(0); };
     function openList(n) {
       const wanted = fromM3u(n.content), got = wanted.map((w) => { const f = vfs.resolve(w.path, n.parent), x = f?.type === 'file' && songOf(f); return x ? { ...x, title: w.title || x.title, length: x.length || w.length } : null; }).filter(Boolean), lost = wanted.length - got.length;
-      if (!got.length) { dialogs.error(wanted.length ? `None of the ${wanted.length} songs in "${n.name}" are on this computer.` : `"${n.name}" is an empty playlist.`, 'Media Player', win); return; }
-      show('now'); fill(got); if (lost) dialogs.alert({ title: 'Media Player', owner: win, icon: 'info', text: `${lost} song${lost === 1 ? '' : 's'} in "${n.name}" could not be found, so Media Player left ${lost === 1 ? 'it' : 'them'} out.` });
+      if (!got.length) { dialogs.error(wanted.length ? `None of the ${wanted.length} songs in "${n.name}" are on this computer.` : `"${n.name}" is an empty playlist.`, 'Windows Media Player', win); return; }
+      show('now'); fill(got); if (lost) dialogs.alert({ title: 'Windows Media Player', owner: win, icon: 'info', text: `${lost} song${lost === 1 ? '' : 's'} in "${n.name}" could not be found, so Windows Media Player left ${lost === 1 ? 'it' : 'them'} out.` });
     }
     async function saveList() {
       const all = files(), kept = list.map((x) => { const n = x.kind === 'track' ? all.find((k) => k.content === x.id) : x.node && vfs.get(x.node); return n && { path: vfs.path(n.id), title: x.title, length: x.length }; }).filter(Boolean), lost = list.length - kept.length;
-      if (!kept.length) { dialogs.error('A playlist can only hold songs that are saved in Windows. These songs are only on your own computer.', 'Media Player', win); return; }
+      if (!kept.length) { dialogs.error('A playlist can only hold songs that are saved in Windows. These songs are only on your own computer.', 'Windows Media Player', win); return; }
       const r = await dialogs.file({ mode: 'save', title: 'Save Playlist', owner: win, name: 'My Playlist', folder: 'music', filters: [{ label: 'Playlist (*.m3u)', exts: ['m3u'] }], defaultExt: 'm3u' }); if (!r || win.closed) return;
-      try { vfs.write(r.parent, r.name, toM3u(kept)); } catch (err) { dialogs.error(err.message, 'Media Player', win); return; }
-      if (lost) dialogs.alert({ title: 'Media Player', owner: win, icon: 'info', text: `The playlist was saved without ${lost} song${lost === 1 ? '' : 's'} from your own computer, which Windows cannot keep.` });
+      try { vfs.write(r.parent, r.name, toM3u(kept)); } catch (err) { dialogs.error(err.message, 'Windows Media Player', win); return; }
+      if (lost) dialogs.alert({ title: 'Windows Media Player', owner: win, icon: 'info', text: `The playlist was saved without ${lost} song${lost === 1 ? '' : 's'} from your own computer, which Windows cannot keep.` });
     }
     function openNode(id) {
       const f = vfs.get(id);
@@ -228,7 +228,7 @@ export const app = {
       const c = String(f.content);
       let i = -1;
       if (track(c)) i = list.findIndex((x) => x.id === c); else if (c.startsWith('data:audio/')) { list.push(songOf(f)); i = list.length - 1; }
-      if (i < 0) { dialogs.error(`"${f.name}" is not a sound that Media Player can play.`, 'Media Player', win); return; }
+      if (i < 0) { dialogs.error(`"${f.name}" is not a sound that Windows Media Player can play.`, 'Windows Media Player', win); return; }
       go(i, true);
     }
     const openFile = async () => { const r = await dialogs.file({ mode: 'open', owner: win, folder: 'music', filters: [{ label: 'Audio and playlists', exts: [...AUDIO, 'm3u'] }] }); if (r) openNode(r.node.id); };
@@ -238,14 +238,14 @@ export const app = {
     const library = h('div', { class: 'mp-page scroll', hidden: true }), chooser = h('div', { class: 'mp-page scroll', hidden: true }), radio = h('div', { class: 'mp-page scroll', hidden: true });
     const tune = (id) => { show('now'); fill([{ kind: 'radio', id, title: STATIONS.find((x) => x.id === id).name, n: Math.floor(Math.random() * 1e6), length: 0 }]); };
     const paintRadio = () => radio.replaceChildren(h('p', null, h('strong', null, 'Featured stations')), ...STATIONS.map((x) => h('button', { type: 'button', class: 'mp-station', onclick: () => tune(x.id) }, icon('media', 32), h('span', null, h('b', null, x.name), h('span', null, x.about)), h('span', { class: 'mp-air' }, list[at]?.id === x.id && state === 'playing' ? 'On now' : 'Play'))), h('p', null, 'These stations do not come from the internet. This page writes each song as it plays, so they never run out.'), h('p', null, h('button', { type: 'button', class: 'mp-link', onclick: () => { show('now'); fill(ours()); } }, 'Back to the usual playlist')));
-    const nav = h('div', { class: 'mp-nav', role: 'tablist', 'aria-label': 'Media Player', 'aria-orientation': 'vertical' }, [['now', 'Now Playing'], ['library', 'Media Library'], ['radio', 'Radio Tuner'], ['skins', 'Skin Chooser']].map(([id, t]) => h('button', { type: 'button', role: 'tab', dataset: { page: id }, onclick: () => show(id) }, t)));
+    const nav = h('div', { class: 'mp-nav', role: 'tablist', 'aria-label': 'Windows Media Player', 'aria-orientation': 'vertical' }, [['now', 'Now Playing'], ['library', 'Media Library'], ['radio', 'Radio Tuner'], ['skins', 'Skin Chooser']].map(([id, t]) => h('button', { type: 'button', role: 'tab', dataset: { page: id }, onclick: () => show(id) }, t)));
     s.on(nav, 'keydown', (e) => { const d = { ArrowDown: 1, ArrowUp: -1, ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); const l = [...nav.children], n = l[(l.indexOf(document.activeElement) + d + l.length) % l.length]; n.click(); n.focus(); });
     const files = () => vfs.search('*', { from: 'root' }).filter((n) => n.type === 'file' && !n.link && AUDIO.includes(extOf(n.name))), lists = () => vfs.search('*.m3u', { from: 'root' }).filter((n) => n.type === 'file' && !n.link);
     function paintLibrary() {
       const mine = list.map((x, i) => [x, i]).filter(([x]) => x.kind === 'file' && x.url.startsWith('blob:')), row = (name, where, len, fn) => h('button', { type: 'button', class: 'mp-song', onclick: fn }, h('span', null, name), h('span', null, where), h('span', null, len));
       library.replaceChildren(h('div', { class: 'mp-song head', 'aria-hidden': 'true' }, h('span', null, 'Title'), h('span', null, 'Where'), h('span', null, 'Length')), ...files().map((n) => row(n.name.replace(/\.[^.]+$/, ''), vfs.path(n.parent), track(String(n.content)) ? formatTime(track(String(n.content)).duration) : '', () => { show('now'); openNode(n.id); })), ...lists().map((n) => row(n.name.replace(/\.[^.]+$/, ''), 'Playlist', `${fromM3u(n.content).length} song${fromM3u(n.content).length === 1 ? '' : 's'}`, () => openNode(n.id))), ...mine.map(([x, i]) => row(x.title, 'Your computer', x.length ? formatTime(x.length) : '', () => { show('now'); go(i, true); })), h('p', null, h('button', { type: 'button', class: 'mp-link', onclick: () => { show('now'); fill([...ours(), ...files().filter((n) => !track(String(n.content))).map(songOf).filter(Boolean)]); } }, 'Play all music')), h('p', null, h('button', { type: 'button', class: 'mp-link', onclick: openLocal }, 'Add music from your computer...'), ' Your files stay on your computer.'));
     }
-    const paintSkins = () => chooser.replaceChildren(h('p', null, 'Pick a look for Media Player.'), h('div', { class: 'mp-skins', role: 'radiogroup', 'aria-label': 'Skins' }, SKINS.map(([id, t]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(settings.get('mediaSkin') === id), dataset: { skin: id }, onclick: () => { settings.set('mediaSkin', id); chooser.querySelector(`[data-skin="${id}"]`)?.focus(); } }, h('span', { class: 'mp-swatch', 'aria-hidden': 'true' }), t))), h('p', null, h('button', { type: 'button', class: 'mp-link', onclick: () => setSmall(true) }, 'Switch to skin mode')));
+    const paintSkins = () => chooser.replaceChildren(h('p', null, 'Pick a look for Windows Media Player.'), h('div', { class: 'mp-skins', role: 'radiogroup', 'aria-label': 'Skins' }, SKINS.map(([id, t]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(settings.get('mediaSkin') === id), dataset: { skin: id }, onclick: () => { settings.set('mediaSkin', id); chooser.querySelector(`[data-skin="${id}"]`)?.focus(); } }, h('span', { class: 'mp-swatch', 'aria-hidden': 'true' }), t))), h('p', null, h('button', { type: 'button', class: 'mp-link', onclick: () => setSmall(true) }, 'Switch to skin mode')));
     function show(id) { page = id; main.hidden = id !== 'now'; library.hidden = id !== 'library'; chooser.hidden = id !== 'skins'; radio.hidden = id !== 'radio'; if (id === 'radio') paintRadio(); if (id === 'library') paintLibrary(); if (id === 'skins') paintSkins(); for (const b of nav.children) { const on = b.dataset.page === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; } }
     function setSmall(on) {
       if (on === small) return;
@@ -255,13 +255,13 @@ export const app = {
     }
     // Skin mode has no frame, so the player carries its own buttons. Its menus are behind the first one and the right button.
     const knob = (label, sign, fn, extra = {}) => h('button', { type: 'button', class: 'mp-knob', 'aria-label': label, title: label, onclick: fn, ...extra }, svg(`<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="${sign}" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`));
-    const skinMenu = (at) => os.menu(menus(), at, { label: 'Media Player' });
+    const skinMenu = (at) => os.menu(menus(), at, { label: 'Windows Media Player' });
     const top = h('div', { class: 'mp-top-bar' }, knob('Menu', 'M2 3h8M2 6h8M2 9h8', (e) => skinMenu({ anchor: e.currentTarget, side: 'below' }), { 'aria-haspopup': 'menu' }), h('span', { class: 'mp-grip', 'aria-hidden': 'true' }), knob('Full mode', 'M2 5V2h8v8H7M2 6h4v4H2z', () => setSmall(false)), knob('Minimize', 'M2 9h8', () => win.minimize()), knob('Close', 'M2.500 2.500l7 7M9.500 2.500l-7 7', () => win.close()));
     s.on(win.el, 'contextmenu', (e) => { if (small && !e.target.closest('input')) { e.preventDefault(); e.stopPropagation(); skinMenu({ x: e.clientX, y: e.clientY }); } });
     s.on(window, 'resize', () => { if (small && os.wm.compact) setSmall(false); }); // a phone has no room for windows that are not full
     // While the player is minimized, its controls wait on the taskbar.
     const mini = (n, label, fn) => h('button', { type: 'button', class: 'mini-btn', 'aria-label': label, title: label, onclick: fn }, glyph(n)), miniPlay = mini('play', 'Play', () => toggle());
-    const miniBand = h('div', { class: 'mini-player', role: 'group', 'aria-label': 'Media Player' }, mini('prev', 'Previous', () => step(-1)), miniPlay, mini('stop', 'Stop', () => stop()), mini('next', 'Next', () => step(1)), h('button', { type: 'button', class: 'mini-btn', 'aria-label': 'Restore Media Player', title: 'Restore Media Player', onclick: () => win.restore() }, icon('media', 16)));
+    const miniBand = h('div', { class: 'mini-player', role: 'group', 'aria-label': 'Windows Media Player' }, mini('prev', 'Previous', () => step(-1)), miniPlay, mini('stop', 'Stop', () => stop()), mini('next', 'Next', () => step(1)), h('button', { type: 'button', class: 'mini-btn', 'aria-label': 'Restore Windows Media Player', title: 'Restore Windows Media Player', onclick: () => win.restore() }, icon('media', 16)));
     function band() { const on = win.minimized && settings.get('miniPlayer'), busy = state === 'playing'; miniPlay.replaceChildren(glyph(busy ? 'pause' : 'play')); miniPlay.title = busy ? 'Pause' : 'Play'; miniPlay.setAttribute('aria-label', miniPlay.title); miniBand.title = list[at]?.title || ''; if (on !== miniBand.isConnected) os.taskbar.band(miniBand, on); }
     win.on('minimize', () => band()); win.on('restore', () => band()); s.on(settings, 'miniPlayer', () => band()); s.add(() => os.taskbar.band(miniBand, false));
     const paintSkin = () => { root.dataset.skin = settings.get('mediaSkin'); if (page === 'skins') paintSkins(); };
@@ -272,7 +272,7 @@ export const app = {
       { label: '&View', items: [{ label: '&Full Mode', radio: !small, action: () => setSmall(false) }, { label: '&Skin Mode', radio: small, disabled: win.maximized || os.wm.compact, action: () => setSmall(true) }, { label: 'F&ull Screen', shortcut: 'Alt+Enter', disabled: !document.fullscreenEnabled || small, action: full }, { sep: true }, { label: 'Visuali&zations', items: viewItems() }, { label: '&Now Playing Tools', items: toolItems() }, { sep: true }, { label: '&Mini player on the taskbar when minimized', checked: settings.get('miniPlayer'), action: () => settings.set('miniPlayer', !settings.get('miniPlayer')) }] },
       { label: '&Play', items: [{ label: state === 'playing' ? '&Pause' : '&Play', shortcut: 'Ctrl+P', action: toggle }, { label: '&Stop', shortcut: 'Ctrl+S', disabled: state === 'stopped', action: stop }, { sep: true }, { label: 'Pre&vious', shortcut: 'Ctrl+B', action: () => step(-1) }, { label: '&Next', shortcut: 'Ctrl+F', action: () => step(1) }, { sep: true }, { label: 'Play Spee&d', items: SPEEDS.map(([v, t]) => ({ label: t, radio: speed === v, disabled: list[at]?.kind !== 'file', action: () => { speed = v; if (run?.audio) run.audio.playbackRate = v; } })) }, { label: '&Mute', shortcut: 'F8', checked: settings.get('muted'), action: () => settings.set('muted', !settings.get('muted')) }, { sep: true }, { label: 'S&huffle', shortcut: 'Ctrl+H', checked: shuffle, action: () => order('shuffle') }, { label: '&Repeat', checked: repeat, action: () => order('repeat') }] },
       { label: '&Tools', items: [{ label: '&Search for Media Files...', icon: 'search', action: () => launch('search', { kind: 'media' }) }, { label: '&Volume Control...', icon: 'volume', action: () => launch('volume') }, { label: 'Show &Dancer', icon: 'dancer', action: () => launch('dancer') }, { label: 'Sounds and &Audio Devices...', icon: 'sounds', action: () => launch('sounds', { tab: 'volume' }) }] },
-      { label: '&Help', items: [{ label: '&About the music', icon: 'media', action: () => dialogs.alert({ title: 'Media Player', owner: win, icon: 'media', text: 'Golden Hour, Contact Sheet and Night Exposure are original pieces that Media Player performs live with your browser\'s own synthesizer.\n\nYou can also open your own audio files. They stay on your computer.' }) }, { label: '&All shortcuts', action: () => launch('help') }] },
+      { label: '&Help', items: [{ label: '&About the music', icon: 'media', action: () => dialogs.alert({ title: 'Windows Media Player', owner: win, icon: 'media', text: 'Golden Hour, Contact Sheet and Night Exposure are original pieces that Windows Media Player performs live with your browser\'s own synthesizer.\n\nYou can also open your own audio files. They stay on your computer.' }) }, { label: '&All shortcuts', action: () => launch('help') }] },
     ];
     const flip = (key, label, d) => h('button', { type: 'button', class: 'mp-flip', 'aria-label': label, title: label, onclick: () => order(key) }, svg(`<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.800"/></svg>`));
     const flips = { shuffle: flip('shuffle', 'Shuffle', 'M2 6h3l7 8h5M2 14h3l7-8h5M14.500 3.500L17 6l-2.500 2.500M14.500 11.500L17 14l-2.500 2.500'), repeat: flip('repeat', 'Repeat', 'M4 11V8q0-3 3-3h9M13.500 2.500L16 5l-2.500 2.500M16 9v3q0 3-3 3H4M6.500 12.500L4 15l2.500 2.500') };

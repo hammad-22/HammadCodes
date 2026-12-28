@@ -15,7 +15,7 @@ const PICTURES = [['meadow', 'Meadow', 126632, 'meadow-1920'], ['golden', 'Golde
 
 const DESKTOP_LINKS = [
   ['about', 'About Me'], ['resume', 'Resume'], ['projects', 'My Projects'], ['contact', 'Contact Me'], ['browser', 'Internet Explorer'],
-  ['orbit', 'Deep Orbit Pinball'], ['pinball', 'Darkroom Pinball'], ['media', 'Media Player'], ['paint', 'Paint'],
+  ['orbit', 'Deep Orbit Pinball'], ['pinball', 'Darkroom Pinball'], ['media', 'Windows Media Player'], ['paint', 'Paint'],
 ];
 
 export const README = `Welcome to Windows.
@@ -98,7 +98,10 @@ export function refreshSeeds(tree, seen = null) {
   }
   for (const n of Object.values(tree.nodes)) {
     const now = fresh[n.id];
-    if (now && n.type === 'file' && n.modified === n.created) n.content = now.content;
+    if (!now || n.type !== 'file' || n.modified !== n.created) continue;
+    n.content = now.content;
+    // a shortcut to a program follows the program's name, unless something else has that name
+    if (n.link && n.parent === now.parent && n.name !== now.name && !Object.values(tree.nodes).some((k) => k.parent === n.parent && k.name.toLowerCase() === now.name.toLowerCase())) n.name = now.name;
   }
   return tree;
 }

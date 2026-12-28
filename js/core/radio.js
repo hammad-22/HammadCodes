@@ -1,4 +1,4 @@
-// Radio for Media Player: stations whose songs are written while they play, so nothing comes over the network.
+// Radio for Windows Media Player: stations whose songs are written while they play, so nothing comes over the network.
 import { build } from './tracks.js';
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11], MINOR = [0, 2, 3, 5, 7, 8, 10], PENTA = [0, 2, 4, 7, 9];

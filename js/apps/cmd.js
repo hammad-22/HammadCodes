@@ -1,11 +1,12 @@
 import { dateText, timeText } from '../core/region.js';
 import { isText } from '../core/pictures.js';
-import { launch, allApps, getApp } from '../core/registry.js';
+import { launch, allApps, getApp, appForFile, knownTypes, openers } from '../core/registry.js';
 import { h, isEditable, formatBytes } from '../core/util.js';
 import { wildcard, completionTarget } from '../core/console-lang.js';
 import { createScript } from '../core/shell-script.js';
 import { ROOT, TRASH, extOf } from '../core/vfs.js';
 import { settings } from '../core/settings.js';
+import { associate } from '../shell/openwith.js';
 import { person } from '../content.js';
 import { services, SERVICES } from '../core/services.js';
 import { runCommand, findTarget } from './system.js';
@@ -13,7 +14,7 @@ import { isGuest, shortName } from '../core/account.js';
 import { allVars } from '../core/environment.js';
 
 const COLORS = ['#0c0c0c', '#1d3f9e', '#1c8a2c', '#2a8a94', '#a02318', '#7d3a8f', '#a47c12', '#c9cdd6', '#767b87', '#6d9dff', '#6fdc63', '#79dfe8', '#ff7a68', '#d08bff', '#ffe27a', '#ffffff'];
-const HELP = [['ATTRIB', 'Shows or changes file attributes: ATTRIB +R -H file.'], ['CALL', 'Runs a batch file, or a label inside one, and comes back.'], ['CD', 'Shows or changes the current folder.'], ['CHKDSK', 'Checks the disk and shows how full it is.'], ['CLS', 'Clears the screen.'], ['COLOR', 'Sets text and background colors, as in COLOR 0A.'], ['COPY', 'Copies a file.'], ['DATE', 'Shows the date.'], ['DEL', 'Moves files to the Recycle Bin.'], ['DIR', 'Lists files and folders.'], ['ECHO', 'Shows text, or writes it to a file with > or >>.'], ['EXIT', 'Closes this window. EXIT /B ends a batch file.'], ['FIND', 'Finds text in a file: FIND "text" file.'], ['FOR', 'Repeats a command: FOR %i IN (*.txt) DO TYPE "%i".'], ['GOTO', 'Goes to a :label in a batch file.'], ['HELP', 'Shows this list. HELP DIR tells about one command.'], ['HOSTNAME', 'Shows the name of this computer.'], ['IF', 'Runs a command when something is true: IF EXIST a.txt DEL a.txt.'], ['IPCONFIG', 'Shows the network connection.'], ['MD', 'Makes a folder.'], ['MORE', 'Shows text one screen at a time.'], ['MOVE', 'Moves a file or folder.'], ['NET', 'Lists, starts and stops services: NET START, NET STOP name. NET SEND name text shows a message.'], ['PATH', 'Shows where Windows looks for programs.'], ['PAUSE', 'Waits for a key.'], ['PROMPT', 'Changes the prompt: PROMPT $T $P$G.'], ['RD', 'Removes a folder.  RD /S removes one that is not empty.'], ['REM', 'Starts a note in a batch file.'], ['REN', 'Renames a file or folder.'], ['SET', 'Shows or sets variables: SET X=1, SET /A X+=1, SET /P NAME=Who? '], ['SHUTDOWN', 'Turns Windows off with -s, restarts it with -r, logs off with -l or hibernates with -h.'], ['SORT', 'Puts lines in order: DIR /B | SORT.'], ['START', 'Opens a program, file, folder or site.'], ['SYSTEMINFO', 'Shows facts about this computer.'], ['TASKKILL', 'Ends a program by number: TASKKILL 3.'], ['TASKLIST', 'Lists running programs.'], ['TIME', 'Shows the time.'], ['TITLE', 'Sets the window title.'], ['TREE', 'Draws the folder tree.'], ['TYPE', 'Shows a text file.'], ['VER', 'Shows the version.'], ['VOL', 'Shows the name of the disk.'], ['WHOAMI', 'Shows who this desktop belongs to.']];
+const HELP = [['ASSOC', 'Shows or changes which program opens a kind of file: ASSOC .txt=WordPad.'], ['ATTRIB', 'Shows or changes file attributes: ATTRIB +R -H file.'], ['CALL', 'Runs a batch file, or a label inside one, and comes back.'], ['CD', 'Shows or changes the current folder.'], ['CHKDSK', 'Checks the disk and shows how full it is.'], ['CLS', 'Clears the screen.'], ['COLOR', 'Sets text and background colors, as in COLOR 0A.'], ['COPY', 'Copies a file.'], ['DATE', 'Shows the date.'], ['DEL', 'Moves files to the Recycle Bin.'], ['DIR', 'Lists files and folders.'], ['ECHO', 'Shows text, or writes it to a file with > or >>.'], ['EXIT', 'Closes this window. EXIT /B ends a batch file.'], ['FIND', 'Finds text in a file: FIND "text" file.'], ['FOR', 'Repeats a command: FOR %i IN (*.txt) DO TYPE "%i".'], ['GOTO', 'Goes to a :label in a batch file.'], ['HELP', 'Shows this list. HELP DIR tells about one command.'], ['HOSTNAME', 'Shows the name of this computer.'], ['IF', 'Runs a command when something is true: IF EXIST a.txt DEL a.txt.'], ['IPCONFIG', 'Shows the network connection.'], ['MD', 'Makes a folder.'], ['MORE', 'Shows text one screen at a time.'], ['MOVE', 'Moves a file or folder.'], ['NET', 'Lists, starts and stops services: NET START, NET STOP name. NET SEND name text shows a message.'], ['PATH', 'Shows where Windows looks for programs.'], ['PAUSE', 'Waits for a key.'], ['PROMPT', 'Changes the prompt: PROMPT $T $P$G.'], ['RD', 'Removes a folder.  RD /S removes one that is not empty.'], ['REM', 'Starts a note in a batch file.'], ['REN', 'Renames a file or folder.'], ['SET', 'Shows or sets variables: SET X=1, SET /A X+=1, SET /P NAME=Who? '], ['SHUTDOWN', 'Turns Windows off with -s, restarts it with -r, logs off with -l or hibernates with -h.'], ['SORT', 'Puts lines in order: DIR /B | SORT.'], ['START', 'Opens a program, file, folder or site.'], ['SYSTEMINFO', 'Shows facts about this computer.'], ['TASKKILL', 'Ends a program by number: TASKKILL 3.'], ['TASKLIST', 'Lists running programs.'], ['TIME', 'Shows the time.'], ['TITLE', 'Sets the window title.'], ['TREE', 'Draws the folder tree.'], ['TYPE', 'Shows a text file.'], ['VER', 'Shows the version.'], ['VOL', 'Shows the name of the disk.'], ['WHOAMI', 'Shows who this desktop belongs to.']];
 
 export const app = {
   open(win, args, os) {
@@ -53,6 +54,15 @@ export const app = {
     const cmds = {
       help: (a) => { if (!a.length) return HELP.map(([k, v]) => `${k.padEnd(12)}${v}`); const one = HELP.find(([k]) => k === a[0].toUpperCase()); if (!one) throw new Error(`This command is not supported by the help utility.  Try "${a[0]} /?".`); return [one[1]]; },
       hostname: () => [HOST],
+      assoc: (a, rest) => {
+        const types = settings.get('fileTypes'), says = (e) => `.${e}=${appForFile(`x.${e}`)?.name || ''}`, line = rest.trim();
+        if (!line) return [...new Set([...knownTypes(), ...Object.keys(types)])].sort().map(says);
+        const m = /^\.([a-z0-9]{1,12})\s*(=?)\s*(.*)$/i.exec(line); if (!m) usage(); const e = m[1].toLowerCase(), to = m[3].replace(/"/g, '').trim().toLowerCase();
+        if (!m[2]) { if (m[3]) usage(); if (!appForFile(`x.${e}`)) throw new Error(`File association not found for extension .${e}`); return [says(e)]; }
+        if (!to) { settings.set('fileTypes', associate(types, e, null)); return appForFile(`x.${e}`) ? [says(e)] : []; }
+        const app = openers(`x.${e}`, 'x').find((x) => [x.id, x.name.toLowerCase()].includes(to)); if (!app) throw new Error(`${m[3].trim()} cannot open .${e} files.`);
+        settings.set('fileTypes', associate(types, e, app.id)); return [says(e)];
+      },
       vol: () => [' Volume in drive C is Windows'],
       path: (a, rest) => { if (rest.trim()) { script.put('PATH', rest.trim().replace(/^=/, '')); return []; } return [`PATH=${script.get('PATH') || ''}`]; },
       prompt: (a, rest) => { script.put('PROMPT', rest.trim() || '$P$G'); return []; },

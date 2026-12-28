@@ -1,5 +1,5 @@
 // Original Windows music, written as data. Each track is a list of timed notes
-// that the Media Player hands to the sound manager a moment before they sound.
+// that Windows Media Player hands to the sound manager a moment before they sound.
 import { TRACKS } from './vfs-seed.js';
 
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);

@@ -1,4 +1,4 @@
-// Dancer: somebody small who stands on the desktop and dances to Media Player.
+// Dancer: somebody small who stands on the desktop and dances to Windows Media Player.
 // The steps are in js/core/dance.js. Three dancers, all from the darkroom.
 import { launch } from '../core/registry.js';
 import { h, reducedMotion } from '../core/util.js';
@@ -80,7 +80,7 @@ export const app = {
       { label: 'Dance &Style', items: [['mix', 'A bit of everything'], ...STYLES.map((id) => [id, DANCES[id].name])].map(([id, name]) => ({ label: name, radio: get().style === id, action: () => set({ style: id }) })) },
       { label: '&Size', disabled: compact(), items: SIZES.map(([id, name]) => ({ label: name, radio: get().size === id, action: () => set({ size: id }) })) },
       { label: '&Always on Top', checked: get().top, action: () => set({ top: !get().top }) }, { sep: true },
-      { label: 'Open &Media Player', icon: 'media', action: () => launch('media') }, { sep: true }, { label: '&Close', action: () => win.close() },
+      { label: 'Open Windows &Media Player', icon: 'media', action: () => launch('media') }, { sep: true }, { label: '&Close', action: () => win.close() },
     ];
     const menu = (where) => os.menu(items(), where, { label: 'Dancer' });
     let drag = null;

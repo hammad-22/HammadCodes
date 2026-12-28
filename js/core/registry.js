@@ -135,9 +135,9 @@ export function iconFor(node) {
   if (node.app) return apps.get(node.app.id)?.icon || 'file';
   return KIND_ICONS[extOf(node.name)] || 'file';
 }
-/** The name to show for a file: without its ending when Folder Options hides the known ones. */
+/** The name to show for a file: without its ending when Folder Options hides the known ones. An Internet shortcut never shows its own. */
 export function shownName(node) {
-  if (!settings.get('hideExt') || node.type !== 'file' || node.app || node.link) return node.name;
+  if (node.type !== 'file' || node.app || node.link || !(settings.get('hideExt') || /\.url$/i.test(node.name))) return node.name;
   const [base, ext] = splitName(node.name);
   return base && KIND_NAMES[ext.slice(1).toLowerCase()] ? base : node.name;
 }

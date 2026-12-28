@@ -17,6 +17,7 @@ export async function check({ protocol = location.protocol, get = fetch, wait = 
 
 /** What was added, newest first. */
 export const HISTORY = [
+  ['2026-12-28', 'File types of your own', 'Folder Options can add a file extension and choose what opens it, and so can the ASSOC command.'],
   ['2026-12-28', 'Set Program Access and Defaults', 'Choose which programs open web pages, pictures, text and sounds. Add or Remove Programs sorts by how often you use each one.'],
   ['2026-12-28', 'Taskbar settings', 'Pictures of the taskbar follow your choices, and windows can cover the taskbar if you like.'],
   ['2026-12-28', 'Whiteboard', 'Draw, type and point on pages that two tabs of this browser can share live.'],
@@ -28,7 +29,7 @@ export const HISTORY = [
   ['2026-12-27', 'Swatchbook', 'A new game: swap two swatches to line up three of a color. Network Connections and Scheduled Tasks have the standard buttons and an Address bar.'],
   ['2026-12-27', 'Scanner and Camera Wizard', 'Takes pictures with your own camera, or copies them from a phone. Search and Printers have the standard buttons and an Address bar.'],
   ['2026-12-27', 'Alarm Clock and CD Label Maker', 'Alarms, a timer and a stopwatch, and covers and disc labels to print. Sounds can test the left and right speaker.'],
-  ['2026-12-27', 'Dancer and Wallpaper Changer', 'Somebody small who dances to Media Player, and a slide show for the desktop. Display Properties has Color quality, and Task Manager has its Performance gauges.'],
+  ['2026-12-27', 'Dancer and Wallpaper Changer', 'Somebody small who dances to Windows Media Player, and a slide show for the desktop. Display Properties has Color quality, and Task Manager has its Performance gauges.'],
   ['2026-12-27', 'Light Leak', 'A game: pull curtains across a darkroom until the print develops. Ten rooms, four kinds of light.'],
   ['2026-12-27', 'Windows Journal and Sticky Notes', 'Write with a pen, a finger or the mouse, highlight, rub out, and move ink around. From Windows XP Tablet PC Edition.'],
   ['2026-12-27', 'WordPad Options and more', 'Units, word wrap and toolbars in WordPad, recent files in WordPad and Paint, Favorites and History in Windows Explorer, and inserting and mixing in Sound Recorder.'],

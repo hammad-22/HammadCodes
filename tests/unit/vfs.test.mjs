@@ -134,3 +134,7 @@ test('a new built-in shortcut reaches a returning visitor once, and a deleted on
 test('no phone number is published anywhere in the files', () => {
   for (const n of Object.values(seedTree().nodes)) assert.doesNotMatch(n.content || '', /\d{3}[-. )]+\d{3}[-. ]+\d{4}/, n.name);
 });
+test('an old desktop shortcut follows its program to a new name, unless it was renamed', () => {
+  const old = seedTree(), mine = seedTree(); old.nodes['lnk-media'].name = 'Media Player'; assert.equal(refreshSeeds(old).nodes['lnk-media'].name, 'Windows Media Player');
+  Object.assign(mine.nodes['lnk-media'], { name: 'Tunes', modified: mine.nodes['lnk-media'].created + 5 }); assert.equal(refreshSeeds(mine).nodes['lnk-media'].name, 'Tunes');
+});
