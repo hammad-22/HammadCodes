@@ -27,7 +27,7 @@ register({
 
 // ---- Services ----
 register({
-  id: 'services', name: 'Services', icon: 'services', category: 'System', width: 720, height: 420, minWidth: 310, minHeight: 280, single: true, keywords: 'services.msc start stop background messenger spooler themes audio',
+  id: 'services', name: 'Services', icon: 'services', category: 'System', width: 800, height: 420, minWidth: 310, minHeight: 280, single: true, keywords: 'services.msc start stop background messenger spooler themes audio',
   open(win, args, os) {
     let at = SERVICES[0].id;
     const side = h('div', { class: 'svc-side scroll' }), grid = h('div', { class: 'reg-values svc', role: 'listbox', tabIndex: 0, 'aria-label': 'Services', 'data-autofocus': '' }), now = () => SERVICES.find((s) => s.id === at);
@@ -36,8 +36,8 @@ register({
     const can = () => { const s = now(), on = services.running(at); return { start: !on && services.startup(at) !== 'disabled', stop: on && !s.fixed, restart: on && !s.fixed && services.startup(at) !== 'disabled' }; };
     function draw() {
       const s = now(), c = can(), link = (label, fn) => h('button', { type: 'button', class: 'text-link', onclick: () => { fn(); grid.focus(); } }, label);
-      grid.replaceChildren(h('div', { class: 'reg-row head', role: 'presentation' }, ['Name', 'Description', 'Status', 'Startup Type'].map((t) => h('span', null, t))), ...SERVICES.map((x) => h('div', { class: 'reg-row', role: 'option', id: `sv${win.id}-${x.id}`, 'aria-selected': String(x.id === at), dataset: { id: x.id } }, h('span', null, icon('services', 16), x.name), h('span', { title: x.text }, x.text), h('span', null, services.running(x.id) ? 'Started' : ''), h('span', null, START_TYPES[services.startup(x.id)]))));
-      grid.setAttribute('aria-activedescendant', `sv${win.id}-${at}`);
+      grid.replaceChildren(h('div', { class: 'reg-row head', role: 'presentation' }, ['Name', 'Description', 'Status', 'Startup Type', 'Log On As'].map((t) => h('span', null, t))), ...SERVICES.map((x) => h('div', { class: 'reg-row', role: 'option', id: `sv${win.id}-${x.id}`, 'aria-selected': String(x.id === at), dataset: { id: x.id } }, h('span', null, icon('services', 16), x.name), h('span', { title: x.text }, x.text), h('span', null, services.running(x.id) ? 'Started' : ''), h('span', null, START_TYPES[services.startup(x.id)]), h('span', null, 'Local System'))));
+      grid.setAttribute('aria-activedescendant', `sv${win.id}-${at}`); light();
       side.replaceChildren(h('h2', null, s.name), h('p', null, c.stop ? [link('Stop', stop), ' the service'] : null, c.restart ? [h('br'), link('Restart', restart), ' the service'] : null, c.start ? [link('Start', start), ' the service'] : null), h('p', null, 'Description:', h('br'), s.text));
     }
     const mark = (id) => { at = id; draw(); grid.querySelector('[aria-selected="true"]').scrollIntoView({ block: 'nearest' }); };
@@ -59,8 +59,11 @@ register({
     win.scope.on(grid, 'dblclick', (e) => { if (e.target.closest('[role=option]')) properties(); });
     win.scope.on(grid, 'contextmenu', (e) => { if (!e.target.closest('[role=option]')) return; e.preventDefault(); e.stopPropagation(); os.menu(items(), { x: e.clientX, y: e.clientY }, { label: 'Service' }); });
     win.scope.on(grid, 'keydown', (e) => { const i = SERVICES.findIndex((s) => s.id === at), to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: SERVICES.length - 1 }[e.key]; if (to !== undefined) { e.preventDefault(); if (SERVICES[to]) mark(SERVICES[to].id); } else if (e.key === 'Enter') { e.preventDefault(); properties(); } });
-    const save = () => download('Services.txt', new Blob([['Name\tDescription\tStatus\tStartup Type', ...SERVICES.map((s) => [s.name, s.text, services.running(s.id) ? 'Started' : '', START_TYPES[services.startup(s.id)]].join('\t'))].join('\r\n')], { type: 'text/plain' }));
+    const save = () => download('Services.txt', new Blob([['Name\tDescription\tStatus\tStartup Type\tLog On As', ...SERVICES.map((s) => [s.name, s.text, services.running(s.id) ? 'Started' : '', START_TYPES[services.startup(s.id)], 'Local System'].join('\t'))].join('\r\n')], { type: 'text/plain' }));
     win.setMenu(() => [{ label: '&File', items: [{ label: 'Export &List...', icon: 'save', action: save }, { sep: true }, { label: 'E&xit', action: () => win.close() }] }, { label: '&Action', items: items() }, help]);
+    const tool = (label, ic, fn) => h('button', { type: 'button', class: 'tool-btn', 'aria-label': label, title: label, onclick: fn }, icon(ic, 16)), tools = [['start', 'Start Service', 'play', start], ['stop', 'Stop Service', 'stop', stop], ['restart', 'Restart Service', 'refresh', restart]].map(([k, label, ic, fn]) => [k, tool(label, ic, fn)]);
+    const light = () => { const c = can(); for (const [k, b] of tools) b.disabled = !c[k]; };
+    if (!args.inside) win.body.append(h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Services' }, tool('Properties', 'text', properties), tool('Export List', 'save', save), h('span', { class: 'tool-sep' }), tools.map(([, b]) => b)));
     win.scope.on(services, 'change', draw); win.body.append(h('div', { class: 'info-main svc-main' }, side, grid)); draw();
   },
 });

@@ -322,6 +322,7 @@ const SCHEMA = {
   pinballScores: [[], (v) => Array.isArray(v) && v.length <= 10 && v.every((s) => record(s) && typeof s.name === 'string' && Number.isSafeInteger(s.score) && s.score >= 0)],
   orbitScores: [[], (v) => Array.isArray(v) && v.length <= 10 && v.every((s) => record(s) && typeof s.name === 'string' && Number.isSafeInteger(s.score) && s.score >= 0)],
   pinballSound: [true, bool],
+  runHistory: [[], (v) => Array.isArray(v) && v.length <= 26 && v.every((s) => typeof s === 'string' && s.length > 0 && s.length <= 300)],
   appUse: [{}, (v) => record(v) && Object.keys(v).length <= 300 && Object.values(v).every((x) => Array.isArray(x) && x.length === 2 && Number.isInteger(x[0]) && x[0] > 0 && /^\d{4}-\d\d-\d\d$/.test(x[1]))],
   recentApps: [[], (v) => Array.isArray(v) && v.every((s) => typeof s === 'string')],
 };

@@ -35,20 +35,29 @@ export function runCommand(os, raw) {
 register({
   id: 'run', name: 'Run', icon: 'run', category: null, width: 380, height: 0, resizable: false, single: true,
   open(win, args, os) {
-    const input = h('input', { class: 'field', type: 'text', id: `run-${win.id}`, autocomplete: 'off', spellcheck: false, 'data-autofocus': '' });
-    const ok = h('button', { type: 'submit', class: 'btn', disabled: true }, 'OK');
+    const past = () => settings.get('runHistory'), input = h('input', { class: 'field', type: 'text', id: `run-${win.id}`, autocomplete: 'off', spellcheck: false, maxLength: 300, 'data-autofocus': '', value: past()[0] || '' });
+    const ok = h('button', { type: 'submit', class: 'btn', disabled: !input.value }, 'OK');
+    const put = (v) => { input.value = v; ok.disabled = !v.trim(); input.focus(); input.select(); };
+    const drop = h('button', { type: 'button', class: 'addr-drop', tabIndex: -1, 'aria-label': 'Commands you used', 'aria-haspopup': 'menu', onclick: () => os.menu(past().length ? past().map((v) => ({ label: v.replace(/&/g, '&&'), action: () => put(v) })) : [{ label: '(Empty)', disabled: true, action() {} }], { anchor: input, side: 'below' }, { label: 'Commands you used' }) });
+    input.addEventListener('focus', () => input.select(), { once: true });
+    input.addEventListener('keydown', (e) => { // the arrows go through the list, as in any box with a list
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault(); if (e.altKey) { drop.click(); return; }
+      const l = past(), to = l[l.indexOf(input.value) + (e.key === 'ArrowDown' ? 1 : -1)]; if (to) put(to);
+    });
     input.addEventListener('input', () => { ok.disabled = !input.value.trim(); });
     const submit = (e) => {
       e.preventDefault();
       const v = input.value;
       if (!v.trim()) return;
-      if (runCommand(os, v)) win.close();
+      if (runCommand(os, v)) { const t = v.trim(); settings.set('runHistory', [t, ...past().filter((x) => x.toLowerCase() !== t.toLowerCase())].slice(0, 26)); win.close(); }
       else os.dialogs.error(`Windows cannot find "${v.trim()}". Make sure you typed the name correctly, and then try again.`, v.trim().slice(0, 40), win).then(() => input.select());
     };
     win.body.append(h('form', { class: 'run-form', onsubmit: submit }, h('div', { class: 'run-main' }, icon('run', 32), h('p', null, 'Type the name of a program, folder, document or project site, and Windows will open it.')),
-      h('div', { class: 'run-row' }, h('label', { for: input.id }, 'Open:'), input),
-      h('div', { class: 'button-row' }, ok, h('button', { type: 'button', class: 'btn', onclick: () => win.close() }, 'Cancel'), h('button', { type: 'button', class: 'btn', onclick: async () => { const r = await os.dialogs.file({ mode: 'open', title: 'Browse', owner: win }); if (r) { input.value = os.vfs.path(r.node.id); ok.disabled = false; } } }, 'Browse...'))));
+      h('div', { class: 'run-row' }, h('label', { for: input.id }, 'Open:'), h('div', { class: 'addr-box' }, input, drop)),
+      h('div', { class: 'button-row' }, ok, h('button', { type: 'button', class: 'btn', onclick: () => win.close() }, 'Cancel'), h('button', { type: 'button', class: 'btn', onclick: async () => { const r = await os.dialogs.file({ mode: 'open', title: 'Browse', owner: win }); if (r) put(os.vfs.path(r.node.id)); } }, 'Browse...'))));
     win.keys({ Escape: () => { win.close(); } });
+    // it opens just above the Start button, once it has its size
+    queueMicrotask(() => { if (!win.closed && !os.wm.compact) win.setRect({ x: 8, y: Math.max(0, os.wm.area().h - win.rect.h - 8) }); });
   },
 });
 

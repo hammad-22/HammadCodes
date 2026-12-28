@@ -132,6 +132,8 @@ const ART = {
   error: () => badgeCircle('red', '#7d140a', `<path d="M16.500 16.500l15 15M31.500 16.500l-15 15" ${S('#fff', 5)}/>`),
   warning: () => `<path d="M21 6.500a3.500 3.500 0 0 1 6 0L44.500 38a3.500 3.500 0 0 1-3 5.200h-35a3.500 3.500 0 0 1-3-5.200z" ${F('amber')} ${S('#a8650a', 2)}/><path d="M24 17v12" ${S('#2b2205', 4.600)}/><circle cx="24" cy="36.500" r="2.700" fill="#2b2205"/>`,
   key: () => `<circle cx="15" cy="17" r="11" ${F('amber')} ${S('#8a5200', 1.600)}/><circle cx="12" cy="14" r="3.400" fill="#fff" ${S('#8a5200', 1.600)}/><path d="M22 25l17 17h5v-6h-5v-5h-5v-5h-4l-3-4z" ${F('amber')} ${S('#8a5200', 1.600)}/>`,
+  play: () => `<path d="M12 6l28 18-28 18z" fill="#26324a"/>`,
+  stop: () => `<path d="M9 9h30v30H9z" fill="#26324a"/>`,
   success: () => badgeCircle('green', '#256a13', `<path d="M14 25l7 7 13-15" fill="none" ${S('#fff', 5)}/>`),
 
   shutdown: () => `<rect x="4" y="4" width="40" height="40" rx="8" ${F('red')} ${S('#7d140a', 1.700)}/><path d="M16 17a11 11 0 1 0 16 0M24 11v13" fill="none" ${S('#fff', 4.400)}/>`,

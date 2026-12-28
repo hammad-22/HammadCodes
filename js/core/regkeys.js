@@ -34,7 +34,7 @@ const PLACES = {
   [`${USER}\\Printers`]: ['printers', 'pageSetup'],
   [`${CV}\\Explorer\\Advanced`]: ['rememberViews', 'folderViews', 'explorerView', 'picturesView', 'showHidden', 'singleClick', 'linkLines', 'newWindow', 'pathInTitle', 'pathInAddress', 'hideExt', 'infoTips', 'fontsView', 'restoreFolders', 'fileTypes', 'explorerPane', 'explorerFolders', 'explorerBar', 'explorerGroups', 'explorerColumns', 'explorerToolbar', 'explorerButtons', 'explorerAddress', 'explorerStatus', 'controlView', 'searchFriend'],
   [`${CV}\\Explorer\\Desktop`]: ['iconShadow', 'desktopIcons', 'deskComputer', 'deskDocuments', 'deskNetwork', 'menuEffect', 'menuShadow', 'dragFull', 'hideUnderlines', 'iconPositions', 'autoArrange', 'alignToGrid', 'showVersion', 'shortcutPrefix', 'shortcutMark', 'thumbSize'],
-  [`${CV}\\Explorer\\StartMenu`]: ['startStyle', 'startLarge', 'startCount', 'startHover', 'startDocs', 'startPins', 'recentDocs', 'fileDialogView', 'recentApps', 'appUse', 'hiddenApps', 'removedApps'],
+  [`${CV}\\Explorer\\StartMenu`]: ['startStyle', 'startLarge', 'startCount', 'startHover', 'startDocs', 'startPins', 'recentDocs', 'fileDialogView', 'recentApps', 'appUse', 'runHistory', 'hiddenApps', 'removedApps'],
   [`${CV}\\Explorer\\Taskbar`]: ['lockTaskbar', 'autoHide', 'barOnTop', 'groupTaskbar', 'groupAt', 'addressBar', 'toolbars', 'magBand', 'magBandLevel', 'altTabPreview', 'balloonTips', 'taskbarRows', 'quickLaunch', 'quickItems', 'showClock', 'trayHide', 'trayRules'],
   [`${USER}\\Software\\Games\\Backgammon`]: ['backgammonLevel', 'backgammonHints'],
   [`${USER}\\Software\\Games\\Cards`]: ['solitaireDraw', 'solitaireOptions', 'solitaireBank', 'cardBack', 'freecellOptions', 'spiderSuits', 'spiderOptions', 'spiderSaved', 'heartsOptions', 'cardStats'],
