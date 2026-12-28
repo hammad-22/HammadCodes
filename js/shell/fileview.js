@@ -1,6 +1,7 @@
 // The icon view used by both the desktop and Explorer: selection, marquee,
 // keyboard, rename, drag and drop, touch and context menus.
 import { COLUMNS, attrsOf } from '../core/folder-view.js';
+import { briefcaseOf } from '../core/briefcase.js';
 import { isText, pictureSrc } from '../core/pictures.js';
 import { h, Emitter, modKey, isMac } from '../core/util.js';
 import { icon } from '../core/icons.js';
@@ -75,7 +76,7 @@ export class FileView extends Emitter {
     const next = new Map();
     const wanted = [];
     for (const n of list) {
-      const sig = `${this.mode}|${n.name}|${n.modified}|${iconFor(n)}|${n.hidden ?? ''}|${this.mode === 'thumbnails' && n.type === 'folder' ? this.#inside(n).map((k) => k.id + k.modified) : ''}|${n.binFull ?? ''}`;
+      const sig = `${this.mode}|${n.name}|${n.modified}|${iconFor(n)}|${n.hidden ?? ''}|${this.mode === 'thumbnails' && n.type === 'folder' ? this.#inside(n).map((k) => k.id + k.modified) : ''}|${n.binFull ?? ''}|${this.sigOf?.(n) ?? ''}`;
       let el = force ? null : this.#items.get(n.id);
       if (!el || el._sig !== sig) { el = this.#item(n); el._sig = sig; }
       next.set(n.id, el);
@@ -113,7 +114,7 @@ export class FileView extends Emitter {
     const pic = h('span', { class: 'fv-icon' }, isImage ? h('img', { src: pictureSrc(n.content), alt: '', class: 'fv-thumb', draggable: false }) : icon(special, size), this.mode === 'thumbnails' && n.type === 'folder' ? h('span', { class: 'fv-peek' }, this.#inside(n).map((k) => h('img', { src: pictureSrc(k.content), alt: '', draggable: false }))) : null, n.link ? h('span', { class: 'fv-shortcut' }, icon('shortcut', size > 20 ? 12 : 8)) : null);
     const name = h('span', { class: 'fv-name' }, shownName(n));
     const el = h('div', { class: 'fv-item', role: 'option', id: `${this.el.id || (this.el.id = `fv${Math.random().toString(36).slice(2, 8)}`)}-${n.id}`, 'aria-selected': 'false', dataset: { id: n.id }, title: infoTip(this.os.vfs, n) }, pic,
-      this.mode === 'tiles' ? h('span', { class: 'fv-text' }, name, h('span', { class: 'fv-sub' }, kindOf(n)), n.type === 'file' && !n.link ? h('span', { class: 'fv-sub' }, formatBytes(this.os.vfs.size(n.id))) : null) : name);
+      this.mode === 'tiles' ? h('span', { class: 'fv-text' }, name, h('span', { class: 'fv-sub' }, kindOf(n)), n.type === 'file' && !n.link ? h('span', { class: 'fv-sub' }, formatBytes(this.os.vfs.size(n.id))) : null, this.note?.(n) ? h('span', { class: 'fv-sub' }, this.note(n)) : null) : name);
     if (this.mode === 'details') el.append(...this.#columns().map(([id, , , num]) => h('span', { class: `fv-cell${num ? ' num' : ''}` }, this.#cell(n, id))));
     if (n.hidden) el.classList.add('hidden-file');
     if (n.type === 'folder' || isZip(n)) el.dataset.drop = n.id;
@@ -232,13 +233,13 @@ export class FileView extends Emitter {
       if (right) {
         const into = dest || (this.el.contains(document.elementFromPoint(ev.clientX, ev.clientY)) ? this.folder() : null), real = list.filter((id) => this.os.vfs.has(id) && this.os.vfs.get(id).parent), { files, vfs } = this.os;
         if (!into || !real.length || !vfs.has(into)) return;
-        const bin = into === TRASH, zip = vfs.get(into).type === 'file', put = (op) => files.transfer(real, into, op);
-        openMenu([{ label: '&Copy Here', bold: modKey(ev), disabled: bin, action: () => put('copy') }, { label: '&Move Here', bold: !modKey(ev), disabled: zip || into === this.folder() || real.some((id) => vfs.get(id).system), action: () => put('move') }, { label: 'Create &Shortcuts Here', disabled: bin || zip, action: () => files.shortcutsIn(real, into) }, { sep: true }, { label: 'Cancel', action: () => {} }], { x: ev.clientX, y: ev.clientY }, { label: 'Drop menu', opener: this.el });
+        const bin = into === TRASH, zip = vfs.get(into).type === 'file', put = (op) => files.transfer(real, into, op), sync = files.syncsInto(real, into);
+        openMenu([{ label: sync ? '&Make Sync Copy' : '&Copy Here', bold: sync || modKey(ev), disabled: bin, action: () => put('copy') }, { label: '&Move Here', bold: !sync && !modKey(ev), disabled: zip || into === this.folder() || real.some((id) => vfs.get(id).system), action: () => put('move') }, { label: 'Create &Shortcuts Here', disabled: bin || zip, action: () => files.shortcutsIn(real, into) }, { sep: true }, { label: 'Cancel', action: () => {} }], { x: ev.clientX, y: ev.clientY }, { label: 'Drop menu', opener: this.el });
         return;
       }
       if (!dest || dest === this.folder()) { if (!dest || to === this.el) this.onDrop?.(list, ev.clientX - start.x, ev.clientY - start.y); return; }
       const real = list.filter((id) => this.os.vfs.has(id) && this.os.vfs.get(id).parent);
-      if (real.length) this.os.files.transfer(real, dest, modKey(ev) ? 'copy' : 'move');
+      if (real.length) this.os.files.transfer(real, dest, modKey(ev) || this.os.files.syncsInto(real, dest) ? 'copy' : 'move');
     });
     s.on(window, 'pointercancel', () => s.dispose());
     s.on(window, 'blur', () => s.dispose());
@@ -325,6 +326,7 @@ export class FileView extends Emitter {
       one && node.type === 'folder' ? { label: 'Open Co&mmand Window Here', action: () => this.os.launch('cmd', { folder: node.id }) } : null,
       picture ? { label: 'Resi&ze Pictures', action: () => this.os.launch('resizer', { files: ids.filter((id) => pictureSrc(vfs.get(id)?.content)) }) } : null,
       picture ? { label: 'Make a &Web Slide Show', action: () => this.os.launch('slidewizard', { files: ids.filter((id) => pictureSrc(vfs.get(id)?.content)) }) } : null,
+      node.type === 'folder' && node.briefcase && one ? { label: '&Update All', action: () => files.updateBriefcase([node.id]) } : ids.some((id) => vfs.get(id)?.twin) && briefcaseOf(vfs, node.id) ? { label: '&Update', action: () => files.updateBriefcase(ids) } : null,
       one && isZip(node) ? { label: 'E&xtract All...', action: () => this.os.launch('extract', { file: node.id }) } : null,
       one && node.type === 'file' && !node.app && !node.name.endsWith('.sys') ? files.openWithMenu(node) : null,
       picture ? { label: 'Set as Desktop &Background', action: () => this.os.wallpaper.useImage(picture) } : null,

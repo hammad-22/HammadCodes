@@ -237,6 +237,16 @@ export class Vfs extends Emitter {
     this.#commit([id, n.parent]);
     return this.get(id);
   }
+  /** What a briefcase keeps with its files (see js/core/briefcase.js). Takes [id, { twin, briefcase }] pairs and saves once. */
+  mark(list) {
+    const ids = [];
+    for (const [id, marks] of list) {
+      const n = this.#need(id);
+      for (const k of ['twin', 'briefcase']) { if (marks[k] === undefined) continue; if (marks[k]) n[k] = structuredClone(marks[k]); else delete n[k]; }
+      ids.push(id);
+    }
+    if (ids.length) this.#commit(ids);
+  }
   move(id, parent) {
     const n = this.#need(id);
     this.#needFolder(parent);
@@ -266,17 +276,18 @@ export class Vfs extends Emitter {
     const now = Date.now();
     let name = n.name;
     if (n.parent === parent) { const [b, e] = splitName(name); name = n.type === 'folder' ? `Copy of ${name}` : `Copy of ${b}${e}`; name = [...name].slice(0, MAX_NAME).join(''); }
-    const clone = (src, dest, newName) => {
+    const clone = (src, dest, newName, tied) => {
       const c = { ...structuredClone(src), id: this.#newId(), parent: dest, name: newName, created: now };
       delete c.system;
       delete c.from;
+      if (!tied) delete c.twin; // only a whole briefcase takes its ties along
       this.#nodes[c.id] = c;
       if (!this.#kids.has(dest)) this.#kids.set(dest, new Set());
       this.#kids.get(dest).add(c.id);
-      for (const k of [...(this.#kids.get(src.id) || [])]) clone(this.#nodes[k], c.id, this.#nodes[k].name);
+      for (const k of [...(this.#kids.get(src.id) || [])]) clone(this.#nodes[k], c.id, this.#nodes[k].name, tied || !!src.briefcase);
       return c.id;
     };
-    const made = clone(n, parent, this.uniqueName(parent, name));
+    const made = clone(n, parent, this.uniqueName(parent, name), false);
     this.#commit([made, parent]);
     return this.get(made);
   }

@@ -9,6 +9,7 @@ import { settings } from '../core/settings.js';
 import { openZip, packNodes, zipContent, zipName } from '../core/zip-files.js';
 import { folderTree } from '../apps/explorer-parts.js';
 import { icon } from '../core/icons.js';
+import { briefcaseOf, plan, settle, tie } from '../core/briefcase.js';
 
 const MANY = 12; // from this many items on, the work shows how far it is
 
@@ -88,6 +89,18 @@ export function createFileOps(os) {
     newRich: (parent) => attempt('New Rich Text Document', () => vfs.create(parent, { name: 'New Rich Text Document.rtf', content: '{\\rtf1\\ansi }' }, { unique: true })),
     newText: (parent) => attempt('New Text Document', () => vfs.create(parent, { name: 'New Text Document.txt', content: '' }, { unique: true })),
     newZip: (parent) => attempt('New Compressed Folder', () => vfs.create(parent, { name: 'New Compressed (zipped) Folder.zip', content: zipContent([]) }, { unique: true })),
+    newBriefcase: (parent) => attempt('New Briefcase', () => { const n = vfs.mkdir(parent, 'New Briefcase', { unique: true }); vfs.mark([[n.id, { briefcase: 'new' }]]); return vfs.get(n.id); }),
+    /** Shows what would be brought up to date in a briefcase, or says that nothing has to be. */
+    async updateBriefcase(ids, owner) {
+      const root = ids.length && briefcaseOf(vfs, ids[0]); if (!root) return;
+      if (plan(vfs, ids).length) { launch('briefcase', { ids }); return; }
+      const whole = ids[0] === root, n = vfs.get(ids[0]), orphan = !whole && ids.length === 1 && !n.twin && n.type === 'file';
+      await dialogs.alert({ title: `Update ${vfs.get(root).name}`, owner, icon: 'info', text: whole ? (vfs.children(root).length ? `All files in "${n.name}" are up-to-date.` : `"${n.name}" is empty. Drag or copy files into it first.`) : orphan ? `"${n.name}" is an orphan. It has no original outside the Briefcase, so there is nothing to update.` : `${ids.length === 1 ? `"${n.name}" is` : 'The selected files are'} up-to-date.` });
+    },
+    /** True when dragging these here makes copies that can be updated later. */
+    syncsInto: (ids, parent) => { const root = vfs.has(parent) && briefcaseOf(vfs, parent); return !!root && !vfs.isInside(root, TRASH) && !ids.some((id) => vfs.get(id)?.briefcase || briefcaseOf(vfs, id) === root); },
+    /** Undo cannot go back past an update. */
+    forget() { steps.length = 0; },
     /** Send To > Compressed (zipped) Folder: packs copies beside the first item. */
     async zip(ids) {
       const nodes = live(ids); if (!nodes.length) return null;
@@ -104,6 +117,7 @@ export function createFileOps(os) {
       { label: '&Compressed (zipped) Folder', icon: 'zip', action: async () => after(await ops.zip(ids)) },
       { label: '&Desktop (create shortcut)', icon: 'desktop', disabled: ids.length !== 1, action: () => ops.shortcutTo(ids[0]) },
       { label: '&My Documents', icon: 'documents', disabled: live(ids).every((n) => n.parent === 'documents' || vfs.isInside('documents', n.id)), action: () => ops.transfer(ids, 'documents', 'copy') },
+      ...vfs.children('desktop').filter((n) => n.briefcase).map((n) => ({ label: n.name.replace(/&/g, '&&'), icon: 'briefcase', disabled: !ops.syncsInto(ids, n.id), action: () => ops.transfer(ids, n.id, 'copy') })),
     ],
     shortcutsIn: async (ids, parent) => { for (const id of ids) if (!(await ops.shortcutTo(id, parent))) break; },
     shortcutTo: (id, parent = 'desktop') => attempt('Create Shortcut', () => {
@@ -130,7 +144,7 @@ export function createFileOps(os) {
     async transfer(ids, parent, op, { owner } = {}) {
       if (isZip(vfs.get(parent))) return ops.addToZip(ids, parent);
       const out = [], from = new Map(), bin = parent === TRASH, answer = { all: false }; let merged = false;
-      const verb = op === 'move' ? 'Move' : 'Copy', act = (id, to) => (op === 'move' ? vfs.move(id, to) : vfs.copy(id, to));
+      const verb = op === 'move' ? 'Move' : 'Copy', ties = op === 'copy' && ops.syncsInto(ids, parent), act = (id, to) => { if (op === 'move') return vfs.move(id, to); const made = vfs.copy(id, to); if (ties) tie(vfs, id, made.id); return made; };
       /** True to go on, false to leave this one, null to stop. */
       const ask = async (n, old) => {
         if (answer.all) return true;
@@ -153,6 +167,7 @@ export function createFileOps(os) {
         const r = act(id, to); if (op === 'move' && !from.has(r.id)) from.set(r.id, { parent: n.parent, name: n.name }); if (to === parent) out.push(r.id); return true;
       };
       await steadily(bin ? 'Deleting' : op === 'move' ? 'Moving' : 'Copying', live(ids), { owner, to: parent }, async (n) => !!(await attempt(verb, () => one(n.id, parent))));
+      if (ties) settle(vfs, out);
       if (merged) steps.length = 0; // what was replaced is gone, so there is no way back
       else if (out.length && bin) did('Delete', () => { for (const id of out) if (vfs.get(id)?.parent === TRASH) vfs.restore(id); });
       else if (out.length && op === 'move') { const moved = out.filter((id) => from.get(id)?.parent !== parent); if (moved.length) did('Move', () => { for (const id of moved) { const f = from.get(id); if (vfs.has(id) && vfs.has(f.parent)) { vfs.move(id, f.parent); if (vfs.get(id).name !== f.name && !vfs.childNamed(f.parent, f.name)) vfs.rename(id, f.name); } } }); }
@@ -240,6 +255,7 @@ export function createFileOps(os) {
     newMenu: (parent, after) => [
       { label: '&Folder', icon: 'folder', action: async () => after(await ops.newFolder(parent)) },
       { label: '&Shortcut', icon: 'link', action: () => launch('addshortcut', { parent }) }, { sep: true },
+      { label: '&Briefcase', icon: 'briefcase', disabled: !!briefcaseOf(vfs, parent), action: async () => after(await ops.newBriefcase(parent)) },
       { label: '&Rich Text Document', icon: 'doc', action: async () => after(await ops.newRich(parent)) },
       { label: '&Text Document', icon: 'text', action: async () => after(await ops.newText(parent)) },
       { label: '&Compressed (zipped) Folder', icon: 'zip', action: async () => after(await ops.newZip(parent)) },

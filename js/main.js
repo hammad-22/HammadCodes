@@ -22,6 +22,9 @@ import { checkpoint, trimPoints } from './core/restore.js';
 import { services } from './core/services.js';
 import { watchEvents } from './core/eventlog.js';
 
+// Task Manager counts loaded files, and browsers stop listing them at 250.
+performance.setResourceTimingBufferSize?.(3000);
+
 const $ = (id) => document.getElementById(id);
 installIconDefs();
 

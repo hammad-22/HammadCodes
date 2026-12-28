@@ -1,6 +1,6 @@
 // Every program, for the tests that sweep through all of them. A test in
 // looks.spec.mjs fails when a new program is missing here.
-export const PROGRAMS = `explorer about resume projects contact run taskmgr display search tour help restore programs fonts unused printers printqueue addprinter camera remote remotepc photoprint netstatus netconn newconn eudcedit clipbrd compat wupdate components addplace tasks addtask taskprops
+export const PROGRAMS = `explorer about resume projects contact run taskmgr display search tour help restore programs fonts unused printers printqueue addprinter camera remote remotepc photoprint briefcase netstatus netconn newconn eudcedit clipbrd compat wupdate components addplace tasks addtask taskprops
   security regedit admintools compmgmt msconfig services perfmon eventvwr devmgr transfer addshortcut control sounds speech mouse users datetime access folderopts taskbar system notepad wordpad charmap viewer volume defrag cleanup backup hyperterm msinfo dxdiag winver
   osk narrator utilman zipfolder extract region power binprops inetopt magnifier cmd calculator browser mail messenger chat compose mailopt mailread addresses contactprops paint media recorder moviemaker mines reversi checkers solitaire
   whiteboard journal stickynotes alarm cdlabel analog dancer wpchanger inkwell lightleak swatchbook bowling tilt powercalc tweakui deskman resizer slidewizard freecell spider hearts spades backgammon pinball orbit`.split(/\s+/);
@@ -8,6 +8,7 @@ export const PROGRAMS = `explorer about resume projects contact run taskmgr disp
 export const arm = (page, ids = PROGRAMS) => page.evaluate(async (list) => {
   const v = XP.os.vfs; window.IDS = list;
   window.zipId ??= (await XP.os.files.zip(['readme'])).id; XP.os.wm.windows.slice().forEach((w) => w.destroy());
-  window.ARGS = { mailread: { id: 'welcome' }, zipfolder: { file: v.has(window.zipId) && window.zipId }, extract: { file: window.zipId }, taskprops: { task: 'look' } };
+  if (!v.has(window.bagId)) { const bag = v.mkdir('root', 'Bag'); v.mark([[bag.id, { briefcase: true }]]); const n = v.create('documents', { name: 'bagged.txt', content: 'one' }); await XP.os.files.transfer([n.id], bag.id, 'copy'); v.update(n.id, 'two'); window.bagId = bag.id; }
+  window.ARGS = { briefcase: { ids: [window.bagId] }, mailread: { id: 'welcome' }, zipfolder: { file: v.has(window.zipId) && window.zipId }, extract: { file: window.zipId }, taskprops: { task: 'look' } };
   XP.os.settings.set('tasks', [{ id: 'look', name: 'Paint', app: 'paint', when: 'daily', time: '09:00', day: 1, on: false, last: 0 }]);
 }, ids);

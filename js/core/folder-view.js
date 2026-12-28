@@ -3,6 +3,8 @@ const DAY = 86400000;
 
 /** Columns of the Details view after Name: [setting id, heading, width, right-aligned]. */
 export const COLUMNS = [['size', 'Size', 76, true], ['kind', 'Type', 120], ['modified', 'Date Modified', 140], ['created', 'Date Created', 140], ['attrs', 'Attributes', 74]];
+/** A briefcase has these before the others. */
+export const BRIEFCASE_COLUMNS = [['home', 'Sync Copy In', 150], ['sync', 'Status', 100]];
 export const attrsOf = (n) => `${n.readOnly ? 'R' : ''}${n.hidden ? 'H' : ''}${n.type === 'folder' ? 'D' : 'A'}`;
 
 const SIZES = [[0, 'Zero'], [10 * 1024, 'Tiny'], [100 * 1024, 'Small'], [1024 * 1024, 'Medium'], [Infinity, 'Large']];

@@ -65,6 +65,7 @@ const ART = {
 
   folder: () => folder(),
   zip: () => folder(`<path d="M21 13.500l6-.4 1.500 29-5.500.5z" ${F('steel')} ${S('#4b5a75', 1.100)}/><path d="M21.500 17l6-.4M21.700 21l6-.4M21.900 25l6-.4M22.100 29l6-.4" ${S('#39465f', 1.700)}/><rect x="21.500" y="31" width="7" height="8.500" rx="1.500" ${F('amber')} ${S('#7a4d08', 1.300)}/>`),
+  briefcase: () => `<path d="M17 15v-4a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v4" fill="none" ${S('#4a2f14', 3)}/><rect x="4" y="14" width="40" height="27" rx="4" ${F('amber')} ${S('#5f3a10', 1.300)}/><path d="M5 25c12 5 26 5 38 0v-6a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4z" fill="#fff" opacity=".22"/><path d="M4.500 25c12.500 5.500 26.500 5.500 39 0" fill="none" ${S('#5f3a10', 1.300)}/><rect x="20.500" y="24.500" width="7" height="7" rx="1.500" ${F('steel')} ${S('#4b5a75', 1.100)}/>`,
   'folder-open': () => `${folderBase}<path d="M10 24.500a3 3 0 0 1 2.700-2.300L46 20l-6.700 20a3 3 0 0 1-2.600 2L6 44z" ${F('folder')} ${S('#96680f')}/>`,
   documents: () => folder(`<path d="M26 22.500l9-.7 4 3.600-.6 13-13.400 1z" ${F('paper')} ${S('#6c83ab', 1.300)}/><path d="M29 29l7-.5M29 33l7-.5" ${S('#7b93bd', 1.700)}/>`),
   pictures: () => folder(`<path d="M22.500 25l17.500-1.200-1 13.200-16.800 1.300z" ${F('sky')} ${S('#fff', 2)}/><path d="M23 35.500l5-5 4 3 3-2.500 4 4-.2 1.800-16 1.200z" ${F('green')}/><circle cx="34.500" cy="27.800" r="1.900" fill="url(#g-sun)"/>`),

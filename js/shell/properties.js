@@ -6,6 +6,7 @@ import { compatOf, compatChecks, setCompat } from './compat.js';
 import { chooseProgram, setAlways } from './openwith.js';
 import { launch, iconFor, kindOf, getApp, appForFile, openers, FOLDER_PICTURES } from '../core/registry.js';
 import { TRASH, ROOT, isValidTree } from '../core/vfs.js';
+import { briefcaseOf, split, statusOf } from '../core/briefcase.js';
 
 export const ROOM = 5 * 1024 * 1024; // what browsers usually let one site keep
 
@@ -61,7 +62,20 @@ export function showProperties(os, id, tab) {
         const grid = h('div', { class: 'prop-icons', role: 'radiogroup', 'aria-label': 'Folder icon' }, ['', ...FOLDER_PICTURES].map((v) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(draft.icon === v), 'aria-label': v || 'Usual icon', title: v || 'Usual icon', dataset: { icon: v }, onclick: () => pick(v) }, icon(v || iconFor({ ...n, icon: '' }), 32))));
         return h('div', { class: 'prop-sheet' }, h('fieldset', null, h('legend', null, 'Folder icons'), h('p', null, 'Choose the picture this folder shows. The first one puts the usual icon back.'), grid));
       };
+      // A file in a briefcase says how it stands against its original.
+      const syncing = () => {
+        const sheet = h('div', { class: 'prop-sheet bc-sheet' }), b = (label, fn, off) => h('button', { type: 'button', class: 'btn', disabled: off, onclick: fn }, label);
+        const draw = () => {
+          const now = vfs.get(id); if (!now) return; const state = statusOf(vfs, id), o = now.twin && vfs.get(now.twin.id), there = o && !vfs.isInside(o.id, TRASH), was = document.activeElement?.textContent, mine = sheet.contains(document.activeElement);
+          sheet.replaceChildren(h('div', { class: 'prop-head' }, icon(iconFor(now), 32), h('strong', null, now.name)), h('div', { class: 'bc-state', role: 'status' }, icon(state === 'Orphan' ? 'info' : state === 'Up-to-date' ? 'success' : 'refresh', 24), h('span', null, h('b', null, state), h('br'), state === 'Orphan' ? 'This file is only in the Briefcase.' : state === 'Up-to-date' ? 'The copy and the original are the same.' : 'The copy and the original are different.')),
+            h('dl', null, row('In Briefcase:', formatDate(now.modified)), row('Original:', there ? `${vfs.path(o.id)}, ${formatDate(o.modified)}` : now.twin ? 'Deleted' : 'None')),
+            h('div', { class: 'button-row' }, b('Update...', () => os.files.updateBriefcase([id], win), state !== 'Needs updating'), b('Split from Original', () => { split(vfs, [id]); draw(); }, !now.twin), b('Find Original...', () => { done(null); launch('explorer', { folder: o.parent }); }, !there)));
+          if (mine) ([...sheet.querySelectorAll('button:enabled')].find((x) => x.textContent === was) || win.body.querySelector('[data-autofocus]')).focus();
+        };
+        win.scope.on(vfs, 'change', draw); draw(); return sheet;
+      };
       const defs = [{ id: 'general', label: 'General', build: id === ROOT ? disk : general }]; if (id === ROOT) defs.push({ id: 'tools', label: 'Tools', build: tools }); if (runs) defs.push({ id: 'compat', label: 'Compatibility', build: () => h('div', { class: 'prop-sheet' }, h('p', null, 'If you have problems with this program, try the settings it had on an older computer.'), h('fieldset', null, h('legend', null, 'Display settings'), compatChecks(look, changed)), h('p', { class: 'hint' }, 'A program that is open changes its colors at once. The window size is used the next time it starts.')) }); if (folder && !fixed) defs.push({ id: 'custom', label: 'Customize', build: custom });
+      if (!fixed && !n.briefcase && !n.app && briefcaseOf(vfs, id)) defs.push({ id: 'sync', label: 'Update Status', build: syncing });
       const t = tabs(defs, { label: win.title }), ok = h('button', { type: 'button', class: 'btn', 'data-autofocus': '', onclick: async () => { if (await commit()) done(null); } }, 'OK');
       name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } });
       win.body.append(t.strip, t.panel, h('div', { class: 'button-row' }, ok, h('button', { type: 'button', class: 'btn', onclick: () => done(null) }, 'Cancel'), fixed && !runs ? null : apply));

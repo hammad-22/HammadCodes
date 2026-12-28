@@ -131,7 +131,7 @@ export const isZip = (n) => n?.type === 'file' && !n.app && extOf(n.name) === 'z
 
 export function iconFor(node) {
   if (node.icon && node.type === 'folder' && FOLDER_PICTURES.includes(node.icon)) return node.icon;
-  if (node.type === 'folder') return FOLDER_ICONS[node.id] || 'folder';
+  if (node.type === 'folder') return node.briefcase ? 'briefcase' : FOLDER_ICONS[node.id] || 'folder';
   if (node.app) return apps.get(node.app.id)?.icon || 'file';
   return KIND_ICONS[extOf(node.name)] || 'file';
 }
@@ -142,7 +142,7 @@ export function shownName(node) {
   return base && KIND_NAMES[ext.slice(1).toLowerCase()] ? base : node.name;
 }
 export function kindOf(node) {
-  if (node.type === 'folder') return node.id === 'root' ? 'Local Disk' : 'File Folder';
+  if (node.type === 'folder') return node.id === 'root' ? 'Local Disk' : node.briefcase ? 'Briefcase' : 'File Folder';
   if (node.link) return 'Shortcut';
   const ext = extOf(node.name);
   return KIND_NAMES[ext] || (ext ? `${ext.toUpperCase()} File` : 'File');

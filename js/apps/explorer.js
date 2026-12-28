@@ -10,7 +10,8 @@ import { barButton, customBar } from '../shell/toolbar.js';
 import { addFavorite, builtIn, organizeFavorites, ownFavorites, sideBar, placeIcon as favIcon } from './internet.js';
 import { isPlace } from '../core/web-log.js';
 import { play } from '../core/sound.js';
-import { COLUMNS, attrsOf, groupOf } from '../core/folder-view.js';
+import { BRIEFCASE_COLUMNS, COLUMNS, attrsOf, groupOf } from '../core/folder-view.js';
+import { briefcaseOf, split, statusOf } from '../core/briefcase.js';
 import { COMPUTER, computerNode, computerPage, folderTree, driveDetails } from './explorer-parts.js';
 
 const FILM = ['filmstrip', 'Filmstri&p'];
@@ -29,12 +30,15 @@ register({
     const grouped = () => settings.get('explorerGroups');
     // Folders of pictures keep a view of their own: a filmstrip, or thumbnails where there are folders to show.
     const pictures = () => at !== COMPUTER && vfs.isInside(at, 'pictures');
+    /** The briefcase this folder is, or is in. */
+    const bag = () => (at === COMPUTER || vfs.isInside(at, TRASH) ? null : briefcaseOf(vfs, at));
+    const homeOf = (n) => { const o = n.twin && vfs.get(n.twin.id); return o && !vfs.isInside(o.id, TRASH) ? vfs.path(o.parent) : ''; }, syncOf = (n) => statusOf(vfs, n.id);
     const kept = () => (settings.get('rememberViews') && settings.get('folderViews')[at]) || {};
-    const viewHere = () => (kept().view && (kept().view !== 'filmstrip' || pictures()) ? kept().view : pictures() ? settings.get('picturesView') || (at === 'pictures' ? 'thumbnails' : 'filmstrip') : settings.get('explorerView'));
+    const viewHere = () => (kept().view && (kept().view !== 'filmstrip' || pictures()) ? kept().view : pictures() ? settings.get('picturesView') || (at === 'pictures' ? 'thumbnails' : 'filmstrip') : bag() ? bagView : settings.get('explorerView'));
     const sortHere = () => (kept().sort ? { key: kept().sort, dir: kept().dir } : { key: 'name', dir: 1 });
     /** Notes how this folder is shown, and lets go of folders that are gone. */
     const keep = (part) => { const all = Object.entries(settings.get('folderViews')).filter(([id]) => id !== at && exists(id)).slice(-79); settings.set('folderViews', Object.fromEntries([...all, [at, { ...settings.get('folderViews')[at], ...part }]])); };
-    let mode = viewHere();
+    let bagView = os.wm.compact ? 'tiles' : 'details', mode = viewHere();
     const nameOf = (n) => (n.id === ROOT ? 'Local Disk (C:)' : shownName(n));
     /** What the address bar says when nobody is typing in it. */
     const addressOf = (id) => (settings.get('pathInAddress') ? pathOf(id) : nameOf(nodeAt(id)));
@@ -68,7 +72,7 @@ register({
 
     const COMPARE = {
       name: (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }), size: (a, b) => vfs.size(a.id) - vfs.size(b.id),
-      kind: (a, b) => kindOf(a).localeCompare(kindOf(b)), modified: (a, b) => a.modified - b.modified, created: (a, b) => a.created - b.created, attrs: (a, b) => attrsOf(a).localeCompare(attrsOf(b)),
+      kind: (a, b) => kindOf(a).localeCompare(kindOf(b)), modified: (a, b) => a.modified - b.modified, created: (a, b) => a.created - b.created, attrs: (a, b) => attrsOf(a).localeCompare(attrsOf(b)), home: (a, b) => homeOf(a).localeCompare(homeOf(b)), sync: (a, b) => syncOf(a).localeCompare(syncOf(b)),
     };
     const selectedNodes = () => view.selected().map((id) => vfs.get(id)).filter(Boolean);
     const locked = () => selectedNodes().some((n) => n.system);
@@ -88,6 +92,8 @@ register({
       ],
     });
     view.el.dataset.drop = at;
+    view.cells = { home: homeOf, sync: syncOf }; view.note = (n) => (bag() ? syncOf(n) : ''); view.sigOf = (n) => (bag() ? homeOf(n) + syncOf(n) : '');
+    const bagColumns = () => { view.columns = bag() ? [...BRIEFCASE_COLUMNS, ...COLUMNS.filter(([id]) => settings.get('explorerColumns').includes(id))] : null; };
     view.on('select', () => { toolbar.refresh(); paintPane(); paintStatus(); paintFilm(); });
     view.on('sort', (k) => sortBy(k));
 
@@ -106,10 +112,10 @@ register({
       settings.set('explorerColumns', picked);
       if (sort.key !== 'name' && !picked.includes(sort.key) && !['size', 'kind', 'modified'].includes(sort.key)) sortBy('name', 1);
     };
-    function setView(id) { mode = id; if (settings.get('rememberViews')) keep({ view: id }); else settings.set(pictures() ? 'picturesView' : 'explorerView', id); view.setMode(id); paintFilm(); }
+    function setView(id) { mode = id; if (settings.get('rememberViews')) keep({ view: id }); else if (bag()) bagView = id; else settings.set(pictures() ? 'picturesView' : 'explorerView', id); view.setMode(id); paintFilm(); }
     function sortBy(k, dir) { sort = { key: k, dir: dir ?? (sort.key === k ? -sort.dir : 1) }; if (settings.get('rememberViews')) keep({ sort: k, dir: sort.dir }); view.sortKey = k; view.sortDir = sort.dir; view.render(true); }
     const paintGroups = () => { view.group = grouped() ? (n) => groupOf(n, sort.key, { size: (x) => vfs.size(x.id), kind: kindOf }) : null; view.render(true); };
-    s.on(settings, 'explorerGroups', paintGroups); s.on(settings, 'explorerColumns', () => view.render(true));
+    s.on(settings, 'explorerGroups', paintGroups); s.on(settings, 'explorerColumns', () => { bagColumns(); view.render(true); });
     view.sortKey = 'name';
     view.sortDir = 1;
     // Folder Options can reset every folder, or give them all the view of one.
@@ -133,12 +139,18 @@ register({
       view.el.hidden = id === COMPUTER; page.el.hidden = !view.el.hidden;
       if (was) (id === COMPUTER ? page : view.el).focus();
       page.clear();
-      view.clear();
+      view.clear(); bagColumns(); if (bagMenu !== !!bag()) { bagMenu = !bagMenu; win.setMenu(menus); }
+      if (!bag() && ['home', 'sync'].includes(sort.key)) { sort = { key: 'name', dir: 1 }; view.sortKey = 'name'; view.sortDir = 1; }
       if (settings.get('rememberViews')) { sort = sortHere(); view.sortKey = sort.key; view.sortDir = sort.dir; }
       if (mode !== viewHere()) { mode = viewHere(); view.setMode(mode); } else view.render(true);
       view.el.scrollTop = 0;
       paint();
+      if (nodeAt(id).briefcase === 'new' && bag()) { vfs.mark([[id, { briefcase: true }]]); welcomeToBriefcase(); }
     }
+    const welcomeToBriefcase = () => os.dialogs.modal({ title: 'Welcome to the Windows Briefcase', owner: win, width: 400, build(box, done) {
+      box.body.append(h('div', { class: 'bc-hello' }, h('div', { class: 'prop-head' }, icon('briefcase', 48), h('strong', null, 'The Briefcase keeps your documents up-to-date.')), h('p', null, 'It holds copies of your files and remembers where each one came from.'),
+        h('ul', null, h('li', null, 'Drag the files you want to work on into the Briefcase.'), h('li', null, 'Change the copies here, or the originals. Both are fine.'), h('li', null, 'Click Update all items. Windows shows which side is newer and updates the other.')), h('div', { class: 'button-row' }, os.dialogs.button('Finish', () => done(null), { 'data-autofocus': '' }))));
+    } });
     function go(id) { if (!exists(id) || id === at) return; back.push(at); if (back.length > 60) back.shift(); ahead.length = 0; play('click'); show(id); }
     const step = (from, to) => { while (from.length) { const id = from.pop(); if (exists(id)) { to.push(at); play('click'); show(id); return; } } paint(); };
     const goBack = () => step(back, ahead), goForward = () => step(ahead, back);
@@ -217,9 +229,10 @@ register({
           one && pictureSrc(one.content) ? [link('Print this picture', 'print', () => launch('photoprint', { files: [one.id] })), link('Set as desktop background', 'display', () => os.wallpaper.useImage(pictureSrc(one.content)))] : null),
         !vfs.isInside(at, 'music') ? null : box('Music Tasks', link('Play all', 'media', () => launch('media', { file: listing().find((n) => n.name.endsWith('.track'))?.id }), !listing().some((n) => n.name.endsWith('.track')))),
         at !== 'network' ? null : box('Network Tasks', link('Add a network place', 'link', () => launch('addplace')), link('View network connections', 'network', () => launch('netconn'))),
+        !bag() ? null : box('Briefcase Tasks', link('Update all items', 'refresh', () => files.updateBriefcase([bag()], win), !vfs.children(bag()).length), !sel.some((n) => n.twin) ? null : link(one ? 'Update this item' : 'Update the selected items', 'transfer', () => files.updateBriefcase(ids, win))),
         box(inBin() ? 'Recycle Bin Tasks' : 'File and Folder Tasks', tasks),
         elsewhere,
-        box('Details', h('p', { class: 'pane-info' }, h('b', null, sel.length > 1 ? `${sel.length} items selected` : nameOf(info)), sel.length > 1 ? null : [h('br'), kindOf(info), info.type === 'file' ? [h('br'), formatBytes(vfs.size(info.id)), h('br'), `Modified ${formatDate(info.modified)}`] : null, info.from ? [h('br'), `From ${info.from.path}`] : null]))].filter(Boolean));
+        box('Details', h('p', { class: 'pane-info' }, h('b', null, sel.length > 1 ? `${sel.length} items selected` : nameOf(info)), sel.length > 1 ? null : [h('br'), kindOf(info), info.type === 'file' ? [h('br'), formatBytes(vfs.size(info.id)), h('br'), `Modified ${formatDate(info.modified)}`] : null, bag() && one ? [h('br'), `Status: ${syncOf(one)}`] : null, info.from ? [h('br'), `From ${info.from.path}`] : null]))].filter(Boolean));
       if (focused) [...pane.querySelectorAll('button')].find((b) => b.textContent === focused)?.focus();
     }
 
@@ -243,7 +256,7 @@ register({
     const addHere = () => { if (at !== COMPUTER && !inBin()) addFavorite(os, win, { url: pathOf(at), title: nameOf(nodeAt(at)), what: 'folder' }); };
     const favorites = () => [{ label: '&Add to Favorites...', disabled: at === COMPUTER || inBin(), action: addHere }, { label: '&Organize Favorites...', action: () => organizeFavorites(os, win) }, { sep: true }, ...toItems(builtIn()), ...(ownFavorites().length ? [{ sep: true }, ...toItems(ownFavorites())] : [])];
     win.branded = true;
-    win.setMenu(() => {
+    const menus = () => {
       const sel = selectedNodes(), any = sel.length > 0, one = sel.length === 1, ids = sel.map((n) => n.id);
       return [
         { label: '&File', items: [
@@ -263,10 +276,12 @@ register({
           { label: 'G&o To', items: [{ label: '&Back', shortcut: 'Alt+Left', disabled: bBack.disabled, action: goBack }, { label: '&Forward', shortcut: 'Alt+Right', disabled: bFwd.disabled, action: goForward }, { label: '&Up One Level', disabled: bUp.disabled, action: goUp }, { sep: true }, ...PLACES.map(([id, label]) => ({ label, icon: placeIcon(id), radio: id === at, action: () => go(id) }))] },
           { label: '&Refresh', shortcut: 'F5', action: refresh }] },
         { label: 'F&avorites', items: favorites },
+        bag() ? { label: '&Briefcase', items: [{ label: '&Update All...', icon: 'refresh', disabled: !vfs.children(bag()).length, action: () => files.updateBriefcase([bag()], win) }, { label: 'Update &Selection...', disabled: !any, action: () => files.updateBriefcase(ids, win) }, { sep: true }, { label: 'Split From &Original', disabled: !sel.some((n) => n.twin), action: () => { split(vfs, ids); os.announce('The copy no longer has an original.'); } }] } : null,
         { label: '&Tools', items: [{ label: '&Search...', icon: 'search', action: () => launch('search') }, { label: 'Disk &Cleanup...', icon: 'cleanup', action: () => launch('cleanup') }, { sep: true }, { label: 'Folder &Options...', action: () => launch('folderopts', at === COMPUTER ? {} : { view: mode }) }] },
         { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }, { sep: true }, { label: '&About Windows', action: () => launch('winver') }] },
-      ];
-    });
+      ].filter(Boolean);
+    };
+    let bagMenu = !!bag(); win.setMenu(menus); // the Briefcase menu is only there inside one
     win.keys({
       Backspace: (e) => { if (e.target !== view.el && !page.el.contains(e.target) && !tree.el.contains(e.target)) return false; goUp(); }, 'Alt+ArrowLeft': goBack, 'Alt+ArrowRight': goForward, 'Alt+ArrowUp': goUp, F5: refresh,
       'Alt+D': () => addr.focus(), 'Mod+I': () => (os.wm.compact ? false : showBar('favorites')), 'Mod+H': () => (os.wm.compact ? false : showBar('history')), F3: () => launch('search'), F4: () => (addrBar.hidden ? false : addrDrop.click()),
