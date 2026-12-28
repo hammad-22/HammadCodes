@@ -1,6 +1,6 @@
 // Validated user settings. A bad value for one setting falls back to that
 // setting's default without losing the others.
-import { PAPERS, isStroke } from './ink.js';
+import { PAPERS, isMemory, isStroke } from './saved.js';
 import { USUAL, isLevels, isSites } from './web-zones.js';
 import { LOOK, isLook } from './web-look.js';
 import { isIntl, isRegion } from './region.js';
@@ -13,7 +13,6 @@ import { storage } from './storage.js';
 import { isTask } from './schedule.js';
 import { isAlarm, MAX_ALARMS, RINGS, SONGS } from './alarm.js';
 import { isContacts } from './contacts.js';
-import { isMemory } from './bbs.js';
 import { isChars } from './eudc.js';
 import { isTheme } from './themes.js';
 

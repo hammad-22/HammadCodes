@@ -33,7 +33,6 @@ import './browser.js';
 import './mail.js';
 import './mail-parts.js';
 import './addresses.js';
-import './messenger.js';
 import './recorder.js';
 import './mines.js';
 import './solitaire.js';

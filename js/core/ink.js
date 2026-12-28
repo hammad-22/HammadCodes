@@ -1,13 +1,13 @@
 // Digital ink for Windows Journal and Sticky Notes: strokes, what an eraser or a
 // loop catches, and the .jnt note file. Drawing only needs a canvas context. No DOM.
+import { PAPERS, isStroke } from './saved.js';
+
+export { PAPERS, isStroke };
 export const PAGE_W = 816, PAGE_H = 1056, MAX_PAGES = 30, MAX_STROKES = 3000, MAX_TEXTS = 60;
-export const PAPERS = { college: 'Ruled', wide: 'Ruled, wide', graph: 'Graph', dots: 'Dots', music: 'Music', blank: 'Blank' };
 /** Strokes copied in one ink program, for pasting in another. */
 export const clip = { strokes: [] };
 
 const r1 = (n) => Math.round(n * 10) / 10, fine = (...n) => n.every(Number.isFinite);
-// A stroke is { c: color, w: width, m: 1 for a highlighter, p: [x, y, pressure, x, y, pressure, ...] }.
-export const isStroke = (s) => !!s && typeof s === 'object' && /^#[0-9a-f]{6}$/i.test(s.c) && s.w >= 0.5 && s.w <= 40 && (s.m === undefined || s.m === 1) && Array.isArray(s.p) && s.p.length >= 3 && s.p.length <= 9000 && s.p.length % 3 === 0 && fine(...s.p);
 const isText = (t) => !!t && typeof t === 'object' && fine(t.x, t.y, t.w) && t.w >= 40 && t.w <= PAGE_W && typeof t.t === 'string' && t.t.length <= 5000 && /^#[0-9a-f]{6}$/i.test(t.c);
 export const newPage = () => ({ strokes: [], texts: [] });
 export const blankNote = (paper = 'college', now = Date.now()) => ({ paper, title: '', made: now, pages: [newPage()] });

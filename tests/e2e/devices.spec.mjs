@@ -16,8 +16,8 @@ test('Printers: the wizard adds a text printer, and Notepad prints into My Docum
 
 test('Network places: public links, and the wizard adds one', async ({ page }) => {
   await desk(page); await page.locator('#start-button').click(); await page.getByRole('button', { name: 'My Network Places' }).click(); await expect(page.locator('.window.active .fv-item')).toHaveCount(3);
-  await page.getByRole('button', { name: 'Add a network place' }).click(); await next(page); await page.getByLabel('Internet address:').fill('javascript:alert(1)'); await next(page); await expect(page.getByText('That is not a web address')).toBeVisible();
-  await page.getByLabel('Internet address:').fill('www.example.com/a'); await next(page); await expect(page.getByLabel('Type a name')).toHaveValue('example.com'); await page.getByLabel('Type a name').fill('a/b'); await next(page); await expect(page.getByText('cannot contain')).toBeVisible();
+  await page.getByRole('button', { name: 'Add a network place' }).click(); await next(page); await next(page); await page.getByLabel('Internet or network address:').fill('javascript:alert(1)'); await next(page); await expect(page.getByText('That is not a web address')).toBeVisible();
+  await page.getByLabel('Internet or network address:').fill('www.example.com/a'); await next(page); await expect(page.getByLabel('Type a name')).toHaveValue('example.com'); await page.getByLabel('Type a name').fill('a/b'); await next(page); await expect(page.getByText('cannot contain')).toBeVisible();
   await page.getByLabel('Type a name').fill('Example'); await next(page); await page.getByLabel('Open this network place').uncheck(); await finish(page); await expect(page.locator('.window.active .fv-item')).toHaveCount(4);
   expect(await page.evaluate(() => XP.os.vfs.children('network').find((n) => n.name === 'Example.url').content)).toBe('https://www.example.com/a');
 });

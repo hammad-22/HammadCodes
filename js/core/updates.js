@@ -17,6 +17,7 @@ export async function check({ protocol = location.protocol, get = fetch, wait = 
 
 /** What was added, newest first. */
 export const HISTORY = [
+  ['2026-12-28', 'Games in Messenger', 'Play Tic Tac Toe with Resume Helper in a conversation, or send it a file. My Network Places can now open folders on this computer too.'],
   ['2026-12-28', 'Briefcase', 'Right-click the desktop and choose New, Briefcase. Files you drag into it keep in step with their originals.'],
   ['2026-12-28', 'Tilt Tray', 'Roll a steel ball through a tray full of drain holes. There are 9,999 boards, in Start, Games.'],
   ['2026-12-28', 'Battery alarms', 'On a laptop, Power Options can warn you when the battery runs low, and stand by or hibernate then.'],

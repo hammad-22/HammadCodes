@@ -1,7 +1,10 @@
 // The bulletin board HyperTerminal calls. It lives in this page: it is given
 // what to show, and takes and gives text as a modem would. No DOM.
+import { NAME, POSTS, TEXT, isMemory } from './saved.js';
+
+export { isMemory };
 const E = '\x1b[', C = { off: `${E}0m`, red: `${E}1;31m`, green: `${E}1;32m`, amber: `${E}1;33m`, blue: `${E}1;34m`, pink: `${E}1;35m`, cyan: `${E}1;36m`, white: `${E}1;37m`, dim: `${E}1;30m` };
-const NL = '\r\n', CLEAR = `${E}2J${E}H`, POSTS = 40, TEXT = 300, NAME = 20;
+const NL = '\r\n', CLEAR = `${E}2J${E}H`;
 const clean = (s) => s.replace(/[\x00-\x1f\x7f]/g, '');
 /** Breaks text at spaces so that it fits. */
 export function fold(text, width, indent = '') {
@@ -84,4 +87,3 @@ export class Bbs {
     return out;
   }
 }
-export const isMemory = (v) => !!v && typeof v === 'object' && Number.isInteger(v.calls) && v.calls >= 0 && typeof v.name === 'string' && v.name.length <= NAME && Array.isArray(v.posts) && v.posts.length <= POSTS && v.posts.every((p) => p && typeof p.who === 'string' && p.who.length <= NAME && Number.isFinite(p.at) && typeof p.text === 'string' && p.text.length <= TEXT) && (v.best === null || (typeof v.best === 'object' && typeof v.best.who === 'string' && v.best.who.length <= NAME && Number.isFinite(v.best.score)));

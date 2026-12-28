@@ -1,7 +1,7 @@
 // Windows Messenger: a contact list, and a conversation with Resume Helper,
 // which answers from the site's own facts. Nothing typed here leaves the browser.
-import { register, launch, getApp } from '../core/registry.js';
-import { h, svg, reducedMotion } from '../core/util.js';
+import { launch, getApp, kindOf } from '../core/registry.js';
+import { h, svg, reducedMotion, formatBytes, loadImage } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
 import { storage } from '../core/storage.js';
@@ -9,6 +9,8 @@ import { play } from '../core/sound.js';
 import { timeText, dateText } from '../core/region.js';
 import { avatar } from '../core/avatars.js';
 import { answer, HELLO, SUGGESTIONS } from '../core/assistant.js';
+import { isText, pictureSrc } from '../core/pictures.js';
+import { chatGame } from './chat-game.js';
 
 const BOT = 'Resume Helper', MAX = 200;
 const STATUS = { online: 'Online', busy: 'Busy', away: 'Away', offline: 'Appear Offline' };
@@ -30,11 +32,10 @@ const dot = (s) => h('i', { class: `msn-dot ${s}`, 'aria-hidden': 'true' });
 const name = () => settings.get('msgName') || 'You';
 const mail = () => launch('contact');
 
-register({
-  id: 'messenger', name: 'Windows Messenger', icon: 'messenger', category: 'Accessories', width: 300, height: 440, minWidth: 260, minHeight: 320, single: true, keywords: 'msn chat instant message im talk ask question',
+export const app = {
   open(win, args, os) {
     const head = h('div', { class: 'msn-head' }), list = h('div', { class: 'msn-list' });
-    const setStatus = (s) => { settings.set('msgStatus', s); }, chat = () => launch('chat');
+    const setStatus = (s) => { settings.set('msgStatus', s); }, chat = () => launch('chat'), game = () => launch('chat', { game: true }), sendFile = () => launch('chat', { send: true });
     const rename = async () => { const v = await os.dialogs.prompt({ title: 'Options', owner: win, text: 'Type your name as you want other users to see it:', value: settings.get('msgName') }); if (v !== null && v !== undefined) settings.set('msgName', v.trim().slice(0, 40)); };
     const statuses = () => Object.entries(STATUS).map(([v, label]) => ({ label, radio: v === settings.get('msgStatus'), action: () => setStatus(v) }));
     function draw() {
@@ -42,28 +43,28 @@ register({
       head.replaceChildren(avatar(48), b);
       const person = h('button', { type: 'button', class: 'pane-link msn-person', dataset: { k: 'bot' }, 'data-autofocus': '', onclick: chat }, dot('online'), h('span', null, BOT, h('small', null, 'Automatic replies from the resume')));
       const task = (k, label, ic, fn) => h('button', { type: 'button', class: 'pane-link', dataset: { k }, onclick: fn }, icon(ic, 16), h('span', null, label));
-      list.replaceChildren(h('h2', null, 'Online (1)'), person, h('div', { class: 'msn-tasks' }, h('h2', null, 'I want to...'), task('im', 'Send an Instant Message', 'messenger', chat), task('mail', 'Send an email to Hammad', 'mail', mail), task('name', 'Change my display name', 'users', rename)));
+      list.replaceChildren(h('h2', null, 'Online (1)'), person, h('div', { class: 'msn-tasks' }, h('h2', null, 'I want to...'), task('im', 'Send an Instant Message', 'messenger', chat), task('file', 'Send a File or Photo', 'image', sendFile), task('mail', 'Send an email to Hammad', 'mail', mail), task('game', 'Start Tic Tac Toe', 'reversi', game), task('name', 'Change my display name', 'users', rename)));
       if (had) win.el.querySelector(`[data-k="${had}"]`)?.focus();
     }
     win.setMenu(() => [
       { label: '&File', items: [{ label: 'My &Status', items: statuses }, { sep: true }, { label: '&Close', action: () => win.close() }] },
-      { label: '&Actions', items: [{ label: 'Send an &Instant Message...', bold: true, action: chat }, { label: 'Send &E-mail...', action: mail }] },
+      { label: '&Actions', items: [{ label: 'Send an &Instant Message...', bold: true, action: chat }, { label: 'Send a &File or Photo...', action: sendFile }, { label: 'Send &E-mail...', action: mail }, { sep: true }, { label: 'Start &Tic Tac Toe...', action: game }, { label: 'Start &Whiteboard...', action: () => launch('whiteboard') }] },
       { label: '&Tools', items: [{ label: 'Change &Display Picture...', action: () => launch('users', { page: 'picture' }) }, { label: 'Change Display &Name...', action: rename }] },
       { label: '&Help', items: [{ label: '&Help Topics', icon: 'help', action: () => launch('help', { topic: 'messenger' }) }] },
     ]);
     for (const k of ['msgName', 'msgStatus', 'userPicture']) win.scope.on(settings, k, draw);
     win.body.classList.add('msn'); win.body.append(head, list); draw();
   },
-});
+};
 
-register({
-  id: 'chat', name: 'Conversation', icon: 'messenger', category: null, width: 520, height: 460, minWidth: 290, minHeight: 330, single: true, keywords: '',
+export const chat = {
   open(win, args, os) {
     let log = storage.read('chat', [], isLog), typing = null;
     const out = h('div', { class: 'chat-log selectable scroll', role: 'log', 'aria-live': 'polite', 'aria-label': 'Conversation', tabIndex: 0 }), status = h('div', { class: 'statusbar', role: 'status' }, h('span')), quick = h('div', { class: 'chat-quick', role: 'group', 'aria-label': 'Questions to ask' });
+    const main = h('div', { class: 'chat-main' }, out);
     const input = h('textarea', { class: 'field', rows: 2, maxLength: 500, 'aria-label': 'Type your message', 'data-autofocus': '' }), send = h('button', { type: 'button', class: 'btn', onclick: () => say() }, 'Send');
     win.setTitle(`${BOT} - Conversation`);
-    const line = (m) => (m.who === 'note' ? h('p', { class: 'chat-note' }, m.text) : h('div', { class: `chat-msg ${m.who}` }, h('div', { class: 'chat-who' }, m.who === 'bot' ? `${BOT} says:` : settings.get('msgName') ? `${name()} says:` : 'You say:'), h('div', { class: 'chat-text' }, m.text.split('\n').map((t) => h('p', null, rich(t)))), m.more?.length ? h('div', { class: 'chat-more' }, m.more.filter((x) => x.url || getApp(x.app)).map((x) => (x.url ? h('a', { href: x.url, target: '_blank', rel: 'noopener' }, x.label) : h('button', { type: 'button', class: 'inline-link', onclick: () => launch(x.app) }, x.label)))) : null));
+    const line = (m) => (m.who === 'note' ? h('p', { class: 'chat-note' }, m.text) : h('div', { class: `chat-msg ${m.who}` }, h('div', { class: 'chat-who' }, m.who === 'bot' ? `${BOT} says:` : settings.get('msgName') ? `${name()} says:` : 'You say:'), h('div', { class: 'chat-text' }, m.text.split('\n').map((t) => h('p', null, rich(t)))), m.more?.length ? h('div', { class: 'chat-more' }, m.more.filter((x) => x.url || getApp(x.app)).map((x) => (x.url ? h('a', { href: x.url, target: '_blank', rel: 'noopener' }, x.label) : h('button', { type: 'button', class: 'inline-link', onclick: () => launch(x.app, x.args || {}) }, x.label)))) : null));
     const last = () => { const m = log.filter((x) => x.who === 'bot').at(-1); status.firstChild.textContent = typing ? `${BOT} is typing a message.` : m ? `Last message received on ${dateText(m.at)} at ${timeText(m.at)}.` : ''; };
     const down = () => { out.scrollTop = out.scrollHeight; };
     function add(who, text, more) { const m = { who, text, at: Date.now(), ...(more?.length ? { more } : {}) }; log = [...log, m].slice(-MAX); storage.write('chat', log); out.append(line(m)); while (out.childElementCount > MAX) out.firstChild.remove(); down(); }
@@ -80,6 +81,26 @@ register({
     function shake() { if (!reducedMotion()) win.el.animate([0, -9, 8, -7, 7, -5, 4, 0].map((x, i) => ({ transform: `translate(${x}px, ${i % 2 ? 4 : -3}px)` })), { duration: 520 }); play('nudge'); }
     let nudged = -1e9;
     function nudge() { if (offline()) return; const now = performance.now(); if (now - nudged < 5000) { add('note', 'You may not send a nudge that often.'); return; } nudged = now; add('note', 'You have just sent a nudge!'); shake(); reply({ text: 'I am awake! Ask me anything about the resume. :)' }); input.focus(); }
+    // ---- Tic Tac Toe beside the talk ----
+    let game = null;
+    function stopGame(quiet) { if (!game) return; game.stop(); game.el.remove(); game = null; win.body.classList.remove('playing'); if (!quiet) { add('note', 'You have left the game of Tic Tac Toe.'); input.focus(); } }
+    function startGame() {
+      if (game) { game.focus(); return; } if (offline()) return;
+      add('note', `You have invited ${BOT} to play Tic Tac Toe. ${BOT} has accepted.`); reply({ text: 'You are X, so you start. Good luck! :)' });
+      game = chatGame(win.scope, { other: BOT, note: (t) => add('note', t), says: (t) => reply({ text: t }), close: () => stopGame() }); main.append(game.el); win.body.classList.add('playing'); down(); game.focus();
+    }
+    // ---- Send a file: the helper says what it is. It is read here and goes nowhere. ----
+    async function facts(n) {
+      const size = formatBytes(os.vfs.size(n.id)), src = pictureSrc(n.content);
+      if (n.app) return { text: `"${n.name}" is a shortcut. I cannot open those.` };
+      if (src) { try { const p = await loadImage(src); return { text: `Nice picture! "${n.name}" is ${p.naturalWidth} by ${p.naturalHeight} pixels, ${size}. I looked at it here and did not keep it.`, more: [{ label: 'Open the picture', app: 'viewer', args: { file: n.id } }] }; } catch { return { text: `I could not open the picture "${n.name}". It may be damaged.` }; } }
+      if (isText(n.content) && /\.(txt|md|log|csv|html?|js|css|bat|cmd)$/i.test(n.name)) { const words = n.content.trim() ? n.content.trim().split(/\s+/).length : 0, lines = n.content ? n.content.replace(/\n$/, '').split('\n').length : 0; return { text: `Thanks! "${n.name}" has ${words} word${words === 1 ? '' : 's'} on ${lines} line${lines === 1 ? '' : 's'}, ${size}. I read it here and did not keep it.` }; }
+      return { text: `Thanks! "${n.name}" is a ${kindOf(n)} of ${size}. I can only read text and pictures.` };
+    }
+    async function sendFile() {
+      if (offline()) return; const r = await os.dialogs.file({ mode: 'open', title: 'Send a File to Resume Helper', folder: 'documents', owner: win }); if (!r?.node || win.closed) return;
+      add('note', `You have sent "${r.node.name}" to ${BOT}.`); const a = await facts(r.node); if (!win.closed) reply(a); input.focus();
+    }
     const ready = () => { send.disabled = !input.value.trim(); };
     const put = (k) => { const at = input.selectionStart, before = input.value.slice(0, at), text = `${before && !/\s$/.test(before) ? ' ' : ''}${k} `; input.setRangeText(text, at, input.selectionEnd, 'end'); ready(); input.focus(); };
     const faces = h('button', { type: 'button', class: 'tool-btn', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', onclick: () => pick(tray.hidden) }, drawn(':)'), h('span', null, 'Emoticons'));
@@ -92,12 +113,13 @@ register({
     win.setMenu(() => [
       { label: '&File', items: [{ label: '&Save As...', icon: 'save', action: save }, { label: '&Print...', icon: 'print', action: () => os.printText('Conversation', text()) }, { sep: true }, { label: '&Close', action: () => win.close() }] },
       { label: '&Edit', items: [{ label: '&Copy Conversation', icon: 'copy', action: () => navigator.clipboard?.writeText(text()).catch(() => os.dialogs.error('This browser did not allow copying.', 'Windows Messenger', win)) }, { sep: true }, { label: 'C&lear Conversation', action: clear }] },
-      { label: '&Actions', items: [{ label: 'Send a &Nudge', action: nudge }, { label: 'Send &E-mail to Hammad...', action: mail }] },
+      { label: '&Actions', items: [{ label: 'Send a &Nudge', action: nudge }, { label: 'Send a &File or Photo...', action: sendFile }, { label: 'Send &E-mail to Hammad...', action: mail }, { sep: true }, { label: game ? '&Quit Tic Tac Toe' : 'Start &Tic Tac Toe', action: () => (game ? stopGame() : startGame()) }, { label: 'Start &Whiteboard', action: () => { add('note', 'You have started Whiteboard. Share it there to draw with a second tab of this browser.'); launch('whiteboard'); } }] },
       { label: '&Help', items: [{ label: '&Help Topics', icon: 'help', action: () => launch('help', { topic: 'messenger' }) }] },
     ]);
     quick.append(...SUGGESTIONS.map((q) => h('button', { type: 'button', onclick: () => say(q) }, q)));
     win.scope.on(settings, 'msgName', () => { out.replaceChildren(...log.map(line)); down(); });
-    win.body.classList.add('chat'); win.body.append(h('div', { class: 'chat-to' }, dot('online'), h('span', null, 'To: ', h('strong', null, BOT), ' (automatic replies)')), out, quick, h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Message' }, faces, h('button', { type: 'button', class: 'tool-btn', onclick: nudge }, icon('nudge', 16), h('span', null, 'Nudge'))), tray, h('div', { class: 'chat-in' }, input, send), status);
+    win.body.classList.add('chat'); win.body.append(h('div', { class: 'chat-to' }, dot('online'), h('span', null, 'To: ', h('strong', null, BOT), ' (automatic replies)')), main, quick, h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Message' }, faces, h('button', { type: 'button', class: 'tool-btn', onclick: nudge }, icon('nudge', 16), h('span', null, 'Nudge')), h('button', { type: 'button', class: 'tool-btn', onclick: sendFile }, icon('image', 16), h('span', null, 'Send File')), h('button', { type: 'button', class: 'tool-btn', onclick: startGame }, icon('reversi', 16), h('span', null, 'Game'))), tray, h('div', { class: 'chat-in' }, input, send), status);
     if (log.length) out.append(...log.map(line)); else fresh(); ready(); last(); win.scope.timeout(down, 0);
+    const asked = (a) => { if (a.game) startGame(); else if (a.send) sendFile(); }; win.on('args', asked); win.scope.timeout(() => asked(args), 0);
   },
-});
+};

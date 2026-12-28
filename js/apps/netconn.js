@@ -64,7 +64,7 @@ register({
 
 const KINDS = [
   ['web', 'Connect to the Internet', 'Opens Internet Explorer, so you can browse the Web.', 'Your browser is already looking after the connection to the Internet, so there is nothing to set up. Internet Explorer opens when you click Finish.', () => launch('browser')],
-  ['place', 'Connect to a network place', 'Puts a shortcut to a web site in My Network Places.', 'The Add Network Place Wizard opens when you click Finish.', () => launch('addplace')],
+  ['place', 'Connect to a network place', 'Puts a shortcut to a web site or folder in My Network Places.', 'The Add Network Place Wizard opens when you click Finish.', () => launch('addplace')],
   ['direct', 'Set up an advanced connection', 'Calls the Darkroom BBS, or a device on a serial port, with HyperTerminal.', 'HyperTerminal opens when you click Finish. Save the session there and it shows in Network Connections.', () => launch('hyperterm')],
 ];
 register({
