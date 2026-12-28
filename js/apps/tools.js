@@ -1,7 +1,7 @@
-// The small system programs: Volume Control, Disk Defragmenter, Disk Cleanup
+// The small system programs: Volume Control, Disk Cleanup
 // and About Windows.
 import { register, launch } from '../core/registry.js';
-import { h, formatBytes, reducedMotion } from '../core/util.js';
+import { h, formatBytes } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
 import { play, LINES } from '../core/sound.js';
@@ -42,64 +42,6 @@ register({
     } });
     win.setMenu(() => [{ label: '&Options', items: [{ label: 'P&roperties', action: properties }, { sep: true }, { label: '&Sounds and Audio Devices', action: () => launch('sounds') }, { label: '&Reset balance and lines', action: reset }, { sep: true }, { label: 'E&xit', action: () => win.close() }] }, helpMenu(os, win, 'Volume Control', 'Windows Sounds are the system events, Music is Media Player, and Games are the pinball tables. Double-click a balance slider to center it.')]);
     win.body.append(room, h('div', { class: 'statusbar' }, h('span', null, 'Windows Audio')));
-  },
-});
-
-// ---- Disk Defragmenter ----
-const COLORS = { bad: '#e02b1d', good: '#2f5fe0', fixed: '#3fae3a', free: '#ffffff' }, CELLS = 240;
-/** A map of the disk: every file takes room by its size, and files changed since they were made come out in pieces. */
-export function diskMap(files, cells = CELLS) {
-  const total = files.reduce((t, f) => t + f.size, 0) || 1, map = Array(cells).fill('free'), used = Math.min(cells * 0.72, Math.max(files.length * 2, cells * 0.45));
-  let at = 3, seed = files.length * 7919 + 1; const rnd = () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
-  for (const f of files) { const n = Math.max(1, Math.round((f.size / total) * used * 0.6 + (used * 0.4) / files.length)); for (let i = 0; i < n; i++) { if (at >= cells) at = map.indexOf('free'); if (at < 0) return map; if (map[at] === 'free') map[at] = f.system ? 'fixed' : f.moved ? 'bad' : 'good'; at += 1 + (f.moved && rnd() < 0.5 ? 1 + Math.floor(rnd() * 4) : 0); } }
-  return map;
-}
-register({
-  id: 'defrag', name: 'Disk Defragmenter', icon: 'defrag', category: 'System', width: 560, height: 420, minWidth: 310, minHeight: 360, single: true, keywords: 'defragment disk optimize blocks',
-  open(win, args, os) {
-    const { vfs, dialogs } = os, s = win.scope; let map = null, before = null, job = null, paused = false, tidied = false;
-    const files = () => { const out = []; const walk = (id) => { for (const n of vfs.children(id)) { if (n.type === 'folder') walk(n.id); else out.push({ id: n.id, name: vfs.path(n.id), size: vfs.size(n.id), system: !!n.system, moved: !tidied && (n.modified !== n.created || out.length % 5 === 1) }); } }; walk('root'); walk(TRASH); return out; };
-    const canvas = (label) => h('canvas', { class: 'frag', width: 720, height: 56, role: 'img', 'aria-label': label }), a = canvas('Disk usage before defragmentation: not analyzed'), b = canvas('Disk usage after defragmentation: not analyzed');
-    const cell = h('td'), status = h('div', { class: 'statusbar', role: 'status' }, h('span', null, 'Ready'), h('span'));
-    const draw = (c, m) => { const x = c.getContext('2d'), w = c.width / CELLS; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); m?.forEach((k, i) => { if (k !== 'free') { x.fillStyle = COLORS[k]; x.fillRect(i * w, 0, w, c.height); } }); };
-    const say = (t, pct) => { status.firstChild.textContent = t; status.lastChild.textContent = pct === undefined ? '' : `${pct}%`; cell.textContent = t; };
-    const broken = (m) => m.filter((k) => k === 'bad').length;
-    const bAnalyze = btn('Analyze', () => analyze()), bGo = btn('Defragment', () => defragment()), bPause = btn('Pause', () => { paused = !paused; bPause.textContent = paused ? 'Resume' : 'Pause'; say(paused ? 'Paused' : 'Defragmenting...'); }, { disabled: true }), bStop = btn('Stop', () => stop('Stopped'), { disabled: true }), bReport = btn('View Report', () => report(), { disabled: true });
-    const busy = (on) => { bAnalyze.disabled = bGo.disabled = on; bPause.disabled = bStop.disabled = !on; bReport.disabled = on || !map; };
-    function stop(why) { job?.dispose(); job = null; paused = false; bPause.textContent = 'Pause'; if (why) say(why); busy(false); }
-    /** Works a little at a time, so the picture moves and Stop always answers. */
-    const run = (steps, step, done) => { job = s.child('defrag'); busy(true); let i = 0; const tick = () => { if (!paused) { const n = reducedMotion() ? steps : 1; for (let k = 0; k < n && i < steps; k++) step(i++); } if (i >= steps) { stop(); done(); } else job?.timeout(tick, 28); }; tick(); };
-    function analyze(then) {
-      const goal = diskMap(files()); map = Array(CELLS).fill('free'); draw(b, null); b.setAttribute('aria-label', 'Disk usage after defragmentation: not started');
-      run(40, (i) => { const to = Math.ceil(((i + 1) / 40) * CELLS); for (let k = 0; k < to; k++) map[k] = goal[k]; draw(a, map); say('Analyzing...', Math.round(((i + 1) / 40) * 100)); }, () => {
-        before = map.slice(); a.setAttribute('aria-label', `Disk usage before defragmentation: ${broken(map)} of ${CELLS} blocks are in pieces`); say('Analyzed'); bReport.disabled = false;
-        if (then) then(); else dialogs.confirm({ title: 'Disk Defragmenter', owner: win, icon: 'info', text: `Analysis is complete for: (C:)\n\n${broken(map) ? 'You should defragment this volume.' : 'You do not need to defragment this volume.'}`, buttons: [{ label: '&View Report', value: 'r' }, ...(broken(map) ? [{ label: '&Defragment', value: 'd' }] : []), { label: '&Close', value: null }] }).then((r) => { if (win.closed) return; if (r === 'r') report(); if (r === 'd') defragment(); });
-      });
-    }
-    function defragment() {
-      if (!map || tidied) { analyze(defragment2); return; }
-      defragment2();
-    }
-    function defragment2() {
-      const work = map.slice(), bad = work.map((k, i) => (k === 'bad' ? i : -1)).filter((i) => i >= 0), steps = Math.max(12, bad.length);
-      run(steps, (i) => {
-        const from = bad[i];
-        if (from !== undefined) { const gap = work.indexOf('free'); if (gap >= 0 && gap < from) { work[gap] = 'good'; work[from] = 'free'; } else work[from] = 'good'; }
-        if (i === steps - 1) { const fixed = work.map((k, j) => (k === 'fixed' ? j : -1)).filter((j) => j >= 0), n = work.filter((k) => k === 'good').length; work.fill('free'); for (const j of fixed) work[j] = 'fixed'; for (let j = 0, left = n; left; j++) if (work[j] === 'free') { work[j] = 'good'; left--; } }
-        draw(b, work); say('Defragmenting...', Math.round(((i + 1) / steps) * 100));
-      }, () => { tidied = true; map = work; b.setAttribute('aria-label', 'Disk usage after defragmentation: every file is in one piece'); say('Defragmented'); play('notify'); dialogs.alert({ title: 'Disk Defragmenter', owner: win, text: 'Defragmentation is complete for: (C:)' }); });
-    }
-    function report() {
-      const list = files(), big = [...list].sort((x, y) => y.size - x.size).slice(0, 6), pct = before ? Math.round((broken(map) / Math.max(1, map.filter((k) => k !== 'free').length)) * 100) : 0;
-      dialogs.alert({ title: 'Analysis Report', owner: win, text: `Volume (C:)\n    Files: ${list.length}\n    Space used: ${formatBytes(list.reduce((t, f) => t + f.size, 0))}\n    Blocks in pieces: ${pct}%\n\nLargest files\n${big.map((f) => `    ${formatBytes(f.size)}  ${f.name}`).join('\n')}` });
-    }
-    s.on(vfs, 'change', () => { tidied = false; if (!job) { map = null; bReport.disabled = true; draw(a, null); draw(b, null); say('Ready'); } });
-    win.setMenu(() => [{ label: '&Action', items: [{ label: '&Analyze', disabled: !!job, action: () => analyze() }, { label: '&Defragment', disabled: !!job, action: () => defragment() }, { sep: true }, { label: 'E&xit', action: () => win.close() }] }, helpMenu(os, win, 'Disk Defragmenter', 'The picture is drawn from the files on this desktop. Your files are never moved or changed.')]);
-    const used = () => vfs.size('root') + vfs.size(TRASH);
-    win.body.append(h('div', { class: 'tool-pad' }, h('div', { class: 'vol-list' }, h('table', null, h('thead', null, h('tr', null, ['Volume', 'Session Status', 'File System', 'Used'].map((t) => h('th', null, t)))), h('tbody', null, h('tr', null, h('td', null, icon('drive', 16), '(C:)'), cell, h('td', null, 'Browser storage'), h('td', null, formatBytes(used())))))),
-      h('p', null, 'Estimated disk usage before defragmentation:'), a, h('p', null, 'Estimated disk usage after defragmentation:'), b,
-      h('div', { class: 'button-row', style: { padding: 0, justifyContent: 'flex-start' } }, bAnalyze, bGo, bPause, bStop, bReport), h('div', { class: 'frag-key' }, [['bad', 'Fragmented files'], ['good', 'Contiguous files'], ['fixed', 'Unmovable files'], ['free', 'Free space']].map(([k, t]) => h('span', { style: { '--c': COLORS[k] } }, t)))), status);
-    draw(a, null); draw(b, null); say('Ready');
   },
 });
 

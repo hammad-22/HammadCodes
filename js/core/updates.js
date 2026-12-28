@@ -17,6 +17,7 @@ export async function check({ protocol = location.protocol, get = fetch, wait = 
 
 /** What was added, newest first. */
 export const HISTORY = [
+  ['2026-12-28', 'Disk Defragmenter report', 'The report has the figures Windows XP showed and the files in the most pieces, and can be printed or saved.'],
   ['2026-12-28', 'Right-click menus', 'Files and folders have Print, Edit, Explore, Search and Pin to Start menu where they had them in Windows XP. A copied file can be pasted as a shortcut.'],
   ['2026-12-28', 'Run remembers', 'Commands you ran are in a list in the Run window, which opens just above the Start button.'],
   ['2026-12-28', 'Media Center and Zune styles', 'Two later looks of XP, in blue, black and orange, with backgrounds of their own. They are in Display Properties.'],
