@@ -53,6 +53,8 @@ register({
 });
 
 const COLORS = [['harbor', 'Default (blue)'], ['meadow', 'Olive Green'], ['graphite', 'Silver']];
+// Windows and buttons: each style, and its color schemes. The first scheme is the one a style starts with.
+const STYLES = [['xp', 'Windows XP style', COLORS], ['royale', 'Media Center style', [['royale', 'Energy Blue'], ['noir', 'Noir']]], ['zune', 'Zune style', [['zune', 'Zune']]], ['classic', 'Windows Classic style', CLASSIC]];
 register({
   id: 'display', name: 'Display Properties', icon: 'display', category: 'System', width: 440, height: 520, minWidth: 320, minHeight: 440, resizable: false, sheet: true, single: true, keywords: 'wallpaper theme colors screensaver background settings reset',
   open(win, args, os) {
@@ -142,9 +144,9 @@ register({
     function lookTab() {
       const sample = lookSample(), show = () => dress(sample);
       const sel = select(`th-${win.id}`, COLORS, 'theme', 'Color scheme:');
-      const style = h('select', { class: 'field', id: `st-${win.id}` }, h('option', { value: 'xp' }, 'Windows XP style'), h('option', { value: 'classic' }, 'Windows Classic style'));
-      const fill = () => { const old = CLASSIC.some(([v]) => v === draft.theme); style.value = old ? 'classic' : 'xp'; sel[1].replaceChildren(...(old ? CLASSIC : COLORS).map(([v, t]) => h('option', { value: v }, t))); sel[1].value = draft.theme; show(); };
-      style.addEventListener('change', () => { set('theme', style.value === 'classic' ? 'classic' : 'harbor'); fill(); });
+      const style = h('select', { class: 'field', id: `st-${win.id}` }, STYLES.map(([v, t]) => h('option', { value: v }, t)));
+      const fill = () => { const [id, , schemes] = STYLES.find(([, , l]) => l.some(([v]) => v === draft.theme)) || STYLES[0]; style.value = id; sel[1].replaceChildren(...schemes.map(([v, t]) => h('option', { value: v }, t))); sel[1].value = draft.theme; show(); };
+      style.addEventListener('change', () => { set('theme', STYLES.find(([v]) => v === style.value)[2][0][0]); fill(); });
       sel[1].addEventListener('change', show);
       fill();
       return h('div', { class: 'display-tab' }, sample, h('div', { class: 'look-names' }, h('label', { for: style.id }, 'Windows and buttons:'), style, ...sel, ...select(`fs-${win.id}`, FONT_SIZES, 'fontSize', 'Font size:')), h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn', onclick: effects }, 'Effects...')));

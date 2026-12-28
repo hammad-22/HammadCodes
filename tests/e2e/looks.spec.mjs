@@ -7,7 +7,7 @@ test('the program list is complete', async ({ page }) => {
 });
 // Title bars have a test of their own that measures behind the letters. The rest are drawings, or a gradient whose light end holds no text.
 const SKIP = 'svg, option, .look-sample, .visually-hidden, .title-text, .glyph, .winver-head em, [data-theme="classic"] .pane-box summary, :disabled, [aria-disabled="true"]';
-for (const theme of ['harbor', 'meadow', 'graphite', 'classic']) test(`${theme}: text stands out from what is behind it in every program`, async ({ page }) => {
+for (const theme of ['harbor', 'meadow', 'graphite', 'royale', 'noir', 'zune', 'classic']) test(`${theme}: text stands out from what is behind it in every program`, async ({ page }) => {
   test.setTimeout(90_000); await desk(page); await page.evaluate((t) => XP.os.settings.set('theme', t), theme); await arm(page);
   const bad = await page.evaluate(async (skip) => {
     const out = [], parse = (c) => { const m = c.match(/[\d.]+/g).map(Number); return m.length < 4 ? [...m, 1] : m; }, over = (a, z) => [0, 1, 2].map((i) => a[i] * a[3] + z[i] * (1 - a[3])).concat(1);

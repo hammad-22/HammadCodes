@@ -108,7 +108,7 @@ const SCHEMA = {
   barOnTop: [true, bool],
   showClock: [true, bool],
   controlView: ['category', oneOf('category', 'classic')],
-  theme: ['harbor', (v) => ['harbor', 'meadow', 'graphite', 'contrast'].includes(v) || /^classic(-[a-z]{4,9})?$/.test(v)],
+  theme: ['harbor', (v) => ['harbor', 'meadow', 'graphite', 'royale', 'noir', 'zune', 'contrast'].includes(v) || /^classic(-[a-z]{4,9})?$/.test(v)],
   wallpaper: ['meadow', (v) => typeof v === 'string' && v.length < 40],
   slideShow: [{ on: false, every: 30, mix: false, folder: 'pictures' }, (v) => record(v) && bool(v.on) && bool(v.mix) && [1, 5, 10, 30, 60, 240, 1440].includes(v.every) && typeof v.folder === 'string' && v.folder.length < 60],
   dancer: [{ who: 'tripod', style: 'mix', size: 2, top: true }, (v) => record(v) && ['tripod', 'reel', 'timer'].includes(v.who) && ['mix', 'disco', 'robot', 'swing', 'shuffle'].includes(v.style) && [1, 2, 3].includes(v.size) && bool(v.top)],

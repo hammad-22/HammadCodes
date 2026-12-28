@@ -56,7 +56,7 @@ test.describe('phone Explorer', () => {
 test('Contact: the email address stays on one line', async ({ page }) => { await desk(page); const w = await launch(page, 'contact'); const s = w.locator('.big-link small', { hasText: '@gmail.com' }); expect(await s.evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getClientRects().length; })).toBe(1); });
 test('titles are readable in every color scheme', async ({ page }) => {
   await desk(page); await launch(page, 'notepad');
-  for (const t of ['harbor', 'graphite', 'meadow']) {
+  for (const t of ['harbor', 'graphite', 'meadow', 'royale', 'noir', 'zune']) {
     await page.evaluate((x) => XP.os.settings.set('theme', x), t);
     const k = await page.locator('.window.active .titlebar').evaluate((e) => { const L = (c) => { const f = c.match(/[\d.]+/g).slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; }; const probe = document.createElement('i'); e.append(probe); const l = ['--t2', '--t3'].map((v) => { probe.style.color = `var(${v})`; return L(getComputedStyle(probe).color); }); probe.remove(); return 1.05 / (Math.max(...l) + 0.05); });
     expect(k, t).toBeGreaterThanOrEqual(4.5);

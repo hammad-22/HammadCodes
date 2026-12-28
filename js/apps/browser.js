@@ -63,7 +63,7 @@ register({
       stopWait = null;
       at = url; titleOf = '';
       addr.value = url;
-      win.setTitle(`${named(url)} - Internet Explorer`);
+      win.setTitle(`${named(url)} - Microsoft Internet Explorer`);
       bBack.disabled = !back.length;
       bFwd.disabled = !ahead.length;
       bBackTo.disabled = bBack.disabled; bFwdTo.disabled = bFwd.disabled;
@@ -92,7 +92,7 @@ register({
       status.firstChild.textContent = `Opening ${node.name}...`;
       let page; try { page = await openPage(vfs, node, { look: lookRules(settings.get('webLook'), settings.get('webText')) }); } catch (e) { console.warn(e); if (at === url && !win.closed) missing('The page or something it uses could not be read.'); return; }
       if (at !== url || win.closed) return;
-      titleOf = page.title.slice(0, 200); win.setTitle(`${titleOf} - Internet Explorer`);
+      titleOf = page.title.slice(0, 200); win.setTitle(`${titleOf} - Microsoft Internet Explorer`);
       const frame = h('iframe', { title: titleOf, sandbox: 'allow-scripts', referrerpolicy: 'no-referrer' }); frame.srcdoc = page.html;
       frame.addEventListener('load', () => { if (frame.isConnected) status.firstChild.textContent = 'Done'; }); view.replaceChildren(frame);
     }

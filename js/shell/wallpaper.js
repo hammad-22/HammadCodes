@@ -8,11 +8,19 @@ const A = 'assets/wallpapers/';
 const uri = (s) => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
 const LEADER = uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="a" cx=".7" cy=".3" r="1"><stop offset="0" stop-color="#ff8a4a"/><stop offset=".4" stop-color="#b52a1c"/><stop offset="1" stop-color="#25060a"/></radialGradient></defs><rect width="1600" height="900" fill="url(#a)"/><g fill="none" stroke="#ffd7b0"><circle cx="1120" cy="300" r="170" stroke-opacity=".35" stroke-width="3"/><circle cx="1120" cy="300" r="260" stroke-opacity=".2" stroke-width="60"/><circle cx="1120" cy="300" r="430" stroke-opacity=".1" stroke-width="90"/><path d="M1120-200V1000M400 300H1800" stroke-opacity=".18" stroke-width="2"/></g><g fill="#180407" fill-opacity=".55"><path d="M0 700h1600v110H0z"/></g><g fill="#ffcfa8" fill-opacity=".22">' + Array.from({ length: 34 }, (_, i) => `<rect x="${i * 48 + 10}" y="712" width="24" height="16" rx="4"/><rect x="${i * 48 + 10}" y="782" width="24" height="16" rx="4"/>`).join('') + '</g></svg>');
 
+// Two abstract ones for the glossy styles: bands of light that fan out from a corner.
+const bands = (n, from, to, colors) => Array.from({ length: n }, (_, i) => { const k = i / (n - 1), y = from + (to - from) * k; return `<path d="M-50 ${y + 90} C420 ${y - 330 + 420 * k} 820 ${y + 330 - 260 * k} 1650 ${y - 260 + 190 * k} V${y - 150 + 260 * k} C880 ${y + 400 - 200 * k} 470 ${y - 250 + 430 * k} -50 ${y + 130}z" fill="${colors[i % colors.length]}"/>`; }).join('');
+const abstract = (sky, light, shapes) => uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x2=".4" y2="1">${sky.map((c, i) => `<stop offset="${i / (sky.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient><radialGradient id="l" cx=".78" cy=".3" r=".75"><stop offset="0" stop-color="${light}" stop-opacity=".95"/><stop offset=".35" stop-color="${light}" stop-opacity=".35"/><stop offset="1" stop-color="${light}" stop-opacity="0"/></radialGradient><filter id="b"><feGaussianBlur stdDeviation="9"/></filter></defs><rect width="1600" height="900" fill="url(#s)"/><rect width="1600" height="900" fill="url(#l)"/><g filter="url(#b)" opacity=".7">${shapes}</g><g opacity=".6">${shapes}</g></svg>`);
+const CURRENT = abstract(['#0a2f73', '#1a5fb8', '#0c3a86', '#041c4a'], '#8fd4ff', bands(7, 420, 760, ['#ffffff1f', '#7cc7ff30', '#0b3f9430', '#c9ecff26']));
+const EMBER = abstract(['#1a100c', '#3a1a0c', '#1c1310', '#0b0706'], '#ff7a1a', bands(7, 470, 760, ['#ffb06a2a', '#ff6a0030', '#2b0d0040', '#ffd2a020']));
+
 export const WALLPAPERS = [
   { id: 'none', name: '(None)' },
   { id: 'meadow', name: 'Meadow', wide: [`${A}meadow-1920.webp`, `${A}meadow-3840.webp`], tall: `${A}meadow-portrait.webp`, thumb: `${A}meadow-thumb.webp` },
   { id: 'golden', name: 'Golden Hour', wide: [`${A}golden-2560.webp`, `${A}golden-2560.webp`], tall: `${A}golden-portrait.webp`, thumb: `${A}golden-thumb.webp` },
   { id: 'night', name: 'Clear Night', wide: [`${A}night-2560.webp`, `${A}night-2560.webp`], tall: `${A}night-portrait.webp`, thumb: `${A}night-thumb.webp` },
+  { id: 'current', name: 'Blue Current', css: CURRENT },
+  { id: 'ember', name: 'Ember', css: EMBER },
   { id: 'safelight', name: 'Safelight', css: LEADER },
 ];
 

@@ -49,7 +49,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 19px; border: 1px so
 fieldset { border: 1px solid #d0d0bf; border-radius: 4px; margin: 0; padding: 6px 10px 10px; min-width: 0; }
 fieldset > .button-row { padding: 8px 0 0; }
 legend { color: #0046d5; padding: 0 4px; }
-:root[data-theme="meadow"] legend { color: #45591c; } :root[data-theme="graphite"] legend { color: #353e53; }
+:root[data-theme="meadow"] legend { color: #45591c; } :root[data-theme="graphite"] legend { color: #353e53; } :root:is([data-theme="royale"], [data-theme="noir"], [data-theme="zune"]) legend { color: var(--paneink); }
 
 .tool-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 28px; min-height: 28px; padding: 2px 5px; border: 1px solid transparent; border-radius: 4px; background: transparent; }
 .tool-btn:hover:not(:disabled) { border-color: #b9b28f; background: linear-gradient(#fff, #efebdd); }

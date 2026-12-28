@@ -21,3 +21,9 @@ test('the Startup folder opens what is in it at log on, also on disks from befor
 test('the picture viewer sends a picture to the desktop', async ({ page }) => {
   await desk(page); await launch(page, 'viewer', { file: 'pic-golden' }); await active(page).locator('.pv-stage img').click({ button: 'right' }); await page.locator('.menu-item', { hasText: 'Send To' }).click(); await page.locator('.menu-item', { hasText: 'create shortcut' }).click(); await expect(icon(page, 'Shortcut to Golden Hour.webp')).toHaveCount(1);
 });
+test('the Media Center and Zune styles can be picked, with a background of their own', async ({ page }) => {
+  await desk(page); await launch(page, 'display'); const w = page.locator('[data-app="display"]'), root = page.locator('html'), apply = w.getByRole('button', { name: 'Apply' });
+  await w.getByLabel('Theme:', { exact: true }).selectOption('Zune'); await apply.click(); await expect(root).toHaveAttribute('data-theme', 'zune'); await expect(page.locator('#wallpaper')).toHaveAttribute('data-wallpaper', 'ember');
+  await w.getByRole('tab', { name: 'Appearance' }).click(); const style = w.getByLabel('Windows and buttons:'), scheme = w.getByLabel('Color scheme:'); await expect(style).toHaveValue('zune'); await style.selectOption('Media Center style'); await expect(scheme.locator('option')).toHaveText(['Energy Blue', 'Noir']); await scheme.selectOption('Noir'); await apply.click(); await expect(root).toHaveAttribute('data-theme', 'noir');
+  await style.selectOption('Windows XP style'); await expect(scheme).toHaveValue('harbor'); await apply.click(); await expect(root).toHaveAttribute('data-theme', 'harbor');
+});

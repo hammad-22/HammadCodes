@@ -4,7 +4,7 @@ const set = (page, k) => page.evaluate((x) => XP.os.settings.get(x), k);
 const visit = async (page, ...urls) => { const a = page.locator('.window.active').getByLabel('Address', { exact: true }); for (const u of urls) { await a.fill(u); await a.press('Enter'); } };
 test('History lists pages by day and site, opens them again, and survives a reload', async ({ page }) => {
   await desk(page); let w = await launch(page, 'browser'); await page.keyboard.press('Control+h'); await expect(w.locator('.web-side')).toContainText('No pages yet'); await visit(page, 'github.com/hammad-22', 'x.com/hammadfilm');
-  const side = w.locator('.web-side'); await expect(side.locator('summary')).toHaveText(['Today', 'github.com', 'x.com']); await side.locator('summary', { hasText: 'github.com' }).click(); await side.getByRole('button', { name: 'GitHub' }).click(); await expect(w.locator('.title-text')).toContainText('GitHub - Internet Explorer');
+  const side = w.locator('.web-side'); await expect(side.locator('summary')).toHaveText(['Today', 'github.com', 'x.com']); await side.locator('summary', { hasText: 'github.com' }).click(); await side.getByRole('button', { name: 'GitHub' }).click(); await expect(w.locator('.title-text')).toContainText('GitHub - Microsoft Internet Explorer');
   await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-state', 'desktop'); w = await launch(page, 'browser'); await expect(w.locator('.web-side strong')).toHaveText('History'); await expect(w.locator('.web-side')).toContainText('x.com'); await w.getByLabel('Close History').click(); await expect(w.locator('.web-side')).toBeHidden();
 });
 test('Favorites: add, rename, reorder and delete, with Hammad’s links always there', async ({ page }) => {

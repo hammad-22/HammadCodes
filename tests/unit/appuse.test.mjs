@@ -18,3 +18,6 @@ test('how often is told in words, and sorts the list', () => {
 test('a kind of file has one current program, or none when they differ', () => {
   const text = KINDS.find((k) => k.id === 'text'); assert.equal(currentFor(text, () => 'notepad'), 'notepad'); assert.equal(currentFor(text, (e) => (e === 'md' ? 'wordpad' : 'notepad')), null);
 });
+test('every theme that comes with Windows is made of values the settings accept', async () => {
+  const { THEMES } = await import('../../js/core/themes.js'); for (const t of THEMES) for (const [k, v] of Object.entries(t.values)) if (k !== 'wallpaper') assert.ok(settings.accepts(k, v), `${t.name}: ${k} ${v}`);
+});

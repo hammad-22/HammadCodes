@@ -101,6 +101,7 @@ body.dragging iframe { pointer-events: none; }
 .tray-btn { width: 24px; height: 24px; display: grid; place-items: center; border: 0; background: none; border-radius: 3px; }
 .tray-btn:hover, .clock:hover { background: rgba(255, 255, 255, .22); }
 .clock { border: 0; background: none; color: #fff; padding: 4px 4px; border-radius: 3px; white-space: nowrap; text-shadow: 0 1px 1px rgba(0, 0, 0, .35); }
+:root:is([data-theme="royale"], [data-theme="noir"], [data-theme="zune"]) { --gloss: linear-gradient(rgba(255, 255, 255, .28), rgba(255, 255, 255, .1) 49%, transparent 51%); } :root:is([data-theme="royale"], [data-theme="noir"], [data-theme="zune"]) #start-button { background: var(--gloss), linear-gradient(var(--start2), var(--start3) 49%, var(--start4) 51%, var(--start3)); } :root:is([data-theme="royale"], [data-theme="noir"], [data-theme="zune"]) #taskbar .task:not(.active, :active) { background: linear-gradient(var(--task1), var(--task2) 49%, var(--task-on2) 51%, var(--task2)); }
 :root[data-theme="graphite"] .clock, :root[data-theme="meadow"] .clock { color: #14181f; text-shadow: none; }
 .compact #start-button { padding: 0 14px 0 8px; font-size: 18px; }
 .compact .quick-bar { padding: 0 0 0 4px; } .compact .quick-app { display: none; }

@@ -12,7 +12,7 @@ test('HTML Slide Show Wizard writes a page that plays here and after it is downl
   await w.getByLabel('Slide show name:').fill(''); await next(w); await expect(w.getByRole('alert')).toHaveText('Give the slide show a name.');
   await w.getByLabel('Slide show name:').fill('Trees & <hills>'); await w.getByLabel(/^Advanced/).check(); await next(w);
   await expect(w).toContainText('C:\\Hammad\\My Documents\\My Slide Shows\\Trees & hills'); await w.getByRole('button', { name: 'Finish' }).click();
-  await expect(web(page)).toContainText('Done'); await expect(page.getByRole('dialog', { name: 'Trees & <hills> - Internet Explorer' })).toBeVisible(); await expect(web(page).locator('.zone')).toContainText('My Computer');
+  await expect(web(page)).toContainText('Done'); await expect(page.getByRole('dialog', { name: 'Trees & <hills> - Microsoft Internet Explorer' })).toBeVisible(); await expect(web(page).locator('.zone')).toContainText('My Computer');
   const show = web(page).frameLocator('iframe'); await expect(show.getByRole('status')).toHaveText(`1 of 3: ${names[0]}`); await show.getByRole('button', { name: 'Next' }).click(); await expect(show.getByRole('status')).toHaveText(`2 of 3: ${names[1]}`);
   await expect.poll(() => show.locator('#picture').evaluate((i) => i.naturalWidth)).toBeGreaterThan(100); await show.locator('#small button').nth(2).click(); await expect(show.getByRole('status')).toHaveText(`3 of 3: ${names[2]}`);
   await web(page).getByRole('menuitem', { name: 'File' }).click(); const got = page.waitForEvent('download'); await page.getByRole('menuitem', { name: 'Save As...' }).click(); const file = await (await got).path();
