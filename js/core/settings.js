@@ -105,6 +105,7 @@ const SCHEMA = {
   trayHide: [true, bool],
   trayRules: [{}, (v) => record(v) && Object.values(v).every((x) => ['show', 'hide'].includes(x))],
   autoHide: [false, bool],
+  barOnTop: [true, bool],
   showClock: [true, bool],
   controlView: ['category', oneOf('category', 'classic')],
   theme: ['harbor', (v) => ['harbor', 'meadow', 'graphite', 'contrast'].includes(v) || /^classic(-[a-z]{4,9})?$/.test(v)],

@@ -33,7 +33,7 @@ select.field { padding: 1px 2px; }
 .field:focus-visible { outline: 1px solid var(--select); outline-offset: -1px; }
 .field-error { color: var(--danger); min-height: 1.400em; margin: 2px 0; }
 /* Check boxes, option buttons, lists and sliders, drawn the XP way in every browser. */
-input[type="checkbox"], input[type="radio"] { appearance: none; -webkit-appearance: none; width: 13px; height: 13px; flex: none; vertical-align: -2px; margin: 2px 5px 2px 0; border: 1px solid #1d5281; background: linear-gradient(135deg, #dcdcd7, #fff) center / 100% no-repeat; }
+input[type="checkbox"], input[type="radio"] { appearance: none; -webkit-appearance: none; width: 13px; height: 13px; flex: none; vertical-align: -5px; margin: 2px 5px 2px 0; border: 1px solid #1d5281; background: linear-gradient(135deg, #dcdcd7, #fff) center / 100% no-repeat; }
 input[type="radio"] { border-radius: 50%; }
 input[type="checkbox"]:hover:enabled, input[type="radio"]:hover:enabled { box-shadow: inset 0 0 0 2px #fac85a; }
 input[type="checkbox"]:checked { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' fill='none' stroke='%2321a121' stroke-width='2.2'%3E%3Cpath d='M2 5l2.500 3L9 2.500'/%3E%3C/svg%3E") center / 100% no-repeat, linear-gradient(135deg, #dcdcd7, #fff); }
@@ -47,6 +47,7 @@ input[type="range"] { appearance: none; -webkit-appearance: none; height: 22px; 
 input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 21px; border: 1px solid #778f9c; border-radius: 2px 2px 5px 5px; background: linear-gradient(#21c121 0 3px, transparent 3px calc(100% - 3px), #21c121 calc(100% - 3px)), linear-gradient(90deg, #fff, #eceadb); }
 input[type="range"]::-moz-range-thumb { width: 9px; height: 19px; border: 1px solid #778f9c; border-radius: 2px 2px 5px 5px; background: linear-gradient(#21c121 0 3px, transparent 3px calc(100% - 3px), #21c121 calc(100% - 3px)), linear-gradient(90deg, #fff, #eceadb); }
 fieldset { border: 1px solid #d0d0bf; border-radius: 4px; margin: 0; padding: 6px 10px 10px; min-width: 0; }
+fieldset > .button-row { padding: 8px 0 0; }
 legend { color: #0046d5; padding: 0 4px; }
 :root[data-theme="meadow"] legend { color: #45591c; } :root[data-theme="graphite"] legend { color: #353e53; }
 
@@ -77,6 +78,6 @@ legend { color: #0046d5; padding: 0 4px; }
 @media (pointer: coarse) {
   .tool-btn { min-width: 40px; min-height: 40px; }
   .btn { min-height: 40px; }
-  input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; }
+  input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; vertical-align: -8px; }
 }
 @media (max-width: 640px) { input, select, textarea { font-size: 16px !important; } } /* stops iOS zooming into fields */

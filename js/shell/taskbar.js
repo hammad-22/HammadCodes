@@ -19,8 +19,8 @@ export function createTaskbar(os, bar) {
   const quick = h('div', { class: 'quick-bar', role: 'toolbar', 'aria-label': 'Quick Launch' });
   const paintQuick = () => quick.replaceChildren(show, ...pinned('quick').map((id) => { const a = getApp(id); return h('button', { type: 'button', class: 'quick quick-app', 'aria-label': a.name, title: a.name, dataset: { app: id }, onclick: () => launch(id), oncontextmenu: (e) => { e.preventDefault(); e.stopPropagation(); openMenu(programMenu(os, id), { anchor: e.currentTarget, side: 'above' }, { label: `${a.name} menu` }); } }, icon(a.icon, 20)); }));
   settings.on('quickItems', paintQuick); settings.on('removedApps', paintQuick); paintQuick();
-  const paintBar = () => { show.hidden = quick.hidden = !settings.get('quickLaunch'); document.documentElement.classList.toggle('auto-hide', settings.get('autoHide')); };
-  for (const k of ['quickLaunch', 'autoHide']) settings.on(k, () => { paintBar(); os.desktop?.layout(); });
+  const paintBar = () => { show.hidden = quick.hidden = !settings.get('quickLaunch'); document.documentElement.classList.toggle('auto-hide', settings.get('autoHide')); document.documentElement.classList.toggle('bar-under', !settings.get('barOnTop')); };
+  for (const k of ['quickLaunch', 'autoHide', 'barOnTop']) settings.on(k, () => { paintBar(); os.desktop?.layout(); });
   paintBar();
   const strip = h('div', { class: 'task-strip', role: 'toolbar', 'aria-label': 'Running programs' });
   const tray = h('div', { class: 'tray', role: 'group', 'aria-label': 'Notification area' });

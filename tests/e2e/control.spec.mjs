@@ -150,3 +150,10 @@ test('What’s This: the ? button explains without acting, F1 and right click to
   await w.locator('.title-help').click(); await w.locator('.title-close').click(); await expect(w).toBeVisible(); await page.waitForTimeout(120); await w.locator('.title-close').click(); await expect(w).toHaveCount(0); await expect(note).toHaveCount(0);
   await launch(page, 'paint'); await page.keyboard.press('F1'); await expect(page.locator('[data-app="help"]')).toContainText('Pictures and Paint');
 });
+
+test('Taskbar: windows can cover it, and Ctrl+Esc brings it back', async ({ page }) => {
+  await desk(page); await launch(page, 'taskbar'); const w = page.locator('.window[data-app="taskbar"]'), pic = w.locator('.bar-pic').first(); await expect(pic.locator('.task')).toHaveCount(1); await w.getByLabel('Group similar taskbar buttons').uncheck(); await expect(pic.locator('.task')).toHaveCount(3);
+  await w.getByLabel('Keep the taskbar on top').uncheck(); await expect(pic).toHaveClass(/under/); await w.getByRole('button', { name: 'OK' }).click(); await launch(page, 'notepad'); await page.evaluate(() => XP.os.wm.active.setMaximized(true));
+  const onTop = () => page.evaluate(() => !!document.elementFromPoint(400, innerHeight - 8).closest('#taskbar')); await expect.poll(onTop).toBe(false); await page.keyboard.press('Control+Escape'); await expect.poll(onTop).toBe(true); await page.keyboard.press('Escape'); await page.locator('.window.active textarea').click(); await expect.poll(onTop).toBe(false);
+  const bin = await page.locator('#icons .fv-item', { hasText: 'Recycle Bin' }).boundingBox(); expect(bin.y + bin.height).toBeLessThanOrEqual(await page.evaluate(() => innerHeight - 30)); await page.evaluate(() => XP.os.settings.set('barOnTop', true)); await expect.poll(onTop).toBe(true);
+});

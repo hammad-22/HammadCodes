@@ -92,6 +92,7 @@ export const NOTES = {
   'Device Manager': 'Lists the devices your browser can see, such as the screen, the mouse and the graphics card.',
   'Start menu': 'Uses the Start menu of Windows XP, with two columns.',
   'Classic Start menu': 'Uses the Start menu of earlier versions of Windows, with one column.',
+  'Keep the taskbar on top of other windows': 'Keeps the taskbar in view. Clear it to let windows cover the taskbar. Ctrl+Esc shows it again.',
   Scheme: 'Changes the look of all pointers at once.',
   'Switch primary and secondary buttons': 'Makes the right button the one that selects and drags, and the left button the one that opens shortcut menus. For the left hand.',
   'Time zone for the clock': 'Chooses the time zone of the clock in the taskbar. You can also click the map.',
