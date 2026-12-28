@@ -1,10 +1,13 @@
 // System Restore, Add or Remove Programs, and Fonts.
 import { panelBars } from '../shell/navbars.js';
-import { register, launch, everyApp, isRemovable } from '../core/registry.js';
+import { register, launch, everyApp, isRemovable, appForFile, openers } from '../core/registry.js';
+import { dateText } from '../core/region.js';
 import { h, formatDate } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
 import { dress, wizard } from '../core/wizard.js';
+import { SORTS, KINDS, currentFor, howOften } from '../core/appuse.js';
+import { associate } from '../shell/openwith.js';
 import { points, savePoint, applyPoint } from '../core/restore.js';
 
 const btn = (label, onclick, props = {}) => h('button', { type: 'button', class: 'btn', onclick, ...props }, label);
@@ -44,12 +47,13 @@ register({
 
 // ---- Add or Remove Programs ----
 register({
-  id: 'programs', name: 'Add or Remove Programs', icon: 'addremove', category: null, width: 620, height: 420, minWidth: 300, minHeight: 280, single: true, keywords: 'uninstall install appwiz',
+  id: 'programs', name: 'Add or Remove Programs', icon: 'addremove', category: null, width: 640, height: 470, minWidth: 300, minHeight: 280, single: true, keywords: 'uninstall install appwiz default programs open with',
   open(win, args, os) {
-    let view = 'remove', sel = null; const list = h('div', { class: 'prog-list scroll' }), title = h('h2'), note = h('p');
-    const nav = h('div', { class: 'prog-nav', role: 'tablist', 'aria-orientation': 'vertical', 'aria-label': 'Add or Remove Programs' }, [['remove', 'Change or Remove Programs', 'programs'], ['add', 'Add New Programs', 'run']].map(([id, t, ic]) => h('button', { type: 'button', role: 'tab', dataset: { view: id }, onclick: () => { view = id; sel = null; draw(); } }, icon(ic === 'programs' ? 'addremove' : ic, 32), h('span', null, t))));
-    nav.addEventListener('keydown', (e) => { if (!/^Arrow/.test(e.key)) return; e.preventDefault(); const o = [...nav.children].find((b) => b !== document.activeElement); o.click(); o.focus(); });
-    const gone = () => settings.get('removedApps'), last = () => settings.get('recentApps');
+    let view = args.view === 'defaults' ? 'defaults' : 'remove', sel = null, order = 'name'; const list = h('div', { class: 'prog-list scroll' }), title = h('h2'), note = h('p');
+    const sort = h('select', { class: 'field', onchange: () => { order = sort.value; draw(); } }, Object.entries(SORTS).map(([id, [t]]) => h('option', { value: id }, t))), sortRow = h('label', { class: 'prog-sort' }, 'Sort by: ', sort), foot = h('div', { class: 'button-row' });
+    const nav = h('div', { class: 'prog-nav', role: 'tablist', 'aria-orientation': 'vertical', 'aria-label': 'Add or Remove Programs' }, [['remove', 'Change or Remove Programs', 'programs'], ['add', 'Add New Programs', 'run'], ['defaults', 'Set Program Access and Defaults', 'defaults']].map(([id, t, ic]) => h('button', { type: 'button', role: 'tab', dataset: { view: id }, onclick: () => { view = id; sel = null; draw(); } }, icon({ programs: 'addremove', defaults: 'startdefaults' }[ic] || ic, 32), h('span', null, t))));
+    nav.addEventListener('keydown', (e) => { if (!/^Arrow/.test(e.key)) return; e.preventDefault(); const all = [...nav.children], at = all.indexOf(document.activeElement), o = all[(at + (/Down|Right/.test(e.key) ? 1 : all.length - 1)) % all.length]; o.click(); o.focus(); });
+    const gone = () => settings.get('removedApps'), use = () => settings.get('appUse');
     async function remove(a) {
       const open = os.wm.windows.filter((w) => w.appId === a.id);
       if (!(await os.dialogs.confirm({ title: 'Add or Remove Programs', owner: win, icon: 'question', text: `Are you sure you want to remove ${a.name} from your computer?\n\nYou can add it back here at any time.`, buttons: [{ label: '&Yes', value: true }, { label: '&No', value: false }] })) || win.closed) return;
@@ -57,15 +61,35 @@ register({
       settings.set('removedApps', [...gone(), a.id]); os.announce(`${a.name} was removed.`);
     }
     const add = (a) => { settings.set('removedApps', gone().filter((x) => x !== a.id)); os.announce(`${a.name} was added.`); };
+    const used = (id) => { const u = use()[id]; return h('span', null, u ? ['Used: ', h('b', null, howOften(u[0])), h('br'), 'Last used on: ', h('b', null, dateText(new Date(`${u[1]}T12:00`)))] : 'Not used yet.'); };
+    /** Set Program Access and Defaults: every kind of file as it came, or your own choices. */
+    function defaults() {
+      title.textContent = 'Choose a configuration:'; note.textContent = 'It says which programs open your web pages, pictures, text files, documents and sounds.';
+      const picked = {}, name = `cfg-${win.id}`, usual = h('input', { type: 'radio', name, checked: !Object.keys(settings.get('fileTypes')).length }), own = h('input', { type: 'radio', name, checked: !usual.checked });
+      const kinds = KINDS.map((k) => {
+        const can = k.exts.map((e) => openers(`x.${e}`)), all = can[0].filter((a) => can.every((c) => c.some((x) => x.id === a.id))); if (all.length < 2) return null;
+        const now = currentFor(k, (e) => appForFile(`x.${e}`)?.id), row = (id, label, on, ic) => h('label', { class: 'check-row' }, h('input', { type: 'radio', name: `${k.id}-${win.id}`, checked: on, onchange: () => { picked[k.id] = id; } }), ic ? icon(ic, 16) : null, h('span', null, label));
+        return h('fieldset', { class: 'plain' }, h('legend', null, k.label), now ? null : row(null, 'Use my current programs', true), all.map((a) => row(a.id, a.name, a.id === now, a.icon)));
+      });
+      const more = h('div', { class: 'prog-kinds' }, kinds), show = () => { more.hidden = !own.checked; }; for (const r of [usual, own]) r.addEventListener('change', show); show();
+      list.replaceChildren(h('label', { class: 'check-row' }, usual, h('b', null, 'Microsoft Windows')), h('p', null, 'Every kind of file opens in the program that came with it. Choices you made with Open With are cleared.'), h('label', { class: 'check-row' }, own, h('b', null, 'Custom')), h('p', null, 'You choose the program for each kind of file.'), more);
+      foot.replaceChildren(btn('OK', () => {
+        let types = usual.checked ? {} : settings.get('fileTypes'); if (own.checked) for (const k of KINDS) if (picked[k.id]) for (const e of k.exts) types = associate(types, e, picked[k.id]);
+        settings.set('fileTypes', types); os.announce('Your default programs were set.'); win.close();
+      }), btn('Cancel', () => win.close()));
+    }
     function draw() {
       for (const b of nav.children) { const on = b.dataset.view === view; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; }
-      const apps = everyApp().filter((a) => isRemovable(a) && gone().includes(a.id) === (view === 'add')).sort((a, b) => a.name.localeCompare(b.name)); if (!apps.some((a) => a.id === sel)) sel = null;
+      sortRow.hidden = view !== 'remove'; list.classList.toggle('prog-defaults', view === 'defaults'); foot.hidden = view !== 'defaults';
+      if (view === 'defaults') { defaults(); return; }
+      const apps = everyApp().filter((a) => isRemovable(a) && gone().includes(a.id) === (view === 'add')).sort(SORTS[view === 'remove' ? order : 'name'][1](use())); if (!apps.some((a) => a.id === sel)) sel = null;
       title.textContent = view === 'remove' ? 'Currently installed programs:' : 'Programs you can add:'; note.textContent = view === 'remove' ? 'Your resume, projects and the parts of Windows that open files always stay.' : 'Removed programs wait here.'; const focus = list.contains(document.activeElement);
       list.replaceChildren(...apps.map((a) => h('div', { class: `prog${a.id === sel ? ' on' : ''}` }, h('button', { type: 'button', class: 'prog-name', 'aria-expanded': String(a.id === sel), dataset: { app: a.id }, onclick: () => { sel = sel === a.id ? null : a.id; draw(); list.querySelector(`[data-app="${a.id}"]`)?.focus(); } }, icon(a.icon, 24), h('span', null, a.name), h('small', null, a.category === 'Games' ? 'Game' : 'Accessory')),
-        a.id === sel ? h('div', { class: 'prog-more' }, h('span', null, view === 'remove' ? (last().includes(a.id) ? 'Used recently.' : 'Not used recently.') : 'Not installed.'), view === 'remove' ? btn('Remove', () => remove(a)) : btn('Add', () => add(a))) : null)));
+        a.id === sel ? h('div', { class: 'prog-more' }, view === 'remove' ? used(a.id) : h('span', null, 'Not installed.'), view === 'remove' ? btn('Remove', () => remove(a)) : btn('Add', () => add(a))) : null)));
       if (!apps.length) list.append(h('p', { class: 'empty-note' }, view === 'add' ? 'Every program is installed.' : 'There is nothing to remove.')); if (focus && !list.contains(document.activeElement)) (list.querySelector('button') || nav.querySelector('[tabindex="0"]')).focus();
     }
-    win.scope.on(settings, 'removedApps', draw); win.body.append(h('div', { class: 'progs' }, h('div', { class: 'prog-side' }, nav, h('button', { type: 'button', onclick: () => launch('components') }, icon('logo', 32), h('span', null, 'Add/Remove Windows Components'))), h('div', { class: 'prog-main' }, title, note, list))); win.keys({ Escape: () => { win.close(); } }); draw();
+    win.scope.on(settings, 'removedApps', draw); win.scope.on(settings, 'appUse', () => { if (view === 'remove') draw(); }); win.body.append(h('div', { class: 'progs' }, h('div', { class: 'prog-side' }, nav, h('button', { type: 'button', class: 'prog-parts', onclick: () => launch('components') }, icon('logo', 32), h('span', null, 'Add/Remove Windows Components'))), h('div', { class: 'prog-main' }, h('div', { class: 'prog-top' }, title, sortRow), note, list, foot))); win.keys({ Escape: () => { win.close(); } }); draw();
+    win.on('args', (next) => { if (next.view && next.view !== view) { view = next.view; sel = null; draw(); } });
   },
 });
 

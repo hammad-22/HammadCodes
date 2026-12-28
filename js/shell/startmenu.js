@@ -28,7 +28,7 @@ export function createStartMenu(os) {
     const byName = (ids) => ids.filter(isInstalled).sort((a, b) => getApp(a).name.localeCompare(getApp(b).name)).map(row);
     const folder = (label, items) => ({ label, icon: 'folder', items });
     return [
-      ...appsIn('Portfolio').map((a) => row(a.id)), row('wupdate'), { sep: true },
+      ...appsIn('Portfolio').map((a) => row(a.id)), { label: 'Set Program Access and Defaults', icon: 'startdefaults', action: run(() => launch('programs', { view: 'defaults' })) }, row('wupdate'), { sep: true },
       folder('Accessories', () => [folder('Accessibility', () => byName(FOLDERS.access)), folder('Communications', () => byName(FOLDERS.comm)), folder('Entertainment', () => byName(FOLDERS.fun)), folder('System Tools', () => byName([...FOLDERS.system, ...rest('System')])), ...byName(rest('Accessories'))]),
       folder('Administrative Tools', () => byName(FOLDERS.admin)), folder('Games', () => appsIn('Games').map((a) => row(a.id))), folder('PowerToys for Windows XP', () => appsIn('PowerToys').map((a) => row(a.id))), { ...folder('Startup', () => os.vfs.children('startup').map(fileRow)), context: () => [{ label: '&Open', bold: true, action: run(() => launch('explorer', { folder: 'startup' })) }] }, { sep: true }, ...TOP.map(row),
     ];

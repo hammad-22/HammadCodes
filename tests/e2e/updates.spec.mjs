@@ -19,7 +19,7 @@ test('Automatic Updates: tells of a newer copy after logging on, and not when tu
 
 test('Shared Documents is in My Computer, and an older disk gains it', async ({ page }) => {
   await desk(page); await launch(page, 'explorer', { folder: 'computer' }); await page.getByRole('option', { name: /Shared Documents/ }).dblclick(); const w = page.locator('.window.active'); await expect(w).toContainText('Shared Pictures'); await expect(w.locator('.title-text')).toContainText('Shared Documents');
-  await page.evaluate(async () => { const v = XP.os.vfs.toJSON(); for (const id of ['shared', 'shared-music', 'shared-pictures']) delete v.nodes[id]; const m = await import('/js/core/vfs-seed.js'); window.made = Object.values(m.refreshSeeds(v).nodes).filter((n) => n.id.startsWith('shared')).map((n) => n.name); }); expect(await page.evaluate(() => window.made)).toEqual(['Shared Documents', 'Shared Music', 'Shared Pictures']);
+  await page.evaluate(async () => { const v = XP.os.vfs.toJSON(); for (const id of ['shared', 'shared-music', 'shared-pictures', 'shared-samples', 'shared-tunes']) delete v.nodes[id]; const m = await import('/js/core/vfs-seed.js'); window.made = Object.values(m.refreshSeeds(v).nodes).filter((n) => n.id.startsWith('shared')).map((n) => n.name); }); expect(await page.evaluate(() => window.made)).toEqual(['Shared Documents', 'Shared Music', 'Shared Pictures']);
 });
 
 test('Taskbar toolbars: Desktop, Links and a folder of your own, which stay after a reload', async ({ page }) => {

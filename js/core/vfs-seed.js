@@ -41,6 +41,9 @@ function capitalOneText() {
   return `EMPLOYER:  Capital One\n\n${out.join('\n').trimEnd()}\n\n--- End of File ---\n`;
 }
 
+// Shared Documents points at the samples, so everyone finds them there too.
+const SHORTCUTS = [['shared-samples', 'Sample Pictures', 'shared-pictures', 'samples'], ['shared-tunes', 'Sample Music', 'shared-music', IDS.music]];
+
 export function seedTree(now = Date.now()) {
   const nodes = {};
   const folder = (id, name, parent, extra = {}) => { nodes[id] = { id, name, type: 'folder', parent, created: now, modified: now, ...extra }; };
@@ -72,6 +75,7 @@ export function seedTree(now = Date.now()) {
   folder('samples', 'Sample Pictures', IDS.pictures);
   for (const [id, name, bytes, path] of PICTURES) file(`pic-${id}`, `${name}.webp`, 'samples', `asset:${bytes}:${A}${path}.webp`);
   for (const t of TRACKS) file(`trk-${t.id}`, `${t.title}.track`, IDS.music, t.id);
+  for (const [id, name, parent, target] of SHORTCUTS) file(id, name, parent, '', { app: { id: 'explorer', args: { folder: target } }, link: true });
   file('core-sys', 'core.sys', IDS.system, 'DO NOT OPEN\n', sys);
   file('social', 'my_social_life.txt', TRASH, 'This file is corrupted.\n', { from: { parent: IDS.documents, path: 'C:\\Hammad\\My Documents', at: now } });
   file('startup-wav', 'startup.track', TRASH, 'golden-hour', { from: { parent: IDS.music, path: 'C:\\Hammad\\My Music', at: now } });
@@ -79,7 +83,7 @@ export function seedTree(now = Date.now()) {
 }
 
 /** The desktop shortcuts and sample pictures Windows comes with. */
-export const seedIds = () => [...DESKTOP_LINKS.map(([app]) => `lnk-${app}`), 'samples', ...PICTURES.map(([id]) => `pic-${id}`)];
+export const seedIds = () => [...DESKTOP_LINKS.map(([app]) => `lnk-${app}`), 'samples', ...PICTURES.map(([id]) => `pic-${id}`), ...SHORTCUTS.map(([id]) => id)];
 
 /** Gives a returning visitor today's text in built-in files they never changed. */
 export function refreshSeeds(tree, seen = null) {

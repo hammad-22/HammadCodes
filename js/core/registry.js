@@ -1,6 +1,6 @@
 // App registry. Apps describe themselves here; the shell and window manager
 // only ever talk to this description, never to a particular app.
-import { noteRecent } from './recent.js';
+import { noteRecent, noteUse } from './recent.js';
 import { isText } from './pictures.js';
 import { settings } from './settings.js';
 import { extOf, splitName } from './vfs.js';
@@ -89,6 +89,7 @@ export function launch(id, args = {}, { force = false } = {}) {
   } else try { start(app, win, args); } catch (err) { return failed(err); }
   win.focus();
   if (settings.get('hiddenApps').includes(id)) settings.set('hiddenApps', settings.get('hiddenApps').filter((x) => x !== id));
+  if (app.category) settings.set('appUse', noteUse(settings.get('appUse'), id, new Date()));
   if (app.category) settings.set('recentApps', [id, ...settings.get('recentApps').filter((x) => x !== id && apps.has(x))].slice(0, 9));
   return win;
 }

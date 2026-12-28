@@ -17,6 +17,7 @@ export async function check({ protocol = location.protocol, get = fetch, wait = 
 
 /** What was added, newest first. */
 export const HISTORY = [
+  ['2026-12-28', 'Set Program Access and Defaults', 'Choose which programs open web pages, pictures, text and sounds. Add or Remove Programs sorts by how often you use each one.'],
   ['2026-12-28', 'Taskbar settings', 'Pictures of the taskbar follow your choices, and windows can cover the taskbar if you like.'],
   ['2026-12-28', 'Whiteboard', 'Draw, type and point on pages that two tabs of this browser can share live.'],
   ['2026-12-27', 'Audio, Voice, Hardware and Speech', 'Sounds and Audio Devices can choose the speakers and the microphone and test them. Speech picks the voice that reads aloud.'],
