@@ -12,7 +12,7 @@ import { MAX_PAGES, MAX_STROKES, MAX_TEXTS, PAGE_H, PAGE_W, PAPERS, blankNote, b
 const NAME = 'Windows Journal', FILTERS = [{ label: 'Journal Notes (*.jnt)', exts: ['jnt'] }], FONT = '16px Arial, "XP Private", sans-serif', LINE = 21;
 export const PENS = [[1.2, 'Very Fine Point'], [2, 'Fine Point'], [3.2, 'Medium Point'], [5, 'Felt Tip'], [9, 'Marker']], MARKERS = [[12, 'Medium'], [20, 'Thick'], [32, 'Very Thick']], ERASERS = [[6, 'Small'], [12, 'Medium'], [22, 'Large']];
 export const INKS = [['#000000', 'Black'], ['#14399a', 'Blue'], ['#c01818', 'Red'], ['#12752b', 'Green'], ['#6b2fa0', 'Purple'], ['#8a4b14', 'Brown'], ['#d2620a', 'Orange'], ['#5b6470', 'Gray']], GLOWS = [['#fff34d', 'Yellow'], ['#9df58a', 'Green'], ['#8fe6ff', 'Blue'], ['#ffb3da', 'Pink'], ['#ffd08a', 'Orange']];
-const P = (d) => svg(`<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="#1f3a68" stroke-width="1.600" stroke-linejoin="round" stroke-linecap="round">${d}</svg>`);
+export const P = (d) => svg(`<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="#1f3a68" stroke-width="1.600" stroke-linejoin="round" stroke-linecap="round">${d}</svg>`);
 export const SIGNS = {
   pen: '<path d="M4 20l1.500-5L17 3.500 20.500 7 9 18.500z" fill="#8fc4ff"/><path d="M4 20l5-1.500L5.500 15z" fill="#1f3a68"/>', marker: '<path d="M3 21h9" stroke="#e6cf00" stroke-width="3.500"/><path d="M7 17l-1.500-3L16 3.500 20.500 8 10 18.500z" fill="#fff34d"/>',
   eraser: '<path d="M4 15L13 5l7 6-9 10H8z" fill="#ffb7a6"/><path d="M8 11l7 6"/>', lasso: '<path d="M12 4C6 4 3 7 4 11s5 5 9 4 8-3 7-7-4-4-8-4z" stroke-dasharray="2.500 2.500"/><path d="M8 14q-3 3 0 6"/>', text: '<path d="M5 20L12 4l7 16M8 14h8" stroke-width="2.200"/>',

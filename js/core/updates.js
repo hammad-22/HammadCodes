@@ -17,6 +17,7 @@ export async function check({ protocol = location.protocol, get = fetch, wait = 
 
 /** What was added, newest first. */
 export const HISTORY = [
+  ['2026-12-28', 'Whiteboard', 'Draw, type and point on pages that two tabs of this browser can share live.'],
   ['2026-12-27', 'Audio, Voice, Hardware and Speech', 'Sounds and Audio Devices can choose the speakers and the microphone and test them. Speech picks the voice that reads aloud.'],
   ['2026-12-27', 'A world map for time zones', 'Date and Time shows the zones on a map with day and night, can turn off daylight saving, and checks your clock against the server.'],
   ['2026-12-27', 'Left-handed mouse', 'Mouse Properties can switch the primary and secondary buttons. The desktop also shows sooner on a slow connection.'],
