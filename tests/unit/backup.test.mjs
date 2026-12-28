@@ -30,3 +30,8 @@ test('incremental and daily backups pass over what has not changed, and backups 
 test('files that are not backups are refused', () => {
   const { v } = disk(), good = make(v, ['documents']).backup; for (const t of ['', '{}', 'null', pack({ ...good, version: 2 }), pack({ ...good, settings: [] }), pack({ ...good, items: [{ path: 'C:\\a\\..\\b', name: 'b', type: 'file', content: '' }] }), pack({ ...good, items: [good.items[0], good.items[0]] })]) assert.throws(() => unpack(t));
 });
+test('a backup keeps the summary of a file, and the kind and picture of a folder', () => {
+  const { v, a, n } = disk(), pic = v.create('documents', { name: 'me.png', content: 'data:image/png;base64,AA' }); v.setAttrs(n.id, { info: { title: 'Plans' } }); v.setAttrs(a.id, { look: { kind: 'album', picture: pic.id } });
+  const b = unpack(pack(make(v, ['documents'], {}).backup)); v.trash(a.id); v.trash(pic.id); v.emptyTrash(); restore(v, b, new Picks(backupTree(b), ['C:\\']));
+  const work = v.resolve('C:\\Hammad\\My Documents\\Work'); assert.deepEqual(v.childNamed(work.id, 'note.txt').info, { title: 'Plans' }); assert.deepEqual(work.look, { kind: 'album', picture: v.childNamed('documents', 'me.png').id });
+});

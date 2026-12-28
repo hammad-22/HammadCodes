@@ -2,6 +2,8 @@
 // so that everything, shortcuts included, comes back exactly. No DOM.
 import { ROOT, TRASH, VfsError, extOf } from './vfs.js';
 import { cleanName } from './zip-files.js';
+import { cleanInfo } from './file-info.js';
+import { cleanLook } from './folder-kind.js';
 
 const KIND = 'windows-xp-backup', MAX = 12_000_000, MOST = 5000;
 export const STATE = 'state';
@@ -29,7 +31,7 @@ export const diskTree = (vfs) => ({ parent: (id) => (id === ROOT || id === STATE
 /** `marks` is the time of the last backup that marked files. Gives the backup and how many files were passed over. */
 export function make(vfs, ids, { label = '', type = 'normal', settings = null, marks = 0, now = Date.now() } = {}) {
   const items = [], today = new Date(now).setHours(0, 0, 0, 0), since = { incremental: marks, differential: marks, daily: today }[type] ?? 0; let passed = 0;
-  const add = (n) => { const { name, type: kind, content, modified, app, link, readOnly, hidden, icon } = n; items.push(JSON.parse(JSON.stringify({ path: vfs.path(n.id), name, type: kind, content, modified, app, link, readOnly, hidden, icon }))); };
+  const add = (n) => { const { name, type: kind, content, modified, app, link, readOnly, hidden, icon, info } = n, pic = n.look?.picture, look = n.look && { ...n.look, picture: pic && vfs.has(pic) ? vfs.path(pic) : undefined }; items.push(JSON.parse(JSON.stringify({ path: vfs.path(n.id), name, type: kind, content, modified, app, link, readOnly, hidden, icon, info, look }))); };
   const walk = (n) => { if (n.id === TRASH || (n.type === 'file' && extOf(n.name) === 'bkf')) return; if (n.type === 'folder') { if (n.id !== ROOT) add(n); for (const k of vfs.children(n.id)) walk(k); } else if (since && n.modified <= since) passed++; else add(n); };
   for (const id of ids) { const n = vfs.get(id); if (n && !vfs.isInside(id, TRASH)) walk(n); }
   return { backup: { kind: KIND, version: 1, at: now, label: label.slice(0, 100), type, items, settings }, passed };
@@ -71,14 +73,14 @@ export function restore(vfs, b, picks, { where = 'original', folder = ROOT, repl
       if (where === 'single' && i.type === 'folder') continue;
       const parts = i.path.slice(3).split('\\').map(cleanName), name = parts.pop(); let at = where === 'original' ? ROOT : folder;
       if (where !== 'single') for (const p of parts) at = enter(at, p);
-      if (i.type === 'folder') { const id = enter(at, name); if (i.icon || i.hidden || i.readOnly) marks.push([id, i]); continue; }
+      if (i.type === 'folder') { const id = enter(at, name); if (i.icon || i.hidden || i.readOnly || i.look) marks.push([id, i]); continue; }
       const old = vfs.childNamed(at, name);
       if (old && (old.type === 'folder' || old.app || i.app)) { done.skipped.push([i.path, 'It is already there.']); continue; }
       if (old && (replace === 'never' || (replace === 'older' && old.modified >= i.modified))) { done.skipped.push([i.path, replace === 'never' ? 'It is already there.' : 'The file on the disk is as new or newer.']); continue; }
       const n = old ? vfs.update(old.id, i.content, i.modified) : vfs.create(at, { ...i, name }); done.files++;
-      if (!old && (i.hidden || i.readOnly)) marks.push([n.id, i]);
+      if (!old && (i.hidden || i.readOnly || i.info)) marks.push([n.id, i]);
     } catch (err) { if (err.name !== 'VfsError') throw err; done.skipped.push([i.path, err.message.split('\n')[0]]); }
   }
-  for (const [id, i] of marks) try { vfs.setAttrs(id, { readOnly: !!i.readOnly, hidden: !!i.hidden, icon: i.icon }); } catch { /* a system folder keeps its own */ }
+  for (const [id, i] of marks) try { vfs.setAttrs(id, { readOnly: !!i.readOnly, hidden: !!i.hidden, icon: i.icon, info: cleanInfo(i.info), look: cleanLook({ ...i.look, picture: i.look?.picture && vfs.resolve(String(i.look.picture))?.id }) }); } catch { /* a system folder keeps its own */ }
   return done;
 }

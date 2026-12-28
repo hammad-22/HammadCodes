@@ -12,9 +12,11 @@ import { addFavorite, builtIn, organizeFavorites, ownFavorites, sideBar, placeIc
 import { isPlace } from '../core/web-log.js';
 import { play } from '../core/sound.js';
 import { BRIEFCASE_COLUMNS, COLUMNS, TOLD, attrsOf, groupOf } from '../core/folder-view.js';
+import { folderKind } from '../core/folder-kind.js';
 import { briefcaseOf, split, statusOf } from '../core/briefcase.js';
 import { COMPUTER, computerNode, computerPage, folderTree, driveDetails } from './explorer-parts.js';
 
+const isSong = (n) => n.type === 'file' && !n.app && (n.name.endsWith('.track') || String(n.content).startsWith('data:audio/'));
 const FILM = ['filmstrip', 'Filmstri&p'];
 const VIEWS = [['thumbnails', 'T&humbnails'], ['tiles', 'Tile&s'], ['icons', 'Ico&ns'], ['list', '&List'], ['details', '&Details']];
 
@@ -30,12 +32,14 @@ register({
     let sort = { key: 'name', dir: 1 };
     const grouped = () => settings.get('explorerGroups');
     // Folders of pictures keep a view of their own: a filmstrip, or thumbnails where there are folders to show.
-    const pictures = () => at !== COMPUTER && vfs.isInside(at, 'pictures');
+    // The Customize page can make any folder one of those.
+    const kindHere = () => folderKind(vfs, at), pictures = () => at !== COMPUTER && kindHere().tasks === 'pictures', chosenViews = {};
     /** The briefcase this folder is, or is in. */
     const bag = () => (at === COMPUTER || vfs.isInside(at, TRASH) ? null : briefcaseOf(vfs, at));
     const homeOf = (n) => { const o = n.twin && vfs.get(n.twin.id); return o && !vfs.isInside(o.id, TRASH) ? vfs.path(o.parent) : ''; }, syncOf = (n) => statusOf(vfs, n.id);
     const kept = () => (settings.get('rememberViews') && settings.get('folderViews')[at]) || {};
-    const viewHere = () => (kept().view && (kept().view !== 'filmstrip' || pictures()) ? kept().view : pictures() ? settings.get('picturesView') || (at === 'pictures' ? 'thumbnails' : 'filmstrip') : bag() ? bagView : settings.get('explorerView'));
+    const viewHere = () => (kept().view && (kept().view !== 'filmstrip' || pictures()) ? kept().view : chosenView() ? chosenView() : pictures() ? settings.get('picturesView') || (at === 'pictures' ? 'thumbnails' : 'filmstrip') : bag() ? bagView : settings.get('explorerView'));
+    const chosenView = () => { const k = at === COMPUTER ? {} : kindHere(); return k.chosen ? chosenViews[k.id] || k.view : ''; };
     const sortHere = () => (kept().sort ? { key: kept().sort, dir: kept().dir } : { key: 'name', dir: 1 });
     /** Notes how this folder is shown, and lets go of folders that are gone. */
     const keep = (part) => { const all = Object.entries(settings.get('folderViews')).filter(([id]) => id !== at && exists(id)).slice(-79); settings.set('folderViews', Object.fromEntries([...all, [at, { ...settings.get('folderViews')[at], ...part }]])); };
@@ -113,7 +117,7 @@ register({
       settings.set('explorerColumns', picked);
       if (sort.key !== 'name' && !picked.includes(sort.key) && !['size', 'kind', 'modified'].includes(sort.key)) sortBy('name', 1);
     };
-    function setView(id) { mode = id; if (settings.get('rememberViews')) keep({ view: id }); else if (bag()) bagView = id; else settings.set(pictures() ? 'picturesView' : 'explorerView', id); view.setMode(id); paintFilm(); }
+    function setView(id) { mode = id; if (settings.get('rememberViews')) keep({ view: id }); else if (chosenView()) chosenViews[kindHere().id] = id; else if (bag()) bagView = id; else settings.set(pictures() ? 'picturesView' : 'explorerView', id); view.setMode(id); paintFilm(); }
     function sortBy(k, dir) { sort = { key: k, dir: dir ?? (sort.key === k ? -sort.dir : 1) }; if (settings.get('rememberViews')) keep({ sort: k, dir: sort.dir }); view.sortKey = k; view.sortDir = sort.dir; view.render(true); }
     const paintGroups = () => { view.group = grouped() ? (n) => groupOf(n, sort.key, { size: (x) => vfs.size(x.id), kind: kindOf, told }) : null; view.render(true); };
     s.on(settings, 'explorerGroups', paintGroups); s.on(settings, 'explorerColumns', () => { bagColumns(); view.render(true); });
@@ -131,10 +135,14 @@ register({
 
     // My Pictures and My Music carry a faint picture of what they hold in the corner.
     const mark = h('div', { class: 'folder-mark', 'aria-hidden': 'true' });
-    const markFor = (id) => ['pictures', 'music'].find((k) => id === k || (vfs.has(id) && vfs.isInside(id, k))) || '';
+    const markFor = (id) => (id === COMPUTER ? '' : folderKind(vfs, id).tasks);
+    const paintMark = () => { const kind = markFor(at); if (mark.dataset.kind !== kind) { mark.dataset.kind = kind; mark.replaceChildren(...(kind ? [icon(kind === 'music' ? 'audio' : 'image', 128)] : [])); } };
+    let kindWas = '';
+    /** The Customize page made this another kind of folder while it was open. */
+    const newKind = () => { const now = at === COMPUTER || !exists(at) ? kindWas : JSON.stringify(kindHere()); if (now === kindWas) return; kindWas = now; paintMark(); if (mode !== viewHere()) { mode = viewHere(); view.setMode(mode); } paintFilm(); };
     function show(id) {
       at = id;
-      const kind = markFor(id); if (mark.dataset.kind !== kind) { mark.dataset.kind = kind; mark.replaceChildren(...(kind ? [icon(kind === 'music' ? 'audio' : 'image', 128)] : [])); }
+      paintMark(); kindWas = JSON.stringify(kindHere());
       if (id === COMPUTER) delete view.el.dataset.drop; else view.el.dataset.drop = id;
       const was = view.el.contains(document.activeElement) || page.el.contains(document.activeElement);
       view.el.hidden = id === COMPUTER; page.el.hidden = !view.el.hidden;
@@ -228,7 +236,7 @@ register({
           one || at === TRASH ? null : link('Get pictures from a camera', 'camera', () => launch('camera')),
           link('Make a web slide show', 'webpage', () => launch('slidewizard', { folder: at, files: view.selected().filter((id) => pictureSrc(vfs.get(id)?.content)) })),
           one && pictureSrc(one.content) ? [link('Print this picture', 'print', () => launch('photoprint', { files: [one.id] })), link('Set as desktop background', 'display', () => os.wallpaper.useImage(pictureSrc(one.content)))] : null),
-        !vfs.isInside(at, 'music') ? null : box('Music Tasks', link('Play all', 'media', () => launch('media', { file: listing().find((n) => n.name.endsWith('.track'))?.id }), !listing().some((n) => n.name.endsWith('.track')))),
+        kindHere().tasks !== 'music' ? null : box('Music Tasks', link(sel.some(isSong) ? 'Play selection' : 'Play all', 'media', () => launch('media', { songs: (sel.some(isSong) ? sel : listing()).filter(isSong).map((n) => n.id) }), !listing().some(isSong))),
         at !== 'network' ? null : box('Network Tasks', link('Add a network place', 'link', () => launch('addplace')), link('View network connections', 'network', () => launch('netconn'))),
         !bag() ? null : box('Briefcase Tasks', link('Update all items', 'refresh', () => files.updateBriefcase([bag()], win), !vfs.children(bag()).length), !sel.some((n) => n.twin) ? null : link(one ? 'Update this item' : 'Update the selected items', 'transfer', () => files.updateBriefcase(ids, win))),
         box(inBin() ? 'Recycle Bin Tasks' : 'File and Folder Tasks', tasks),
@@ -291,7 +299,7 @@ register({
     s.on(window, 'resize', () => { if (pane.hidden === paneShown()) paintPane(); });
     s.on(sizes, 'sized', (id) => { if (at !== COMPUTER && view.selected().includes(id)) paintPane(); });
     s.on(os.bus, 'clipboard', () => { paintPane(); toolbar.refresh(); });
-    s.on(vfs, 'change', () => { if (treeShown()) tree.render(); if (!exists(at)) show(vfs.has('documents') ? 'documents' : ROOT); else paint(); });
+    s.on(vfs, 'change', () => { if (treeShown()) tree.render(); if (!exists(at)) show(vfs.has('documents') ? 'documents' : ROOT); else { newKind(); paint(); } });
     win.resume = () => ({ folder: at });
     win.on('args', (a) => { if (a.folder) go(a.folder); });
 

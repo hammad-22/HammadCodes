@@ -8,6 +8,8 @@ import { launch, iconFor, kindOf, getApp, appForFile, openers, FOLDER_PICTURES }
 import { TRASH, ROOT, isValidTree } from '../core/vfs.js';
 import { briefcaseOf, split, statusOf } from '../core/briefcase.js';
 import { FIELDS, cleanInfo, facts, sizes } from '../core/file-info.js';
+import { KINDS, cleanLook, clearBelow, folderKind, folderPicture, peek } from '../core/folder-kind.js';
+import { pictureSrc } from '../core/pictures.js';
 import { settings } from '../core/settings.js';
 
 export const ROOM = 5 * 1024 * 1024; // what browsers usually let one site keep
@@ -21,14 +23,14 @@ export function showProperties(os, id, tab) {
   dialogs.modal({
     title: `${id === ROOT ? 'Local Disk (C:)' : n.name} Properties`, width: 372, height: 0, owner: null,
     build(win, done) {
-      const draft = { name: n.name, readOnly: !!n.readOnly, hidden: !!n.hidden, icon: n.icon || '', app: opens?.id, info: { ...n.info } }, wrote = () => JSON.stringify(cleanInfo(draft.info)) !== JSON.stringify(cleanInfo(vfs.get(id)?.info));
+      const draft = { name: n.name, readOnly: !!n.readOnly, hidden: !!n.hidden, icon: n.icon || '', app: opens?.id, info: { ...n.info }, look: { ...n.look } }, relooked = () => JSON.stringify(cleanLook(draft.look)) !== JSON.stringify(cleanLook(vfs.get(id)?.look)), wrote = () => JSON.stringify(cleanInfo(draft.info)) !== JSON.stringify(cleanInfo(vfs.get(id)?.info));
       let kept = draft.app; const runs = n.app && !vfs.isInside(id, TRASH) && !getApp(n.app.id)?.sheet, look = { ...compatOf(n.app?.id) }, looks = (o) => `${!!o.colors} ${!!o.small}`, relook = () => runs && looks(look) !== looks(compatOf(n.app.id));
-      const dirty = () => { if (relook()) return true; const now = vfs.get(id); return !!now && (draft.name.trim() !== now.name || draft.readOnly !== !!now.readOnly || draft.hidden !== !!now.hidden || draft.icon !== (now.icon || '') || draft.app !== kept || wrote()); };
+      const dirty = () => { if (relook()) return true; const now = vfs.get(id); return !!now && (draft.name.trim() !== now.name || draft.readOnly !== !!now.readOnly || draft.hidden !== !!now.hidden || draft.icon !== (now.icon || '') || draft.app !== kept || wrote() || relooked()); };
       const apply = h('button', { type: 'button', class: 'btn', disabled: true, onclick: () => commit() }, 'Apply'), changed = () => { apply.disabled = !dirty(); };
       async function commit() {
         if (!dirty()) return true;
         if (relook()) { setCompat(n.app.id, look); changed(); if (!dirty()) return true; }
-        try { if (draft.name.trim() !== vfs.get(id).name) vfs.rename(id, draft.name); vfs.setAttrs(id, { ...draft, info: cleanInfo(draft.info) }); if (draft.app !== kept) { setAlways(n.name, draft.app); kept = draft.app; } changed(); return true; } catch (err) { if (err.name !== 'VfsError') throw err; await dialogs.error(err.message, 'Properties', win); return false; }
+        try { if (draft.name.trim() !== vfs.get(id).name) vfs.rename(id, draft.name); const other = draft.look.kind && (draft.look.kind !== vfs.get(id).look?.kind || !!draft.look.all !== !!vfs.get(id).look?.all); vfs.setAttrs(id, { ...draft, info: cleanInfo(draft.info), look: cleanLook(draft.look) }); if (other) rekind(draft.look.all); if (draft.app !== kept) { setAlways(n.name, draft.app); kept = draft.app; } changed(); return true; } catch (err) { if (err.name !== 'VfsError') throw err; await dialogs.error(err.message, 'Properties', win); return false; }
       }
       const pic = h('span', { class: 'prop-icon' }), paintPic = () => pic.replaceChildren(icon(draft.icon && folder ? draft.icon : iconFor({ ...n, icon: draft.icon }), 32)); paintPic();
       const name = h('input', { class: 'field', value: n.name, 'aria-label': 'Name', autocomplete: 'off', spellcheck: false }); name.addEventListener('input', () => { draft.name = name.value; changed(); });
@@ -59,10 +61,19 @@ export function showProperties(os, id, tab) {
         };
         return h('div', { class: 'prop-sheet prop-tools' }, part('Error-checking', 'This looks through the list of files for damage.', 'Check Now...', check), part('Defragmentation', 'This shows how the files lie on the disk and tidies them.', 'Defragment Now...', () => launch('defrag')), part('Backup', 'This saves your files and settings, and can put them back.', 'Backup Now...', () => launch('backup')));
       };
+      // Another kind of folder starts in the view of that kind, not in the one it was last left in.
+      const rekind = (all) => { const views = { ...settings.get('folderViews') }; for (const k of [id, ...(all ? clearBelow(vfs, id) : [])]) if (views[k]) { const rest = { ...views[k] }; delete rest.view; if (rest.sort) views[k] = rest; else delete views[k]; } settings.set('folderViews', views); };
       const custom = () => {
-        const pick = (v) => { draft.icon = v; for (const b of grid.children) b.setAttribute('aria-checked', String(b.dataset.icon === v)); paintPic(); changed(); };
+        const kind = h('select', { class: 'field', 'aria-label': 'Use this folder type as a template' }, KINDS.map(([v, text]) => h('option', { value: v }, text))); kind.value = draft.look.kind || folderKind(vfs, id).id;
+        const all = h('input', { type: 'checkbox', checked: !!draft.look.all }); kind.addEventListener('change', () => { draft.look.kind = kind.value; changed(); }); all.addEventListener('change', () => { draft.look.kind = kind.value; draft.look.all = all.checked; changed(); });
+        const show = h('span', { class: 'look-show', role: 'img' }), back = h('button', { type: 'button', class: 'btn', onclick: () => { delete draft.look.picture; paintShow(); changed(); choose.focus(); } }, 'Restore Default');
+        const paintShow = () => { const own = folderPicture(vfs, draft.look), in_ = peek(vfs, n, draft.look); show.setAttribute('aria-label', own ? `Preview: ${own.name} on the folder` : 'Preview: the usual folder picture'); show.replaceChildren(icon(draft.icon || iconFor({ ...n, icon: '' }), 96), h('span', { class: `fv-peek${own ? ' own' : ''}` }, in_.map((k) => h('img', { src: pictureSrc(k.content), alt: '', draggable: false })))); back.disabled = !own; };
+        const choose = h('button', { type: 'button', class: 'btn', onclick: async () => { const inside = peek(vfs, n, null).length, r = await dialogs.file({ mode: 'open', title: 'Browse', owner: win, folder: inside ? id : 'pictures', filters: [{ label: 'Pictures', exts: ['png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp'] }] }); if (!r || win.closed) return; if (!folderPicture(vfs, { picture: r.node.id })) { await dialogs.error(`"${r.node.name}" is not a picture Windows can show.`, 'Customize', win); return; } draft.look.picture = r.node.id; paintShow(); changed(); } }, 'Choose Picture...');
+        const pick = (v) => { draft.icon = v; for (const b of grid.children) b.setAttribute('aria-checked', String(b.dataset.icon === v)); paintPic(); paintShow(); changed(); };
         const grid = h('div', { class: 'prop-icons', role: 'radiogroup', 'aria-label': 'Folder icon' }, ['', ...FOLDER_PICTURES].map((v) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(draft.icon === v), 'aria-label': v || 'Usual icon', title: v || 'Usual icon', dataset: { icon: v }, onclick: () => pick(v) }, icon(v || iconFor({ ...n, icon: '' }), 32))));
-        return h('div', { class: 'prop-sheet' }, h('fieldset', null, h('legend', null, 'Folder icons'), h('p', null, 'Choose the picture this folder shows. The first one puts the usual icon back.'), grid));
+        paintShow(); return h('div', { class: 'prop-sheet look' }, h('fieldset', null, h('legend', null, 'What kind of folder do you want?'), h('label', { class: 'look-kind' }, h('span', null, 'Use this folder type as a template:'), kind), h('label', { class: 'check-row' }, all, ' Also apply this template to all subfolders')),
+          h('fieldset', null, h('legend', null, 'Folder pictures'), h('div', { class: 'look-row' }, h('div', null, h('p', null, 'For Thumbnails view, you can put a picture on this folder to remind you of the contents.'), h('div', { class: 'button-row' }, choose, back)), show)),
+          h('fieldset', null, h('legend', null, 'Folder icons'), h('p', null, 'Choose the icon this folder shows. The first one puts the usual icon back.'), grid));
       };
       // The Summary: what a person wrote about the file, and in the Advanced view what the file itself tells.
       const summary = () => {

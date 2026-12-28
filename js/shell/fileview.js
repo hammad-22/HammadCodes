@@ -4,6 +4,7 @@ import { COLUMNS, TOLD, attrsOf } from '../core/folder-view.js';
 import { dimensions, sizes } from '../core/file-info.js';
 import { briefcaseOf } from '../core/briefcase.js';
 import { isText, pictureSrc } from '../core/pictures.js';
+import { peek } from '../core/folder-kind.js';
 import { h, Emitter, modKey, isMac } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
@@ -115,12 +116,12 @@ export class FileView extends Emitter {
     return h('div', { class: 'detail-head', role: 'presentation' }, cols.map(([k, t]) => h('button', { type: 'button', class: 'detail-col', tabIndex: -1, onclick: () => this.emit('sort', k) }, t, this.sortKey === k ? h('span', { class: `sort ${this.sortDir < 0 ? 'desc' : 'asc'}`, 'aria-hidden': 'true' }) : null)));
   }
   /** Up to four pictures inside a folder, which its thumbnail shows. */
-  #inside(n) { return n.computer || n.binFull !== undefined ? [] : this.os.vfs.children(n.id).filter((k) => k.type === 'file' && isShown(k) && pictureSrc(k.content)).slice(0, 4); }
+  #inside(n) { return n.computer || n.binFull !== undefined ? [] : peek(this.os.vfs, n, n.look, isShown); }
   #item(n) {
     const size = ICON_SIZE[this.mode];
     const special = n.computer ? 'computer' : n.binFull !== undefined ? (n.binFull ? 'recycle-full' : 'recycle') : iconFor(n);
     const isImage = ['thumbnails', 'filmstrip'].includes(this.mode) && n.type === 'file' && !!pictureSrc(n.content);
-    const pic = h('span', { class: 'fv-icon' }, isImage ? h('img', { src: pictureSrc(n.content), alt: '', class: 'fv-thumb', draggable: false }) : icon(special, size), this.mode === 'thumbnails' && n.type === 'folder' ? h('span', { class: 'fv-peek' }, this.#inside(n).map((k) => h('img', { src: pictureSrc(k.content), alt: '', draggable: false }))) : null, n.link ? h('span', { class: 'fv-shortcut' }, icon('shortcut', size > 20 ? 12 : 8)) : null);
+    const pic = h('span', { class: 'fv-icon' }, isImage ? h('img', { src: pictureSrc(n.content), alt: '', class: 'fv-thumb', draggable: false }) : icon(special, size), this.mode === 'thumbnails' && n.type === 'folder' ? h('span', { class: `fv-peek${n.look?.picture ? ' own' : ''}` }, this.#inside(n).map((k) => h('img', { src: pictureSrc(k.content), alt: '', draggable: false }))) : null, n.link ? h('span', { class: 'fv-shortcut' }, icon('shortcut', size > 20 ? 12 : 8)) : null);
     const name = h('span', { class: 'fv-name' }, shownName(n));
     const el = h('div', { class: 'fv-item', role: 'option', id: `${this.el.id || (this.el.id = `fv${Math.random().toString(36).slice(2, 8)}`)}-${n.id}`, 'aria-selected': 'false', dataset: { id: n.id }, title: infoTip(this.os.vfs, n) }, pic,
       this.mode === 'tiles' ? h('span', { class: 'fv-text' }, name, h('span', { class: 'fv-sub' }, kindOf(n)), n.type === 'file' && !n.link ? h('span', { class: 'fv-sub' }, formatBytes(this.os.vfs.size(n.id))) : null, this.note?.(n) ? h('span', { class: 'fv-sub' }, this.note(n)) : null) : name);

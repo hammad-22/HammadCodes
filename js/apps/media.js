@@ -209,6 +209,7 @@ export const app = {
     /** A song from a file on this disk, or null when it is not sound. */
     const songOf = (n) => { const c = String(n?.content ?? ''), t = track(c); return t ? { kind: 'track', id: c, title: TRACKS.find((x) => x.id === c)?.title || n.name.replace(/\.[^.]+$/, ''), length: t.duration } : c.startsWith('data:audio/') ? { kind: 'file', url: c, node: n.id, title: n.name.replace(/\.[^.]+$/, ''), length: 0 } : null; };
     const fill = (songList) => { halt(); list.splice(0, list.length, ...songList); at = 0; pos = 0; state = 'stopped'; paintList(); start(0); };
+    const openSongs = (ids) => { const got = ids.map((id) => vfs.has(id) && songOf(vfs.get(id))).filter(Boolean); if (got.length) { show('now'); fill(got); } };
     function openList(n) {
       const wanted = fromM3u(n.content), got = wanted.map((w) => { const f = vfs.resolve(w.path, n.parent), x = f?.type === 'file' && songOf(f); return x ? { ...x, title: w.title || x.title, length: x.length || w.length } : null; }).filter(Boolean), lost = wanted.length - got.length;
       if (!got.length) { dialogs.error(wanted.length ? `None of the ${wanted.length} songs in "${n.name}" are on this computer.` : `"${n.name}" is an empty playlist.`, 'Windows Media Player', win); return; }
@@ -281,7 +282,7 @@ export const app = {
     win.setMenu(menus);
     win.keys({ F10: () => (small ? skinMenu({ anchor: top.firstChild, side: 'below' }) : false), 'Mod+O': openFile, 'Mod+P': toggle, 'Mod+S': stop, 'Mod+B': () => step(-1), 'Mod+F': () => step(1), 'Mod+H': () => order('shuffle'), F8: () => settings.set('muted', !settings.get('muted')), 'Alt+Enter': () => (small ? false : full()), Space: (e) => (e.target.matches('button,input') ? false : toggle()), ArrowRight: (e) => (e.target.matches('input') ? false : seek(now() + 5)), ArrowLeft: (e) => (e.target.matches('input') ? false : seek(now() - 5)) });
     win.on('restore', draw);
-    win.on('args', (a) => { if (a.file) openNode(a.file); });
+    win.on('args', (a) => { if (a.songs) openSongs(a.songs); else if (a.file) openNode(a.file); });
     const main = h('div', { class: 'mp-main' }, h('div', { class: 'mp-screen' }, h('div', { class: 'mp-now', 'aria-live': 'polite' }, title, sub), stage, vis, ...panes), songs);
     const root = h('div', { class: 'mp' }, top, h('div', { class: 'mp-top' }, nav, main, library, radio, chooser),
       h('div', { class: 'mp-deck' }, bar, h('div', { class: 'mp-row' }, btn('prev', 'Previous', () => step(-1)), playBtn, btn('stop', 'Stop', stop), btn('next', 'Next', () => step(1)), time, h('span', { class: 'spacer' }), flips.shuffle, flips.repeat, mute, vol)));
@@ -289,6 +290,6 @@ export const app = {
     playBtn.setAttribute('data-autofocus', '');
     syncVol(); paintList(); ui();
     win.debug = { get state() { return state; }, now, go, seek, track: () => list[at] };
-    if (args.file) openNode(args.file);
+    if (args.songs) openSongs(args.songs); else if (args.file) openNode(args.file);
   },
 };
