@@ -13,7 +13,7 @@ import { numberText } from '../core/region.js';
 
 const HEAP = !!globalThis.performance?.memory; // only some browsers say how much memory a page uses
 
-const EXE = { explorer: 'explorer.exe', taskmgr: 'taskmgr.exe', calculator: 'calc.exe', mines: 'winmine.exe', solitaire: 'sol.exe', hearts: 'mshearts.exe', paint: 'mspaint.exe', media: 'wmplayer.exe', recorder: 'sndrec32.exe', volume: 'sndvol32.exe', browser: 'browser.exe', '': 'dialog.exe' };
+const EXE = { explorer: 'explorer.exe', taskmgr: 'taskmgr.exe', calculator: 'calc.exe', mines: 'winmine.exe', solitaire: 'sol.exe', hearts: 'mshearts.exe', paint: 'mspaint.exe', media: 'wmplayer.exe', recorder: 'sndrec32.exe', volume: 'sndvol32.exe', browser: 'iexplore.exe', mail: 'msimn.exe', mailread: 'msimn.exe', compose: 'msimn.exe', messenger: 'msmsgs.exe', moviemaker: 'moviemk.exe', help: 'helpctr.exe', eventvwr: 'mmc.exe', compmgmt: 'mmc.exe', services: 'mmc.exe', devmgr: 'mmc.exe', perfmon: 'mmc.exe', defrag: 'mmc.exe', cleanup: 'cleanmgr.exe', hyperterm: 'hypertrm.exe', backup: 'ntbackup.exe', restore: 'rstrui.exe', remote: 'mstsc.exe', control: 'rundll32.exe', display: 'rundll32.exe', viewer: 'rundll32.exe', addresses: 'wab.exe', search: 'explorer.exe', run: 'explorer.exe', '': 'dialog.exe' };
 const span = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)), two = (n) => String(n).padStart(2, '0'); return `${Math.floor(t / 3600)}:${two(Math.floor(t / 60) % 60)}:${two(t % 60)}`; };
 /** The columns the Processes page can show: [id, heading, width, what it shows]. */
 const COLUMNS = [
