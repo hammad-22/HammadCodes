@@ -4,51 +4,90 @@ import { register, launch } from '../core/registry.js';
 import { h, download } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { events } from '../core/eventlog.js';
+import { settings } from '../core/settings.js';
+import { shortName } from '../core/account.js';
 import { soundState } from '../core/sound.js';
 
-const TYPE = { info: 'Information', warning: 'Warning', error: 'Error' };
+const TYPE = { info: 'Information', warning: 'Warning', error: 'Error', success: 'Success Audit' }, PICTURE = { success: 'key' };
 const day = (t) => dateText(t), clock = (t) => timeText(t);
 const btn = (label, onclick, props = {}) => h('button', { type: 'button', class: 'btn', onclick, ...props }, label);
+const LOGS = { application: 'Application', security: 'Security', system: 'System' };
+const COLUMNS = [
+  ['Type', (e) => TYPE[e.type]], ['Date', (e) => day(e.at)], ['Time', (e) => clock(e.at)], ['Source', (e) => e.source], ['Category', (e) => e.category || 'None'],
+  ['Event', (e) => String(e.id)], ['User', (e) => (e.log === 'security' ? shortName : 'N/A')], ['Computer', () => settings.get('computerName')],
+];
+const everything = () => ({ types: Object.keys(TYPE), source: '', id: '' });
 
 register({
-  id: 'eventvwr', name: 'Event Viewer', icon: 'eventvwr', category: 'System', width: 680, height: 420, minWidth: 310, minHeight: 260, single: true, keywords: 'eventvwr log errors history messages',
+  id: 'eventvwr', name: 'Event Viewer', icon: 'eventvwr', category: 'System', width: 780, height: 420, minWidth: 310, minHeight: 260, single: true, keywords: 'eventvwr log errors history messages security audit',
   open(win, args, os) {
-    const LOGS = { application: 'Application', system: 'System' };
-    let log = LOGS[args.log] ? args.log : 'system', pick = 0, shown = [];
+    let log = LOGS[args.log] ? args.log : 'system', pick = 0, shown = [], order = 'newest', words = '';
+    const filters = Object.fromEntries(Object.keys(LOGS).map((id) => [id, everything()]));
     const tree = h('div', { class: 'pick-list scroll', role: 'listbox', tabIndex: 0, 'aria-label': 'Logs' }), grid = h('div', { class: 'reg-values ev', role: 'listbox', tabIndex: 0, 'aria-label': 'Events', 'data-autofocus': '' }), status = h('div', { class: 'statusbar' }, h('span'));
     const mark = (i) => { pick = i; for (const [n, r] of [...grid.querySelectorAll('[role=option]')].entries()) { r.setAttribute('aria-selected', String(n === i)); if (n === i) { grid.setAttribute('aria-activedescendant', r.id); r.scrollIntoView({ block: 'nearest' }); } } };
+    const filtered = () => { const f = filters[log]; return f.types.length < Object.keys(TYPE).length || !!f.source || !!f.id; };
+    /** The events of this log that pass its filter, in the order asked for. */
+    const listed = () => {
+      const f = filters[log], list = events.list(log).filter((e) => f.types.includes(e.type) && (!f.source || e.source === f.source) && (!f.id || String(e.id) === f.id));
+      if (order === 'oldest') return list.reverse();
+      const col = COLUMNS.find(([name]) => name === order); return col ? list.map((e) => [col[1](e), e]).sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true })).map(([, e]) => e) : list;
+    };
     function draw() {
-      const held = shown[pick]; shown = events.list(log); pick = Math.max(0, shown.indexOf(held));
+      const held = shown[pick]; shown = listed(); pick = Math.max(0, shown.indexOf(held));
       tree.replaceChildren(...Object.entries(LOGS).map(([id, name]) => h('div', { class: 'pick', role: 'option', id: `el${win.id}-${id}`, 'aria-selected': String(id === log), dataset: { log: id } }, icon('eventvwr', 16), name)));
       tree.setAttribute('aria-activedescendant', `el${win.id}-${log}`);
-      grid.replaceChildren(h('div', { class: 'reg-row head', role: 'presentation' }, ['Type', 'Date', 'Time', 'Source', 'Event'].map((t) => h('span', null, t))), ...shown.map((e, i) => h('div', { class: 'reg-row', role: 'option', id: `ev${win.id}-${i}`, dataset: { i } }, h('span', null, icon(e.type, 16), TYPE[e.type]), [day(e.at), clock(e.at), e.source, String(e.id)].map((t) => h('span', null, t)))));
-      if (!shown.length) grid.append(h('p', { class: 'empty' }, 'There are no items to show in this view.')); else mark(pick);
-      status.firstChild.textContent = `${LOGS[log]}: ${shown.length} event${shown.length === 1 ? '' : 's'}`;
+      grid.replaceChildren(h('div', { class: 'reg-row head', role: 'presentation' }, COLUMNS.map(([t]) => h('span', { dataset: { sort: t } }, t))), ...shown.map((e, i) => h('div', { class: 'reg-row', role: 'option', id: `ev${win.id}-${i}`, dataset: { i } }, COLUMNS.map(([, of], n) => h('span', null, n ? null : icon(PICTURE[e.type] || e.type, 16), of(e))))));
+      if (!shown.length) grid.append(h('p', { class: 'empty' }, filtered() ? 'No event passes the filter.' : 'There are no items to show in this view.')); else mark(pick);
+      status.firstChild.textContent = `${LOGS[log]}: ${shown.length} event${shown.length === 1 ? '' : 's'}${filtered() ? ' (filtered view)' : ''}`;
     }
     const open = () => {
       if (!shown.length) return;
       const list = shown; let i = pick;
       os.dialogs.modal({ title: 'Event Properties', owner: win, width: 420, build(w, done) {
         const facts = h('dl', { class: 'wizard-sum' }), text = h('textarea', { class: 'field ev-text', readOnly: true, rows: 6, 'aria-label': 'Description' }), up = btn('Previous', () => { i--; show(); }), down = btn('Next', () => { i++; show(); });
-        const show = () => { const e = list[i]; facts.replaceChildren(...[['Date', day(e.at)], ['Time', clock(e.at)], ['Type', TYPE[e.type]], ['Source', e.source], ['Event ID', String(e.id)]].flatMap(([a, b]) => [h('dt', null, `${a}:`), h('dd', null, b)])); text.value = e.text; up.disabled = !i; down.disabled = i === list.length - 1; };
-        w.body.append(h('div', { class: 'tool-pad' }, facts, h('label', null, 'Description:'), text), h('div', { class: 'button-row' }, up, down, btn('OK', () => done(true), { 'data-autofocus': '' }))); show();
+        const show = () => { const e = list[i]; facts.replaceChildren(...COLUMNS.map(([name, of]) => [name === 'Event' ? 'Event ID' : name, of(e)]).flatMap(([a, b]) => [h('dt', null, `${a}:`), h('dd', null, b)])); text.value = e.text; up.disabled = !i; down.disabled = i === list.length - 1; };
+        const copy = btn('Copy', () => { const e = list[i]; navigator.clipboard?.writeText(`${COLUMNS.map(([name, of]) => `Event ${name === 'Event' ? 'ID' : name}:\t${of(e)}`).join('\r\n')}\r\nDescription:\r\n${e.text}`).then(() => os.announce('Event copied.'), () => os.dialogs.error('Your browser did not allow copying.', 'Event Viewer', w)); });
+        w.body.append(h('div', { class: 'tool-pad' }, facts, h('label', null, 'Description:'), text), h('div', { class: 'button-row' }, up, down, copy, btn('OK', () => done(true), { 'data-autofocus': '' }))); show();
       } });
     };
+    const filter = async () => {
+      const got = await os.dialogs.modal({ title: `${LOGS[log]} Properties`, owner: win, width: 360, build(w, done) {
+        const now = filters[log], boxes = Object.entries(TYPE).map(([id, name]) => [id, h('input', { type: 'checkbox', checked: now.types.includes(id) }), name]);
+        const source = h('select', { class: 'field', id: `evs${w.id}` }), id = h('input', { class: 'field', id: `evi${w.id}`, inputMode: 'numeric', maxLength: 6, autocomplete: 'off', value: now.id });
+        source.append(h('option', { value: '' }, '(All)'), ...[...new Set([...events.list(log).map((e) => e.source), ...(now.source ? [now.source] : [])])].sort().map((x) => h('option', { value: x }, x))); source.value = now.source;
+        const reset = () => { for (const [, b] of boxes) b.checked = true; source.value = ''; id.value = ''; };
+        w.body.append(h('div', { class: 'tool-pad' }, h('fieldset', null, h('legend', null, 'Event types'), boxes.map(([, b, name]) => h('label', { class: 'check-row' }, b, ` ${name}`))),
+          h('div', { class: 'ev-filter' }, h('label', { for: source.id }, 'Event source:'), source, h('label', { for: id.id }, 'Event ID:'), id), h('div', { class: 'button-row' }, btn('Restore Defaults', reset))),
+        h('div', { class: 'button-row' }, btn('OK', () => done({ types: boxes.filter(([, b]) => b.checked).map(([k]) => k), source: source.value, id: id.value.trim() }), { class: 'btn default' }), btn('Cancel', () => done(null))));
+      } });
+      if (got && !win.closed) { filters[log] = got; draw(); }
+    };
+    const next = () => {
+      if (!words) { find(); return; }
+      const has = (e) => [...COLUMNS.map(([, of]) => of(e)), e.text].some((t) => t.toLowerCase().includes(words)), i = shown.findIndex((e, n) => n > pick && has(e)), at = i < 0 ? shown.findIndex(has) : i;
+      if (at < 0) os.dialogs.alert({ title: 'Event Viewer', owner: win, icon: 'info', text: `No event in the ${LOGS[log]} log has "${words}".` }); else { mark(at); grid.focus(); }
+    };
+    const find = async () => { const t = await os.dialogs.prompt({ title: `Find in ${LOGS[log]}`, owner: win, text: 'Description, source or event ID:', value: words, ok: 'Find Next' }); if (t?.trim() && !win.closed) { words = t.trim().toLowerCase(); next(); } };
     const clear = async () => { if (await os.dialogs.confirm({ title: 'Event Viewer', owner: win, text: `Do you want to clear every event in the ${LOGS[log]} log?` })) events.clear(log); };
-    const save = () => download(`${LOGS[log]} log.txt`, new Blob([`Type\tDate\tTime\tSource\tEvent\tDescription\r\n${shown.map((e) => [TYPE[e.type], day(e.at), clock(e.at), e.source, e.id, e.text.replace(/\s+/g, ' ')].join('\t')).join('\r\n')}`], { type: 'text/plain' }));
+    const save = () => download(`${LOGS[log]} log.txt`, new Blob([`${COLUMNS.map(([t]) => t).join('\t')}\tDescription\r\n${shown.map((e) => [...COLUMNS.map(([, of]) => of(e)), e.text.replace(/\s+/g, ' ')].join('\t')).join('\r\n')}`], { type: 'text/plain' }));
     const choose = (id) => { if (id && id !== log) { log = id; pick = 0; shown = []; draw(); } };
+    const sort = (by) => { order = by; draw(); };
     win.scope.on(tree, 'click', (e) => choose(e.target.closest('.pick')?.dataset.log));
-    win.scope.on(tree, 'keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); choose(e.key === 'ArrowUp' ? 'application' : 'system'); } });
+    win.scope.on(tree, 'keydown', (e) => { const ids = Object.keys(LOGS), to = { ArrowDown: ids.indexOf(log) + 1, ArrowUp: ids.indexOf(log) - 1, Home: 0, End: ids.length - 1 }[e.key]; if (to !== undefined) { e.preventDefault(); choose(ids[to]); } });
+    win.scope.on(grid, 'click', (e) => { const by = e.target.closest('[data-sort]')?.dataset.sort; if (by) sort(by === 'Date' || by === 'Time' ? (order === 'newest' ? 'oldest' : 'newest') : by); });
     win.scope.on(grid, 'pointerdown', (e) => { const r = e.target.closest('[role=option]'); if (r) mark(+r.dataset.i); });
     win.scope.on(grid, 'dblclick', (e) => { if (e.target.closest('[role=option]')) open(); });
     win.scope.on(grid, 'keydown', (e) => { const to = { ArrowDown: pick + 1, ArrowUp: pick - 1, Home: 0, End: shown.length - 1 }[e.key]; if (to !== undefined) { e.preventDefault(); if (shown[to]) mark(to); } else if (e.key === 'Enter') { e.preventDefault(); open(); } });
     win.setMenu(() => [
       { label: '&File', items: [{ label: '&Save Log File As...', icon: 'save', disabled: !shown.length, action: save }, { sep: true }, { label: 'E&xit', action: () => win.close() }] },
       { label: '&Action', items: [{ label: '&Properties', bold: true, shortcut: 'Enter', disabled: !shown.length, action: open }, { sep: true }, { label: '&Clear all Events', disabled: !shown.length, action: clear }] },
-      { label: '&View', items: [...(args.inside ? [] : [...Object.entries(LOGS).map(([id, name]) => ({ label: `&${name}`, radio: id === log, action: () => choose(id) })), { sep: true }]), { label: '&Refresh', shortcut: 'F5', action: draw }] },
+      { label: '&View', items: [...(args.inside ? [] : [...Object.entries(LOGS).map(([id, name]) => ({ label: name, radio: id === log, action: () => choose(id) })), { sep: true }]),
+        { label: '&All Records', radio: !filtered(), action: () => { filters[log] = everything(); draw(); } }, { label: 'Fi&lter...', radio: filtered(), action: filter }, { sep: true },
+        { label: '&Newest First', radio: order === 'newest', action: () => sort('newest') }, { label: '&Oldest First', radio: order === 'oldest', action: () => sort('oldest') }, { sep: true },
+        { label: '&Find...', shortcut: 'Ctrl+F', action: find }, { label: 'Find Ne&xt', shortcut: 'F3', action: next }, { sep: true }, { label: '&Refresh', shortcut: 'F5', action: draw }] },
       { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }] },
     ]);
-    win.keys({ F5: draw }); win.scope.add(events.on('change', draw));
+    win.keys({ F5: draw, F3: next, 'Mod+F': find }); win.scope.add(events.on('change', draw));
     tree.hidden = !!args.inside; win.body.append(h('div', { class: 'info-main' }, tree, grid), status); draw();
   },
 });

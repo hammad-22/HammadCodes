@@ -53,3 +53,13 @@ test('Device Manager: opens from System Properties, expands, shows a device', as
   await tree.focus(); await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter'); await expect(page.getByRole('alertdialog')).toContainText('Color depth'); await page.keyboard.press('Enter');
   await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft'); await expect(tree.getByRole('treeitem', { name: /by .* monitor/ })).toHaveCount(0);
 });
+test('Event Viewer: the Security log, Filter, Find and order', async ({ page }) => {
+  await desk(page); await page.evaluate(() => { XP.os.settings.set('guestAccount', true); dispatchEvent(new Event('offline')); });
+  await launch(page, 'eventvwr', { log: 'security' }); const w = page.locator('[data-app="eventvwr"]'), rows = w.getByRole('listbox', { name: 'Events' }).getByRole('option'), dlg = page.locator('.window.modal'), view = async (item) => { await w.getByRole('menuitem', { name: 'View' }).click(); await page.getByRole('menuitemradio', { name: item }).or(page.getByRole('menuitem', { name: item })).click(); };
+  await expect(rows).toHaveCount(2); await expect(rows.first()).toContainText('Account Management'); await expect(rows.last()).toContainText('Success Audit'); await expect(rows.last()).toContainText('Hammad'); await view('Oldest First'); await expect(rows.first()).toContainText('528');
+  await rows.first().dblclick(); await expect(dlg.getByLabel('Description')).toHaveValue(/Successful Logon/); await dlg.getByRole('button', { name: 'OK' }).click();
+  await w.getByRole('option', { name: 'System', exact: true }).click(); const all = await rows.count(); expect(all).toBeGreaterThan(2); await view('Filter...'); await dlg.getByLabel('Information').uncheck(); await dlg.getByRole('button', { name: 'OK' }).click(); await expect(rows).toHaveCount(1); await expect(w.locator('.statusbar')).toContainText('filtered view'); await view('All Records'); await expect(rows).toHaveCount(all);
+  await w.locator('[data-sort=Source]').click(); await expect(rows.first()).toContainText('EventLog'); await w.locator('[data-sort=Date]').click(); await expect(rows.first()).toContainText('Tcpip');
+  await view('Find...'); await dlg.getByRole('textbox').fill('signed in'); await dlg.getByRole('button', { name: 'Find Next' }).click(); await expect(rows.and(page.locator('[aria-selected=true]'))).toContainText('Winlogon');
+  await w.getByRole('option', { name: 'Security', exact: true }).click(); await w.getByRole('menuitem', { name: 'Action' }).click(); await page.getByRole('menuitem', { name: 'Clear all Events' }).click(); await dlg.getByRole('button', { name: 'Yes' }).click(); await expect(rows).toHaveCount(1); await expect(rows.first()).toContainText('517');
+});

@@ -13,7 +13,7 @@ const NODES = [
   ['root', null, 'Computer Management (Local)', 'admintools'],
   ['tools', 'root', 'System Tools', 'system'],
   ['events', 'tools', 'Event Viewer', 'eventvwr'],
-  ['application', 'events', 'Application', 'eventvwr', { app: 'eventvwr', args: { log: 'application' } }], ['system', 'events', 'System', 'eventvwr', { app: 'eventvwr', args: { log: 'system' } }],
+  ['application', 'events', 'Application', 'eventvwr', { app: 'eventvwr', args: { log: 'application' } }], ['security', 'events', 'Security', 'eventvwr', { app: 'eventvwr', args: { log: 'security' } }], ['system', 'events', 'System', 'eventvwr', { app: 'eventvwr', args: { log: 'system' } }],
   ['people', 'tools', 'Local Users and Groups', 'users'], ['users', 'people', 'Users', 'folder', { page: 'users' }], ['groups', 'people', 'Groups', 'folder', { page: 'groups' }],
   ['perf', 'tools', 'Performance', 'perfmon', { app: 'perfmon' }], ['devices', 'tools', 'Device Manager', 'system', { app: 'devmgr' }],
   ['storage', 'root', 'Storage', 'drive'],
