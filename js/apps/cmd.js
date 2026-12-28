@@ -2,7 +2,9 @@ import { dateText, timeText } from '../core/region.js';
 import { isText } from '../core/pictures.js';
 import { launch, allApps, getApp, appForFile, knownTypes, openers } from '../core/registry.js';
 import { h, isEditable, formatBytes } from '../core/util.js';
-import { wildcard, completionTarget } from '../core/console-lang.js';
+import { COLORS, consoleProps, face, saved } from './cmd-props.js';
+import { fullScreenOf } from '../shell/fullscreen.js';
+import { wildcard, completionTarget, differences } from '../core/console-lang.js';
 import { createScript } from '../core/shell-script.js';
 import { ROOT, TRASH, extOf } from '../core/vfs.js';
 import { settings } from '../core/settings.js';
@@ -13,8 +15,7 @@ import { runCommand, findTarget } from './system.js';
 import { isGuest, shortName } from '../core/account.js';
 import { allVars } from '../core/environment.js';
 
-const COLORS = ['#0c0c0c', '#1d3f9e', '#1c8a2c', '#2a8a94', '#a02318', '#7d3a8f', '#a47c12', '#c9cdd6', '#767b87', '#6d9dff', '#6fdc63', '#79dfe8', '#ff7a68', '#d08bff', '#ffe27a', '#ffffff'];
-const HELP = [['ASSOC', 'Shows or changes which program opens a kind of file: ASSOC .txt=WordPad.'], ['ATTRIB', 'Shows or changes file attributes: ATTRIB +R -H file.'], ['CALL', 'Runs a batch file, or a label inside one, and comes back.'], ['CD', 'Shows or changes the current folder.'], ['CHKDSK', 'Checks the disk and shows how full it is.'], ['CLS', 'Clears the screen.'], ['COLOR', 'Sets text and background colors, as in COLOR 0A.'], ['COPY', 'Copies a file.'], ['DATE', 'Shows the date.'], ['DEL', 'Moves files to the Recycle Bin.'], ['DIR', 'Lists files and folders.'], ['ECHO', 'Shows text, or writes it to a file with > or >>.'], ['EXIT', 'Closes this window. EXIT /B ends a batch file.'], ['FIND', 'Finds text in a file: FIND "text" file.'], ['FOR', 'Repeats a command: FOR %i IN (*.txt) DO TYPE "%i".'], ['GOTO', 'Goes to a :label in a batch file.'], ['HELP', 'Shows this list. HELP DIR tells about one command.'], ['HOSTNAME', 'Shows the name of this computer.'], ['IF', 'Runs a command when something is true: IF EXIST a.txt DEL a.txt.'], ['IPCONFIG', 'Shows the network connection.'], ['MD', 'Makes a folder.'], ['MORE', 'Shows text one screen at a time.'], ['MOVE', 'Moves a file or folder.'], ['NET', 'Lists, starts and stops services: NET START, NET STOP name. NET SEND name text shows a message.'], ['PATH', 'Shows where Windows looks for programs.'], ['PAUSE', 'Waits for a key.'], ['PROMPT', 'Changes the prompt: PROMPT $T $P$G.'], ['RD', 'Removes a folder.  RD /S removes one that is not empty.'], ['REM', 'Starts a note in a batch file.'], ['REN', 'Renames a file or folder.'], ['SET', 'Shows or sets variables: SET X=1, SET /A X+=1, SET /P NAME=Who? '], ['SHUTDOWN', 'Turns Windows off with -s, restarts it with -r, logs off with -l or hibernates with -h.'], ['SORT', 'Puts lines in order: DIR /B | SORT.'], ['START', 'Opens a program, file, folder or site.'], ['SYSTEMINFO', 'Shows facts about this computer.'], ['TASKKILL', 'Ends a program by number: TASKKILL 3.'], ['TASKLIST', 'Lists running programs.'], ['TIME', 'Shows the time.'], ['TITLE', 'Sets the window title.'], ['TREE', 'Draws the folder tree.'], ['TYPE', 'Shows a text file.'], ['VER', 'Shows the version.'], ['VOL', 'Shows the name of the disk.'], ['WHOAMI', 'Shows who this desktop belongs to.']];
+const HELP = [['ASSOC', 'Shows or changes which program opens a kind of file: ASSOC .txt=WordPad.'], ['ATTRIB', 'Shows or changes file attributes: ATTRIB +R -H file.'], ['CALL', 'Runs a batch file, or a label inside one, and comes back.'], ['CD', 'Shows or changes the current folder.'], ['CHKDSK', 'Checks the disk and shows how full it is.'], ['CLS', 'Clears the screen.'], ['COLOR', 'Sets text and background colors, as in COLOR 0A.'], ['COPY', 'Copies a file.'], ['DOSKEY', 'Lists the commands you typed: DOSKEY /HISTORY. F7 shows them in a box.'], ['FC', 'Compares two text files and shows where they differ. /C ignores capitals.'], ['DATE', 'Shows the date.'], ['DEL', 'Moves files to the Recycle Bin.'], ['DIR', 'Lists files and folders.'], ['ECHO', 'Shows text, or writes it to a file with > or >>.'], ['EXIT', 'Closes this window. EXIT /B ends a batch file.'], ['FIND', 'Finds text in a file: FIND "text" file.'], ['FOR', 'Repeats a command: FOR %i IN (*.txt) DO TYPE "%i".'], ['GOTO', 'Goes to a :label in a batch file.'], ['HELP', 'Shows this list. HELP DIR tells about one command.'], ['HOSTNAME', 'Shows the name of this computer.'], ['IF', 'Runs a command when something is true: IF EXIST a.txt DEL a.txt.'], ['IPCONFIG', 'Shows the network connection.'], ['MD', 'Makes a folder.'], ['MORE', 'Shows text one screen at a time.'], ['MOVE', 'Moves a file or folder.'], ['NET', 'Lists, starts and stops services: NET START, NET STOP name. NET SEND name text shows a message.'], ['PATH', 'Shows where Windows looks for programs.'], ['PAUSE', 'Waits for a key.'], ['PROMPT', 'Changes the prompt: PROMPT $T $P$G.'], ['RD', 'Removes a folder.  RD /S removes one that is not empty.'], ['REM', 'Starts a note in a batch file.'], ['REN', 'Renames a file or folder.'], ['SET', 'Shows or sets variables: SET X=1, SET /A X+=1, SET /P NAME=Who? '], ['SHUTDOWN', 'Turns Windows off with -s, restarts it with -r, logs off with -l or hibernates with -h.'], ['SORT', 'Puts lines in order: DIR /B | SORT.'], ['START', 'Opens a program, file, folder or site.'], ['SYSTEMINFO', 'Shows facts about this computer.'], ['TASKKILL', 'Ends a program by number: TASKKILL 3.'], ['TASKLIST', 'Lists running programs.'], ['TIME', 'Shows the time.'], ['TITLE', 'Sets the window title.'], ['TREE', 'Draws the folder tree.'], ['TYPE', 'Shows a text file.'], ['VER', 'Shows the version.'], ['VOL', 'Shows the name of the disk.'], ['XCOPY', 'Copies files and whole folders: XCOPY folder new /S. /E takes empty folders too, /Y does not ask.'], ['WHOAMI', 'Shows who this desktop belongs to.']];
 
 export const app = {
   open(win, args, os) {
@@ -27,10 +28,24 @@ export const app = {
     const promptEl = h('span', { class: 'cmd-prompt' });
     const input = h('input', { type: 'text', class: 'cmd-input', 'aria-label': 'Command', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, 'data-autofocus': '' });
     let busy = false;
-    const box = h('div', { class: 'cmd scroll' }, out, h('div', { class: 'cmd-line' }, promptEl, input));
+    const cursor = h('i', { class: 'cmd-cursor', 'aria-hidden': 'true' }), box = h('div', { class: 'cmd scroll' }, out, h('div', { class: 'cmd-line' }, promptEl, h('div', { class: 'cmd-type' }, input, cursor)));
+    let look = saved(), insert = look.insert; const ruler = document.createElement('canvas').getContext('2d');
+    /** The block or line that blinks where the next letter goes. */
+    const place = () => {
+      const st = getComputedStyle(input), here = input.selectionStart; ruler.font = `${st.fontSize} ${st.fontFamily}`; const x = ruler.measureText(input.value.slice(0, here)).width - input.scrollLeft, wide = ruler.measureText(input.value[here] || '0').width;
+      cursor.hidden = input.selectionEnd !== here || x < 0 || x > input.clientWidth; cursor.style.left = `${x}px`; cursor.style.width = `${wide}px`;
+    };
+    /** The window's size in letters, and the other way. */
+    const letters = () => { const st = getComputedStyle(box); ruler.font = `${st.fontSize} ${st.fontFamily}`; return { w: ruler.measureText('0').width, h: parseFloat(st.lineHeight) || look.size * 1.35 }; };
+    const sizeNow = () => { const l = letters(); return [Math.max(20, Math.min(250, Math.floor((box.clientWidth - 16) / l.w))), Math.max(5, Math.min(100, Math.floor((box.clientHeight - 12) / l.h)))]; };
+    const dressUp = () => {
+      const st = box.style; st.setProperty('--cmd-bg', COLORS[look.back]); st.setProperty('--cmd-fg', COLORS[look.text]); st.setProperty('--pop-bg', COLORS[look.popBack]); st.setProperty('--pop-fg', COLORS[look.popText]); st.fontSize = `${look.size}px`; st.fontFamily = face(look); box.dataset.cursor = insert ? look.cursor : look.cursor === 'large' ? 'medium' : 'large';
+      if ((look.cols || look.rows) && !win.maximized && !os.wm.compact) { const l = letters(), bar = box.offsetWidth - box.clientWidth, edge = [win.el.offsetWidth - box.offsetWidth, win.el.offsetHeight - box.offsetHeight], r = {}; if (look.cols) r.w = Math.min(innerWidth, Math.ceil(look.cols * l.w + 16 + bar + edge[0])); if (look.rows) r.h = Math.min(innerHeight - 40, Math.ceil(look.rows * l.h + 12 + edge[1])); win.setRect(r); }
+      place();
+    };
     const HOST = settings.get('computerName'), vars = allVars(vfs);
     const prompt = () => (script.get('PROMPT') || '$P$G').replace(/\$(.)/g, (all, c) => ({ p: vfs.path(cwd), g: '>', l: '<', b: '|', d: dateText(Date.now()), t: timeText(Date.now()), n: 'C:', q: '=', s: ' ', v: 'Microsoft Windows XP [Version 5.1.2600]', _: '\n', $: '$', a: '&', c: '(', f: ')' }[c.toLowerCase()] ?? ''));
-    const print = (text = '') => { out.append(h('div', null, text === '' ? '\u200b' : text)); while (out.childElementCount > 1500) out.firstChild.remove(); };
+    const print = (text = '') => { out.append(h('div', null, text === '' ? '\u200b' : text)); while (out.childElementCount > look.buffer) out.firstChild.remove(); };
     const scroll = () => { box.scrollTop = box.scrollHeight; };
     let asked = null; // what a running command waits for: a line or a key
     const paint = () => { promptEl.textContent = asked ? asked.text : busy ? '' : prompt(); };
@@ -130,6 +145,24 @@ export const app = {
       type: (a) => { if (!a.length) usage(); return a.flatMap((p) => match(p)).flatMap((n) => { if (n.type === 'folder') throw new Error('Access is denied.'); return !isText(n.content) ? [`${n.name} is not a text file.`] : n.content.replace(/\n$/, '').split('\n'); }); },
       del: (a) => { const [, p] = flags(a); if (!p.length) usage(); const list = p.flatMap(match); for (const n of list) { if (n.type === 'folder') throw new Error(`${n.name} is a folder. Use RD to remove it.`); vfs.trash(n.id); } os.play('recycle'); return list.length > 1 ? [`${list.length} files moved to the Recycle Bin.`] : []; },
       copy: (a) => { const [, p] = flags(a); if (p.length < 1 || p.length > 2) usage(); const list = match(p[0]); let n = 0; for (const src of list) { if (src.type === 'folder') throw new Error('COPY works on files. Use File Explorer to copy a folder.'); const t = target(p[1] || '.', src.name); const clash = vfs.childNamed(t.parent, t.name); if (clash?.id === src.id) throw new Error('The file cannot be copied onto itself.'); if (clash) vfs.update(clash.id, src.content); else { const made = vfs.copy(src.id, t.parent); if (made.name !== t.name) vfs.rename(made.id, t.name); } n++; } return [`${pad(n, 9)} file(s) copied.`]; },
+      xcopy: async (a) => {
+        const [f, p] = flags(a); if (p.length < 1 || p.length > 2) usage(); const deep = f.includes('/s') || f.includes('/e'), src = /[*?]/.test(p[0]) ? null : need(p[0]), whole = src?.type === 'folder';
+        const list = whole ? vfs.children(src.id) : match(p[0]), said = []; let all = f.includes('/y'), n = 0, dest = vfs.resolve(p[1] || '.', cwd); if (dest && dest.type !== 'folder') throw new Error('Cannot perform a cyclic copy, or copy over a file. Name a folder.');
+        if (dest && whole && (dest.id === src.id || (deep && vfs.isInside(dest.id, src.id)))) throw new Error('Cannot perform a cyclic copy');
+        if (!dest) { const at = vfs.resolveParent(p[1], cwd); dest = vfs.create(at.parent.id, { type: 'folder', name: at.name }); }
+        const walk = async (nodes, into, trail) => { for (const node of nodes) {
+          if (aborted) return; const there = vfs.childNamed(into, node.name);
+          if (node.type === 'folder') { if (!deep) continue; const kids = vfs.children(node.id); if (!kids.length && !f.includes('/e')) continue; await walk(kids, there?.id || vfs.create(into, { type: 'folder', name: node.name }).id, `${trail}${node.name}\\`); continue; }
+          if (there && !all) { const v = (await wait('line', `Overwrite ${vfs.path(there.id)} (Yes/No/All)? `)).trim().toLowerCase(); print(`Overwrite ${vfs.path(there.id)} (Yes/No/All)? ${v}`); if (aborted || !/^[ya]/.test(v)) continue; all = v[0] === 'a'; }
+          if (there?.id === node.id) throw new Error('File cannot be copied onto itself'); if (there) vfs.update(there.id, node.content); else vfs.copy(node.id, into); n++; said.push(trail + node.name);
+        } };
+        await walk(list, dest.id, whole ? `${p[0].replace(/[\\/]$/, '')}\\` : ''); return [...(f.includes('/q') ? [] : said), `${n} File(s) copied`];
+      },
+      fc: (a) => {
+        const [f, p] = flags(a); if (p.length !== 2) usage(); const [x, y] = p.map((q) => text([q])), low = (l) => (f.includes('/c') ? l.map((t) => t.toLowerCase()) : l), names = p.map((q) => need(q).name.toUpperCase()), found = differences(low(x), low(y));
+        return [`Comparing files ${names[0]} and ${names[1]}`, ...(found.length ? found.flatMap(([m, n]) => [`***** ${names[0]}`, ...m, `***** ${names[1]}`, ...n, '*****', '']) : ['FC: no differences encountered', ''])];
+      },
+      doskey: (a) => { if (a.length !== 1 || !/^\/(history|h|reinstall)$/i.test(a[0])) usage(); if (/reinstall/i.test(a[0])) { hist.length = 0; at = 0; return []; } return [...hist]; },
       move: (a) => { const [, p] = flags(a); if (p.length !== 2) usage(); const list = match(p[0]); for (const src of list) { const t = target(p[1], src.name); const clash = vfs.childNamed(t.parent, t.name); if (clash && clash.id !== src.id) throw new Error(`${t.name} already exists.`); if (vfs.isInside(cwd, src.id)) throw new Error('The process cannot access the folder because it is in use.'); vfs.move(src.id, t.parent); if (vfs.get(src.id).name !== t.name) vfs.rename(src.id, t.name); } return [`${pad(list.length, 9)} item(s) moved.`]; },
       ren: (a) => { if (a.length !== 2) usage(); if (/[\\/]/.test(a[1])) usage(); vfs.rename(need(a[0]).id, a[1]); return []; },
       find: (a, rest, input) => { const [f, q] = flags(a), has = f.includes('/i') ? (l) => l.toLowerCase().includes(q[0].toLowerCase()) : (l) => l.includes(q[0]); a = q; if (input && a.length === 1) return input.filter(has); if (a.length < 2) usage(); return a.slice(1).flatMap(match).flatMap((n) => ['', `---------- ${n.name.toUpperCase()}`, ...(n.content || '').split('\n').filter((l) => isText(n.content) && has(l))]); },
@@ -137,7 +170,7 @@ export const app = {
       start: (a, rest) => { const q = rest.trim(); if (!q) { launch('cmd', {}, { force: true }); return []; } const n = vfs.resolve(q.replace(/"/g, ''), cwd); if (n?.type === 'file' && /^(bat|cmd)$/.test(extOf(n.name))) launch('cmd', { file: n.id }, { force: true }); else if (n) os.files.open(n); else if (!runCommand(os, q)) throw new Error(`The system cannot find ${q}.`); return []; },
       tasklist: () => ['', `${'Program'.padEnd(36)}Number`, `${'='.repeat(35)} ======`, ...os.wm.topLevel().map((w) => `${w.title.slice(0, 34).padEnd(36)}${pad(w.id, 6)}`)],
       taskkill: (a) => { const id = Number(a.at(-1)); const w = os.wm.topLevel().find((x) => x.id === id); if (!a.length) usage(); if (!w) throw new Error(`The program "${a.at(-1)}" was not found.`); const t = w.title; w.destroy(); return [`Ended "${t}".`]; },
-      color: (a) => { const c = a[0] || '07'; if (!/^[0-9a-f]{1,2}$/i.test(c)) usage(); const [b, f] = c.length === 2 ? c : ['0', c]; if (b === f) throw new Error('Text and background cannot be the same color.'); box.style.setProperty('--cmd-bg', COLORS[parseInt(b, 16)]); box.style.setProperty('--cmd-fg', COLORS[parseInt(f, 16)]); return []; },
+      color: (a) => { const c = a[0] || (saved().back.toString(16) + saved().text.toString(16)); if (!/^[0-9a-f]{1,2}$/i.test(c)) usage(); const [b, f] = c.length === 2 ? c : ['0', c]; if (b === f) throw new Error('Text and background cannot be the same color.'); look = { ...look, cols: 0, rows: 0, back: parseInt(b, 16), text: parseInt(f, 16) }; dressUp(); return []; },
     };
     Object.assign(cmds, { chdir: cmds.cd, mkdir: cmds.md, rmdir: cmds.rd, erase: cmds.del, rename: cmds.ren, ls: cmds.dir, cat: cmds.type, clear: cmds.cls, '?': cmds.help, findstr: cmds.find });
 
@@ -180,7 +213,7 @@ export const app = {
       const line = input.value;
       input.value = '';
       for (const l of (prompt() + line).split('\n')) print(l);
-      if (line.trim()) { if (hist.at(-1) !== line) hist.push(line); if (hist.length > 100) hist.shift(); }
+      if (line.trim()) { if (look.once) for (let i = hist.length - 1; i >= 0; i--) if (hist[i] === line) hist.splice(i, 1); if (hist.at(-1) !== line) hist.push(line); while (hist.length > look.history) hist.shift(); }
       at = hist.length;
       draft = '';
       await work(async () => { await script.run(line); if (!win.closed && line.trim() && !/^\s*cls/i.test(line)) print(); });
@@ -199,7 +232,56 @@ export const app = {
       const p = tab.dir + tab.list[tab.i].name;
       input.value = tab.base + (/\s/.test(p) ? `"${p}"` : p);
     }
+    // ---- Commands typed before: F3, F7, F8 and F9 ----
+    let popup = null; const gone = () => { const p = popup; popup = null; p?.remove(); }, shut = () => { gone(); input.focus({ preventScroll: true }); }, put = (t) => { input.value = t; input.setSelectionRange(t.length, t.length); place(); };
+    const show = (...kids) => { gone(); popup = h('div', { class: 'cmd-pop' }, ...kids); popup.addEventListener('focusout', (e) => { if (popup && !popup.contains(e.relatedTarget)) gone(); }); win.body.append(popup); };
+    const past = () => {
+      if (!hist.length) return; const pick = h('select', { size: Math.min(10, Math.max(4, hist.length)), 'aria-label': 'Command history' }, hist.map((c, i) => h('option', { value: i, selected: i === Math.min(at, hist.length - 1) }, `${i}: ${c}`)));
+      const use = (go) => { at = +pick.value; const c = hist[at]; shut(); put(c); if (go) submit(); };
+      pick.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); use(true); } else if (/^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); use(false); } else if (e.key === 'Escape') { e.preventDefault(); shut(); } else if (e.key === 'F9') { e.preventDefault(); byNumber(); } }); pick.addEventListener('dblclick', () => use(true)); show(pick); pick.focus();
+    };
+    const byNumber = () => {
+      if (!hist.length) return; const n = h('input', { type: 'text', inputMode: 'numeric', maxLength: 3, id: `cmd-n-${win.id}`, autocomplete: 'off' });
+      n.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); const c = hist[+n.value]; if (n.value.trim() && c !== undefined) at = +n.value; shut(); if (c !== undefined) put(hist[at]); } else if (e.key === 'Escape') { e.preventDefault(); shut(); } }); show(h('label', { for: n.id }, 'Enter command number: '), n); n.focus();
+    };
+    /** F8: the last command that starts with what is before the cursor. */
+    const seek = () => { const to = input.selectionStart, stem = input.value.slice(0, to).toLowerCase(), n = hist.length; for (let k = 1; k <= n; k++) { const i = (((at - k) % n) + n) % n; if (hist[i].toLowerCase().startsWith(stem)) { at = i; input.value = hist[i]; input.setSelectionRange(to, to); place(); return; } } };
+
+    // ---- The Edit menu, which XP keeps under the window's icon ----
+    const chosen = () => { const s = getSelection(); return document.activeElement === input && input.selectionStart !== input.selectionEnd ? input.value.slice(input.selectionStart, input.selectionEnd) : box.contains(s.anchorNode) && !s.isCollapsed ? String(s).replace(/\u200b/g, '') : ''; };
+    const copy = async (t = chosen()) => { try { await navigator.clipboard.writeText(t); getSelection().removeAllRanges(); os.announce('Copied.'); } catch { os.dialogs.error('This browser did not allow copying.', win.title, win); } input.focus({ preventScroll: true }); };
+    /** Each whole line of what is pasted runs, as in a real console. */
+    const typeIn = async (t) => { const lines = t.replace(/\r\n?/g, '\n').split('\n'); input.focus({ preventScroll: true }); for (const [i, l] of lines.entries()) { if (win.closed) return; input.setRangeText(l, input.selectionStart, input.selectionEnd, 'end'); place(); if (i < lines.length - 1) await submit(); } };
+    const paste = async () => { let t; try { t = await navigator.clipboard.readText(); } catch { os.dialogs.alert({ title: win.title, owner: win, text: 'This browser does not let pages read the clipboard from a menu. Press Ctrl+V or Command+V to paste.' }); return; } typeIn(t); };
+    const all = () => { getSelection().selectAllChildren(out); };
+    let sought = '';
+    const find = async () => {
+      const t = await os.dialogs.prompt({ title: 'Find', owner: win, text: 'Find what:', value: sought, ok: 'Find Next', validate: (v) => (v ? null : 'Type what to find.') }); if (!t || win.closed) return;
+      const rows = [...out.children], s = getSelection(), from = sought === t && rows.findIndex((x) => x.contains(s.anchorNode)); sought = t; const start = from > 0 ? from : rows.length;
+      for (let k = 1; k <= rows.length; k++) { const row = rows[(start - k + rows.length) % rows.length], i = row.textContent.toLowerCase().indexOf(t.toLowerCase()); if (i < 0) continue; const node = row.firstChild; s.setBaseAndExtent(node, i, node, i + t.length); row.scrollIntoView({ block: 'center' }); return; }
+      os.dialogs.alert({ title: 'Find', owner: win, text: `Cannot find "${t}".` });
+    };
+    const editItems = () => [{ label: 'Cop&y', shortcut: 'Enter', disabled: !chosen(), action: () => copy() }, { label: '&Paste', action: paste }, { label: '&Select All', action: all }, { label: '&Find...', action: find }];
+    const full = fullScreenOf(win, () => place()); const fill = (on) => full(on);
+    const props = async (defaults) => {
+      const got = await consoleProps(os, win, defaults ? saved() : look, { title: win.title, size: sizeNow(), full: !defaults && win.el.classList.contains('web-full'), defaults }); if (!got || win.closed) return;
+      if (got.keep) settings.set('console', { ...got.look, cols: got.look.cols || saved().cols, rows: got.look.rows || saved().rows }); if (defaults) return;
+      look = got.look; insert = look.insert; fill(got.full); dressUp(); look = { ...look, cols: 0, rows: 0 }; while (hist.length > look.history) hist.shift(); at = hist.length; while (out.childElementCount > look.buffer) out.firstChild.remove(); scroll();
+    };
+    win.extraItems = () => [{ sep: true }, { label: '&Edit', disabled: win.blocked, items: editItems() }, { label: '&Defaults', disabled: win.blocked, action: () => props(true) }, { label: '&Properties', disabled: win.blocked, action: () => props(false) }];
+    box.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); if (look.quick) { if (chosen()) copy(); else paste(); } else os.menu(editItems(), { x: e.clientX, y: e.clientY }, { label: 'Edit' }); });
+    win.keys({ 'Alt+Enter': () => fill(!win.el.classList.contains('web-full')) });
+    for (const t of ['input', 'keyup', 'click', 'focus', 'select', 'scroll']) input.addEventListener(t, place);
+    win.scope.on(document, 'selectionchange', () => { if (document.activeElement === input) place(); });
+    input.addEventListener('paste', (e) => { const t = e.clipboardData.getData('text/plain'); if (/[\r\n]/.test(t)) { e.preventDefault(); typeIn(t); } });
+    // Overtype: a letter takes the place of the next one.
+    input.addEventListener('beforeinput', (e) => { const i = input.selectionStart; if (!insert && e.inputType === 'insertText' && i === input.selectionEnd && i < input.value.length) input.setSelectionRange(i, i + 1); });
     input.addEventListener('keydown', (e) => {
+      const f = !asked && !busy && !e.ctrlKey && !e.metaKey && !e.shiftKey && { F3: () => { const last = hist.at(-1); if (last && last.length > input.value.length) put(input.value + last.slice(input.value.length)); }, F7: e.altKey ? () => { hist.length = 0; at = 0; } : past, F8: seek, F9: byNumber }[e.key];
+      if (f) { e.preventDefault(); e.stopPropagation(); f(); return; }
+      if (e.key === 'Insert' && !e.shiftKey && !e.ctrlKey) { e.preventDefault(); insert = !insert; dressUp(); return; }
+      if (e.key === 'Enter' && e.altKey) return;
+      if (e.key === 'Enter' && !getSelection().isCollapsed && chosen() && !input.value) { e.preventDefault(); copy(); return; }
       if (asked?.kind === 'key' && !['Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(e.key) && !(e.ctrlKey && e.key.toLowerCase() === 'c')) { e.preventDefault(); answer(''); return; }
       if (e.key !== 'Tab' && e.key !== 'Shift') tab = null;
       if (e.key === 'Enter') { e.preventDefault(); submit(); }
@@ -216,7 +298,7 @@ export const app = {
     print('Microsoft Windows XP [Version 5.1.2600]');
     print('(C) Copyright 1985-2001 Microsoft Corp.');
     print();
-    paint();
+    paint(); dressUp(); if (look.cols || look.rows) look = { ...look, cols: 0, rows: 0 };
     const start = args.file && vfs.get(args.file);
     if (start?.type === 'file') { cwd = start.parent; win.setTitle(`Command Prompt - ${start.name}`); work(() => script.file(start.content || '', [start.name])); }
   },

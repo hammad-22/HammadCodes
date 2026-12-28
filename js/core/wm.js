@@ -462,6 +462,7 @@ export class Win extends Emitter {
       { label: 'Ma&ximize', disabled: this.maximized || !this.maximizable, action: () => { if (this.minimized) this.restore(); this.setMaximized(true); } },
       { sep: true },
       { label: '&Close', bold: true, shortcut: isMac() ? '⌃⌥Q' : 'Alt+F4', disabled: this.blocked, action: () => this.close() },
+      ...(this.extraItems?.() || []),
     ];
   }
   systemMenu(where) { if (!this.blocked) openMenu(this.systemMenuItems(), where, { label: `${this.title} system menu` }); }

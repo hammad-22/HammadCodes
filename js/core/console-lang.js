@@ -40,3 +40,18 @@ export function completionTarget(line) {
   const cut = Math.max(word.lastIndexOf('\\'), word.lastIndexOf('/')) + 1;
   return { start, dir: word.slice(0, cut), stem: word.slice(cut) };
 }
+
+/** Where two lists of lines differ, as FC shows it: [[lines of a], [lines of b]] with the nearest equal line at each end. */
+export function differences(a, b) {
+  const out = []; let i = 0, j = 0;
+  while (i < a.length || j < b.length) {
+    if (i < a.length && a[i] === b[j]) { i++; j++; continue; }
+    // The nearest place where both go on alike for two lines, or both end.
+    let to = [a.length, b.length];
+    search: for (let d = 1; d <= a.length - i + b.length - j; d++) for (let x = Math.max(0, d - (b.length - j)); x <= Math.min(d, a.length - i); x++) {
+      const p = i + x, q = j + d - x; if (p < a.length && a[p] === b[q] && (a[p + 1] === b[q + 1])) { to = [p, q]; break search; }
+    }
+    const from = i && j ? 1 : 0; out.push([a.slice(i - from, to[0] + 1), b.slice(j - from, to[1] + 1)]); [i, j] = to;
+  }
+  return out;
+}

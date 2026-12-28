@@ -215,6 +215,7 @@ const SCHEMA = {
   explorerFolders: [false, bool],
   explorerBar: ['', oneOf('', 'favorites', 'history')],
   notepadWrap: [true, bool],
+  console: [{ text: 7, back: 0, popText: 5, popBack: 15, size: 13, font: 'Lucida Console', cursor: 'small', history: 50, once: false, quick: false, insert: true, buffer: 1500, cols: 0, rows: 0 }, (v) => record(v) && [[v.text, 0, 15], [v.back, 0, 15], [v.popText, 0, 15], [v.popBack, 0, 15], [v.size, 8, 40], [v.history, 1, 999], [v.buffer, 25, 9999], [v.cols, 0, 250], [v.rows, 0, 100]].every(([n, a, b]) => Number.isInteger(n) && n >= a && n <= b) && typeof v.font === 'string' && /^[^"\\;{}<]{1,60}$/.test(v.font) && ['small', 'medium', 'large'].includes(v.cursor) && [v.once, v.quick, v.insert].every((x) => typeof x === 'boolean')],
   notepadFont: [{ family: 'Lucida Console', points: 10, bold: false, italic: false }, (v) => record(v) && typeof v.family === 'string' && v.family.length > 0 && v.family.length <= 60 && !/["\\;{}<]/.test(v.family) && Number.isFinite(v.points) && v.points >= 6 && v.points <= 72 && typeof v.bold === 'boolean' && typeof v.italic === 'boolean'],
   pageSetup: [PAGE, isPage],
   visits: [0, num(0, 1e9)],
