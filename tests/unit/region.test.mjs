@@ -28,3 +28,7 @@ test('patterns and separators of your own win over the region', () => {
   const n = 1234567.5; assert.equal(w({ dec: ',', sep: '.' }).number(n), '1.234.567,5'); assert.equal(w({ group: '0' }).number(n), '1234567.5'); assert.equal(w({ group: '32' }).number(n), '12,34,567.5'); assert.equal(w({ group: '3', sep: ' ' }, { region: 'en-IN' }).number(n), '1 234 567.5'); assert.equal(w({ group: '3' }).number(999), '999'); assert.equal(w({}).number(n), '1,234,567.5');
   assert.ok(isIntl({}) && isIntl({ dec: ',' })); for (const bad of [null, [], { dec: '1' }, { time: 'x' }, { other: '' }, { toString: '' }]) assert.ok(!isIntl(bad), JSON.stringify(bad));
 });
+test('no help note is written twice, which would lose the first one', async () => {
+  const { readFile } = await import('node:fs/promises'), keys = [...(await readFile(new URL('../../js/core/whatsthis.js', import.meta.url), 'utf8')).matchAll(/^ {2}(?:'((?:[^'\\]|\\.)+)'|(\w+)): /gm)].map((m) => m[1] || m[2]);
+  assert.ok(keys.length > 100); assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), []);
+});

@@ -23,7 +23,7 @@ test('the battery shows in the tray while the computer runs on it', async ({ pag
   await win.getByRole('tab', { name: 'Advanced' }).click(); await win.getByLabel('Always show icon on the taskbar').check(); await win.getByRole('button', { name: 'OK' }).click(); await expect(tray).toBeVisible();
 });
 test('Customize Regional Options: the clock, a folder and Notepad follow patterns of your own', async ({ page }) => {
-  await page.clock.install({ time: new Date('2026-12-25T15:05:00') }); await desk(page); const win = await launch(page, 'region'); await win.getByRole('button', { name: 'Customize...' }).click(); const d = page.getByRole('dialog', { name: 'Customize Regional Options' });
+  await page.clock.install({ time: new Date('2026-12-25T15:05:00') }); await desk(page); const win = await launch(page, 'region'); await win.getByRole('button', { name: 'Customize formats' }).click(); const d = page.getByRole('dialog', { name: 'Customize Regional Options' });
   await d.getByLabel('Digit grouping:', { exact: true }).selectOption('32'); await d.getByLabel('Decimal symbol:').fill('7,'); await expect(d.getByLabel('Number sample')).toHaveText('12,34,567,89');
   await d.getByRole('tab', { name: 'Time' }).click(); await d.getByLabel('Time format:').selectOption('hh:mm:ss tt'); await d.getByLabel('PM symbol:').fill('p.m.'); await expect(d.getByLabel('Time sample')).toHaveText('03:05:07 p.m.');
   await d.getByRole('tab', { name: 'Date' }).click(); await d.getByLabel('Short date format:').selectOption('dd-MMM-yy'); await expect(d.getByLabel('Short date sample')).toHaveText('09-Apr-26'); await d.getByRole('button', { name: 'OK' }).click();
