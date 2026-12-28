@@ -3,7 +3,7 @@
 import { PAPERS, isStroke } from './ink.js';
 import { USUAL, isLevels, isSites } from './web-zones.js';
 import { LOOK, isLook } from './web-look.js';
-import { isRegion } from './region.js';
+import { isIntl, isRegion } from './region.js';
 import { POWER_SCHEMES, WAITS } from './power.js';
 import { PAGE, isPage } from './paper.js';
 import { HOME, normalizeUrl } from './web-address.js';
@@ -63,6 +63,7 @@ const SCHEMA = {
   wheelScreen: [false, bool],
   region: ['', isRegion],
   clock: ['', oneOf('', '12', '24')],
+  intl: [{}, isIntl],
   weekStart: ['', oneOf('', '0', '1', '6')],
   powerScheme: ['home', (v) => v === 'custom' || POWER_SCHEMES.some((s) => s.id === v)],
   powerMonitor: [20, oneOf(...WAITS)],

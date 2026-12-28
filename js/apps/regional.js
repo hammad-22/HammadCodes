@@ -2,22 +2,41 @@
 import { register } from '../core/registry.js';
 import { formatBytes, h } from '../core/util.js';
 import { icon } from '../core/icons.js';
-import { REGIONS, writer } from '../core/region.js';
+import { LONG_DATES, REGIONS, SHORT_DATES, TIME_FORMATS, writer } from '../core/region.js';
 import { POWER_SCHEMES, WAITS, batteryText, schemeFor, waitName } from '../core/power.js';
-import { sheet } from './control.js';
+import { btn, sheet } from './control.js';
+import { tabs } from '../core/tabs.js';
 
 const group = (legend, ...kids) => h('fieldset', null, h('legend', null, legend), ...kids);
 const picker = (win, s, k, label, options, after = () => {}) => { const el = h('select', { class: 'field', id: `${k}-${win.id}` }, options.map(([v, t]) => h('option', { value: v, selected: v === s.draft[k] }, t))); el.addEventListener('change', () => { s.set(k, typeof s.draft[k] === 'number' ? +el.value : el.value); after(); }); return { el, row: [h('label', { for: el.id }, label), el] }; };
 
+/** XP's Customize Regional Options. Resolves to the choices, or null for Cancel. An empty one follows the region. */
+const customizeRegion = (os, owner, draft) => os.dialogs.modal({ title: 'Customize Regional Options', owner, width: 410, height: 360, build(w, done) {
+  let v = { ...draft.intl }; const now = new Date(2026, 3, 9, 15, 5, 7), samples = [], own = writer({ region: draft.region, clock: draft.clock }), like = () => writer({ ...draft, intl: v });
+  const paint = () => samples.forEach((f) => f()), keep = (k, x) => { v = { ...v, [k]: x }; if (!x) delete v[k]; paint(); };
+  const sample = (label, write) => { const out = h('output', { class: 'field', 'aria-label': `${label} sample` }), f = () => { out.textContent = write(like()); }; samples.push(f); return [h('span', { 'aria-hidden': 'true' }, `${label} sample:`), out]; };
+  const choose = (k, label, options) => { const el = h('select', { class: 'field', id: `ci-${k}-${w.id}` }, [['', 'As the region has it'], ...options].map(([x, t]) => h('option', { value: x, selected: x === (v[k] || '') }, t))); el.addEventListener('change', () => keep(k, el.value)); return [h('label', { for: el.id }, label), el]; };
+  const type = (k, label, usual, max = 4) => { const el = h('input', { class: 'field', type: 'text', id: `ci-${k}-${w.id}`, maxLength: max, value: v[k] || '', placeholder: usual, autocomplete: 'off' }); el.addEventListener('input', () => { if (max === 4) el.value = el.value.replace(/\d/g, ''); keep(k, el.value); }); return [h('label', { for: el.id }, label), el]; };
+  const part = (n, t) => n.formatToParts?.(12345.5).find((p) => p.type === t)?.value || '', num = new Intl.NumberFormat(draft.region || []), page = (...rows) => h('div', { class: 'display-tab' }, h('div', { class: 'region-grid' }, rows.flat()));
+  const pages = { // built once, so that what is typed stays when another tab is shown
+    num: page(sample('Number', (q) => q.number(1234567.89)), choose('group', 'Digit grouping:', [['3', '123,456,789'], ['32', '12,34,56,789'], ['0', '123456789']]), type('dec', 'Decimal symbol:', part(num, 'decimal')), type('sep', 'Digit grouping symbol:', part(num, 'group'))),
+    time: page(sample('Time', (q) => q.time(now)), choose('time', 'Time format:', TIME_FORMATS.map((t) => [t, t])), type('am', 'AM symbol:', 'AM', 12), type('pm', 'PM symbol:', 'PM', 12), h('p', { class: 'hint wide' }, 'h = hour, m = minute, s = second, tt = AM or PM. A small h counts to 12, a large H to 24. Two letters add a leading zero.')),
+    date: page(sample('Short date', (q) => q.date(now)), choose('short', 'Short date format:', SHORT_DATES.map((t) => [t, t])), type('slash', 'Date separator:', part({ formatToParts: () => new Intl.DateTimeFormat(draft.region || []).formatToParts(now).map((p) => ({ ...p, value: p.value.trim() })) }, 'literal')), sample('Long date', (q) => q.date(now, { dateStyle: 'full' })), choose('long', 'Long date format:', LONG_DATES.map((t) => [t, t])), h('p', { class: 'hint wide' }, `Without choices of your own this reads ${own.date(now)}.`)),
+  };
+  const t = tabs([['num', 'Numbers'], ['time', 'Time'], ['date', 'Date']].map(([id, label]) => ({ id, label, build: () => pages[id] })), { label: 'Customize Regional Options' }); paint();
+  w.body.append(t.strip, t.panel, h('div', { class: 'button-row' }, btn('OK', () => done(v)), btn('Cancel', () => done(null))));
+} });
+
 register({
-  id: 'region', name: 'Regional and Language Options', icon: 'link', category: null, width: 420, height: 510, minWidth: 300, minHeight: 380, resizable: false, sheet: true, single: true, keywords: 'date time number currency format language 24 hour clock international',
-  open(win) {
-    sheet(win, ['region', 'clock', 'weekStart'], (s) => {
+  id: 'region', name: 'Regional and Language Options', icon: 'link', category: null, width: 420, height: 540, minWidth: 300, minHeight: 380, resizable: false, sheet: true, single: true, keywords: 'date time number currency format language 24 hour clock international',
+  open(win, args, os) {
+    sheet(win, ['region', 'clock', 'weekStart', 'intl'], (s) => {
       const box = h('dl', { class: 'region-samples' });
       const draw = () => { const w = writer(s.draft), now = Date.now(); box.replaceChildren(...[['Number', w.number(123456789, { minimumFractionDigits: 2 })], ['Currency', w.money(123456789)], ['Time', w.time(now)], ['Short date', w.date(now)], ['Long date', w.date(now, { dateStyle: 'full' })]].flatMap(([k, v]) => [h('dt', null, `${k}:`), h('dd', null, h('bdi', null, v))])); };
-      const own = navigator.language || 'en-US', region = picker(win, s, 'region', 'Region:', [['', `Same as this browser (${own})`], ...REGIONS.map(([v, t]) => [v, t])], draw), clock = picker(win, s, 'clock', 'Clock:', [['', 'As the region writes it'], ['12', '12-hour (7:30 PM)'], ['24', '24-hour (19:30)']], draw), week = picker(win, s, 'weekStart', 'First day of week:', [['', 'As the region has it'], ['0', 'Sunday'], ['1', 'Monday'], ['6', 'Saturday']]);
+      const own = navigator.language || 'en-US', region = picker(win, s, 'region', 'Region:', [['', `Same as this browser (${own})`], ...REGIONS.map(([v, t]) => [v, t])], draw), clock = picker(win, s, 'clock', 'Clock:', [['', 'As the region writes it'], ['12', '12-hour (7:30 PM)'], ['24', '24-hour (19:30)']], () => { if (s.draft.intl.time) s.set('intl', { ...s.draft.intl, time: '' }); draw(); }), week = picker(win, s, 'weekStart', 'First day of week:', [['', 'As the region has it'], ['0', 'Sunday'], ['1', 'Monday'], ['6', 'Saturday']]);
+      const customize = async () => { const got = await customizeRegion(os, win, s.draft); if (got && !win.closed) { s.set('intl', got); if (got.time) { s.set('clock', ''); clock.el.value = ''; } draw(); } };
       win.scope.interval(draw, 1000); draw();
-      return [{ id: 'region', label: 'Regional Options', build: () => h('div', { class: 'display-tab' }, group('Standards and formats', h('p', null, 'This changes how Windows writes numbers, currencies, dates and time.'), h('div', { class: 'region-grid' }, region.row), h('p', null, 'Samples'), box), group('Customize', h('div', { class: 'region-grid' }, clock.row, week.row)), h('p', { class: 'hint' }, 'Menus and programs stay in English.')) }];
+      return [{ id: 'region', label: 'Regional Options', build: () => h('div', { class: 'display-tab' }, group('Standards and formats', h('p', null, 'This changes how Windows writes numbers, currencies, dates and time.'), h('div', { class: 'region-grid' }, region.row), h('p', null, 'Samples'), box, h('div', { class: 'button-row' }, btn('Customize...', customize))), group('Clock and calendar', h('div', { class: 'region-grid' }, clock.row, week.row)), h('p', { class: 'hint' }, 'Menus and programs stay in English.')) }];
     });
   },
 });

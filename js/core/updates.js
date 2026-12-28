@@ -17,6 +17,7 @@ export async function check({ protocol = location.protocol, get = fetch, wait = 
 
 /** What was added, newest first. */
 export const HISTORY = [
+  ['2026-12-28', 'Customize Regional Options', 'Choose your own separators, clock pattern and date patterns. The clock, folders and every program follow them.'],
   ['2026-12-28', 'Registry files', 'Registry Editor opens and saves .reg files on this computer, and remembers favorite keys.'],
   ['2026-12-28', 'Canister Lanes', 'Ten-pin bowling with film cans, for one, two, or against the computer. It is in Start, Games.'],
   ['2026-12-28', 'Bass, treble and copied tasks', 'Volume Control has Advanced Controls for the tone of every sound. Scheduled Tasks can be copied and sorted.'],

@@ -46,8 +46,8 @@ storage.watch('disk', () => { // another tab changed the disk
   os.vfs.load(tree ? refreshSeeds(tree) : seedTree());
 });
 
-const region = () => useRegion({ region: settings.get('region'), clock: settings.get('clock'), weekStart: settings.get('weekStart') });
-for (const k of ['region', 'clock', 'weekStart']) settings.on(k, region);
+const region = () => useRegion({ region: settings.get('region'), clock: settings.get('clock'), weekStart: settings.get('weekStart'), intl: settings.get('intl') });
+for (const k of ['region', 'clock', 'weekStart', 'intl']) settings.on(k, region);
 region();
 os.battery = watchBattery();
 

@@ -214,7 +214,7 @@ export function createTaskbar(os, bar) {
     clockTimer = setTimeout(tick, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 20);
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); }); // correct at once after sleep
-  for (const k of ['timeZone', 'daylight', 'showClock', 'region', 'clock']) settings.on(k, tick);
+  for (const k of ['timeZone', 'daylight', 'showClock', 'region', 'clock', 'intl']) settings.on(k, tick);
   tick();
   clock.addEventListener('contextmenu', (e) => { e.preventDefault(); openMenu([{ label: '&Adjust Date/Time', bold: true, icon: 'datetime', action: () => launch('datetime') }, { label: '&Customize Taskbar...', icon: 'taskbar', action: () => launch('taskbar') }], { anchor: clock, side: 'above' }, { label: 'Clock menu' }); });
   vol.addEventListener('contextmenu', (e) => { e.preventDefault(); openMenu([{ label: '&Open Volume Control', bold: true, icon: 'volume', action: () => vol.click() }, { label: '&Adjust Audio Properties', icon: 'sounds', action: () => launch('sounds') }], { anchor: vol, side: 'above' }, { label: 'Volume menu' }); });

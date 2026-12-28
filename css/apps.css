@@ -473,6 +473,7 @@ select.field[size], [data-theme] select.field[size] { background: var(--field); 
 .region-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; } .region-grid .field { width: 100%; min-width: 0; } .region-samples { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; margin: 0; } .region-samples dd { margin: 0; padding: 1px 5px; background: var(--panel); border: 1px solid var(--field-line); overflow-wrap: anywhere; }
 .power-meter { display: flex; align-items: center; gap: 14px; } .power-meter > div { flex: 1; display: grid; gap: 7px; } .power-meter > svg { flex: none; }
 .power-bar { height: 16px; padding: 2px; background: #fff; border: 1px solid #7f9db9; border-radius: 3px; } .power-bar i { display: block; height: 100%; background: linear-gradient(#a8f08a, #33b422 50%, #7be25e); } .power-line { flex: 1; }
+.region-grid .wide { grid-column: 1 / 3; } .region-grid output.field { align-content: center; background: var(--panel); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .region-grid + p { margin-top: 10px; } p + .region-grid { margin-top: 8px; } .region-samples { margin-top: 6px; align-items: center; }
 .wp-measure { position: absolute; left: 0; top: 0; width: 624px; visibility: hidden; }
 .wp-tabs { display: flex; gap: 10px; padding: 12px; } .wp-tabs > div:first-child { flex: 1; min-width: 0; display: grid; gap: 5px; align-content: start; } .wp-tabs .field { width: 100%; } .wp-tabs-side { display: grid; gap: 6px; align-content: start; }

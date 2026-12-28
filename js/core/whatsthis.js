@@ -197,6 +197,7 @@ export const NOTES = {
   'Display delete confirmation dialog': 'Asks you before a file goes to the Recycle Bin.',
   Region: 'Picks the country or region whose way of writing numbers, dates and times Windows follows.',
   Clock: 'Says whether the time counts to 12 twice a day or to 24 once.',
+  Customize: 'Opens a window where you choose the separators, and the patterns for the time and the dates, yourself.',
   'First day of week': 'Sets the day that calendars begin with.',
   Power: 'Opens Power Options, where you choose when the monitor turns off.',
   'Power schemes': 'Changes both times below at once.',

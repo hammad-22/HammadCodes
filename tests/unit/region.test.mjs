@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { REGIONS, isRegion, writer } from '../../js/core/region.js';
+import { REGIONS, isIntl, isRegion, writer } from '../../js/core/region.js';
 import { batteryText, idleStep, schemeFor, waitName } from '../../js/core/power.js';
 const when = new Date(2003, 4, 6, 19, 8, 10), plain = (t) => t.replace(/[\u202f\u00a0]/g, ' ');
 
@@ -19,4 +19,12 @@ test('power: schemes, idle steps and the battery line', () => {
   assert.equal(idleStep(4, 5, 0), null); assert.equal(idleStep(5, 5, 0), 'monitor'); assert.equal(idleStep(9, 5, 8), 'standby'); assert.equal(idleStep(900, 0, 0), null);
   assert.equal(waitName(1), 'After 1 min'); assert.equal(waitName(120), 'After 2 hours');
   assert.equal(batteryText({ charging: false, level: 0.5, dischargingTime: 5400 }), '1 hr 30 min (50%) remaining'); assert.equal(batteryText({ charging: true, level: 1, chargingTime: 0 }), 'On AC power, fully charged'); assert.equal(batteryText({ charging: false, level: 0.2, dischargingTime: Infinity }), '20% remaining');
+});
+test('patterns and separators of your own win over the region', () => {
+  const at = new Date(2003, 4, 6, 0, 8, 10), w = (intl, more) => writer({ region: 'en-US', ...more, intl }), a = w({ time: 'HH:mm:ss', short: 'dd-MMM-yy', long: 'dddd, dd MMMM, yyyy' });
+  assert.equal(a.time(at), '00:08:10'); assert.equal(a.time(at, { hour: 'numeric', minute: '2-digit' }), '00:08'); assert.equal(a.date(at), '06-May-03'); assert.equal(a.date(at, { dateStyle: 'full' }), 'Tuesday, 06 May, 2003'); assert.equal(a.date(at, { month: 'long', year: 'numeric' }), 'May 2003');
+  assert.equal(a.both(at, { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }), '06-May-03, 00:08'); assert.equal(w({ short: 'yyyy-MM-dd', slash: '.' }).date(at), '2003.05.06'); assert.equal(w({ slash: '-' }).date(at), '5-6-2003');
+  assert.equal(w({ am: 'in the morning'.slice(0, 12) }).time(at), '12:08:10 in the morni'); assert.equal(w({ time: 'h:mm:ss tt' }).time(Date.UTC(2003, 0, 1, 15), { timeZone: 'UTC' }), '3:00:00 PM'); assert.equal(w({ long: 'dd MMMM, yyyy' }, { region: 'fr-FR' }).date(at, { dateStyle: 'full' }), '06 mai, 2003');
+  const n = 1234567.5; assert.equal(w({ dec: ',', sep: '.' }).number(n), '1.234.567,5'); assert.equal(w({ group: '0' }).number(n), '1234567.5'); assert.equal(w({ group: '32' }).number(n), '12,34,567.5'); assert.equal(w({ group: '3', sep: ' ' }, { region: 'en-IN' }).number(n), '1 234 567.5'); assert.equal(w({ group: '3' }).number(999), '999'); assert.equal(w({}).number(n), '1,234,567.5');
+  assert.ok(isIntl({}) && isIntl({ dec: ',' })); for (const bad of [null, [], { dec: '1' }, { time: 'x' }, { other: '' }, { toString: '' }]) assert.ok(!isIntl(bad), JSON.stringify(bad));
 });

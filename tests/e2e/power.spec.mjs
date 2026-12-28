@@ -22,3 +22,12 @@ test('the battery shows in the tray while the computer runs on it', async ({ pag
   await page.evaluate(() => { fakeBattery.charging = true; fakeBattery.level = 0.7; fakeBattery.chargingTime = 600; fakeBattery.dispatchEvent(new Event('chargingchange')); }); await expect(win).toContainText('AC power'); await expect(tray).toBeHidden();
   await win.getByRole('tab', { name: 'Advanced' }).click(); await win.getByLabel('Always show icon on the taskbar').check(); await win.getByRole('button', { name: 'OK' }).click(); await expect(tray).toBeVisible();
 });
+test('Customize Regional Options: the clock, a folder and Notepad follow patterns of your own', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-25T15:05:00') }); await desk(page); const win = await launch(page, 'region'); await win.getByRole('button', { name: 'Customize...' }).click(); const d = page.getByRole('dialog', { name: 'Customize Regional Options' });
+  await d.getByLabel('Digit grouping:', { exact: true }).selectOption('32'); await d.getByLabel('Decimal symbol:').fill('7,'); await expect(d.getByLabel('Number sample')).toHaveText('12,34,567,89');
+  await d.getByRole('tab', { name: 'Time' }).click(); await d.getByLabel('Time format:').selectOption('hh:mm:ss tt'); await d.getByLabel('PM symbol:').fill('p.m.'); await expect(d.getByLabel('Time sample')).toHaveText('03:05:07 p.m.');
+  await d.getByRole('tab', { name: 'Date' }).click(); await d.getByLabel('Short date format:').selectOption('dd-MMM-yy'); await expect(d.getByLabel('Short date sample')).toHaveText('09-Apr-26'); await d.getByRole('button', { name: 'OK' }).click();
+  await expect(win).toContainText('25-Dec-26'); await win.getByRole('button', { name: 'OK' }).click(); await expect(page.locator('#taskbar')).toContainText('03:05 p.m.'); expect(await page.evaluate(() => XP.os.settings.get('intl'))).toEqual({ group: '32', dec: ',', time: 'hh:mm:ss tt', pm: 'p.m.', short: 'dd-MMM-yy' });
+  await launch(page, 'notepad'); await page.keyboard.press('F5'); await expect(page.locator('.notepad-area')).toHaveValue(/03:05 p\.m\..*25-Dec-26|25-Dec-26.*03:05 p\.m\./);
+  await launch(page, 'region'); await win.getByLabel('Clock:').selectOption('24'); await win.getByRole('button', { name: 'OK' }).click(); await expect(page.locator('#taskbar')).toContainText('15:05');
+});
