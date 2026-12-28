@@ -13,7 +13,8 @@ import { play } from '../core/sound.js';
 import { PICTURES, pictureOf, ownPicture, squarePicture } from '../core/avatars.js';
 import { FONT_SIZES } from '../shell/access.js';
 import { TRAY } from '../shell/taskbar.js';
-import { SCHEMES, pointerPicture } from '../shell/pointer.js';
+import { SCHEMES } from '../shell/pointer.js';
+import { pointersTab } from './pointers-tab.js';
 import { person } from '../content.js';
 import { addressBar } from '../shell/navbars.js';
 import { fullName, isGuest } from '../core/account.js';
@@ -107,9 +108,9 @@ register({
 
 // ---- Mouse ----
 register({
-  id: 'mouse', name: 'Mouse', icon: 'mouse', category: null, width: 400, height: 530, minWidth: 300, minHeight: 400, resizable: false, sheet: true, single: true, keywords: 'left handed swap switch buttons pointer cursor trails double click speed clicklock wheel scroll', open(win, args) {
+  id: 'mouse', name: 'Mouse', icon: 'mouse', category: null, width: 400, height: 530, minWidth: 300, minHeight: 400, resizable: false, sheet: true, single: true, keywords: 'left handed swap switch buttons pointer cursor trails double click speed clicklock wheel scroll', open(win, args, os) {
     win.setTitle('Mouse Properties');
-    const t = sheet(win, ['pointerScheme', 'pointerTrails', 'swapButtons', 'doubleClick', 'clickLock', 'clickLockTime', 'wheelLines', 'wheelScreen'], ({ draft, set, check }) => [
+    const t = sheet(win, ['pointerScheme', 'pointerCustom', 'pointerSchemes', 'pointerShadow', 'pointerTrails', 'trailLength', 'hideTyping', 'findPointer', 'swapButtons', 'doubleClick', 'clickLock', 'clickLockTime', 'wheelLines', 'wheelScreen'], ({ draft, set, check }) => [
       { id: 'buttons', label: 'Buttons', build: () => {
         const slide = (label, k, min, max, step, ends, flip) => { const r = h('input', { type: 'range', min, max, step, value: flip ? min + max - draft[k] : draft[k], 'aria-label': label, 'aria-valuetext': `${draft[k]} milliseconds` }); r.addEventListener('input', () => { const v = flip ? min + max - r.value : +r.value; set(k, v); r.setAttribute('aria-valuetext', `${v} milliseconds`); }); return h('div', { class: 'speed-row' }, h('span', null, ends[0]), r, h('span', null, ends[1])); };
         const test = h('button', { type: 'button', class: 'speed-test', 'aria-label': 'Test folder', title: 'Double-click to test' }, icon('folder', 48)); let before = -1e9, open_ = false;
@@ -117,19 +118,11 @@ register({
         const hold = slide('Hold time', 'clickLockTime', 200, 2200, 100, ['Short', 'Long']), lock = check('clickLock', 'Turn on ClickLock'), swap = check('swapButtons', 'Switch primary and secondary buttons'), picture = h('div', { class: 'mouse-picture', 'aria-hidden': 'true' }, h('i'), h('i')), about = h('p'), dim = () => { hold.querySelector('input').disabled = !draft.clickLock || draft.swapButtons; lock.querySelector('input').disabled = draft.swapButtons; picture.classList.toggle('swapped', draft.swapButtons); about.textContent = draft.swapButtons ? 'ClickLock works only while the left button is the primary button.' : 'Lets you select or drag without holding down the mouse button. To set it, hold the button for a moment. To let go, click again.'; }; for (const c of [lock, swap]) c.querySelector('input').addEventListener('change', dim); dim();
         return h('div', { class: 'display-tab' }, group('Button configuration', h('div', { class: 'speed-top' }, h('div', null, swap, h('p', null, 'Select this check box to make the button on the right the one you use for selecting and dragging.')), picture)), group('Double-click speed', h('p', null, 'Double-click the folder to test your setting. If it does not open or close, try a slower one.'), h('div', { class: 'speed-top' }, slide('Double-click speed', 'doubleClick', 200, 900, 50, ['Slow', 'Fast'], true), test)), group('ClickLock', lock, about, hold));
       } },
-      { id: 'pointers', label: 'Pointers', build: () => {
-        const sel = h('select', { class: 'field', id: `ps-${win.id}` }, SCHEMES.map(([v, t]) => h('option', { value: v, selected: v === draft.pointerScheme }, t)));
-        const list = h('div', { class: 'pick-list tall', role: 'list', 'aria-label': 'Pointers' });
-        let turn = 0;
-        const draw = async () => {
-          const mine = ++turn, rows = [['arrow', 'Normal Select'], ['help', 'Help Select'], ['busy', 'Working In Background'], ['wait', 'Busy'], ['cross', 'Precision Select'], ['text', 'Text Select'], ['no', 'Unavailable'], ['ns', 'Vertical Resize'], ['ew', 'Horizontal Resize'], ['nwse', 'Diagonal Resize 1'], ['nesw', 'Diagonal Resize 2'], ['move', 'Move'], ['hand', 'Link Select']];
-          const made = await Promise.all(rows.map(async ([id, label]) => h('div', { class: 'pick pointer-row', role: 'listitem' }, h('span', null, label), h('img', { src: (await pointerPicture(id, draft.pointerScheme).catch(() => null)) || 'data:,', alt: '' }))));
-          if (mine === turn) list.replaceChildren(...made);
-        };
-        sel.addEventListener('change', () => { set('pointerScheme', sel.value); draw(); }); draw();
-        return h('div', { class: 'display-tab' }, group('Scheme', h('label', { class: 'visually-hidden', for: sel.id }, 'Scheme'), sel), h('div', null, h('span', null, 'Pointers:'), list));
+      { id: 'pointers', label: 'Pointers', build: () => pointersTab(os, win, { draft, set, check }) },
+      { id: 'options', label: 'Pointer Options', build: () => {
+        const long = h('input', { type: 'range', min: 2, max: 12, value: draft.trailLength, 'aria-label': 'Trail length', disabled: !draft.pointerTrails }), on = check('pointerTrails', 'Display pointer trails'); long.addEventListener('input', () => set('trailLength', +long.value)); on.querySelector('input').addEventListener('change', () => { long.disabled = !draft.pointerTrails; });
+        return h('div', { class: 'display-tab' }, group('Visibility', on, h('div', { class: 'speed-row' }, h('span', null, 'Short'), long, h('span', null, 'Long')), h('p', null, 'Trails stay off while your computer asks for reduced motion.'), check('hideTyping', 'Hide pointer while typing'), check('findPointer', 'Show location of pointer when I press the CTRL key')));
       } },
-      { id: 'options', label: 'Pointer Options', build: () => h('div', { class: 'display-tab' }, group('Visibility', check('pointerTrails', 'Display pointer trails'), h('p', null, 'Trails stay off while your computer asks for reduced motion.'))) },
       { id: 'wheel', label: 'Wheel', build: () => {
         const n = h('input', { type: 'number', class: 'field', min: 1, max: 100, value: draft.wheelLines, 'aria-label': 'Lines for each notch' }), pick = (v, t) => { const r = h('input', { type: 'radio', name: `wh-${win.id}`, checked: draft.wheelScreen === v }); r.addEventListener('change', () => { set('wheelScreen', v); n.disabled = v; }); return h('label', { class: 'check-row' }, r, ` ${t}`); };
         n.disabled = draft.wheelScreen; n.addEventListener('input', () => { const v = Math.round(+n.value); if (v >= 1 && v <= 100) set('wheelLines', v); }); n.addEventListener('change', () => { n.value = draft.wheelLines; });

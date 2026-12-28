@@ -17,6 +17,7 @@ export async function check({ protocol = location.protocol, get = fetch, wait = 
 
 /** What was added, newest first. */
 export const HISTORY = [
+  ['2026-12-28', 'Pointers of your own', 'Mouse Properties can change each pointer, add a shadow, save schemes, and find the pointer when you press Ctrl.'],
   ['2026-12-28', 'Command Prompt Properties', 'Set the cursor, font, size and colors from the menu under its icon. F7 lists the commands you typed, and XCOPY, FC and DOSKEY are new.'],
   ['2026-12-28', 'Install New Font', 'Put font files from your computer in the Fonts folder, then write with them in WordPad, Notepad, Paint and Character Map.'],
   ['2026-12-28', 'Customize Regional Options', 'Choose your own separators, clock pattern and date patterns. The clock, folders and every program follow them.'],

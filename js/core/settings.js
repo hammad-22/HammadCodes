@@ -31,6 +31,8 @@ const isMap = (v) => record(v) && Object.keys(v).length < 40 && Object.values(v)
 const wordLook = (v) => record(v) && ['none', 'window', 'ruler'].includes(v.wrap) && ['tools', 'format', 'ruler', 'status'].every((k) => bool(v[k]));
 /** Which buttons a toolbar has, and how they look. */
 const buttons = (v) => record(v) && Array.isArray(v.items) && v.items.length <= 40 && v.items.every((x) => typeof x === 'string' && x.length <= 20) && ['all', 'selective', 'none'].includes(v.text) && ['small', 'large'].includes(v.size);
+/** Pointers that differ from their scheme: another one ('black:hand'), or a small picture with its hot spot. */
+const isPointers = (v) => record(v) && Object.keys(v).length <= 13 && Object.entries(v).every(([k, p]) => /^[a-z]{2,5}$/.test(k) && (typeof p === 'string' ? /^(xp|large|black):[a-z]{2,5}$/.test(p) : record(p) && typeof p.url === 'string' && p.url.length <= 9000 && /^data:image\/png;base64,[\w+/=]+$/.test(p.url) && [p.x, p.y].every((n) => Number.isInteger(n) && n >= 0 && n < 32)));
 const SCHEMA = {
   volume: [0.6, num(0, 1)],
   muted: [false, bool],
@@ -52,6 +54,12 @@ const SCHEMA = {
   userPicture: ['person', (v) => typeof v === 'string' && v.length < 20],
   searchFriend: [true, bool],
   pointerScheme: ['xp', oneOf('xp', 'large', 'black')],
+  pointerCustom: [{}, isPointers],
+  pointerSchemes: [[], (v) => Array.isArray(v) && v.length <= 20 && v.every((s) => record(s) && typeof s.name === 'string' && s.name.length > 0 && s.name.length <= 40 && ['xp', 'large', 'black'].includes(s.base) && isPointers(s.custom))],
+  pointerShadow: [false, bool],
+  trailLength: [7, (v) => Number.isInteger(v) && v >= 2 && v <= 12],
+  hideTyping: [true, bool],
+  findPointer: [false, bool],
   pointerTrails: [false, bool],
   doubleClick: [500, (v) => Number.isInteger(v) && v >= 200 && v <= 900],
   swapButtons: [false, bool],
