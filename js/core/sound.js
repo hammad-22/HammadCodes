@@ -6,7 +6,7 @@ import { Emitter } from './util.js';
 import { userSounds } from './user-sounds.js';
 
 let ctx = null;
-let master = null, side = null;
+let master = null, side = null, tones = null;
 let unlocked = false;
 let pending = null; // a system sound asked for before the first interaction
 const lastPlayed = new Map();
@@ -26,7 +26,9 @@ function ensure() {
     limiter.threshold.value = -8;
     limiter.ratio.value = 8;
     side = ctx.createStereoPanner?.() || null; if (side) side.pan.value = settings.get('balance');
-    (side ? master.connect(side) : master).connect(limiter).connect(ctx.destination);
+    // Bass and Treble. At 0 dB the two filters change nothing.
+    tones = [['lowshelf', 200, 'bass'], ['highshelf', 4000, 'treble']].map(([type, hz, key]) => { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = hz; f.gain.value = settings.get('tone')[key] * 12; return [f, key]; });
+    tones.reduce((n, [f]) => n.connect(f), side ? master.connect(side) : master).connect(limiter).connect(ctx.destination);
     speaker();
   } catch { ctx = null; }
   return ctx;
@@ -49,6 +51,7 @@ function bus(id) {
 function applyLines(ease = 0.015) { for (const [id, { g, p }] of buses) { const l = line(id), v = l.m ? 0 : l.v ** 1.7; if (ease) { g.gain.setTargetAtTime(v, ctx.currentTime, ease); p?.pan.setTargetAtTime(l.b, ctx.currentTime, ease); } else { g.gain.value = v; if (p) p.pan.value = l.b; } } }
 settings.on('mixer', () => applyLines());
 settings.on('balance', () => side?.pan.setTargetAtTime(settings.get('balance'), ctx.currentTime, 0.015));
+settings.on('tone', () => tones?.forEach(([f, key]) => f.gain.setTargetAtTime(settings.get('tone')[key] * 12, ctx.currentTime, 0.015)));
 settings.on('volume', applyLevel);
 settings.on('muted', applyLevel);
 services.on('audio', applyLevel);
@@ -249,4 +252,4 @@ export function channel(scope, gain = 1, id = 'games') {
   return ch;
 }
 
-export const soundState = () => ({ available: !!(globalThis.AudioContext || globalThis.webkitAudioContext), unlocked, state: ctx?.state ?? 'none', channels: channels.size, level: level(), balance: side?.pan.value ?? 0 });
+export const soundState = () => ({ available: !!(globalThis.AudioContext || globalThis.webkitAudioContext), unlocked, state: ctx?.state ?? 'none', channels: channels.size, level: level(), balance: side?.pan.value ?? 0, tone: tones?.map(([f]) => f.gain.value) });

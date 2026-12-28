@@ -35,6 +35,8 @@ const SCHEMA = {
   volume: [0.6, num(0, 1)],
   muted: [false, bool],
   balance: [0, num(-1, 1)],
+  tone: [{ bass: 0, treble: 0 }, (v) => record(v) && num(-1, 1)(v.bass) && num(-1, 1)(v.treble)],
+  mixerAdvanced: [false, bool],
   mixerHidden: [[], (v) => Array.isArray(v) && v.length <= 3 && v.every((id) => ['events', 'music', 'games'].includes(id))],
   mixer: [{}, (v) => record(v) && Object.values(v).every((l) => record(l) && num(0, 1)(l.v) && num(-1, 1)(l.b) && bool(l.m))],
   soundMap: [{}, isMap],

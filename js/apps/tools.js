@@ -33,14 +33,26 @@ register({
       ...LINES.map(([id, name]) => column(name, () => get(id), (p) => put(id, p), id === 'events')),
     ];
     for (const k of ['volume', 'muted', 'balance', 'mixer']) win.scope.on(settings, k, () => all.forEach(([, sync]) => sync()));
-    const reset = () => { settings.set('mixer', {}); settings.set('muted', false); settings.set('balance', 0); };
+    const reset = () => { settings.set('mixer', {}); settings.set('muted', false); settings.set('balance', 0); settings.set('tone', { bass: 0, treble: 0 }); };
     const room = h('div', { class: 'mix' }, all.map(([el]) => el)), lines = () => LINES.forEach(([id], i) => { all[i + 1][0].hidden = settings.get('mixerHidden').includes(id); }); lines(); win.scope.on(settings, 'mixerHidden', lines);
+    // Advanced Controls: a button under the first line, for the tone of everything.
+    const advanced = () => os.dialogs.modal({ title: 'Advanced Controls for Volume Control', owner: win, width: 380, build(w, done) {
+      const slide = (key, name) => { const el = h('input', { type: 'range', min: -100, max: 100, step: 10, value: Math.round(settings.get('tone')[key] * 100), 'aria-label': name }), say = () => el.setAttribute('aria-valuetext', +el.value ? `${el.value > 0 ? '+' : ''}${(el.value * 0.12).toFixed(1)} decibels` : 'Normal'); say();
+        el.addEventListener('input', () => { settings.set('tone', { ...settings.get('tone'), [key]: el.value / 100 }); say(); }); el.addEventListener('dblclick', () => { el.value = 0; el.dispatchEvent(new Event('input')); }); el.addEventListener('change', () => play('ding'));
+        return h('div', { class: 'tone-row' }, h('span', { 'aria-hidden': 'true' }, `${name}:`), h('small', { 'aria-hidden': 'true' }, 'Low'), el, h('small', { 'aria-hidden': 'true' }, 'High')); };
+      w.body.append(h('div', { class: 'tool-pad' }, h('p', null, 'These settings can be used to make fine adjustments to your audio.'), h('fieldset', null, h('legend', null, 'Tone Controls'), h('p', null, 'These settings control how the tone of your audio sounds.'), slide('bass', 'Bass'), slide('treble', 'Treble'))),
+        h('div', { class: 'button-row' }, btn('Close', () => done(true), { 'data-autofocus': '' })));
+    } });
+    const bAdvanced = btn('Advanced', advanced, { 'aria-label': 'Advanced controls for Volume Control' }); all[0][0].append(bAdvanced);
+    const tall = () => (settings.get('mixerAdvanced') ? 384 : 352), showAdvanced = () => { bAdvanced.hidden = !settings.get('mixerAdvanced'); if (!os.wm.compact) win.setRect({ h: tall() }); }; showAdvanced(); win.scope.on(settings, 'mixerAdvanced', showAdvanced);
+    // Ctrl+S makes the window small, and full again, as it did in XP.
+    let small = false; win.keys({ 'Mod+S': () => { if (os.wm.compact) return; small = !small; win.el.classList.toggle('mix-small', small); win.min.h = small ? 200 : 310; win.setRect({ h: small ? 218 : tall() }); all[0][0].querySelector('.up input').focus(); } });
     const properties = () => os.dialogs.modal({ title: 'Properties', owner: win, width: 320, build(w, done) {
       const boxes = LINES.map(([id, name]) => [id, h('label', { class: 'check-row' }, h('input', { type: 'checkbox', checked: !settings.get('mixerHidden').includes(id) }), ` ${name}`)]);
       w.body.append(h('div', { class: 'tool-pad' }, h('p', null, 'Mixer device: Windows Audio'), h('fieldset', null, h('legend', null, 'Show the following volume controls:'), boxes.map(([, el]) => el))),
         h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn', 'data-autofocus': '', onclick: () => { settings.set('mixerHidden', boxes.filter(([, el]) => !el.firstChild.checked).map(([id]) => id)); done(true); } }, 'OK'), h('button', { type: 'button', class: 'btn', onclick: () => done(false) }, 'Cancel')));
     } });
-    win.setMenu(() => [{ label: '&Options', items: [{ label: 'P&roperties', action: properties }, { sep: true }, { label: '&Sounds and Audio Devices', action: () => launch('sounds') }, { label: '&Reset balance and lines', action: reset }, { sep: true }, { label: 'E&xit', action: () => win.close() }] }, helpMenu(os, win, 'Volume Control', 'Windows Sounds are the system events, Music is Media Player, and Games are the pinball tables. Double-click a balance slider to center it.')]);
+    win.setMenu(() => [{ label: '&Options', items: [{ label: 'P&roperties', action: properties }, { label: '&Advanced Controls', checked: settings.get('mixerAdvanced'), action: () => settings.set('mixerAdvanced', !settings.get('mixerAdvanced')) }, { sep: true }, { label: '&Sounds and Audio Devices', action: () => launch('sounds') }, { label: '&Reset balance and lines', action: reset }, { sep: true }, { label: 'E&xit', action: () => win.close() }] }, helpMenu(os, win, 'Volume Control', 'Windows Sounds are the system events, Music is Media Player, and Games are the pinball tables. Double-click a balance slider to center it. Press Ctrl+S for a smaller window.')]);
     win.body.append(room, h('div', { class: 'statusbar' }, h('span', null, 'Windows Audio')));
   },
 });

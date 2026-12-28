@@ -68,14 +68,18 @@ export function startTasks(os) {
 register({
   id: 'tasks', name: 'Scheduled Tasks', icon: 'datetime', category: 'System', width: 680, height: 420, minWidth: 300, minHeight: 260, single: true, keywords: 'schedule timer reminder open program at time',
   open(win, args, os) {
-    let sel = null; const list = h('div', { class: 'ox-list sched', role: 'listbox', 'aria-label': 'Scheduled tasks', tabIndex: 0, 'data-autofocus': '' }), status = h('div', { class: 'statusbar', role: 'status' }, h('span'));
+    let sel = null, by = '', copied = null; const list = h('div', { class: 'ox-list sched', role: 'listbox', 'aria-label': 'Scheduled tasks', tabIndex: 0, 'data-autofocus': '' }), status = h('div', { class: 'statusbar', role: 'status' }, h('span'));
+    const next = (t) => nextRun(t) || Infinity, ORDER = { name: (a, b) => a.name.localeCompare(b.name), next: (a, b) => (next(a) === next(b) ? 0 : next(a) - next(b)), last: (a, b) => b.last - a.last }, shown = () => (by ? [...all()].sort(ORDER[by]) : all());
+    /** Pasting a copied task adds one like it, under a name of its own. */
+    const paste = () => { if (!copied || all().length >= LIMIT) return; const names = new Set(all().map((t) => t.name)); let n = `Copy of ${copied.name}`.slice(0, 54), i = 2; const first = n; while (names.has(n)) n = `${first} (${i++})`; const t = { ...copied, id: `t${Date.now().toString(36)}`, name: n, last: 0 }; sel = t.id; settings.set('tasks', [...all(), t]); };
+    const copy = () => { const t = one(); if (t) copied = structuredClone(t); }, sort = (k) => { by = k; draw(); };
     const one = () => all().find((t) => t.id === sel), add = () => launch('addtask');
     async function remove() { const t = one(); if (t && await os.dialogs.confirm({ title: 'Confirm File Delete', owner: win, icon: 'question', text: `Are you sure you want to delete "${t.name}"?` })) settings.set('tasks', all().filter((x) => x.id !== t.id)); }
     const props = () => launch('taskprops', { task: sel });
     async function rename() { const t = one(), n = t && await os.dialogs.prompt({ title: 'Rename Task', owner: win, text: 'Task name:', value: t.name }); if (n?.trim()) change(t.id, { name: n.trim().slice(0, 60) }); }
     const items = () => { const t = one(); return [{ label: '&Run', disabled: !t || running.has(t.id), action: () => run(os, t, true) }, { label: 'En&d Task', disabled: !t || !running.has(t.id), action: () => running.get(t.id).close() }, { label: '&Enabled', checked: !!t?.on, disabled: !t, action: () => change(t.id, { on: !t.on }) }, { sep: true }, { label: '&Delete', shortcut: 'Del', disabled: !t, action: remove }, { label: 'Rena&me', shortcut: 'F2', disabled: !t, action: rename }, { sep: true }, { label: 'P&roperties', disabled: !t, action: props }]; };
     function draw() {
-      const tasks = all(); if (!one()) sel = tasks[0]?.id || null;
+      const tasks = shown(); if (!one()) sel = tasks[0]?.id || null;
       const row = (id, ic, ...cells) => h('div', { role: 'option', class: 'ox-row', id: `st${win.id}-${id}`, dataset: { id }, 'aria-selected': String(id === (sel || 'add')) }, icon(ic, 16), cells.map((c) => h('span', { title: c || null }, c)));
       list.replaceChildren(row('add', 'datetime', 'Add Scheduled Task', '', '', '', ''), ...tasks.map((t) => { const n = nextRun(t); return row(t.id, getApp(t.app)?.icon || 'file', t.name, when(t), n ? formatDate(n) : !t.on ? 'Disabled' : t.when === 'logon' ? 'At log on' : t.when === 'idle' ? 'When idle' : 'Never', t.last ? formatDate(t.last) : 'Never', running.has(t.id) ? 'Running' : results.get(t.id) || ''); }));
       list.setAttribute('aria-activedescendant', `st${win.id}-${sel || 'add'}`); status.firstChild.textContent = tasks.length ? `${tasks.length} task${tasks.length === 1 ? '' : 's'}. ${services.running('schedule') ? (paused ? 'The Task Scheduler is paused.' : 'They run while this page is open.') : 'The Task Scheduler service is stopped, so they will not run by themselves.'}` : 'Nothing is scheduled.';
@@ -84,14 +88,17 @@ register({
     const pick = (e) => { const id = e.target.closest('.ox-row')?.dataset.id; if (id && id !== 'add' && id !== sel) { sel = id; draw(); } return id; };
     list.addEventListener('click', (e) => { if (pick(e) === 'add') add(); }); list.addEventListener('dblclick', (e) => { const id = pick(e); if (id && id !== 'add') props(); });
     list.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); if (pick(e) !== 'add') os.menu(items(), { x: e.clientX, y: e.clientY }, { label: 'Task' }); });
-    list.addEventListener('keydown', (e) => { const ids = all().map((t) => t.id), i = ids.indexOf(sel), to = { ArrowDown: i + 1, ArrowUp: i - 1 }[e.key]; if (to !== undefined) { e.preventDefault(); if (ids[to]) { sel = ids[to]; draw(); } } else if (e.key === 'Delete') { e.preventDefault(); remove(); } else if (e.key === 'Enter') { e.preventDefault(); if (one()) props(); else add(); } else if (e.key === 'F2') { e.preventDefault(); rename(); } });
-    win.branded = true; win.setMenu(() => [{ label: '&File', items: [{ label: '&Add Scheduled Task...', disabled: all().length >= LIMIT, action: add }, { sep: true }, ...items(), { sep: true }, { label: '&Close', action: () => win.close() }] }, { label: 'Adva&nced', items: [
+    list.addEventListener('keydown', (e) => { const ids = shown().map((t) => t.id), i = ids.indexOf(sel), to = { ArrowDown: i + 1, ArrowUp: i - 1 }[e.key]; if (to !== undefined) { e.preventDefault(); if (ids[to]) { sel = ids[to]; draw(); } } else if (e.key === 'Delete') { e.preventDefault(); remove(); } else if (e.key === 'Enter') { e.preventDefault(); if (one()) props(); else add(); } else if (e.key === 'F2') { e.preventDefault(); rename(); } });
+    win.keys({ 'Mod+C': copy, 'Mod+V': paste, F5: draw });
+    win.branded = true; win.setMenu(() => [{ label: '&File', items: [{ label: '&Add Scheduled Task...', disabled: all().length >= LIMIT, action: add }, { sep: true }, ...items(), { sep: true }, { label: '&Close', action: () => win.close() }] },
+    { label: '&Edit', items: [{ label: '&Copy', shortcut: 'Ctrl+C', disabled: !one(), action: copy }, { label: '&Paste', shortcut: 'Ctrl+V', disabled: !copied || all().length >= LIMIT, action: paste }] },
+    { label: '&View', items: [{ label: '&Status Bar', checked: !status.hidden, action: () => { status.hidden = !status.hidden; } }, { sep: true }, { label: 'Arrange &Icons By', items: [['name', '&Name'], ['next', 'Ne&xt Run Time'], ['last', '&Last Run Time'], ['', '&Order added']].map(([k, label]) => ({ label, radio: by === k, action: () => sort(k) })) }, { sep: true }, { label: '&Refresh', shortcut: 'F5', action: draw }] }, { label: 'Adva&nced', items: [
       services.running('schedule') ? { label: '&Stop Using Task Scheduler', action: () => services.stop('schedule') } : { label: '&Start Using Task Scheduler', action: () => services.start('schedule') },
       { label: paused ? '&Continue Task Scheduler' : '&Pause Task Scheduler', disabled: !services.running('schedule'), action: () => { paused = !paused; draw(); } },
       { label: '&Notify Me of Missed Tasks', checked: settings.get('taskNotify'), action: () => settings.set('taskNotify', !settings.get('taskNotify')) }, { sep: true },
       { label: 'View &Log', action: () => { const f = os.vfs.childNamed('system', LOG); if (f) launch('notepad', { file: f.id }); else os.dialogs.alert({ title: 'Scheduled Tasks', owner: win, icon: 'info', text: 'The log is empty. No task has run yet.' }); } }] }, { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }] }]);
     win.scope.add(settings.on('tasks', draw)); win.scope.interval(draw, 30000); tell = draw; win.scope.add(() => { tell = () => {}; });
-    win.body.append(...panelBars(os, win), h('div', { class: 'ox-main' }, h('div', { class: 'ox-cols sched', 'aria-hidden': 'true' }, ['Name', 'Schedule', 'Next Run Time', 'Last Run Time', 'Status'].map((t) => h('span', null, t))), list), status); draw();
+    win.body.append(...panelBars(os, win), h('div', { class: 'ox-main' }, h('div', { class: 'ox-cols sched', 'aria-hidden': 'true' }, [['Name', 'name'], ['Schedule'], ['Next Run Time', 'next'], ['Last Run Time', 'last'], ['Status']].map(([t, k]) => h('span', k ? { onclick: () => sort(k) } : null, t))), list), status); draw();
   },
 });
 
