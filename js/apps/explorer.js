@@ -3,14 +3,15 @@ import { register, launch, iconFor, isShown, isZip, shownName } from '../core/re
 import { h, formatBytes, formatDate } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
-import { FileView } from '../shell/fileview.js';
+import { FileView, told } from '../shell/fileview.js';
+import { dimensions, sizes } from '../core/file-info.js';
 import { ROOT, TRASH } from '../core/vfs.js';
 import { kindOf } from '../core/registry.js';
 import { barButton, customBar } from '../shell/toolbar.js';
 import { addFavorite, builtIn, organizeFavorites, ownFavorites, sideBar, placeIcon as favIcon } from './internet.js';
 import { isPlace } from '../core/web-log.js';
 import { play } from '../core/sound.js';
-import { BRIEFCASE_COLUMNS, COLUMNS, attrsOf, groupOf } from '../core/folder-view.js';
+import { BRIEFCASE_COLUMNS, COLUMNS, TOLD, attrsOf, groupOf } from '../core/folder-view.js';
 import { briefcaseOf, split, statusOf } from '../core/briefcase.js';
 import { COMPUTER, computerNode, computerPage, folderTree, driveDetails } from './explorer-parts.js';
 
@@ -72,7 +73,7 @@ register({
 
     const COMPARE = {
       name: (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }), size: (a, b) => vfs.size(a.id) - vfs.size(b.id),
-      kind: (a, b) => kindOf(a).localeCompare(kindOf(b)), modified: (a, b) => a.modified - b.modified, created: (a, b) => a.created - b.created, attrs: (a, b) => attrsOf(a).localeCompare(attrsOf(b)), home: (a, b) => homeOf(a).localeCompare(homeOf(b)), sync: (a, b) => syncOf(a).localeCompare(syncOf(b)),
+      kind: (a, b) => kindOf(a).localeCompare(kindOf(b)), modified: (a, b) => a.modified - b.modified, created: (a, b) => a.created - b.created, attrs: (a, b) => attrsOf(a).localeCompare(attrsOf(b)), home: (a, b) => homeOf(a).localeCompare(homeOf(b)), sync: (a, b) => syncOf(a).localeCompare(syncOf(b)), ...Object.fromEntries(TOLD.map((k) => [k, (a, b) => told(a, k).localeCompare(told(b, k), undefined, { numeric: true, sensitivity: 'base' })])),
     };
     const selectedNodes = () => view.selected().map((id) => vfs.get(id)).filter(Boolean);
     const locked = () => selectedNodes().some((n) => n.system);
@@ -114,7 +115,7 @@ register({
     };
     function setView(id) { mode = id; if (settings.get('rememberViews')) keep({ view: id }); else if (bag()) bagView = id; else settings.set(pictures() ? 'picturesView' : 'explorerView', id); view.setMode(id); paintFilm(); }
     function sortBy(k, dir) { sort = { key: k, dir: dir ?? (sort.key === k ? -sort.dir : 1) }; if (settings.get('rememberViews')) keep({ sort: k, dir: sort.dir }); view.sortKey = k; view.sortDir = sort.dir; view.render(true); }
-    const paintGroups = () => { view.group = grouped() ? (n) => groupOf(n, sort.key, { size: (x) => vfs.size(x.id), kind: kindOf }) : null; view.render(true); };
+    const paintGroups = () => { view.group = grouped() ? (n) => groupOf(n, sort.key, { size: (x) => vfs.size(x.id), kind: kindOf, told }) : null; view.render(true); };
     s.on(settings, 'explorerGroups', paintGroups); s.on(settings, 'explorerColumns', () => { bagColumns(); view.render(true); });
     view.sortKey = 'name';
     view.sortDir = 1;
@@ -232,7 +233,7 @@ register({
         !bag() ? null : box('Briefcase Tasks', link('Update all items', 'refresh', () => files.updateBriefcase([bag()], win), !vfs.children(bag()).length), !sel.some((n) => n.twin) ? null : link(one ? 'Update this item' : 'Update the selected items', 'transfer', () => files.updateBriefcase(ids, win))),
         box(inBin() ? 'Recycle Bin Tasks' : 'File and Folder Tasks', tasks),
         elsewhere,
-        box('Details', h('p', { class: 'pane-info' }, h('b', null, sel.length > 1 ? `${sel.length} items selected` : nameOf(info)), sel.length > 1 ? null : [h('br'), kindOf(info), info.type === 'file' ? [h('br'), formatBytes(vfs.size(info.id)), h('br'), `Modified ${formatDate(info.modified)}`] : null, bag() && one ? [h('br'), `Status: ${syncOf(one)}`] : null, info.from ? [h('br'), `From ${info.from.path}`] : null]))].filter(Boolean));
+        box('Details', h('p', { class: 'pane-info' }, h('b', null, sel.length > 1 ? `${sel.length} items selected` : nameOf(info)), sel.length > 1 ? null : [h('br'), kindOf(info), info.type === 'file' ? [h('br'), formatBytes(vfs.size(info.id)), h('br'), `Modified ${formatDate(info.modified)}`, dimensions(info) ? [h('br'), `Dimensions: ${dimensions(info)}`] : null, info.info?.title ? [h('br'), `Title: ${info.info.title}`] : null, info.info?.author ? [h('br'), `Author: ${info.info.author}`] : null] : null, bag() && one ? [h('br'), `Status: ${syncOf(one)}`] : null, info.from ? [h('br'), `From ${info.from.path}`] : null]))].filter(Boolean));
       if (focused) [...pane.querySelectorAll('button')].find((b) => b.textContent === focused)?.focus();
     }
 
@@ -288,6 +289,7 @@ register({
     });
     s.on(settings, 'explorerPane', paintPane); s.on(settings, 'showHidden', refresh); for (const k of ['pathInTitle', 'pathInAddress', 'hideExt']) s.on(settings, k, () => { delete film.dataset.id; paint(); }); for (const k of ['explorerFolders', 'explorerBar', 'webFavorites', 'webHistory']) s.on(settings, k, paintPane);
     s.on(window, 'resize', () => { if (pane.hidden === paneShown()) paintPane(); });
+    s.on(sizes, 'sized', (id) => { if (at !== COMPUTER && view.selected().includes(id)) paintPane(); });
     s.on(os.bus, 'clipboard', () => { paintPane(); toolbar.refresh(); });
     s.on(vfs, 'change', () => { if (treeShown()) tree.render(); if (!exists(at)) show(vfs.has('documents') ? 'documents' : ROOT); else paint(); });
     win.resume = () => ({ folder: at });

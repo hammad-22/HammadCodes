@@ -15,7 +15,7 @@ test('F8: Safe Mode is plain and quiet, and the next start is normal again', asy
 });
 test('Safe Mode with Command Prompt has no desktop until the prompt closes', async ({ page }) => {
   await start(page); await page.locator('.boot-f8').click(); await page.getByRole('option', { name: 'Safe Mode with Command Prompt' }).click(); await signIn(page);
-  await expect(page.locator('[data-app="cmd"]')).toBeVisible(); await expect(page.locator('#taskbar')).toBeHidden(); await page.keyboard.type('exit'); await page.keyboard.press('Enter'); await expect(page.locator('#taskbar')).toBeVisible();
+  await expect(page.locator('[data-app="cmd"]')).toBeVisible(); await expect(page.locator('#taskbar')).toBeHidden(); await expect(page.locator('[data-app="cmd"] :focus')).toHaveCount(1); await page.keyboard.type('exit'); await page.keyboard.press('Enter'); await expect(page.locator('#taskbar')).toBeVisible();
 });
 test('Last Known Good Configuration takes back the settings of the last visit, not the files', async ({ page }) => {
   await start(page); await page.keyboard.press('F8'); await expect(page.getByRole('option', { name: /Last Known Good/ })).toHaveCount(0); await page.keyboard.press('Escape'); await signIn(page);

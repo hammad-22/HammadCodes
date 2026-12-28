@@ -229,11 +229,11 @@ export class Vfs extends Emitter {
     this.#commit([id, n.parent]);
     return this.get(id);
   }
-  /** Read-only and hidden marks, and a folder's own icon. */
-  setAttrs(id, { readOnly, hidden, icon }) {
+  /** Read-only and hidden marks, a folder's own icon, and the Summary of a file. */
+  setAttrs(id, { readOnly, hidden, icon, info }) {
     const n = this.#need(id);
     this.#guard(n, 'change');
-    for (const [k, v] of Object.entries({ readOnly, hidden, icon })) { if (v === undefined) continue; if (v) n[k] = v; else delete n[k]; }
+    for (const [k, v] of Object.entries({ readOnly, hidden, icon, info })) { if (v === undefined) continue; if (v) n[k] = v; else delete n[k]; }
     this.#commit([id, n.parent]);
     return this.get(id);
   }

@@ -15,6 +15,7 @@ import { isAlarm, MAX_ALARMS, RINGS, SONGS } from './alarm.js';
 import { isContacts } from './contacts.js';
 import { isChars } from './eudc.js';
 import { isTheme } from './themes.js';
+import { COLUMNS } from './folder-view.js';
 
 const KEY = 'settings';
 const num = (lo, hi) => (v) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
@@ -163,7 +164,7 @@ const SCHEMA = {
   hiddenApplets: [[], ids],
   resizePictures: [{ size: 'small', w: 1200, h: 1024, smaller: true, replace: false }, (v) => record(v) && ['small', 'medium', 'large', 'handheld', 'custom'].includes(v.size) && [v.w, v.h].every((n) => Number.isInteger(n) && n >= 1 && n <= 4000) && bool(v.smaller) && bool(v.replace)],
   rememberViews: [true, bool],
-  folderViews: [{}, (v) => record(v) && Object.keys(v).length <= 80 && Object.values(v).every((x) => record(x) && (x.view === undefined || ['filmstrip', 'thumbnails', 'tiles', 'icons', 'list', 'details'].includes(x.view)) && (x.sort === undefined || (['name', 'size', 'kind', 'modified', 'created', 'attrs'].includes(x.sort) && [1, -1].includes(x.dir))))],
+  folderViews: [{}, (v) => record(v) && Object.keys(v).length <= 80 && Object.values(v).every((x) => record(x) && (x.view === undefined || ['filmstrip', 'thumbnails', 'tiles', 'icons', 'list', 'details'].includes(x.view)) && (x.sort === undefined || (['name', 'home', 'sync', ...COLUMNS.map(([id]) => id)].includes(x.sort) && [1, -1].includes(x.dir))))],
   explorerView: ['tiles', oneOf('thumbnails', 'tiles', 'icons', 'list', 'details')],
   picturesView: ['', oneOf('', 'filmstrip', 'thumbnails', 'tiles', 'icons', 'list', 'details')],
   showHidden: [false, bool],
@@ -190,6 +191,7 @@ const SCHEMA = {
   pathInAddress: [true, bool],
   hideExt: [false, bool],
   infoTips: [true, bool],
+  summaryAdvanced: [false, bool],
   fontsView: ['icons', oneOf('icons', 'list', 'details', 'similar')],
   explorerPane: [true, bool],
   webHome: [HOME, (v) => normalizeUrl(v) === v],
@@ -217,7 +219,7 @@ const SCHEMA = {
   webLook: [{ ...LOOK }, isLook],
   webClick: [true, bool],
   explorerGroups: [false, bool],
-  explorerColumns: [['size', 'kind', 'modified'], (v) => Array.isArray(v) && v.length <= 5 && new Set(v).size === v.length && v.every(oneOf('size', 'kind', 'modified', 'created', 'attrs'))],
+  explorerColumns: [['size', 'kind', 'modified'], (v) => Array.isArray(v) && v.length <= 12 && new Set(v).size === v.length && v.every(oneOf(...COLUMNS.map(([id]) => id)))],
   explorerToolbar: [true, bool],
   explorerAddress: [true, bool],
   explorerStatus: [true, bool],

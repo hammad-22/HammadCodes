@@ -1,6 +1,7 @@
 // The icon view used by both the desktop and Explorer: selection, marquee,
 // keyboard, rename, drag and drop, touch and context menus.
-import { COLUMNS, attrsOf } from '../core/folder-view.js';
+import { COLUMNS, TOLD, attrsOf } from '../core/folder-view.js';
+import { dimensions, sizes } from '../core/file-info.js';
 import { briefcaseOf } from '../core/briefcase.js';
 import { isText, pictureSrc } from '../core/pictures.js';
 import { h, Emitter, modKey, isMac } from '../core/util.js';
@@ -15,14 +16,18 @@ import { play } from '../core/sound.js';
 
 const PLAIN = /\.(txt|ini|log|bat|csv|reg)$/i; // Print and Edit are for these
 
+/** What a column says that comes from the Summary of a file, or from the picture. */
+export const told = (n, key) => (key === 'dims' ? dimensions(n) : n.info?.[key] || '');
+
 /** What the yellow tip says about an item. */
-function infoTip(vfs, n) {
+function infoTip(vfs, n, measure = false) {
   if (!settings.get('infoTips')) return null;
   if (n.computer) return 'Shows the drives and files on this computer';
   if (n.id === TRASH) return 'Holds the files and folders you deleted';
   const full = shownName(n), long = [...full].length > 22 ? `${full}\n` : '';
   if (n.type === 'folder') { const c = vfs.children(n.id).length; return `${long}${c ? `Contains: ${c} item${c === 1 ? '' : 's'}` : 'Empty folder'}`; }
-  return n.link ? `${long}Shortcut` : `${long}Type: ${kindOf(n)}\nDate Modified: ${formatDate(n.modified)}\nSize: ${formatBytes(vfs.size(n.id))}`;
+  const said = n.link ? '' : [['title', 'Title'], ['author', 'Author'], ['subject', 'Subject'], ['comments', 'Comments']].filter(([k]) => n.info?.[k]).map(([k, l]) => `${l}: ${n.info[k].slice(0, 120)}\n`).join(''), dims = measure ? dimensions(n) : '';
+  return n.link ? `${long}Shortcut` : `${long}${said}${dims ? `Dimensions: ${dims}\n` : ''}Type: ${kindOf(n)}\nDate Modified: ${formatDate(n.modified)}\nSize: ${formatBytes(vfs.size(n.id))}`;
 }
 
 const LONG_PRESS = 480;
@@ -61,6 +66,10 @@ export class FileView extends Emitter {
     s.on(this.el, 'contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); if (this.#holdMenu) return; if (this.#suppressMenu) { this.#suppressMenu = false; return; } this.menuAt(this.#nodeAt(e.target), e.clientX, e.clientY); });
     s.on(this.el, 'focus', () => { if (!this.#cursor && this.#items.size) this.#setCursor([...this.#items.keys()][0]); });
     s.on(this.os.vfs, 'change', () => this.render());
+    // A picture is measured when somebody points at it, or when there is a column for it.
+    const tip = (id) => { const el = this.#items.get(id), n = this.os.vfs.get(id); if (el && n?.type === 'file' && settings.get('infoTips')) el.title = infoTip(this.os.vfs, n, true); };
+    s.on(this.el, 'pointerover', (e) => { const el = e.target.closest('.fv-item'); if (el && !el.contains(e.relatedTarget)) tip(el.dataset.id); });
+    s.on(sizes, 'sized', (id) => { if (!this.#items.has(id)) return; tip(id); if (this.mode === 'details' && this.#columns().some(([k]) => k === 'dims')) s.timeout(() => this.render(true), 0); });
     s.on(this.os.bus, 'clipboard', () => this.#paint());
   }
   #suppressMenu = false;
@@ -76,7 +85,7 @@ export class FileView extends Emitter {
     const next = new Map();
     const wanted = [];
     for (const n of list) {
-      const sig = `${this.mode}|${n.name}|${n.modified}|${iconFor(n)}|${n.hidden ?? ''}|${this.mode === 'thumbnails' && n.type === 'folder' ? this.#inside(n).map((k) => k.id + k.modified) : ''}|${n.binFull ?? ''}|${this.sigOf?.(n) ?? ''}`;
+      const sig = `${this.mode}|${n.name}|${n.modified}|${iconFor(n)}|${n.hidden ?? ''}|${this.mode === 'thumbnails' && n.type === 'folder' ? this.#inside(n).map((k) => k.id + k.modified) : ''}|${n.binFull ?? ''}|${this.sigOf?.(n) ?? ''}|${n.info ? JSON.stringify(n.info) : ''}`;
       let el = force ? null : this.#items.get(n.id);
       if (!el || el._sig !== sig) { el = this.#item(n); el._sig = sig; }
       next.set(n.id, el);
@@ -98,7 +107,7 @@ export class FileView extends Emitter {
   }
   #stale = false;
   #columns() { if (this.columns) return this.columns; const on = settings.get('explorerColumns'); return COLUMNS.filter(([id]) => on.includes(id)); }
-  #cell(n, id) { return this.cells?.[id] ? this.cells[id](n) : id === 'size' ? (n.type === 'file' ? formatBytes(this.os.vfs.size(n.id)) : '') : id === 'kind' ? kindOf(n) : id === 'attrs' ? attrsOf(n) : formatDate(n[id]); }
+  #cell(n, id) { return this.cells?.[id] ? this.cells[id](n) : id === 'size' ? (n.type === 'file' ? formatBytes(this.os.vfs.size(n.id)) : '') : id === 'kind' ? kindOf(n) : id === 'attrs' ? attrsOf(n) : TOLD.includes(id) ? told(n, id) : formatDate(n[id]); }
   #header() {
     const shown = this.#columns(), cols = [['name', 'Name'], ...shown];
     this.el.style.setProperty('--fv-cols', shown.map(([, , w]) => `${w}px`).join(' '));

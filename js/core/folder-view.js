@@ -2,7 +2,9 @@
 const DAY = 86400000;
 
 /** Columns of the Details view after Name: [setting id, heading, width, right-aligned]. */
-export const COLUMNS = [['size', 'Size', 76, true], ['kind', 'Type', 120], ['modified', 'Date Modified', 140], ['created', 'Date Created', 140], ['attrs', 'Attributes', 74]];
+export const COLUMNS = [['size', 'Size', 76, true], ['kind', 'Type', 120], ['modified', 'Date Modified', 140], ['created', 'Date Created', 140], ['attrs', 'Attributes', 74], ['title', 'Title', 130], ['author', 'Author', 100], ['subject', 'Subject', 110], ['category', 'Category', 90], ['keywords', 'Keywords', 110], ['comments', 'Comments', 160], ['dims', 'Dimensions', 90]];
+/** The columns that come from a file's Summary, or from the picture itself. */
+export const TOLD = ['title', 'author', 'subject', 'category', 'keywords', 'comments', 'dims'];
 /** A briefcase has these before the others. */
 export const BRIEFCASE_COLUMNS = [['home', 'Sync Copy In', 150], ['sync', 'Status', 100]];
 export const attrsOf = (n) => `${n.readOnly ? 'R' : ''}${n.hidden ? 'H' : ''}${n.type === 'folder' ? 'D' : 'A'}`;
@@ -22,11 +24,12 @@ export function ageGroup(time, now = Date.now()) {
   return 'A long time ago';
 }
 /** The heading for a file when a folder is shown in groups, by what it is sorted by. */
-export function groupOf(n, key, { size, kind }, now) {
+export function groupOf(n, key, { size, kind, told }, now) {
   if (key === 'size') return n.type === 'folder' ? 'Folders' : SIZES.find(([most]) => size(n) <= most)[1];
   if (key === 'kind') return kind(n);
   if (key === 'modified' || key === 'created') return ageGroup(n[key], now);
   if (key === 'attrs') return attrsOf(n);
+  if (TOLD.includes(key)) return told?.(n, key) || 'Unspecified';
   const first = [...n.name.trim()][0]?.toUpperCase() ?? '';
   return /\p{L}/u.test(first) ? first.normalize('NFD')[0] : /\p{N}/u.test(first) ? '0 - 9' : 'Other';
 }

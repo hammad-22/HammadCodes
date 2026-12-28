@@ -5,6 +5,7 @@ import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
 import { isText } from '../core/pictures.js';
 import { FileView } from '../shell/fileview.js';
+import { infoHas } from '../core/file-info.js';
 import { TRASH, ROOT, extOf } from '../core/vfs.js';
 import { addressBar } from '../shell/navbars.js';
 import { barButton } from '../shell/toolbar.js';
@@ -47,7 +48,7 @@ export const app = {
     const fits = (n) => (kind === 'all' || (n.type === 'file' && !n.link && (kind === 'media' ? MEDIA : DOCS).has(extOf(n.name)))) && (!when || Date.now() - n.modified < when * DAY) && (!big || (n.type === 'file' && SIZES[big][2](vfs.size(n.id)))) && (opts.hidden || seen(n)) && (opts.deep || n.parent === (where || ROOT)) && holds(n);
     /** Hidden files, and everything in a hidden folder, stay out unless asked for. */
     const seen = (n) => { for (let x = n; x; x = vfs.get(x.parent)) if (!isShown(x)) return false; return true; };
-    const holds = (n) => { const p = phrase.value.trim(); if (!p || !(kind === 'all' || kind === 'docs')) return true; if (n.type !== 'file' || !isText(n.content)) return false; return opts.cased ? n.content.includes(p) : n.content.toLowerCase().includes(p.toLowerCase()); };
+    const holds = (n) => { const p = phrase.value.trim(); if (!p || !(kind === 'all' || kind === 'docs')) return true; if (n.type === 'file' && infoHas(n, p, opts.cased)) return true; if (n.type !== 'file' || !isText(n.content)) return false; return opts.cased ? n.content.includes(p) : n.content.toLowerCase().includes(p.toLowerCase()); };
     function run() {
       const q = input.value.trim(), browse = kind === 'media' || kind === 'docs';
       const narrowed = asked || !!phrase.value.trim() || when || big;

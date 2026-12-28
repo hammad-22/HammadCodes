@@ -7,6 +7,8 @@ import { chooseProgram, setAlways } from './openwith.js';
 import { launch, iconFor, kindOf, getApp, appForFile, openers, FOLDER_PICTURES } from '../core/registry.js';
 import { TRASH, ROOT, isValidTree } from '../core/vfs.js';
 import { briefcaseOf, split, statusOf } from '../core/briefcase.js';
+import { FIELDS, cleanInfo, facts, sizes } from '../core/file-info.js';
+import { settings } from '../core/settings.js';
 
 export const ROOM = 5 * 1024 * 1024; // what browsers usually let one site keep
 
@@ -19,14 +21,14 @@ export function showProperties(os, id, tab) {
   dialogs.modal({
     title: `${id === ROOT ? 'Local Disk (C:)' : n.name} Properties`, width: 372, height: 0, owner: null,
     build(win, done) {
-      const draft = { name: n.name, readOnly: !!n.readOnly, hidden: !!n.hidden, icon: n.icon || '', app: opens?.id };
+      const draft = { name: n.name, readOnly: !!n.readOnly, hidden: !!n.hidden, icon: n.icon || '', app: opens?.id, info: { ...n.info } }, wrote = () => JSON.stringify(cleanInfo(draft.info)) !== JSON.stringify(cleanInfo(vfs.get(id)?.info));
       let kept = draft.app; const runs = n.app && !vfs.isInside(id, TRASH) && !getApp(n.app.id)?.sheet, look = { ...compatOf(n.app?.id) }, looks = (o) => `${!!o.colors} ${!!o.small}`, relook = () => runs && looks(look) !== looks(compatOf(n.app.id));
-      const dirty = () => { if (relook()) return true; const now = vfs.get(id); return !!now && (draft.name.trim() !== now.name || draft.readOnly !== !!now.readOnly || draft.hidden !== !!now.hidden || draft.icon !== (now.icon || '') || draft.app !== kept); };
+      const dirty = () => { if (relook()) return true; const now = vfs.get(id); return !!now && (draft.name.trim() !== now.name || draft.readOnly !== !!now.readOnly || draft.hidden !== !!now.hidden || draft.icon !== (now.icon || '') || draft.app !== kept || wrote()); };
       const apply = h('button', { type: 'button', class: 'btn', disabled: true, onclick: () => commit() }, 'Apply'), changed = () => { apply.disabled = !dirty(); };
       async function commit() {
         if (!dirty()) return true;
         if (relook()) { setCompat(n.app.id, look); changed(); if (!dirty()) return true; }
-        try { if (draft.name.trim() !== vfs.get(id).name) vfs.rename(id, draft.name); vfs.setAttrs(id, draft); if (draft.app !== kept) { setAlways(n.name, draft.app); kept = draft.app; } changed(); return true; } catch (err) { if (err.name !== 'VfsError') throw err; await dialogs.error(err.message, 'Properties', win); return false; }
+        try { if (draft.name.trim() !== vfs.get(id).name) vfs.rename(id, draft.name); vfs.setAttrs(id, { ...draft, info: cleanInfo(draft.info) }); if (draft.app !== kept) { setAlways(n.name, draft.app); kept = draft.app; } changed(); return true; } catch (err) { if (err.name !== 'VfsError') throw err; await dialogs.error(err.message, 'Properties', win); return false; }
       }
       const pic = h('span', { class: 'prop-icon' }), paintPic = () => pic.replaceChildren(icon(draft.icon && folder ? draft.icon : iconFor({ ...n, icon: draft.icon }), 32)); paintPic();
       const name = h('input', { class: 'field', value: n.name, 'aria-label': 'Name', autocomplete: 'off', spellcheck: false }); name.addEventListener('input', () => { draft.name = name.value; changed(); });
@@ -62,6 +64,17 @@ export function showProperties(os, id, tab) {
         const grid = h('div', { class: 'prop-icons', role: 'radiogroup', 'aria-label': 'Folder icon' }, ['', ...FOLDER_PICTURES].map((v) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(draft.icon === v), 'aria-label': v || 'Usual icon', title: v || 'Usual icon', dataset: { icon: v }, onclick: () => pick(v) }, icon(v || iconFor({ ...n, icon: '' }), 32))));
         return h('div', { class: 'prop-sheet' }, h('fieldset', null, h('legend', null, 'Folder icons'), h('p', null, 'Choose the picture this folder shows. The first one puts the usual icon back.'), grid));
       };
+      // The Summary: what a person wrote about the file, and in the Advanced view what the file itself tells.
+      const summary = () => {
+        const sheet = h('div', { class: 'prop-sheet sum' }), turn = (on) => { settings.set('summaryAdvanced', on); draw(); sheet.querySelector('.sum-turn').focus(); };
+        const field = ([k, label, most], cls = '') => { const f = h(k === 'comments' ? 'textarea' : 'input', { class: `field ${cls}`, 'aria-label': label, maxLength: most, autocomplete: 'off', ...(k === 'comments' ? { rows: cls ? 2 : 4 } : { type: 'text' }) }); f.value = draft.info[k] || ''; f.addEventListener('input', () => { draft.info[k] = f.value; changed(); }); if (k !== 'comments') f.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } }); return f; };
+        const draw = () => {
+          const deep = settings.get('summaryAdvanced'), told = deep ? facts(vfs.get(id) || n) : [], line = (label, v) => h('div', { class: 'sum-line' }, h('span', null, label), v);
+          sheet.replaceChildren(...(deep ? [h('div', { class: 'sum-table' }, h('div', { class: 'sum-line sum-head', 'aria-hidden': 'true' }, h('span', null, 'Property'), h('span', null, 'Value')), told.length ? [h('h3', null, told[0][0] === 'Width' ? 'Image' : 'Text'), told.map(([a, b]) => line(a, h('span', null, b)))] : null, h('h3', null, 'Description'), FIELDS.map((f) => line(f[1], field(f, 'flat'))))]
+            : FIELDS.map((f) => h('div', { class: 'sum-row' }, h('span', { 'aria-hidden': 'true' }, `${f[1]}:`), field(f)))), h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn sum-turn', onclick: () => turn(!deep) }, deep ? '<< Simple' : 'Advanced >>')));
+        };
+        win.scope.on(sizes, 'sized', (x) => { if (x === id && sheet.isConnected && settings.get('summaryAdvanced') && !document.activeElement?.matches('.sum .field')) { const mine = sheet.contains(document.activeElement); draw(); if (mine) sheet.querySelector('.sum-turn').focus(); } }); draw(); return sheet;
+      };
       // A file in a briefcase says how it stands against its original.
       const syncing = () => {
         const sheet = h('div', { class: 'prop-sheet bc-sheet' }), b = (label, fn, off) => h('button', { type: 'button', class: 'btn', disabled: off, onclick: fn }, label);
@@ -75,6 +88,7 @@ export function showProperties(os, id, tab) {
         win.scope.on(vfs, 'change', draw); draw(); return sheet;
       };
       const defs = [{ id: 'general', label: 'General', build: id === ROOT ? disk : general }]; if (id === ROOT) defs.push({ id: 'tools', label: 'Tools', build: tools }); if (runs) defs.push({ id: 'compat', label: 'Compatibility', build: () => h('div', { class: 'prop-sheet' }, h('p', null, 'If you have problems with this program, try the settings it had on an older computer.'), h('fieldset', null, h('legend', null, 'Display settings'), compatChecks(look, changed)), h('p', { class: 'hint' }, 'A program that is open changes its colors at once. The window size is used the next time it starts.')) }); if (folder && !fixed) defs.push({ id: 'custom', label: 'Customize', build: custom });
+      if (!fixed && !folder && !n.app && !n.link) defs.push({ id: 'summary', label: 'Summary', build: summary });
       if (!fixed && !n.briefcase && !n.app && briefcaseOf(vfs, id)) defs.push({ id: 'sync', label: 'Update Status', build: syncing });
       const t = tabs(defs, { label: win.title }), ok = h('button', { type: 'button', class: 'btn', 'data-autofocus': '', onclick: async () => { if (await commit()) done(null); } }, 'OK');
       name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } });

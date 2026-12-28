@@ -17,6 +17,7 @@ export async function check({ protocol = location.protocol, get = fetch, wait = 
 
 /** What was added, newest first. */
 export const HISTORY = [
+  ['2026-12-28', 'File summaries', 'Properties has a Summary page for a title, an author and comments. Folders can show them in Details, with the size of pictures, and Search finds them.'],
   ['2026-12-28', 'Powder Run', 'Ski a free run, a slalom or a minute of freestyle. Mind the trees, and what comes rolling after two kilometers. It is in Start, Games.'],
   ['2026-12-28', 'Games in Messenger', 'Play Tic Tac Toe with Resume Helper in a conversation, or send it a file. My Network Places can now open folders on this computer too.'],
   ['2026-12-28', 'Briefcase', 'Right-click the desktop and choose New, Briefcase. Files you drag into it keep in step with their originals.'],
