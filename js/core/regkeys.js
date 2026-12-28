@@ -44,6 +44,7 @@ const PLACES = {
   [`${USER}\\Software\\Microsoft\\Terminal Server Client`]: ['remote'],
   [`${USER}\\Software\\Games\\Swatchbook`]: ['swatchMode', 'swatchBest', 'swatchSound'],
   [`${USER}\\Software\\Regedit`]: ['regFavorites'],
+  [`${USER}\\Software\\Games\\Powder Run`]: ['skiMode', 'skiBest', 'skiSound'],
   [`${USER}\\Software\\Games\\Tilt Tray`]: ['tiltBoard', 'tiltBest', 'tiltPath', 'tiltSound'],
   [`${USER}\\Software\\Games\\Canister Lanes`]: ['bowlMode', 'bowlBest', 'bowlSound'],
   [`${USER}\\Software\\Games\\Light Leak`]: ['leakRoom', 'leakBest', 'leakSound'],
