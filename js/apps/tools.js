@@ -1,11 +1,10 @@
-// The small system programs: Volume Control, Disk Defragmenter, Disk Cleanup,
-// System Information and About Windows.
-import { register, launch, allApps } from '../core/registry.js';
-import { h, formatBytes, formatDate, formatTime, download, reducedMotion } from '../core/util.js';
+// The small system programs: Volume Control, Disk Defragmenter, Disk Cleanup
+// and About Windows.
+import { register, launch } from '../core/registry.js';
+import { h, formatBytes, reducedMotion } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
-import { storage } from '../core/storage.js';
-import { play, LINES, soundState } from '../core/sound.js';
+import { play, LINES } from '../core/sound.js';
 import { TRASH } from '../core/vfs.js';
 import { tabs } from '../core/tabs.js';
 import { keepNewest, olderSize, points } from '../core/restore.js';
@@ -140,35 +139,6 @@ register({
     win.body.append(t.strip, t.panel, h('div', { class: 'button-row' }, ok, btn('Cancel', () => win.close())));
     win.keys({ Escape: () => { win.close(); } });
     sum();
-  },
-});
-
-// ---- System Information ----
-register({
-  id: 'msinfo', name: 'System Information', icon: 'info', category: 'System', width: 620, height: 420, minWidth: 310, minHeight: 280, single: true, keywords: 'msinfo hardware browser display storage',
-  open(win, args, os) {
-    const { vfs } = os, yes = (v) => (v ? 'Yes' : 'No'), any = (q) => matchMedia(q).matches;
-    const count = () => { let f = 0, d = 0; const walk = (id) => vfs.children(id).forEach((n) => { if (n.type === 'folder') { d++; walk(n.id); } else f++; }); walk('root'); return [f, d]; };
-    const PAGES = {
-      'System Summary': () => [['OS Name', 'Microsoft Windows XP (a tribute that runs in your browser)'], ['Registered to', person.name], ['System Type', navigator.platform || 'Unknown'], ['Browser', navigator.userAgent], ['Processor', navigator.hardwareConcurrency ? `${navigator.hardwareConcurrency} logical processors` : 'Not shared by this browser'], ['Memory', navigator.deviceMemory ? `About ${navigator.deviceMemory} GB` : 'Not shared by this browser'], ['Locale', navigator.language], ['Time Zone', Intl.DateTimeFormat().resolvedOptions().timeZone], ['Up Time', formatTime(performance.now() / 1000)]],
-      Display: () => [['Screen', `${screen.width} x ${screen.height} pixels`], ['Desktop area', `${innerWidth} x ${innerHeight} pixels`], ['Pixel density', `${Math.round(devicePixelRatio * 100) / 100}x`], ['Color depth', `${screen.colorDepth} bits per pixel`], ['Reduced motion', yes(any('(prefers-reduced-motion: reduce)'))]],
-      Input: () => [['Mouse or trackpad', yes(any('(any-pointer: fine)'))], ['Touch', navigator.maxTouchPoints ? `${navigator.maxTouchPoints} touch points` : 'No'], ['Game pads', String([...(navigator.getGamepads?.() || [])].filter(Boolean).length)]],
-      'Sound Device': () => { const st = soundState(); return [['Sound available', yes(st.available)], ['State', { none: 'Not started', running: 'Running', suspended: 'Waiting for a click' }[st.state] || st.state], ['Open channels', String(st.channels)], ['Volume', settings.get('muted') ? 'Muted' : `${Math.round(settings.get('volume') * 100)}%`]]; },
-      Storage: () => { const [f, d] = count(); return [['Drive', '(C:) Local Disk'], ['Kept in this browser', storage.available ? 'Yes' : 'No, until the page closes'], ['Files', String(f)], ['Folders', String(d)], ['Used', formatBytes(vfs.size('root'))], ['Recycle Bin', formatBytes(vfs.size(TRASH))]]; },
-      Network: () => [['Connection', navigator.onLine === false ? 'Offline' : 'Online'], ['Address', location.protocol === 'file:' ? 'Opened from a file' : location.host]],
-      'Running Tasks': () => os.wm.windows.map((w) => [w.title, w.minimized ? 'Minimized' : 'Running']),
-      'Program Groups': () => allApps().filter((a) => a.category).map((a) => [a.name, a.category]),
-    };
-    let at = 'System Summary';
-    const list = h('div', { class: 'pick-list scroll', role: 'listbox', tabIndex: 0, 'aria-label': 'Categories', 'data-autofocus': '' }), out = h('div', { class: 'scroll', tabIndex: 0, role: 'region', 'aria-label': 'Details' });
-    const table = (name) => h('table', null, h('thead', null, h('tr', null, h('th', null, 'Item'), h('th', null, 'Value'))), h('tbody', null, PAGES[name]().map(([k, v]) => h('tr', null, h('td', null, k), h('td', null, v)))));
-    const draw = () => { list.replaceChildren(...Object.keys(PAGES).map((k) => h('div', { class: 'pick', role: 'option', id: `${win.id}-${k.replace(/\s/g, '')}`, 'aria-selected': String(k === at), onclick: () => { at = k; draw(); } }, k))); list.setAttribute('aria-activedescendant', `${win.id}-${at.replace(/\s/g, '')}`); out.replaceChildren(table(at)); out.scrollTop = 0; };
-    win.scope.on(list, 'keydown', (e) => { const k = Object.keys(PAGES), i = k.indexOf(at), to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: k.length - 1 }[e.key]; if (to === undefined) return; e.preventDefault(); if (k[to]) { at = k[to]; draw(); } });
-    const text = () => `System Information report: ${formatDate(Date.now())}\n\n${Object.keys(PAGES).map((k) => `[${k}]\n${PAGES[k]().map(([x, y]) => `${x}\t${y}`).join('\n')}`).join('\n\n')}\n`;
-    win.setMenu(() => [{ label: '&File', items: [{ label: '&Export...', action: () => download('System Information.txt', new Blob([text()], { type: 'text/plain' })) }, { label: '&Print...', icon: 'print', shortcut: 'Ctrl+P', action: () => os.printText('System Information', text()) }, { sep: true }, { label: 'E&xit', action: () => win.close() }] }, { label: '&View', items: [{ label: '&Refresh', shortcut: 'F5', action: draw }] }, { label: '&Tools', items: [{ label: '&DirectX Diagnostic Tool', icon: 'dxdiag', action: () => launch('dxdiag') }, { label: 'System &Restore', icon: 'restore', action: () => launch('restore') }] }, helpMenu(os, win, 'System Information', 'Everything here is read from your own browser and stays in it. Nothing is sent anywhere.')]);
-    win.keys({ F5: draw, 'Mod+P': () => os.printText('System Information', text()) });
-    win.body.append(h('div', { class: 'info-main' }, list, out));
-    draw();
   },
 });
 

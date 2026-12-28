@@ -17,6 +17,7 @@ export async function check({ protocol = location.protocol, get = fetch, wait = 
 
 /** What was added, newest first. */
 export const HISTORY = [
+  ['2026-12-28', 'System Information', 'Its categories are a tree now, with services, variables and startup programs, and a Find bar.'],
   ['2026-12-28', 'File types of your own', 'Folder Options can add a file extension and choose what opens it, and so can the ASSOC command.'],
   ['2026-12-28', 'Set Program Access and Defaults', 'Choose which programs open web pages, pictures, text and sounds. Add or Remove Programs sorts by how often you use each one.'],
   ['2026-12-28', 'Taskbar settings', 'Pictures of the taskbar follow your choices, and windows can cover the taskbar if you like.'],

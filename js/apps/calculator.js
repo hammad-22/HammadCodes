@@ -6,7 +6,7 @@ import { Scientific } from '../core/calc-sci.js';
 
 const ROWS = [['MC', '7', '8', '9', '/', 'sqrt'], ['MR', '4', '5', '6', '*', '%'], ['MS', '1', '2', '3', '-', '1/x'], ['M+', '0', '+/-', '.', '+', '=']];
 const NAMES = { MC: 'Memory clear', MR: 'Memory recall', MS: 'Memory store', 'M+': 'Memory add', '/': 'Divide', '*': 'Multiply', '-': 'Subtract', '+': 'Add', '=': 'Equals', sqrt: 'Square root', '%': 'Percent', '1/x': 'Reciprocal', '+/-': 'Change sign', '.': 'Decimal point', Back: 'Backspace', CE: 'Clear entry', C: 'Clear' };
-const FACE = { '/': '÷', '*': '×', '-': '−', sqrt: '√', Back: 'Backspace' };
+const FACE = { Back: 'Backspace' };
 const KEYS = { Enter: '=', '=': '=', Backspace: 'Back', Delete: 'CE', Escape: 'C', ',': '.', x: '*', X: '*', '@': 'sqrt', r: '1/x', R: '1/x', F9: '+/-' };
 
 const SCI_NAMES = { ...NAMES, C: 'C', E: 'E', Clr: 'Clear', sta: 'Statistics box', ave: 'Average', sum: 'Sum', dev: 'Standard deviation', dat: 'Add to statistics', fe: 'Scientific notation', '(': 'Open parenthesis', ')': 'Close parenthesis', dms: 'Degrees, minutes, seconds', exp: 'Exponent', ln: 'Natural logarithm', sin: 'Sine', cos: 'Cosine', tan: 'Tangent', pow: 'x to the power of y', log: 'Logarithm', cube: 'Cube', fact: 'Factorial', sq: 'Square', pi: 'Pi', mod: 'Modulo', and: 'Bitwise and', or: 'Bitwise or', xor: 'Bitwise exclusive or', lsh: 'Shift left', not: 'Bitwise not', int: 'Integer part' };
@@ -31,7 +31,7 @@ register({
       const [n, gap] = GROUPS[sci() ? c.base : 'dec'];
       return c.display.replace(/^(-?)([\dA-F]+)/, (_, sign, d) => sign + d.replace(new RegExp(`\\B(?=([\\dA-F]{${n}})+(?![\\dA-F]))`, 'g'), gap));
     };
-    const paint = () => { screen.textContent = shown(); screen.classList.toggle('long', shown().length > (sci() ? 40 : 15)); mem.textContent = c.memory ? 'M' : ''; mem.title = c.memory ? `Memory: ${c.memory}` : 'Memory is empty'; refresh(); };
+    const paint = () => { screen.textContent = shown(); screen.classList.toggle('whole', !c.error && !/[.e]/.test(c.display) && (!sci() || c.base === 'dec')); screen.classList.toggle('long', shown().length > (sci() ? 40 : 15)); mem.textContent = c.memory ? 'M' : ''; mem.title = c.memory ? `Memory: ${c.memory}` : 'Memory is empty'; refresh(); };
     const press = (k) => { if (k === 'sta') openStats(); else { c.press(k); if (k === 'dat') stats?.paint(); } paint(); };
     const key = (k) => { const face = (sci() ? SCI_FACE : FACE)[k] || k; return h('button', { type: 'button', class: `calc-key${/^[0-9.A-F]$|^\+\/-$/.test(k) && !(k === 'C' && !sci()) ? '' : k.startsWith('M') && k.length === 2 ? ' mem' : sci() && FUNCTIONS.flat().concat('pi').includes(k) ? ' fn' : ' op'}`, 'aria-label': (sci() ? SCI_NAMES : NAMES)[k] || k, dataset: { k }, onclick: () => press(k) }, Array.isArray(face) ? [face[0], h('sup', null, face[1])] : face); };
     const paste = async () => { try { const t = (await navigator.clipboard.readText()).replace(/[,\s]/g, '').toUpperCase(); if (!(sci() && c.whole ? /^[\dA-F]+$/ : /^-?(\d+\.?\d*|\.\d+)$/).test(t) || (sci() && [...t.replace(/[-.]/g, '')].some((d) => !c.allows(d)))) throw new Error(); press('CE'); for (const ch of t.replace('-', '').slice(0, 64)) c.press(ch); if (t.startsWith('-')) c.press('+/-'); paint(); } catch { os.dialogs.alert({ title: 'Calculator', text: 'There is no number on the clipboard that Calculator can read.', owner: win }); } };
