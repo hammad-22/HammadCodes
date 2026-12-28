@@ -43,6 +43,7 @@ register({
     const bBack = barButton('Back', 'back', () => goBack(), 'Back', { always: true }), bFwd = barButton('Forward', 'forward', () => goForward()), bUp = barButton('Up one level', 'up', () => goUp(), 'Up');
     // On a phone the pane covers most of the window, so it starts closed there and is not remembered.
     let phonePane = false;
+    if (args.tree && !os.wm.compact) { settings.set('explorerFolders', true); settings.set('explorerBar', ''); } // Explore
     const paneShown = () => (os.wm.compact ? phonePane : settings.get('explorerPane') && !treeShown() && !barNow());
     const barNow = () => (os.wm.compact ? '' : settings.get('explorerBar')), treeShown = () => !os.wm.compact && settings.get('explorerFolders') && !barNow();
     /** One bar at a time at the left: Folders, Favorites, History, or the task pane. */
@@ -80,8 +81,8 @@ register({
       compare: (a, b) => (a.type !== b.type && !(grouped() && ['name', 'modified', 'created', 'attrs'].includes(sort.key)) ? (a.type === 'folder' ? -1 : 1) : (COMPARE[sort.key](a, b) || COMPARE.name(a, b)) * sort.dir),
       onOpen: (n) => files.open(n, settings.get('newWindow') ? {} : { navigate: (id) => go(id) }),
       background: () => [
-        { label: '&View', items: viewItems }, { label: 'Arrange &Icons By', items: sortItems }, { label: 'R&efresh', shortcut: 'F5', action: refresh }, { sep: true },
-        { label: '&Paste', icon: 'paste', shortcut: 'Ctrl+V', disabled: !files.canPaste(at), action: paste }, { label: files.undoLabel, shortcut: 'Ctrl+Z', disabled: !files.canUndo(), action: () => files.undo() },
+        { label: '&View', items: viewItems }, { label: 'Arrange &Icons By', items: sortItems }, { label: 'R&efresh', action: refresh }, { sep: true },
+        { label: '&Paste', disabled: !files.canPaste(at), action: paste }, { label: 'Paste &Shortcut', disabled: !files.canLink(at), action: () => files.pasteLinks(at) }, { label: files.undoLabel, shortcut: 'Ctrl+Z', disabled: !files.canUndo(), action: () => files.undo() },
         inBin() ? { label: 'Empty Recycle &Bin', disabled: !vfs.children(TRASH).length, action: () => files.emptyBin() } : { label: 'Ne&w', items: () => files.newMenu(at, made) }, { sep: true },
         { label: 'P&roperties', action: () => files.properties(at) },
       ],

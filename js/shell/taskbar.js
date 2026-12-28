@@ -34,7 +34,7 @@ export function createTaskbar(os, bar) {
   start.addEventListener('click', () => os.startMenu.toggle());
   start.addEventListener('contextmenu', (e) => {
     e.preventDefault(); e.stopPropagation(); os.startMenu.close(false);
-    openMenu([{ label: '&Open', bold: true, action: () => os.startMenu.open() }, { label: 'E&xplore', action: () => launch('explorer', { folder: 'computer' }) }, { label: '&Search...', action: () => launch('search') }, { sep: true }, { label: 'P&roperties', action: () => launch('taskbar', { tab: 'start' }) }], { anchor: start, side: 'above' }, { label: 'Start button menu' });
+    openMenu([{ label: '&Open', bold: true, action: () => os.startMenu.open() }, { label: 'E&xplore', action: () => launch('explorer', { folder: 'computer', tree: true }) }, { label: '&Search...', action: () => launch('search') }, { sep: true }, { label: 'P&roperties', action: () => launch('taskbar', { tab: 'start' }) }], { anchor: start, side: 'above' }, { label: 'Start button menu' });
   });
 
   // ---- Window buttons ----
@@ -129,10 +129,10 @@ export function createTaskbar(os, bar) {
       { label: 'Tile Windows &Horizontally', disabled: !any, action: () => wm.tile('h') },
       { label: 'Tile Windows V&ertically', disabled: !any, action: () => wm.tile('v') },
       { label: '&Show the Desktop', action: () => wm.toggleDesktop() }, { sep: true },
-      { label: 'Task &Manager', icon: 'taskmgr', action: () => launch('taskmgr') }, { sep: true },
+      { label: 'Task &Manager', action: () => launch('taskmgr') }, { sep: true },
       { label: '&Lock the Taskbar', checked: settings.get('lockTaskbar'), action: () => settings.set('lockTaskbar', !settings.get('lockTaskbar')) },
       settings.get('lockTaskbar') || wm.compact ? null : { label: 'Taskbar Hei&ght', items: [1, 2, 3].map((n) => ({ label: n === 1 ? '&1 row' : `&${n} rows`, radio: settings.get('taskbarRows') === n, action: () => settings.set('taskbarRows', n) })) },
-      { label: 'P&roperties', icon: 'taskbar', action: () => launch('taskbar') },
+      { label: 'P&roperties', action: () => launch('taskbar') },
     ], { x: e.clientX, y: e.clientY }, { label: 'Taskbar menu' });
   });
 

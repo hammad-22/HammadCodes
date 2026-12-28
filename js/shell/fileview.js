@@ -7,9 +7,12 @@ import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
 import { iconFor, kindOf, shownName, isShown, isZip } from '../core/registry.js';
 import { openMenu } from '../core/menu.js';
+import { pinned, pin } from './pins.js';
 import { TRASH, splitName } from '../core/vfs.js';
 import { formatBytes, formatDate } from '../core/util.js';
 import { play } from '../core/sound.js';
+
+const PLAIN = /\.(txt|ini|log|bat|csv|reg)$/i; // Print and Edit are for these
 
 /** What the yellow tip says about an item. */
 function infoTip(vfs, n) {
@@ -163,6 +166,7 @@ export class FileView extends Emitter {
     if (e.button !== 0 || macMenu) {
       if (node && !this.selection.has(node.id)) this.select([node.id]); else if (!node) this.clear();
       // The menu waits for the button to come up, so that the right button can drag too.
+      this.#holdMenu = false;
       if (node && e.button === 2) { this.#holdMenu = true; this.#maybeDrag(e, { right: true, onClick: () => this.menuAt(node, e.clientX, e.clientY) }); }
       return;
     }
@@ -306,31 +310,34 @@ export class FileView extends Emitter {
     if (custom) return custom;
     if (inBin) return [
       { label: 'R&estore', bold: true, action: () => files.restore(ids) }, { sep: true },
-      { label: 'Cu&t', disabled: true }, { label: '&Delete', shortcut: 'Del', action: () => files.remove(ids) }, { sep: true },
+      { label: 'Cu&t', disabled: true }, { label: '&Delete', action: () => files.remove(ids) }, { sep: true },
       { label: 'P&roperties', disabled: !ids.every((id) => vfs.has(id)), action: () => files.properties(ids) },
     ];
-    const text = node.type === 'file' && !node.app && isText(node.content), picture = node.type === 'file' ? pictureSrc(node.content) : null;
+    const plain = (n) => n?.type === 'file' && !n.app && PLAIN.test(n.name) && isText(n.content), text = plain(node), picture = node.type === 'file' ? pictureSrc(node.content) : null;
+    const program = one && node.app && !Object.keys(node.app.args || {}).length ? node.app.id : null;
     return [
       { label: picture ? 'Pre&view' : '&Open', bold: true, action: () => this.openSelection() },
-      picture ? { label: '&Edit', action: () => this.os.launch('paint', { file: node.id }) } : null,
-      picture ? { label: '&Print', icon: 'print', action: () => this.os.launch('photoprint', { files: ids.filter((id) => pictureSrc(vfs.get(id)?.content)) }) } : null,
+      node.type === 'folder' ? { label: 'E&xplore', action: () => this.os.launch('explorer', { folder: node.id, tree: true }) } : null,
+      node.type === 'folder' ? { label: 'S&earch...', action: () => this.os.launch('search', { folder: node.id }) } : null,
+      text ? { label: '&Print', action: () => { for (const n of ids.map((id) => vfs.get(id)).filter(plain)) this.os.printText(n.name, n.content); } } : null,
+      text || picture ? { label: '&Edit', action: () => (text ? files.edit(node) : this.os.launch('paint', { file: node.id })) } : null,
+      picture ? { label: '&Print', action: () => this.os.launch('photoprint', { files: ids.filter((id) => pictureSrc(vfs.get(id)?.content)) }) } : null,
       one && node.type === 'folder' ? { label: 'Open Co&mmand Window Here', action: () => this.os.launch('cmd', { folder: node.id }) } : null,
-      node.type === 'folder' ? { label: 'Open in new &window', action: () => this.os.launch('explorer', { folder: node.id }) } : null,
       picture ? { label: 'Resi&ze Pictures', action: () => this.os.launch('resizer', { files: ids.filter((id) => pictureSrc(vfs.get(id)?.content)) }) } : null,
       picture ? { label: 'Make a &Web Slide Show', action: () => this.os.launch('slidewizard', { files: ids.filter((id) => pictureSrc(vfs.get(id)?.content)) }) } : null,
       one && isZip(node) ? { label: 'E&xtract All...', action: () => this.os.launch('extract', { file: node.id }) } : null,
       one && node.type === 'file' && !node.app && !node.name.endsWith('.sys') ? files.openWithMenu(node) : null,
-      text ? { label: '&Edit in Notepad', action: () => files.edit(node) } : null,
       picture ? { label: 'Set as Desktop &Background', action: () => this.os.wallpaper.useImage(picture) } : null,
+      program ? { label: `${pinned('start').includes(program) ? 'Unp' : 'P'}&in ${pinned('start').includes(program) ? 'from' : 'to'} Start menu`, action: () => pin('start', program, !pinned('start').includes(program)) } : null,
       { sep: true },
-      { label: 'Cu&t', icon: 'cut', shortcut: 'Ctrl+X', disabled: !!node.system, action: () => files.cut(ids) },
-      { label: '&Copy', icon: 'copy', shortcut: 'Ctrl+C', action: () => files.copy(ids) },
-      node.type === 'folder' ? { label: '&Paste', icon: 'paste', disabled: !files.canPaste(node.id), action: () => files.paste(node.id) } : null,
+      { label: 'Se&nd To', items: () => files.sendMenu(ids, (n) => { if (n && this.os.vfs.has(n.id)) { this.el.focus(); this.select([n.id]); } }) }, { sep: true },
+      { label: 'Cu&t', disabled: !!node.system, action: () => files.cut(ids) },
+      { label: '&Copy', action: () => files.copy(ids) },
+      node.type === 'folder' ? { label: '&Paste', disabled: !files.canPaste(node.id), action: () => files.paste(node.id) } : null,
       { sep: true },
-      { label: 'Se&nd To', items: () => files.sendMenu(ids, (n) => { if (n && this.os.vfs.has(n.id)) { this.el.focus(); this.select([n.id]); } }) },
       { label: 'Create &Shortcut', disabled: !one, action: () => files.shortcutTo(node.id) },
-      { label: '&Delete', icon: 'delete', shortcut: 'Del', disabled: !!node.system, action: () => files.remove(ids) },
-      { label: 'Rena&me', shortcut: 'F2', disabled: !one || !!node.system, action: () => this.rename(node.id) },
+      { label: '&Delete', disabled: !!node.system, action: () => files.remove(ids) },
+      { label: 'Rena&me', disabled: !one || !!node.system, action: () => this.rename(node.id) },
       { sep: true },
       { label: 'P&roperties', disabled: !ids.every((id) => vfs.has(id)), action: () => files.properties(ids) },
     ];

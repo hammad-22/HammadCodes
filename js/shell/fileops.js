@@ -107,14 +107,17 @@ export function createFileOps(os) {
     ],
     shortcutsIn: async (ids, parent) => { for (const id of ids) if (!(await ops.shortcutTo(id, parent))) break; },
     shortcutTo: (id, parent = 'desktop') => attempt('Create Shortcut', () => {
-      const n = vfs.get(id);
-      const app = n.type === 'folder' ? { id: 'explorer', args: { folder: id } } : n.app || { id: appForFile(n.name)?.id || 'notepad', args: { file: id } };
+      const pc = id === ROOT && parent === 'desktop', n = pc ? { type: 'folder', name: 'My Computer' } : vfs.get(id);
+      const app = n.type === 'folder' ? { id: 'explorer', args: { folder: pc ? 'computer' : id } } : n.app || { id: appForFile(n.name)?.id || 'notepad', args: { file: id } };
       return vfs.create(parent, { name: `${settings.get('shortcutPrefix') ? 'Shortcut to ' : ''}${n.name}`.slice(0, 200), app, link: true }, { unique: true });
     }),
 
     cut(ids) { clipboard = { op: 'cut', ids: [...ids] }; os.bus.emit('clipboard'); },
     copy(ids) { clipboard = { op: 'copy', ids: [...ids] }; os.bus.emit('clipboard'); },
     canPaste: (parent) => !!clipboard && live(clipboard.ids).length > 0 && vfs.has(parent) && !vfs.isInside(parent, TRASH),
+    /** Shortcuts to what was copied, instead of copies. */
+    canLink: (parent) => clipboard?.op === 'copy' && ops.canPaste(parent),
+    pasteLinks: (parent) => ops.shortcutsIn(live(clipboard.ids).map((n) => n.id), parent),
     async paste(parent) {
       if (!ops.canPaste(parent)) return [];
       const { op, ids } = clipboard;

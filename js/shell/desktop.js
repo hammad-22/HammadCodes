@@ -106,25 +106,27 @@ export function createDesktop(os, root) {
       { label: 'Show &Desktop Icons', checked: settings.get('desktopIcons'), action: () => settings.set('desktopIcons', !settings.get('desktopIcons')) },
       { label: '&Run Desktop Cleanup Wizard', action: () => launch('unused') },
     ] },
-    { label: 'R&efresh', shortcut: 'F5', action: () => { view.render(true); layout(); } },
+    { label: 'R&efresh', action: () => { view.render(true); layout(); } },
     { sep: true },
-    { label: '&Paste', icon: 'paste', shortcut: 'Ctrl+V', disabled: !files.canPaste('desktop'), action: () => files.paste('desktop').then((ids) => ids.length && view.select(ids)) },
+    { label: '&Paste', disabled: !files.canPaste('desktop'), action: () => files.paste('desktop').then((ids) => ids.length && view.select(ids)) },
+    { label: 'Paste &Shortcut', disabled: !files.canLink('desktop'), action: () => files.pasteLinks('desktop') },
     { label: files.undoLabel, shortcut: 'Ctrl+Z', disabled: !files.canUndo(), action: () => files.undo() },
     { label: 'Ne&w', items: () => files.newMenu('desktop', (n) => { if (n) { view.el.focus(); view.rename(n.id); } }) },
     { sep: true },
     ...(settings.get('slideShow').on ? [{ label: 'Ne&xt Desktop Picture', action: () => os.slides.next() }] : []),
-    { label: 'P&roperties', icon: 'display', action: () => launch('display') },
+    { label: 'P&roperties', action: () => launch('display') },
   ];
   const extra = (n) => {
     if (n.id === ROOT) return [
       { label: '&Open', bold: true, action: () => launch('explorer', { folder: 'computer' }) },
-      { label: '&Search...', icon: 'search', action: () => launch('search') },
-      { label: 'Mana&ge', action: () => launch('compmgmt') }, { sep: true },
+      { label: 'E&xplore', action: () => launch('explorer', { folder: 'computer', tree: true }) }, { label: 'S&earch...', action: () => launch('search') },
+      { label: 'Mana&ge', action: () => launch('compmgmt') }, { sep: true }, { label: 'Create &Shortcut', action: () => files.shortcutTo(ROOT) }, { sep: true },
       { label: 'P&roperties', action: () => launch('system') },
     ];
     if (n.id === TRASH) return [
       { label: '&Open', bold: true, action: () => launch('explorer', { folder: TRASH }) },
-      { label: 'Empty Recycle &Bin', disabled: !n.binFull, action: () => files.emptyBin() }, { sep: true },
+      { label: 'E&xplore', action: () => launch('explorer', { folder: TRASH, tree: true }) },
+      { label: 'Empty Recycle &Bin', disabled: !n.binFull, action: () => files.emptyBin() }, { sep: true }, { label: 'Create &Shortcut', action: () => files.shortcutTo(TRASH) }, { sep: true },
       { label: 'P&roperties', action: () => files.properties(TRASH) },
     ];
     return null;

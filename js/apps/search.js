@@ -1,5 +1,5 @@
 // Search, in the manner of the Search Companion: pick what to look for, then narrow it down.
-import { launch, allApps, isShown, kindOf } from '../core/registry.js';
+import { launch, allApps, isShown, kindOf, shownName } from '../core/registry.js';
 import { h, svg } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
@@ -109,8 +109,11 @@ export const app = {
       { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help', { topic: 'files' }) }] },
     ]);
     win.keys({ F5: refresh, 'Alt+ArrowLeft': goBack, 'Alt+ArrowRight': goForward, 'Alt+ArrowUp': up, 'Mod+E': findPane });
+    /** Search, from a folder's menu: looks only in that folder. */
+    const lookIn = (id) => { const n = vfs.get(id); if (n?.type !== 'folder') return; if (![...place.options].some((o) => o.value === id)) place.append(h('option', { value: id }, shownName(n))); place.value = where = id; };
+    lookIn(args.folder);
     if (KINDS.some(([k]) => k === args.kind)) pick(args.kind);
-    win.on('args', (a) => { if (KINDS.some(([k]) => k === a.kind)) pick(a.kind); if (a.query) { input.value = a.query; form(); run(); } });
+    win.on('args', (a) => { if (a.folder) { lookIn(a.folder); form(); run(); } if (KINDS.some(([k]) => k === a.kind)) pick(a.kind); if (a.query) { input.value = a.query; form(); run(); } });
     win.body.classList.add('folderlike'); bars(); win.body.append(toolbar, addr.el, h('div', { class: 'companion' }, pane, h('div', { class: 'search-side' }, results)), status);
     form(); paintFriend(); run();
   },
