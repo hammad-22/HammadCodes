@@ -42,20 +42,30 @@ register({
 });
 
 register({
-  id: 'power', name: 'Power Options', icon: 'battery', category: null, width: 410, height: 430, minWidth: 300, minHeight: 360, resizable: false, sheet: true, single: true, keywords: 'battery monitor standby sleep energy scheme',
+  id: 'power', name: 'Power Options', icon: 'battery', category: null, width: 446, height: 450, minWidth: 300, minHeight: 360, resizable: false, sheet: true, single: true, keywords: 'battery monitor standby sleep energy scheme',
   open(win, args, os) {
     win.setTitle('Power Options Properties');
-    const t = sheet(win, ['powerScheme', 'powerMonitor', 'powerStandby', 'powerTray', 'hibernation'], (s) => {
+    const t = sheet(win, ['powerScheme', 'powerMonitor', 'powerStandby', 'powerTray', 'powerAlarms', 'standbyWelcome', 'hibernation'], (s) => {
       const waits = WAITS.map((m) => [m, waitName(m)]), fit = () => { const id = schemeFor(s.draft.powerMonitor, s.draft.powerStandby, s.draft.powerScheme); s.set('powerScheme', id); scheme.value = id; };
       const monitor = picker(win, s, 'powerMonitor', 'Turn off monitor:', waits, fit), standby = picker(win, s, 'powerStandby', 'System standby:', waits, fit), custom = h('option', { value: 'custom', disabled: true, selected: s.draft.powerScheme === 'custom' }, 'Custom');
       const scheme = h('select', { class: 'field', id: `pw-${win.id}` }, POWER_SCHEMES.map((p) => h('option', { value: p.id, selected: p.id === s.draft.powerScheme }, p.name)), custom);
       scheme.addEventListener('change', () => { const p = POWER_SCHEMES.find((x) => x.id === scheme.value); s.set('powerScheme', p.id); s.set('powerMonitor', p.monitor); s.set('powerStandby', p.standby); monitor.el.value = p.monitor; standby.el.value = p.standby; });
       const meter = h('div', { class: 'power-meter' }), draw = () => { const b = os.battery?.now; meter.replaceChildren(...(b ? [icon(b.charging ? 'battery-ac' : 'battery', 48), h('div', null, h('p', null, `Current power source: ${b.charging ? 'AC power' : 'Batteries'}`), h('div', { class: 'power-bar', role: 'progressbar', 'aria-label': 'Battery', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(b.level * 100) }, h('i', { style: { width: `${Math.round(b.level * 100)}%` } })), h('p', null, batteryText(b)))] : [icon('battery-ac', 48), h('p', null, 'This browser does not tell Windows about a battery.')])); };
       if (os.battery) win.scope.on(os.battery, 'change', draw); draw();
+      /** One alarm: how low, how it tells you, and what Windows does then. */
+      const alarm = (k, title, low) => {
+        const now = () => s.draft.powerAlarms[k], put = (part) => { s.set('powerAlarms', { ...s.draft.powerAlarms, [k]: { ...now(), ...part } }); paint(); }, say = h('output', { class: 'alarm-at' });
+        const box = (key, label) => { const c = h('input', { type: 'checkbox', checked: now()[key], onchange: () => put({ [key]: c.checked }) }); return h('label', { class: 'check-row' }, c, ` ${label}`); };
+        const level = h('input', { type: 'range', min: 1, max: low ? 50 : 20, value: now().at, 'aria-label': `${title} level`, oninput: () => put({ at: +level.value }) }), act = h('select', { class: 'field', id: `al-${k}-${win.id}`, onchange: () => put({ act: act.value }) }, [['', 'No action'], ['standby', 'Stand by'], ['hibernate', 'Hibernate']].map(([v, t]) => h('option', { value: v, selected: v === now().act }, t)));
+        const rest = h('fieldset', { class: 'alarm-rest' }, h('legend', { class: 'visually-hidden' }, title), h('div', { class: 'speed-row' }, level, say), h('div', { class: 'alarm-how' }, box('sound', 'Sound alarm'), box('text', 'Display message')), h('div', { class: 'alarm-how' }, h('label', { for: act.id }, 'Then:'), act));
+        const paint = () => { say.textContent = `${now().at}%`; level.setAttribute('aria-valuetext', say.textContent); rest.disabled = !now().on; }; paint();
+        return group(title, box('on', `Activate ${title.toLowerCase()} when power level reaches:`), rest);
+      };
       return [
         { id: 'schemes', label: 'Power Schemes', build: () => h('div', { class: 'display-tab' }, group('Power schemes', h('label', { class: 'visually-hidden', for: scheme.id }, 'Power schemes'), scheme), group('Settings for this scheme', h('div', { class: 'region-grid' }, monitor.row, standby.row)), h('p', null, 'These act on the Windows desktop on this page, never on your real monitor or computer. Games, movies and slide shows keep it awake.')) },
+        ...(os.battery?.now || args.tab === 'alarms' ? [{ id: 'alarms', label: 'Alarms', build: () => h('div', { class: 'display-tab' }, alarm('low', 'Low battery alarm', true), alarm('critical', 'Critical battery alarm', false)) }] : []),
         { id: 'meter', label: 'Power Meter', build: () => h('div', { class: 'display-tab' }, group('Power status', meter)) },
-        { id: 'advanced', label: 'Advanced', build: () => h('div', { class: 'display-tab' }, group('Options', s.check('powerTray', 'Always show icon on the taskbar'), h('p', null, 'Otherwise the icon shows only while the computer runs on its battery.'))) },
+        { id: 'advanced', label: 'Advanced', build: () => h('div', { class: 'display-tab' }, group('Options', s.check('powerTray', 'Always show icon on the taskbar'), h('p', null, 'Otherwise the icon shows only while the computer runs on its battery.'), s.check('standbyWelcome', 'Display Welcome screen when computer resumes from standby'))) },
         { id: 'hibernate', label: 'Hibernate', build: () => h('div', { class: 'display-tab' }, group('Hibernate', h('p', null, 'When Windows hibernates, it notes which programs are open and where, and then turns off. When you log on again, even after closing this tab, they open again with the same documents.'), h('p', null, 'You are asked about unsaved work first. A game that is under way starts over.'), s.check('hibernation', 'Enable hibernation')), h('div', null, h('button', { type: 'button', class: 'btn', onclick: () => os.shell.hibernate() }, 'Hibernate now'))) },
       ];
     });

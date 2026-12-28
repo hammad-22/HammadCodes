@@ -10,3 +10,12 @@ export function batteryText({ charging, level, chargingTime, dischargingTime }) 
   const p = `${Math.round(level * 100)}%`, t = charging ? chargingTime : dischargingTime, left = Number.isFinite(t) && t > 0 ? `${Math.floor(t / 3600) ? `${Math.floor(t / 3600)} hr ` : ''}${Math.round((t % 3600) / 60)} min` : '';
   return charging ? (level >= 1 ? `On AC power, fully charged` : `${p} charged, charging${left ? `, full in ${left}` : ''}`) : `${left ? `${left} (${p}) remaining` : `${p} remaining`}`;
 }
+/** The alarms of a battery: { low, critical }, each { on, at (percent), sound, text, act }. */
+export const ALARMS = { low: { on: true, at: 10, sound: false, text: true, act: '' }, critical: { on: true, at: 3, sound: true, text: true, act: '' } };
+export const isAlarms = (v) => !!v && ['low', 'critical'].every((k) => { const a = v[k]; return !!a && [a.on, a.sound, a.text].every((x) => typeof x === 'boolean') && Number.isInteger(a.at) && a.at >= 1 && a.at <= 100 && ['', 'standby', 'hibernate'].includes(a.act); });
+/** Which alarm should go off now, if any. `rang` holds those that did; one can ring again after the battery has been above its mark or on power. */
+export function alarmDue(b, alarms, rang) {
+  const p = b ? Math.round(b.level * 100) : 100;
+  for (const k of ['low', 'critical']) if (!b || b.charging || p > alarms[k].at) rang.delete(k);
+  return b && !b.charging ? ['critical', 'low'].find((k) => alarms[k].on && p <= alarms[k].at && !rang.has(k)) || null : null;
+}

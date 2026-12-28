@@ -23,6 +23,7 @@ import { installMouseWork } from './mousework.js';
 import { installShortcuts } from './shortcuts.js';
 import { installPrinting } from './printing.js';
 import { installPointer } from './pointer.js';
+import { installBatteryAlarms } from './battery-alarms.js';
 import { installTooltips } from './tooltips.js';
 
 export function buildDesk(os) {
@@ -43,6 +44,6 @@ export function buildDesk(os) {
   installPrinting(os);
   startTasks(os);
   setTimeout(warmUp, 6000);
-  installPointer();
+  installPointer(); installBatteryAlarms(os);
   installTooltips();
 }

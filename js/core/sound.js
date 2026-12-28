@@ -178,6 +178,8 @@ const SOUNDS = {
   minimize: (o) => { noise(o, { d: 0.2, a: 0.05, v: 0.42, f: 2600, to: 420, q: 1.6 }); tone(o, { f: 560, to: 210, d: 0.16, v: 0.035 }); },
   restore: (o) => { noise(o, { d: 0.2, a: 0.09, v: 0.5, f: 420, to: 2800, q: 1.6 }); tone(o, { f: 210, to: 580, d: 0.16, v: 0.035 }); },
   recycle: (o) => { [0, 0.045, 0.11, 0.15, 0.23, 0.29, 0.37].forEach((t, i) => noise(o, { t, d: 0.06 + (i % 3) * 0.025, v: 0.26 - i * 0.025, f: 1300 + (i * 977) % 2600, q: 0.7 })); noise(o, { t: 0.42, d: 0.12, v: 0.12, f: 380, to: 160, type: 'lowpass' }); },
+  batteryLow: (out) => { const o = room(out, 0.25); [0, 0.42].forEach((t) => { keys(o, D.A4, t, 0.35, 0.13); keys(o, D.Fs4, t + 0.14, 0.45, 0.13); }); },
+  batteryCritical: (out) => { const o = room(out, 0.25); [0, 0.3, 0.6].forEach((t) => { keys(o, D.D5, t, 0.3, 0.14); keys(o, D.G4, t + 0.1, 0.4, 0.13); }); },
   camera: (o) => { noise(o, { d: 0.03, v: 0.3, f: 3200, q: 0.8 }); noise(o, { t: 0.07, d: 0.045, v: 0.22, f: 1900, q: 0.8 }); },
   crash: (o) => { noise(o, { d: 0.7, v: 0.3, f: 900, to: 70, type: 'lowpass' }); tone(o, { f: 130, to: 38, d: 0.9, v: 0.3, type: 'sawtooth', cut: 500 }); },
   dice: (o) => [0, 0.05, 0.09, 0.16, 0.2, 0.29, 0.36].forEach((t, i) => { noise(o, { t, d: 0.025, v: 0.2 - i * 0.02, f: 1500 + (i % 3) * 420, q: 2.2 }); tone(o, { f: 330 + (i % 4) * 60, t, d: 0.03, v: 0.03 }); }),
@@ -190,8 +192,8 @@ export const SOUND_NAMES = Object.keys(SOUNDS);
 
 /** The events in Sounds and Audio Devices. `file` spots the matching file among the ones a visitor picks. */
 export const SOUND_EVENTS = [
-  ['error', 'Critical Stop', /critical/i], ['ding', 'Default Beep', /\bding|default/i], ['disconnect', 'Device Disconnect', /hardware remove|disconnect/i], ['connect', 'Device Connect', /hardware insert|connect/i], ['recycle', 'Empty Recycle Bin', /recycle/i], ['warning', 'Exclamation', /exclamation/i], ['shutdown', 'Exit Windows', /shut ?down/i],
-  ['minimize', 'Minimize', /minimize/i], ['message', 'Messenger: Message Arrives', /type\.|message/i], ['nudge', 'Messenger: Nudge', /nudge/i], ['question', 'Question', /question/i], ['restore', 'Restore', /restore/i], ['click', 'Start Navigation', /navigation|\bstart\.|\bclick/i], ['startup', 'Start Windows', /start ?up/i], ['notify', 'System Notification', /balloon|notif/i], ['logoff', 'Windows Logoff', /log ?off/i], ['logon', 'Windows Logon', /log ?on/i],
+  ['batteryCritical', 'Critical Battery Alarm', /battery critical/i], ['error', 'Critical Stop', /critical/i], ['ding', 'Default Beep', /\bding|default/i], ['disconnect', 'Device Disconnect', /hardware remove|disconnect/i], ['connect', 'Device Connect', /hardware insert|connect/i], ['recycle', 'Empty Recycle Bin', /recycle/i], ['warning', 'Exclamation', /exclamation/i], ['shutdown', 'Exit Windows', /shut ?down/i],
+  ['batteryLow', 'Low Battery Alarm', /battery low/i], ['minimize', 'Minimize', /minimize/i], ['message', 'Messenger: Message Arrives', /type\.|message/i], ['nudge', 'Messenger: Nudge', /nudge/i], ['question', 'Question', /question/i], ['restore', 'Restore', /restore/i], ['click', 'Start Navigation', /navigation|\bstart\.|\bclick/i], ['startup', 'Start Windows', /start ?up/i], ['notify', 'System Notification', /balloon|notif/i], ['logoff', 'Windows Logoff', /log ?off/i], ['logon', 'Windows Logon', /log ?on/i],
 ].map(([id, name, file]) => ({ id, name, file }));
 
 // A visitor's own file for an event, decoded on first use.

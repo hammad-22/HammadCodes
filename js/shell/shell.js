@@ -123,6 +123,8 @@ export function createShell(os) {
     } });
   }
 
+  /** Puts the keyboard back in the window that had it. */
+  const refocus = () => (os.wm.windows.find((w) => w === last && !w.closed && !w.minimized && os.wm.here(w)) || os.wm.topLevel().filter((w) => !w.minimized && os.wm.here(w)).at(-1) || os.desktop).focus();
   async function login({ quiet = false } = {}) {
     if (state !== 'welcome' && !quiet) return;
     const back = !quiet && running() > 0; if (!back) since = Date.now();
@@ -138,7 +140,7 @@ export function createShell(os) {
     enter('desktop');
     os.desktop.layout();
     os.taskbar.render();
-    if (back) (os.wm.windows.find((w) => w === last && !w.closed && !w.minimized && os.wm.here(w)) || os.wm.topLevel().filter((w) => !w.minimized && os.wm.here(w)).at(-1) || os.desktop).focus(); else os.desktop.focus();
+    if (back) refocus(); else os.desktop.focus();
     os.saver.poke();
     if (back) return;
     const visits = settings.get('visits');
@@ -202,7 +204,7 @@ export function createShell(os) {
     if (state !== 'desktop') return;
     clean(); last = os.wm.active; dispatchEvent(new Event('blur')); // games pause, as they do when the browser is left
     enter('standby', h('p', { class: 'visually-hidden', role: 'status' }, 'Windows is standing by. Press any key to wake it.'));
-    const wake = (e) => { e.preventDefault(); welcome(); };
+    const wake = (e) => { e.preventDefault(); if (settings.get('standbyWelcome')) { welcome(); return; } enter('desktop'); os.desktop.layout(); os.taskbar.render(); refocus(); os.saver.poke(); };
     scope.timeout(() => { scope.on(window, 'keydown', (e) => { if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) wake(e); }); scope.on(screen, 'pointerdown', wake); }, 300);
   }
   async function logOff() { if (state === 'desktop' && (await leave('Saving your settings...', 'logoff', 900)) && !(isGuest && become(false, 'welcome'))) welcome(); }

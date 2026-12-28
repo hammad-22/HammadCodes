@@ -4,7 +4,7 @@ import { PAPERS, isStroke } from './ink.js';
 import { USUAL, isLevels, isSites } from './web-zones.js';
 import { LOOK, isLook } from './web-look.js';
 import { isIntl, isRegion } from './region.js';
-import { POWER_SCHEMES, WAITS } from './power.js';
+import { ALARMS, POWER_SCHEMES, WAITS, isAlarms } from './power.js';
 import { PAGE, isPage } from './paper.js';
 import { HOME, normalizeUrl } from './web-address.js';
 import { MAX_VISITS, MAX_FAVORITES, isVisit, isFavorite } from './web-log.js';
@@ -79,6 +79,8 @@ const SCHEMA = {
   confirmDelete: [true, bool],
   binBypass: [false, bool],
   powerTray: [false, bool],
+  powerAlarms: [ALARMS, isAlarms],
+  standbyWelcome: [true, bool],
   daylight: [true, bool],
   timeZone: ['', (v) => { if (v === '') return true; try { return typeof v === 'string' && !!new Intl.DateTimeFormat('en', { timeZone: v }); } catch { return false; } }],
   quickLaunch: [true, bool],
