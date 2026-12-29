@@ -251,6 +251,8 @@ const SCHEMA = {
   slidesBest: [{}, (v) => record(v) && Object.entries(v).every(([k, n]) => ['contact', 'table', 'carousel', 'towers'].includes(k) && Number.isInteger(n) && n > 0 && n < 1e6)],
   slidesMark: [false, bool],
   slidesSound: [true, bool],
+  skimBest: [0, (v) => Number.isInteger(v) && v >= 0 && v < 1e9],
+  skimSound: [true, bool],
   washBest: [0, (v) => Number.isInteger(v) && v >= 0 && v < 1e9],
   washSound: [true, bool],
   cropBest: [0, (v) => Number.isInteger(v) && v >= 0 && v < 1e9],

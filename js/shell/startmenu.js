@@ -88,7 +88,7 @@ export function createStartMenu(os) {
           barred('noRun') ? null : place('Run...', 'run', () => launch('run')))),
       h('footer', { class: 'sm-foot' },
         barred('noLogOff') ? null : h('button', { type: 'button', class: 'sm-power', onclick: run(() => os.shell.logOffDialog()) }, icon('logoff', 24), h('span', null, 'Log Off')),
-        barred('noClose') ? null : h('button', { type: 'button', class: 'sm-power', onclick: run(() => os.shell.powerDialog()) }, icon('shutdown', 24), h('span', null, 'Turn Off'))));
+        barred('noClose') ? null : h('button', { type: 'button', class: 'sm-power', onclick: run(() => os.shell.powerDialog()) }, icon('shutdown', 24), h('span', null, 'Turn Off Computer'))));
   }
 
   const onDown = (e) => { if (!el.contains(e.target) && !start().contains(e.target) && !e.target.closest('.menu, .osk')) close(false); };
