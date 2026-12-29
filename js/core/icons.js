@@ -215,9 +215,16 @@ export const addIcons = (more) => Object.assign(ART, more);
 
 export const ICON_NAMES = Object.keys(ART);
 
-/** Returns an <svg> element. Icons are decorative; label the control instead. */
+/**
+ * Returns an <svg>, or an <img> where the local copy carries a picture by that name (tools/bundle.mjs).
+ * A name like "disc.drive" asks for a closer picture and is drawn as "disc". Icons are decorative; label the control instead.
+ */
 export function icon(name, size = 16) {
-  const art = ART[name];
+  const base = name.split('.')[0], art = ART[base], own = globalThis.XP_ICONS?.[name] || globalThis.XP_ICONS?.[base];
+  if (own && art) {
+    const need = size * (globalThis.devicePixelRatio || 1), src = own.find(([px]) => px >= need) || own.at(-1);
+    if (src[0] >= Math.min(size, 48)) { const i = new Image(size, size); i.className = 'icon icon-own'; i.alt = ''; i.draggable = false; i.src = src[1]; return i; }
+  }
   if (!art) throw new Error(`Unknown icon: ${name}`);
   return svg(`<svg class="icon icon-${size <= 20 ? 'sm' : 'lg'}" viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true" focusable="false">${art(size > 20)}</svg>`);
 }

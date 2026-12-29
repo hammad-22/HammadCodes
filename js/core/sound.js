@@ -2,7 +2,7 @@
 // through a channel created here, so tray volume and mute always apply.
 import { settings } from './settings.js';
 import { services } from './services.js';
-import { Emitter } from './util.js';
+import { Emitter, assetBytes } from './util.js';
 import { userSounds } from './user-sounds.js';
 
 let ctx = null;
@@ -224,14 +224,14 @@ export function play(name, { always = false, as = null } = {}) {
   if (!SOUNDS[name]) throw new Error(`Unknown sound: ${name}`);
   if (!always && settings.get('silentSounds').includes(name)) return false;
   heard.emit('play', name);
+  if (!always && name === 'question' && supplied('startup') && !userSounds.files.get(name)) return false; // XP's own scheme has no sound here
   if (!unlocked) { pending = { name, at: performance.now() }; return false; }
   if (!ensure() || level() === 0) return false;
   const now = performance.now();
   if (now - (lastPlayed.get(name) ?? -1e9) < 45) return false; // overlapping repeats add noise, not information
-  if (!always && name === 'logon' && now - (lastPlayed.get('startup') ?? -1e9) < 1200) return false; // the first click woke the startup sound
   lastPlayed.set(name, now);
   if (ctx.state !== 'running') ctx.resume?.().catch(() => {});
-  try { const own = !as && userSounds.files.get(name), other = as || settings.get('soundMap')[name], id = SOUNDS[other] ? other : name; if (own) playFile(name, name, async () => own.bytes); else if (supplied(id)) playFile(`local ${id}`, id, async () => (await fetch(supplied(id))).arrayBuffer()); else SOUNDS[id](bus('events')); } catch { return false; }
+  try { const own = !as && userSounds.files.get(name), other = as || settings.get('soundMap')[name], id = SOUNDS[other] ? other : name; if (own) playFile(name, name, async () => own.bytes); else if (supplied(id)) playFile(`local ${id}`, id, () => assetBytes(supplied(id))); else SOUNDS[id](bus('events')); } catch { return false; }
   return true;
 }
 

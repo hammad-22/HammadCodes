@@ -13,7 +13,7 @@ export function installBatteryAlarms(os) {
     rang.add(kind); if (kind === 'critical') rang.add('low'); // one alarm at a time
     const a = settings.get('powerAlarms')[kind], [title, say] = TEXT[kind], text = `You have ${Math.round(b.level * 100)}% of battery power left. ${say}`;
     if (a.sound) play(kind === 'low' ? 'batteryLow' : 'batteryCritical');
-    if (a.act === 'standby') os.shell.standBy(); else if (a.act === 'hibernate' && settings.get('hibernation')) os.shell.hibernate(); else if (a.text) os.notify({ title, icon: 'battery', text, action: () => launch('power', { tab: 'meter' }) });
+    if (a.act === 'standby') os.shell.standBy(); else if (a.act === 'hibernate' && settings.get('hibernation')) os.shell.hibernate(); else if (a.text) os.notify({ title, icon: 'battery', text, sound: a.sound ? null : 'notify', action: () => launch('power', { tab: 'meter' }) });
   }
   os.battery?.on('change', look); settings.on('powerAlarms', look); setInterval(look, 30_000); setTimeout(look, 3000);
 }

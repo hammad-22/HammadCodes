@@ -1,7 +1,7 @@
 // Remote Desktop Connection. One other computer answers on this network: the
 // Windows 98 edition of this site, kept in assets/old/windows98.html.
 import { register, launch } from '../core/registry.js';
-import { h, svg } from '../core/util.js';
+import { h, svg, assetBytes } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
 import { resolveAsset } from '../core/pictures.js';
@@ -39,7 +39,7 @@ register({
     const act = (label, ic, fn) => h('button', { type: 'button', 'aria-label': label, title: label, onclick: fn }, svg(`<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${ic}" fill="none" stroke="currentColor" stroke-width="1.600"/></svg>`));
     const bar = h('div', { class: 'rd-bar', role: 'toolbar', 'aria-label': 'Connection' }, h('b', null, HOST), act('Minimize', 'M2 9.500h8', () => { full(false); win.minimize(); }), act('Leave full screen', 'M4 4V2h6v6H8M2 4.500h6V10H2z', () => full(false)), act('Disconnect', 'M2.500 2.500l7 7M9.500 2.500l-7 7', () => win.close()));
     async function start() {
-      let html; try { const r = await fetch(resolveAsset(PAGE)); if (!r.ok) throw new Error(String(r.status)); html = await r.text(); } catch { if (win.closed) return; stage.replaceChildren(h('div', { class: 'rd-lost' }, h('p', { role: 'alert' }, `The connection to ${HOST} could not be made. Check that this device is online, then try again.`), h('button', { type: 'button', class: 'btn', onclick: () => { stage.replaceChildren(h('p', { role: 'status' }, `Connecting to ${HOST}...`)); start(); } }, 'Try Again'))); stage.querySelector('button').focus(); return; }
+      let html; try { html = new TextDecoder().decode(await assetBytes(resolveAsset(PAGE))); } catch { if (win.closed) return; stage.replaceChildren(h('div', { class: 'rd-lost' }, h('p', { role: 'alert' }, `The connection to ${HOST} could not be made. Check that this device is online, then try again.`), h('button', { type: 'button', class: 'btn', onclick: () => { stage.replaceChildren(h('p', { role: 'status' }, `Connecting to ${HOST}...`)); start(); } }, 'Try Again'))); stage.querySelector('button').focus(); return; }
       if (win.closed) return; const quiet = opts.sound === 'none' || settings.get('muted');
       frame = h('iframe', { title: 'The Windows 98 desktop', name: quiet ? 'quiet' : 'sound', sandbox: 'allow-scripts allow-popups allow-popups-to-escape-sandbox', referrerpolicy: 'no-referrer' }); frame.srcdoc = html;
       frame.addEventListener('load', () => { stage.querySelector('p')?.remove(); if (os.wm.active === win) frame.focus(); }, { once: true }); stage.append(frame);

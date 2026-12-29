@@ -26,12 +26,15 @@ export function createBalloons(anchor) {
     document.getElementById('overlays').append(el);
     place();
     live.textContent = `${title}. ${text}`;
-    play(sound);
+    if (sound === 'notify') play(sound);
     current = { dismiss };
     run();
   }
   return {
-    show(o) { if (!settings.get('balloonTips')) return; if (queue.length < 5) queue.push(o); next(); },
+    show(o) {
+      if (o.sound && o.sound !== 'notify') play(o.sound); // tied to what happened, so it does not wait for its turn
+      if (!settings.get('balloonTips')) return; if (queue.length < 5) queue.push(o); next();
+    },
     dismiss() { current?.dismiss(); },
     clear() { queue.length = 0; current?.dismiss(); },
   };

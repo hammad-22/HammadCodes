@@ -53,7 +53,7 @@ export function createShell(os) {
     if (!isOwner && !bootView[0].isConnected && become(null, '')) return; // a restart ends the session of anybody else
     setMode(settings.get('safeBoot') ? 'safe' : 'normal');
     const first = settings.get('visits') === 0, plain = settings.get('noGuiBoot');
-    const go = () => { if (state === 'boot') { welcome(); play('startup'); } };
+    const go = () => { if (state === 'boot') { fresh = true; welcome(); } };
     const loading = bootView[0].isConnected;
     const waited = loading ? performance.now() : 0; // time already spent looking at it
     if (loading) enter('boot'); else enter('boot', ...bootView.map((el) => el.cloneNode(true)));
@@ -73,7 +73,7 @@ export function createShell(os) {
       if (id === 'console') { const [{ recoveryScreen }] = await Promise.all([import('./recovery.js'), os.ready]); if (state !== 'advanced') return; enter('console'); const c = recoveryScreen(scope, os, () => { if (state === 'console') boot(); }); screen.replaceChildren(c.box); c.start(); return; }
       if (id === 'good') { const old = storage.read('lastgood', null), { mailItems } = storage.read('settings', {}); if (storage.write('settings', { ...old, ...(mailItems ? { mailItems } : {}) })) os.reload('Last Known Good Configuration'); return; }
       setMode(id); if (id !== 'normal') events.add('system', 'info', 'EventLog', 6009, 'Windows was started in Safe Mode.');
-      welcome(); play('startup');
+      fresh = true; welcome();
     }, { good: !!storage.read('lastgood', null, (v) => !!v && typeof v === 'object') });
     screen.replaceChildren(menu.content); menu.box.focus();
   }
@@ -108,7 +108,7 @@ export function createShell(os) {
     if (state !== 'welcome') return; screen.replaceChildren(form); screen.classList.add('classic'); form.querySelector(my.pass ? '#logon-pass' : '.login-ok').focus({ preventScroll: true });
   }
 
-  let since = Date.now();
+  let since = Date.now(), fresh = false;
   /** Ctrl+Alt+Delete. With the Welcome screen it opens Task Manager; with the Log On window it opens Windows Security, as in XP. */
   function attention() {
     if (state !== 'desktop') return;
@@ -136,7 +136,7 @@ export function createShell(os) {
     const back = !quiet && running() > 0; if (!back) since = Date.now();
     if (!quiet) {
       if (!back && (wording('logonTitle') || wording('logonText'))) { if (reading) return; await notice(wording('logonTitle'), wording('logonText')); if (state !== 'welcome') return; }
-      play('logon');
+      play(fresh ? 'startup' : 'logon'); fresh = false; // as in XP: the long tune at the first log on after a start, the short one after a log off
       const u = screen.querySelector('.login-user, .login-ok');
       u.disabled = true;
       u.classList.add('busy');

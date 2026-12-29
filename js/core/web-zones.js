@@ -1,6 +1,6 @@
 // Internet Explorer's security zones. A site is in one zone, and the level of
 // that zone decides what its pages may do inside this desktop. No DOM.
-export const ZONES = [['internet', 'Internet', 'browser', 'Every site you have not put in another zone.'], ['trusted', 'Trusted sites', 'success', 'Sites you trust not to harm your computer.'], ['restricted', 'Restricted sites', 'error', 'Sites that may do as little as possible.']];
+export const ZONES = [['internet', 'Internet', 'browser.zone', 'Every site you have not put in another zone.'], ['trusted', 'Trusted sites', 'success', 'Sites you trust not to harm your computer.'], ['restricted', 'Restricted sites', 'error', 'Sites that may do as little as possible.']];
 export const LEVELS = { high: ['High', 'Pages are only shown. Scripts, forms and new windows do not work.'], medium: ['Medium', 'Scripts and forms work. New windows open unless the Pop-up Blocker is on.'], low: ['Low', 'Scripts, forms and new windows all work.'] };
 export const USUAL = { internet: 'medium', trusted: 'low', restricted: 'high' };
 export const MAX_SITES = 40;

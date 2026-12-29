@@ -8,7 +8,7 @@ import { check, HISTORY, VERSION } from '../core/updates.js';
 
 const NAME = 'Windows Update';
 register({
-  id: 'wupdate', name: NAME, icon: 'restore', category: 'System', width: 620, height: 450, minWidth: 300, minHeight: 320, single: true, keywords: 'new version update history whats new automatic wuauclt',
+  id: 'wupdate', name: NAME, icon: 'restore.update', category: 'System', width: 620, height: 450, minWidth: 300, minHeight: 320, single: true, keywords: 'new version update history whats new automatic wuauclt',
   open(win, args, os) {
     let page = 'home', found = null, busy = false; const main = h('div', { class: 'sec-main wu', tabIndex: 0, role: 'region', 'aria-label': NAME, 'aria-live': 'polite' });
     const link = (label, ic, to) => h('button', { type: 'button', class: 'pane-link', onclick: to }, icon(ic, 16), h('span', null, label)), btn = (label, fn, main_) => h('button', { type: 'button', class: main_ ? 'btn default' : 'btn', disabled: busy, onclick: fn }, label);

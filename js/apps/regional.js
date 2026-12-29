@@ -28,7 +28,7 @@ const customizeRegion = (os, owner, draft) => os.dialogs.modal({ title: 'Customi
 } });
 
 register({
-  id: 'region', name: 'Regional and Language Options', icon: 'link', category: null, width: 420, height: 540, minWidth: 300, minHeight: 380, resizable: false, sheet: true, single: true, keywords: 'date time number currency format language 24 hour clock international',
+  id: 'region', name: 'Regional and Language Options', icon: 'link.region', category: null, width: 420, height: 540, minWidth: 300, minHeight: 380, resizable: false, sheet: true, single: true, keywords: 'date time number currency format language 24 hour clock international',
   open(win, args, os) {
     sheet(win, ['region', 'clock', 'weekStart', 'intl'], (s) => {
       const box = h('dl', { class: 'region-samples' });

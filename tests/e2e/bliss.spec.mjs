@@ -17,3 +17,13 @@ test('supplied XP sounds play in place of the built-in ones, which stay for even
   await desk(page); await page.mouse.click(600, 400); const play = (n) => page.evaluate(async (k) => { const { play: p } = await import('/js/core/sound.js'); return p(k, { always: true }); }, n); expect(await play('ding')).toBe(true); await expect.poll(() => page.evaluate(() => files.length)).toBe(1); expect(await play('question')).toBe(true); await page.waitForTimeout(200); expect(await page.evaluate(() => files.length)).toBe(1);
   await page.evaluate(() => XP.os.settings.set('soundMap', { error: 'ding' })); expect(await play('error')).toBe(true); await expect.poll(() => page.evaluate(() => files.length)).toBe(2);
 });
+test('supplied sounds play where the viewer lets the page fetch nothing', async ({ page }) => {
+  await page.addInitScript(() => { globalThis.fetch = () => Promise.reject(new TypeError('blocked')); globalThis.XP_ASSETS = { 'local/sounds/ding.wav': 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQIAAAAAAA==' }; globalThis.files = 0; const s = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { globalThis.files += 1; return s.apply(this, a); }; });
+  await desk(page); await page.mouse.click(600, 400); await page.evaluate(async () => (await import('/js/core/sound.js')).play('ding', { always: true })); await page.waitForTimeout(250); expect(await page.evaluate(() => files)).toBe(1);
+});
+test('the first log on after a start plays the startup sound, and one after a log off the logon sound', async ({ page }) => {
+  await page.addInitScript(() => { globalThis.asked = []; import('/js/core/sound.js').then((m) => m.heard.on('play', (n) => asked.push(n))); });
+  const asked = () => page.evaluate(() => globalThis.asked.splice(0).filter((n) => n !== 'notify')), user = page.locator('.login-user').first();
+  await page.goto('/'); await user.waitFor(); expect(await asked()).toEqual([]); await user.click(); await expect(page.locator('#desktop')).toBeVisible(); expect(await asked()).toEqual(['startup']);
+  await page.evaluate(() => XP.os.shell.logOff()); await user.waitFor(); expect(await asked()).toEqual(['logoff']); await user.click(); await expect(page.locator('#desktop')).toBeVisible(); expect(await asked()).toEqual(['logon']);
+});

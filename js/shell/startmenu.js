@@ -6,7 +6,6 @@ import { settings } from '../core/settings.js';
 import { launch, getApp, appsIn, isInstalled, iconFor } from '../core/registry.js';
 import { openMenu, closeMenus, menuOpen } from '../core/menu.js';
 import { avatar } from '../core/avatars.js';
-import { play } from '../core/sound.js';
 import { pinned, programMenu } from './pins.js';
 import { fullName } from '../core/account.js';
 
@@ -19,7 +18,7 @@ const FREQUENT = ['orbit', 'pinball', 'media', 'paint', 'solitaire', 'mines'];
 export function createStartMenu(os) {
   let el = null;
   const start = () => document.getElementById('start-button');
-  const run = (fn) => () => { close(false); play('click'); fn(); };
+  const run = (fn) => () => { close(false); fn(); };
 
   // All Programs, filed as XP filed them. A program named nowhere here still
   // shows up: under Accessories, or in System Tools if it belongs to the system.
@@ -66,7 +65,7 @@ export function createStartMenu(os) {
       return b;
     };
     flies(all, programs, 'All Programs');
-    const recentRow = () => flies(h('button', { type: 'button', class: 'sm-item bold sm-docs', 'aria-haspopup': 'menu' }, icon('documents', 24), h('span', null, 'My Recent Documents'), h('i', { class: 'menu-arrow', 'aria-hidden': 'true' })), recentDocs, 'My Recent Documents');
+    const recentRow = () => flies(h('button', { type: 'button', class: 'sm-item bold sm-docs', 'aria-haspopup': 'menu' }, icon('documents.recent', 24), h('span', null, 'My Recent Documents'), h('i', { class: 'menu-arrow', 'aria-hidden': 'true' })), recentDocs, 'My Recent Documents');
 
     return h('div', { class: `start-menu${settings.get('startLarge') ? '' : ' small'}`, id: 'start-menu', role: 'dialog', 'aria-label': 'Start menu' },
       h('header', { class: 'sm-head' }, avatar(48), h('strong', null, fullName)),
@@ -117,7 +116,6 @@ export function createStartMenu(os) {
     os.taskbar.closePopup();
     os.balloons.dismiss();
     if (settings.get('startStyle') === 'classic') {
-      play('click');
       openMenu(classic, { anchor: start(), side: 'above' }, { label: 'Start menu', className: 'programs', rootClass: 'classic-start', rootIcon: 24, opener: start(), ignore: start(), onClose: () => { column = false; mark(false); } });
       column = true; mark(true);
       return;
@@ -129,7 +127,6 @@ export function createStartMenu(os) {
     document.addEventListener('keydown', onKey);
     addEventListener('blur', onBlur);
     focusables(el)[0].focus({ preventScroll: true });
-    play('click');
   }
   function close(refocus = true) {
     if (column) closeMenus({ refocus });

@@ -1,5 +1,6 @@
 // Between this disk's files, whose content is text, and the bytes in a .zip.
 import { resolveAsset, assetSize } from './pictures.js';
+import { assetBytes } from './util.js';
 import { TRASH, ROOT, VfsError, checkName, extOf, splitName } from './vfs.js';
 import { fromBase64, toBase64 } from './wav.js';
 import { LIMITS, ZipError, pack, readZip, unpack, writeZip } from './zip.js';
@@ -8,7 +9,7 @@ const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'im
 export const asData = (type, bytes) => `data:${type};base64,${toBase64(bytes)}`;
 
 export async function bytesOf(content) {
-  if (assetSize(content) !== null) return new Uint8Array(await (await fetch(resolveAsset(content.split(':').slice(2).join(':')))).arrayBuffer());
+  if (assetSize(content) !== null) return new Uint8Array(await assetBytes(resolveAsset(content.split(':').slice(2).join(':'))));
   const m = /^data:([^,]*),/.exec(content.slice(0, 200));
   if (!m) return new TextEncoder().encode(content);
   const rest = content.slice(m[0].length);

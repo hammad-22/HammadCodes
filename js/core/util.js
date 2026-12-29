@@ -107,3 +107,6 @@ export const loadImage = (src) => new Promise((res, rej) => {
   img.onerror = () => rej(new Error('The picture could not be read.'));
   img.src = src;
 });
+
+/** The bytes of a file, or of a data: address. Some viewers do not let a page fetch those, so they are read by hand. */
+export async function assetBytes(url) { return url.startsWith('data:') ? Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer : fetch(url).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); }); }

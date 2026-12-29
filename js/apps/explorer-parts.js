@@ -13,7 +13,7 @@ export const computerNode = { id: COMPUTER, name: 'My Computer', type: 'folder',
 const DRIVES = [
   ['Files Stored on This Computer', [{ id: 'shared', name: 'Shared Documents', icon: 'documents', kind: 'File Folder' }, { id: 'documents', name: "Hammad's Documents", icon: 'documents', kind: 'File Folder' }]],
   ['Hard Disk Drives', [{ id: ROOT, name: 'Local Disk (C:)', icon: 'drive', kind: 'Local Disk' }]],
-  ['Devices with Removable Storage', [{ id: 'floppy', name: '3½ Floppy (A:)', icon: 'floppy', kind: '3½-Inch Floppy Disk', empty: 'A' }, { id: 'dvd', name: 'DVD Drive (D:)', icon: 'disc', kind: 'DVD Drive', empty: 'D' }]],
+  ['Devices with Removable Storage', [{ id: 'floppy', name: '3½ Floppy (A:)', icon: 'floppy', kind: '3½-Inch Floppy Disk', empty: 'A' }, { id: 'dvd', name: 'DVD Drive (D:)', icon: 'disc.drive', kind: 'DVD Drive', empty: 'D' }]],
 ];
 
 /** The grouped page of drives. `go(id)` opens a place, `changed(drive)` reports the selection. */

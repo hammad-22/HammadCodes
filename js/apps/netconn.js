@@ -9,7 +9,7 @@ import { wizard } from '../core/wizard.js';
 const LAN = 'Local Area Connection', online = () => navigator.onLine !== false;
 
 register({
-  id: 'netconn', name: 'Network Connections', icon: 'network', category: 'Accessories', width: 700, height: 500, minWidth: 300, minHeight: 280, single: true, keywords: 'internet lan status repair ncpa modem online',
+  id: 'netconn', name: 'Network Connections', icon: 'network.lan', category: 'Accessories', width: 700, height: 500, minWidth: 300, minHeight: 280, single: true, keywords: 'internet lan status repair ncpa modem online',
   open(win, args, os) {
     const { vfs, dialogs } = os; let sel = 'lan', busy = false;
     const pane = h('nav', { class: 'task-pane', 'aria-label': 'Task pane' }), list = h('div', { class: 'drives', role: 'listbox', 'aria-label': 'Connections', tabIndex: 0, 'data-autofocus': '' });

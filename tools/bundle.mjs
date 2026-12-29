@@ -19,6 +19,9 @@ for (const f of await readdir(join(root, 'assets/wallpapers'))) {
 // Pictures that Hammad supplied for the local copy. local/ is not in the public repository, and without it the site keeps its own.
 for (const f of await readdir(join(root, 'local')).catch(() => [])) { const type = { webp: 'webp', jpg: 'jpeg' }[f.split('.').at(-1)]; if (type) pictures[`local/${f}`] = `data:image/${type};base64,${await read(`local/${f}`, 'base64')}`; }
 for (const f of await readdir(join(root, 'local/sounds')).catch(() => [])) if (f.endsWith('.wav')) pictures[`local/sounds/${f}`] = `data:audio/wav;base64,${await read(`local/sounds/${f}`, 'base64')}`; // named after the event
+const icons = {}; // local/icons/<name>-<size>.png, used in place of the drawn icon of that name
+for (const f of await readdir(join(root, 'local/icons')).catch(() => [])) { const m = f.match(/^(.+)-(\d+)\.png$/); if (m) (icons[m[1]] ||= []).push([+m[2], `data:image/png;base64,${await read(`local/icons/${f}`, 'base64')}`]); }
+for (const l of Object.values(icons)) l.sort((a, b) => a[0] - b[0]);
 pictures['assets/old/windows98.html'] = `data:text/html;base64,${await read('assets/old/windows98.html', 'base64')}`;
 
 for (const [tag, file, media] of [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"(?: media="([^"]+)")?>/g)]) {
@@ -29,7 +32,7 @@ for (const [tag, file, media] of [...html.matchAll(/<link rel="stylesheet" href=
 html = html.replace(/  <!-- modules:[\s\S]*?<!-- \/modules -->\n/, ''); // everything is in the one script
 const icon = `data:image/svg+xml;base64,${await read('assets/favicon.svg', 'base64')}`;
 html = html.replace('assets/favicon.svg', () => icon);
-html = html.replace('<script type="module" src="js/main.js"></script>', () => `<script>globalThis.XP_ASSETS=${JSON.stringify(pictures)};</script>\n<script>${js}</script>`);
+html = html.replace('<script type="module" src="js/main.js"></script>', () => `<script>globalThis.XP_ASSETS=${JSON.stringify(pictures)};globalThis.XP_ICONS=${JSON.stringify(icons)};</script>\n<script>${js}</script>`);
 
 html = html.replace('  <script src="js/recover.js"></script>\n', ''); // one file cannot be half updated
 
