@@ -55,7 +55,7 @@ region();
 os.battery = watchBattery();
 
 // Without the Themes service only the classic looks are left.
-const plain = (t) => t === 'contrast' || t.startsWith('classic');
+const plain = (t) => t.startsWith('contrast') || t.startsWith('classic');
 const theme = () => { const t = settings.get('theme'); paintTheme(document.documentElement, services.running('themes') || plain(t) ? t : 'classic'); };
 settings.on('theme', () => { theme(); if (!services.running('themes') && !plain(settings.get('theme'))) os.notify({ title: 'The Themes service is stopped', icon: 'warning', text: 'This style shows once the service is started again. Click here to open Services.', action: () => launch('services') }); });
 services.on('themes', theme);

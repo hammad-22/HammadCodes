@@ -1,8 +1,8 @@
 /* ---- Windows ---- */
 .window { position: absolute; border-radius: var(--radius-window) var(--radius-window) 0 0; box-shadow: var(--shadow-window); outline: none; }
-.window-frame { height: 100%; display: flex; flex-direction: column; background: var(--frame-idle); padding: 0 3px 3px; border-radius: inherit; overflow: hidden; }
+.window-frame { height: 100%; display: flex; flex-direction: column; background: var(--frame-idle); padding: 0 var(--edge, 3px) var(--edge, 3px); border-radius: inherit; overflow: hidden; }
 .window.active > .window-frame { background: var(--frame); }
-.titlebar { flex: none; height: var(--title-h); margin: 0 -3px; display: flex; align-items: center; gap: 5px; padding: 0 5px 0 7px; color: #eef3ff; touch-action: none; border-radius: var(--radius-window) var(--radius-window) 0 0;
+.titlebar { flex: none; height: var(--title-h); margin: 0 calc(var(--edge, 3px) * -1); display: flex; align-items: center; gap: 5px; padding: 0 5px 0 7px; color: #eef3ff; touch-action: none; border-radius: var(--radius-window) var(--radius-window) 0 0;
   background: var(--title-idle-bg); }
 .window.active > .window-frame > .titlebar { color: #fff; background: var(--title-bg); }
 .title-text { flex: 1; min-width: 0; font: 700 13px var(--font-title); text-shadow: 1px 1px 1px rgba(0, 20, 70, .75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -31,6 +31,9 @@
 .window.maximized > .window-frame > .titlebar, .window.filled > .window-frame > .titlebar { margin: 0; border-radius: 0; }
 .window.fixed, .window.modal { max-width: 100%; max-height: 100%; }
 .window.fixed > .window-frame { max-height: calc(100dvh - var(--taskbar-h)); }
+/* Wider borders (Accessibility) grow outward, so nothing inside a window gets smaller. */
+[data-bars="large"] { --bar: 24px; } [data-bars="xlarge"] { --bar: 32px; } [data-bars="large"]:not(.compact) { --edge: 7px; } [data-bars="xlarge"]:not(.compact) { --edge: 11px; }
+[data-bars]:not(.compact) .window:not(.maximized, .filled) > .window-frame { height: calc(100% + var(--edge) - 3px); margin: 0 calc(3px - var(--edge)); }
 .edge { position: absolute; touch-action: none; }
 .edge-n { left: 10px; right: 10px; top: -3px; height: 7px; cursor: var(--cur-ns); } .edge-s { left: 10px; right: 10px; bottom: -4px; height: 8px; cursor: var(--cur-ns); }
 .edge-e { top: 10px; bottom: 10px; right: -4px; width: 8px; cursor: var(--cur-ew); } .edge-w { top: 10px; bottom: 10px; left: -4px; width: 8px; cursor: var(--cur-ew); }
@@ -166,7 +169,7 @@ html:not([data-letters]) :is(.menu, .menubar, .btn) u { text-decoration: none; }
 .file-places { flex: none; width: 90px; overflow: auto; display: flex; flex-direction: column; padding: 3px; background: linear-gradient(#fdfcf7, #ece9d8); border: 1px solid var(--field-line); }
 .file-places button { border: 1px solid transparent; border-radius: 3px; background: none; display: grid; justify-items: center; gap: 2px; padding: 5px 1px; font-size: 11px; line-height: 1.2; text-align: center; }
 .file-places button:hover { background: #fff; border-color: #cbc7b4; } .file-places button[aria-pressed="true"] { background: #e2e0d2; border-color: #a8a490; box-shadow: inset 1px 1px 1px rgba(0, 0, 0, .12); }
-.compact .file-places { display: none; } [data-contrast] .file-places, [data-contrast] .file-places button { background: #000; color: #fff; }
+.compact .file-places { display: none; } [data-contrast] .file-places, [data-contrast] .file-places button { background: var(--hc-bg); color: var(--hc-fg); }
 .file-list.as-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); align-content: start; } .file-list .empty-note { grid-column: 1 / -1; }
 .file-list.as-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); align-content: start; gap: 4px; } .as-icons .file-row { flex-direction: column; gap: 3px; padding: 5px 3px; } .as-icons .file-row span { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; }
 .as-details .file-row { display: grid; grid-template-columns: 16px minmax(0, 2fr) minmax(0, 60px) minmax(0, 1.2fr) minmax(0, 1.4fr); } .as-details small { font-size: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

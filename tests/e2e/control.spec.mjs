@@ -66,8 +66,8 @@ test('Accessibility: larger text, no animations, ToggleKeys and SoundSentry', as
   await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-font', 'xlarge'); await page.evaluate(() => XP.launch('display', { tab: 'look' })); await page.getByLabel('Font size:').selectOption('normal'); await page.getByRole('button', { name: 'OK' }).click(); await expect(page.locator('html')).not.toHaveAttribute('data-font');
 });
 
-test('High Contrast: every program reads as white on black, and turning it off brings the old style back', async ({ page }) => {
-  test.setTimeout(90000); await desk(page); await page.evaluate(() => XP.launch('access', { tab: 'display' })); await page.getByLabel('Use High Contrast').check(); await page.getByRole('button', { name: 'OK' }).click(); await expect(page.locator('html')).toHaveAttribute('data-contrast', 'black'); await arm(page, PROGRAMS.filter((id) => !DRAWN.includes(id)));
+for (const [scheme, mark] of [['contrast', 'black'], ['contrast-white', 'white'], ['contrast-1', 'one'], ['contrast-2', 'two']]) test(`High Contrast ${mark}: every program can be read, and turning it off brings the old style back`, async ({ page }) => {
+  test.setTimeout(90000); await desk(page); await page.evaluate(() => XP.launch('access', { tab: 'display' })); await page.getByLabel('Use High Contrast').check(); await page.getByLabel('Scheme:').selectOption(scheme); await page.getByRole('button', { name: 'OK' }).click(); await expect(page.locator('html')).toHaveAttribute('data-contrast', mark); await arm(page, PROGRAMS.filter((id) => !DRAWN.includes(id)));
   const bad = await page.evaluate(async () => {
     const out = [], lum = (c) => { const v = c.match(/[\d.]+/g).slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
     for (const id of window.IDS) {
@@ -89,7 +89,7 @@ test('Classic color schemes: applied, kept, and readable', async ({ page }) => {
   await desk(page); await launch(page, 'display', { tab: 'look' });
   const w = page.locator('[data-app="display"]'), root = page.locator('html');
   await w.getByLabel('Windows and buttons').selectOption('classic');
-  const scheme = w.getByLabel('Color scheme'); await expect(scheme.locator('option')).toHaveCount(14);
+  const scheme = w.getByLabel('Color scheme'); await expect(scheme.locator('option')).toHaveCount(17);
   await scheme.selectOption({ label: 'Rainy Day' }); await w.getByRole('button', { name: 'Apply' }).click();
   await expect(root).toHaveAttribute('data-theme', 'classic'); await expect(root).toHaveAttribute('data-scheme', 'rainyday');
   await page.reload(); await expect(root).toHaveAttribute('data-scheme', 'rainyday');

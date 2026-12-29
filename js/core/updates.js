@@ -17,6 +17,7 @@ export async function check({ protocol = location.protocol, get = fetch, wait = 
 
 /** What was added, newest first. */
 export const HISTORY = [
+  ['2026-12-29', 'Accessibility Wizard', 'Answer a few questions to set up larger text, wider scroll bars, High Contrast in four schemes and help with the keyboard and mouse. It is in Accessories, Accessibility.'],
   ['2026-12-28', 'Folders of your own kind', 'Properties, Customize makes a folder a photo album or a music folder, and puts a picture on its thumbnail. Backup now keeps file summaries too.'],
   ['2026-12-28', 'File summaries', 'Properties has a Summary page for a title, an author and comments. Folders can show them in Details, with the size of pictures, and Search finds them.'],
   ['2026-12-28', 'Powder Run', 'Ski a free run, a slalom or a minute of freestyle. Mind the trees, and what comes rolling after two kilometers. It is in Start, Games.'],

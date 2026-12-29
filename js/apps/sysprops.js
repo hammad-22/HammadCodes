@@ -8,7 +8,7 @@ const btn = (label, onclick, props = {}) => h('button', { type: 'button', class:
 const group = (legend, ...kids) => h('fieldset', null, h('legend', null, legend), ...kids);
 
 // Each effect: its name, whether it is on, and the settings that turn it on or off.
-const looks = () => { const t = settings.get('theme'); return t.startsWith('classic') || t === 'contrast'; };
+const looks = () => { const t = settings.get('theme'); return t.startsWith('classic') || t.startsWith('contrast'); };
 const EFFECTS = [
   ['Animate windows when minimizing and maximizing', () => settings.get('winMotion'), (v) => settings.set('winMotion', v)],
   ['Fade or slide menus into view', () => settings.get('menuEffect') !== 'none', (v) => settings.set('menuEffect', v ? 'fade' : 'none')],

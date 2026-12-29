@@ -60,13 +60,13 @@ legend { color: #0046d5; padding: 0 4px; }
 /* Scroll bars. Firefox only takes two colors; other browsers get the full XP bar with arrow buttons. */
 @supports not selector(::-webkit-scrollbar) { * { scrollbar-color: #c1d3fb #f3f3ec; } }
 @media (pointer: fine) {
-  ::-webkit-scrollbar { width: 17px; height: 17px; }
+  ::-webkit-scrollbar { width: var(--bar, 17px); height: var(--bar, 17px); }
   ::-webkit-scrollbar-track:vertical { background: linear-gradient(90deg, #eeede5, #f3f1ec 15%, #fefefb); } ::-webkit-scrollbar-track:horizontal { background: linear-gradient(#eeede5, #f3f1ec 15%, #fefefb); }
   ::-webkit-scrollbar-thumb, ::-webkit-scrollbar-button:single-button { border: 1px solid #fff; border-radius: 3px; background-color: #c8d6fb; box-shadow: inset -1px -1px 1px #98b1e4, inset 1px 1px 1px #f3f7ff; }
   ::-webkit-scrollbar-thumb:vertical { min-height: 20px; background: repeating-linear-gradient(#eef4fe 0 1px, #8cb0f8 1px 2px) center / 7px 8px no-repeat, linear-gradient(90deg, #c9d8fc, #c2d3fc 70%, #b6cdfb); }
   ::-webkit-scrollbar-thumb:horizontal { min-width: 20px; background: repeating-linear-gradient(90deg, #eef4fe 0 1px, #8cb0f8 1px 2px) center / 8px 7px no-repeat, linear-gradient(#c9d8fc, #c2d3fc 70%, #b6cdfb); }
   ::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-button:single-button:hover { filter: brightness(1.05); background-color: #dae6fe; }
-  ::-webkit-scrollbar-button:single-button { display: block; width: 17px; height: 17px; background-position: center; background-repeat: no-repeat; }
+  ::-webkit-scrollbar-button:single-button { display: block; width: var(--bar, 17px); height: var(--bar, 17px); background-position: center; background-repeat: no-repeat; }
   ::-webkit-scrollbar-button:single-button:vertical:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' fill='none' stroke='%234d6185' stroke-width='2'%3E%3Cpath d='M1.500 6l3-3 3 3'/%3E%3C/svg%3E"); }
   ::-webkit-scrollbar-button:single-button:vertical:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' fill='none' stroke='%234d6185' stroke-width='2'%3E%3Cpath d='M1.500 3l3 3 3-3'/%3E%3C/svg%3E"); }
   ::-webkit-scrollbar-button:single-button:horizontal:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' fill='none' stroke='%234d6185' stroke-width='2'%3E%3Cpath d='M6 1.500l-3 3 3 3'/%3E%3C/svg%3E"); }
