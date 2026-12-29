@@ -45,6 +45,7 @@ const PLACES = {
   [`${USER}\\Software\\Microsoft\\Alarm Clock`]: ['alarms', 'timerRing'],
   [`${USER}\\Software\\Microsoft\\Terminal Server Client`]: ['remote'],
   [`${USER}\\Software\\Games\\Slide Stack`]: ['slidesLayout', 'slidesBest', 'slidesMark', 'slidesSound'],
+  [`${USER}\\Software\\Games\\Crop Marks`]: ['cropBest', 'cropSound'],
   [`${USER}\\Software\\Games\\Swatchbook`]: ['swatchMode', 'swatchBest', 'swatchSound'],
   [`${USER}\\Software\\Regedit`]: ['regFavorites'],
   [`${USER}\\Software\\Games\\Powder Run`]: ['skiMode', 'skiBest', 'skiSound'],
