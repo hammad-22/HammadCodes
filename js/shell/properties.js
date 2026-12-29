@@ -5,7 +5,7 @@ import { tabs } from '../core/tabs.js';
 import { compatOf, compatChecks, setCompat } from './compat.js';
 import { chooseProgram, setAlways } from './openwith.js';
 import { launch, iconFor, kindOf, getApp, appForFile, openers, FOLDER_PICTURES } from '../core/registry.js';
-import { TRASH, ROOT, isValidTree } from '../core/vfs.js';
+import { TRASH, ROOT, isShared, isValidTree } from '../core/vfs.js';
 import { briefcaseOf, split, statusOf } from '../core/briefcase.js';
 import { FIELDS, cleanInfo, facts, sizes } from '../core/file-info.js';
 import { KINDS, cleanLook, clearBelow, folderKind, folderPicture, peek } from '../core/folder-kind.js';
@@ -20,15 +20,17 @@ export function showProperties(os, id, tab) {
   const count = (nid) => vfs.children(nid).reduce((a, k) => { if (k.type !== 'folder') return [a[0] + 1, a[1]]; const c = count(k.id); return [a[0] + c[0], a[1] + 1 + c[1]]; }, [0, 0]);
   const row = (k, v) => h('div', { class: 'prop-row' }, h('dt', null, k), h('dd', null, v));
   const fixed = n.system || id === ROOT || id === TRASH || vfs.isInside(id, TRASH), folder = n.type === 'folder', opens = n.app ? getApp(n.app.id) : folder ? null : appForFile(n.name);
+  const shareable = folder && !n.briefcase && id !== ROOT && !vfs.isInside(id, TRASH);
   dialogs.modal({
     title: `${id === ROOT ? 'Local Disk (C:)' : n.name} Properties`, width: 372, height: 0, owner: null,
     build(win, done) {
       const draft = { name: n.name, readOnly: !!n.readOnly, hidden: !!n.hidden, icon: n.icon || '', app: opens?.id, info: { ...n.info }, look: { ...n.look } }, relooked = () => JSON.stringify(cleanLook(draft.look)) !== JSON.stringify(cleanLook(vfs.get(id)?.look)), wrote = () => JSON.stringify(cleanInfo(draft.info)) !== JSON.stringify(cleanInfo(vfs.get(id)?.info));
       let kept = draft.app; const runs = n.app && !vfs.isInside(id, TRASH) && !getApp(n.app.id)?.sheet, look = { ...compatOf(n.app?.id) }, looks = (o) => `${!!o.colors} ${!!o.small}`, relook = () => runs && looks(look) !== looks(compatOf(n.app.id));
-      const dirty = () => { if (relook()) return true; const now = vfs.get(id); return !!now && (draft.name.trim() !== now.name || draft.readOnly !== !!now.readOnly || draft.hidden !== !!now.hidden || draft.icon !== (now.icon || '') || draft.app !== kept || wrote() || relooked()); };
+      let sharing = null; const dirty = () => { if (relook() || sharing?.dirty()) return true; const now = vfs.get(id); return !!now && (draft.name.trim() !== now.name || draft.readOnly !== !!now.readOnly || draft.hidden !== !!now.hidden || draft.icon !== (now.icon || '') || draft.app !== kept || wrote() || relooked()); };
       const apply = h('button', { type: 'button', class: 'btn', disabled: true, onclick: () => commit() }, 'Apply'), changed = () => { apply.disabled = !dirty(); };
       async function commit() {
         if (!dirty()) return true;
+        if (sharing?.dirty()) { const bad = sharing.commit(); if (bad) { await dialogs.error(bad, 'Sharing', win); return false; } changed(); if (!dirty()) return true; }
         if (relook()) { setCompat(n.app.id, look); changed(); if (!dirty()) return true; }
         try { if (draft.name.trim() !== vfs.get(id).name) vfs.rename(id, draft.name); const other = draft.look.kind && (draft.look.kind !== vfs.get(id).look?.kind || !!draft.look.all !== !!vfs.get(id).look?.all); vfs.setAttrs(id, { ...draft, info: cleanInfo(draft.info), look: cleanLook(draft.look) }); if (other) rekind(draft.look.all); if (draft.app !== kept) { setAlways(n.name, draft.app); kept = draft.app; } changed(); return true; } catch (err) { if (err.name !== 'VfsError') throw err; await dialogs.error(err.message, 'Properties', win); return false; }
       }
@@ -44,7 +46,7 @@ export function showProperties(os, id, tab) {
         const c = folder ? count(id) : null;
         return h('div', { class: 'prop-sheet' }, h('div', { class: 'prop-head' }, pic, fixed ? h('strong', null, n.name) : name),
           h('dl', null, row('Type:', id === ROOT ? 'Local Disk' : kindOf(n)), n.app ? row('Opens with:', opens?.name || 'Unknown') : folder || !openers(n.name, n.content).length ? null : row('Opens with:', withRow()), row('Location:', n.parent ? vfs.path(n.parent) : 'My Computer'), row('Size:', formatBytes(vfs.size(id))), c ? row('Contains:', `${c[0]} file${c[0] === 1 ? '' : 's'}, ${c[1]} folder${c[1] === 1 ? '' : 's'}`) : null,
-            n.from ? row('Original location:', n.from.path) : null, row('Created:', formatDate(n.created)), row('Modified:', formatDate(n.modified))),
+            shareable && isShared(n) ? row('Shared:', 'Yes, with the workgroup') : null, n.from ? row('Original location:', n.from.path) : null, row('Created:', formatDate(n.created)), row('Modified:', formatDate(n.modified))),
           fixed ? null : h('div', { class: 'prop-row prop-attrs' }, h('span', null, 'Attributes:'), h('span', null, flag('readOnly', 'Read-only'), flag('hidden', 'Hidden'))));
       };
       const disk = () => {
@@ -86,6 +88,7 @@ export function showProperties(os, id, tab) {
         };
         win.scope.on(sizes, 'sized', (x) => { if (x === id && sheet.isConnected && settings.get('summaryAdvanced') && !document.activeElement?.matches('.sum .field')) { const mine = sheet.contains(document.activeElement); draw(); if (mine) sheet.querySelector('.sum-turn').focus(); } }); draw(); return sheet;
       };
+      const share = () => { const host = h('div', { class: 'prop-sheet' }); import('./sharing.js').then((m) => { if (!win.closed) sharing = m.sharingTab(os, id, host, { win, changed, leave: () => done(null) }); }); return host; };
       // A file in a briefcase says how it stands against its original.
       const syncing = () => {
         const sheet = h('div', { class: 'prop-sheet bc-sheet' }), b = (label, fn, off) => h('button', { type: 'button', class: 'btn', disabled: off, onclick: fn }, label);
@@ -98,12 +101,12 @@ export function showProperties(os, id, tab) {
         };
         win.scope.on(vfs, 'change', draw); draw(); return sheet;
       };
-      const defs = [{ id: 'general', label: 'General', build: id === ROOT ? disk : general }]; if (id === ROOT) defs.push({ id: 'tools', label: 'Tools', build: tools }); if (runs) defs.push({ id: 'compat', label: 'Compatibility', build: () => h('div', { class: 'prop-sheet' }, h('p', null, 'If you have problems with this program, try the settings it had on an older computer.'), h('fieldset', null, h('legend', null, 'Display settings'), compatChecks(look, changed)), h('p', { class: 'hint' }, 'A program that is open changes its colors at once. The window size is used the next time it starts.')) }); if (folder && !fixed) defs.push({ id: 'custom', label: 'Customize', build: custom });
+      const defs = [{ id: 'general', label: 'General', build: id === ROOT ? disk : general }]; if (id === ROOT) defs.push({ id: 'tools', label: 'Tools', build: tools }); if (runs) defs.push({ id: 'compat', label: 'Compatibility', build: () => h('div', { class: 'prop-sheet' }, h('p', null, 'If you have problems with this program, try the settings it had on an older computer.'), h('fieldset', null, h('legend', null, 'Display settings'), compatChecks(look, changed)), h('p', { class: 'hint' }, 'A program that is open changes its colors at once. The window size is used the next time it starts.')) }); if (shareable) defs.push({ id: 'sharing', label: 'Sharing', build: share }); if (folder && !fixed) defs.push({ id: 'custom', label: 'Customize', build: custom });
       if (!fixed && !folder && !n.app && !n.link) defs.push({ id: 'summary', label: 'Summary', build: summary });
       if (!fixed && !n.briefcase && !n.app && briefcaseOf(vfs, id)) defs.push({ id: 'sync', label: 'Update Status', build: syncing });
       const t = tabs(defs, { label: win.title }), ok = h('button', { type: 'button', class: 'btn', 'data-autofocus': '', onclick: async () => { if (await commit()) done(null); } }, 'OK');
       name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } });
-      win.body.append(t.strip, t.panel, h('div', { class: 'button-row' }, ok, h('button', { type: 'button', class: 'btn', onclick: () => done(null) }, 'Cancel'), fixed && !runs ? null : apply));
+      win.body.append(t.strip, t.panel, h('div', { class: 'button-row' }, ok, h('button', { type: 'button', class: 'btn', onclick: () => done(null) }, 'Cancel'), fixed && !runs && !shareable ? null : apply));
       if (tab) t.show(tab);
     },
   });

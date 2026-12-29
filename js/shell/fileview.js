@@ -11,7 +11,7 @@ import { settings } from '../core/settings.js';
 import { iconFor, kindOf, shownName, isShown, isZip } from '../core/registry.js';
 import { openMenu } from '../core/menu.js';
 import { pinned, pin } from './pins.js';
-import { TRASH, splitName } from '../core/vfs.js';
+import { TRASH, isShared, splitName } from '../core/vfs.js';
 import { formatBytes, formatDate } from '../core/util.js';
 import { play } from '../core/sound.js';
 
@@ -86,7 +86,7 @@ export class FileView extends Emitter {
     const next = new Map();
     const wanted = [];
     for (const n of list) {
-      const sig = `${this.mode}|${n.name}|${n.modified}|${iconFor(n)}|${n.hidden ?? ''}|${this.mode === 'thumbnails' && n.type === 'folder' ? this.#inside(n).map((k) => k.id + k.modified) : ''}|${n.binFull ?? ''}|${this.sigOf?.(n) ?? ''}|${n.info ? JSON.stringify(n.info) : ''}`;
+      const sig = `${this.mode}|${n.name}|${n.modified}|${iconFor(n)}|${n.hidden ?? ''}|${this.mode === 'thumbnails' && n.type === 'folder' ? this.#inside(n).map((k) => k.id + k.modified) : ''}|${n.binFull ?? ''}|${this.sigOf?.(n) ?? ''}|${n.info ? JSON.stringify(n.info) : ''}|${isShared(n)}`;
       let el = force ? null : this.#items.get(n.id);
       if (!el || el._sig !== sig) { el = this.#item(n); el._sig = sig; }
       next.set(n.id, el);
@@ -121,7 +121,7 @@ export class FileView extends Emitter {
     const size = ICON_SIZE[this.mode];
     const special = n.computer ? 'computer' : n.binFull !== undefined ? (n.binFull ? 'recycle-full' : 'recycle') : iconFor(n);
     const isImage = ['thumbnails', 'filmstrip'].includes(this.mode) && n.type === 'file' && !!pictureSrc(n.content);
-    const pic = h('span', { class: 'fv-icon' }, isImage ? h('img', { src: pictureSrc(n.content), alt: '', class: 'fv-thumb', draggable: false }) : icon(special, size), this.mode === 'thumbnails' && n.type === 'folder' ? h('span', { class: `fv-peek${n.look?.picture ? ' own' : ''}` }, this.#inside(n).map((k) => h('img', { src: pictureSrc(k.content), alt: '', draggable: false }))) : null, n.link ? h('span', { class: 'fv-shortcut' }, icon('shortcut', size > 20 ? 12 : 8)) : null);
+    const pic = h('span', { class: 'fv-icon' }, isImage ? h('img', { src: pictureSrc(n.content), alt: '', class: 'fv-thumb', draggable: false }) : icon(special, size), this.mode === 'thumbnails' && n.type === 'folder' ? h('span', { class: `fv-peek${n.look?.picture ? ' own' : ''}` }, this.#inside(n).map((k) => h('img', { src: pictureSrc(k.content), alt: '', draggable: false }))) : null, n.link ? h('span', { class: 'fv-shortcut' }, icon('shortcut', size > 20 ? 12 : 8)) : null, isShared(n) ? h('span', { class: 'fv-hand' }, icon('share-hand', size)) : null);
     const name = h('span', { class: 'fv-name' }, shownName(n));
     const el = h('div', { class: 'fv-item', role: 'option', id: `${this.el.id || (this.el.id = `fv${Math.random().toString(36).slice(2, 8)}`)}-${n.id}`, 'aria-selected': 'false', dataset: { id: n.id }, title: infoTip(this.os.vfs, n) }, pic,
       this.mode === 'tiles' ? h('span', { class: 'fv-text' }, name, h('span', { class: 'fv-sub' }, kindOf(n)), n.type === 'file' && !n.link ? h('span', { class: 'fv-sub' }, formatBytes(this.os.vfs.size(n.id))) : null, this.note?.(n) ? h('span', { class: 'fv-sub' }, this.note(n)) : null) : name);
@@ -341,6 +341,7 @@ export class FileView extends Emitter {
       one && node.type === 'file' && !node.app && !node.name.endsWith('.sys') ? files.openWithMenu(node) : null,
       picture ? { label: 'Set as Desktop &Background', action: () => this.os.wallpaper.useImage(picture) } : null,
       program ? { label: `${pinned('start').includes(program) ? 'Unp' : 'P'}&in ${pinned('start').includes(program) ? 'from' : 'to'} Start menu`, action: () => pin('start', program, !pinned('start').includes(program)) } : null,
+      one && node.type === 'folder' && !node.briefcase ? { label: 'S&haring and Security...', action: () => files.properties(ids, 'sharing') } : null,
       { sep: true },
       { label: 'Se&nd To', items: () => files.sendMenu(ids, (n) => { if (n && this.os.vfs.has(n.id)) { this.el.focus(); this.select([n.id]); } }) }, { sep: true },
       { label: 'Cu&t', disabled: !!node.system, action: () => files.cut(ids) },

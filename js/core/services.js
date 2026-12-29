@@ -10,6 +10,7 @@ export const SERVICES = [
   { id: 'eventlog', key: 'Eventlog', name: 'Event Log', text: 'Writes down what programs and Windows report, for Event Viewer. This service cannot be stopped.', fixed: true },
   { id: 'messenger', key: 'Messenger', name: 'Messenger', text: 'Shows messages sent with NET SEND. If this service is stopped, those messages do not arrive.' },
   { id: 'spooler', key: 'Spooler', name: 'Print Spooler', text: 'Hands documents to the printer. If this service is stopped, programs cannot print.' },
+  { id: 'server', key: 'lanmanserver', name: 'Server', text: 'Lets the workgroup open the folders that are shared here. If this service is stopped, nobody can open them.' },
   { id: 'restore', key: 'srservice', name: 'System Restore Service', text: 'Makes a restore point each day. If this service is stopped, you can still make them yourself.' },
   { id: 'schedule', key: 'Schedule', name: 'Task Scheduler', text: 'Opens programs at the times set in Scheduled Tasks. If this service is stopped, they do not open by themselves.' },
   { id: 'themes', key: 'Themes', name: 'Themes', text: 'Gives windows and buttons the Windows XP style. If this service is stopped, everything looks like Windows Classic.' },

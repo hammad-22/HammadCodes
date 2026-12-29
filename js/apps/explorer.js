@@ -220,6 +220,7 @@ register({
         one ? link(`Rename this ${one.type}`, 'text', () => { view.el.focus(); view.rename(one.id); }, locked()) : null,
         link(one ? `Move this ${one.type}` : 'Move the selected items', 'cut', () => files.sendTo(ids, 'move', win), locked()),
         link(one ? `Copy this ${one.type}` : 'Copy the selected items', 'copy', () => files.sendTo(ids, 'copy', win)),
+        one?.type === 'folder' && !one.briefcase ? link('Share this folder', 'folder-shared', () => files.properties([one.id], 'sharing')) : null,
         link(one ? `Delete this ${one.type}` : 'Delete the selected items', 'delete', () => files.remove(ids), locked()),
       ] : [
         link('Make a new folder', 'folder', async () => made(await files.newFolder(at))),
@@ -255,6 +256,7 @@ register({
       const v = typed.trim(); if (v === addressOf(at)) { (at === COMPUTER ? page : view.el).focus(); return; }
       if (/^(https?:\/\/|www\.)/i.test(v)) { launch('browser', { url: v }); addr.value = addressOf(at); return; }
       if (/^control panel$/i.test(v)) { launch('control'); addr.value = addressOf(at); return; }
+      if (/^(\\\\|\/\/)[^\\/]/.test(v)) { launch('netshare', { unc: v }); addr.value = addressOf(at); return; }
       const n = /^my computer$/i.test(v) ? computerNode : /^recycle bin$/i.test(v) ? vfs.get(TRASH) : vfs.resolve(v, at === COMPUTER ? ROOT : at);
       if (!n) { os.dialogs.error(`Windows cannot find "${v}". Check the spelling and try again.`, 'Address Bar', win); return; }
       if (n.type === 'folder') { go(n.id); (at === COMPUTER ? page : view.el).focus(); } else { files.open(n); addr.value = addressOf(at); }

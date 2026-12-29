@@ -40,6 +40,7 @@ const folderBase = `
 const folderFront = `
   <path d="M3.6 22.4A2.6 2.6 0 0 1 6 19.6l37-2.4a2.4 2.4 0 0 1 2.5 2.8l-3 19.6a3 3 0 0 1-2.7 2.5L9 44.2a2.6 2.6 0 0 1-2.7-2.1z" ${F('folder')} ${S('#96680f')}/>
   <path d="M5.8 21.8l37.4-2.4" ${S('#fffbe0', 1.6)} fill="none" opacity=".9"/>`;
+const hand = () => `<path d="M0 35h10v12H0z" ${F('blue')} ${S('#1d3f8a', 1.5)}/><path d="M10 36c6-3 10 0 14 0h8c4 0 4 5 0 5h-7 8l9-6c4-2 7 2 3 5L33 47H10z" fill="#f6c79c" ${S('#7a4a24', 1.6)}/>`;
 const folder = (badge = '') => folderBase + folderFront + badge;
 const monitor = (screen) => `
   <path d="M17 36h14l2.5 6.5h-19z" ${F('steel')} ${S('#5a6985')}/><path d="M11 42.5h26a1.6 1.6 0 0 1 0 3.2H11a1.6 1.6 0 0 1 0-3.2z" ${F('beige')} ${S('#7a7355', 1.3)}/>
@@ -181,6 +182,7 @@ const ART = {
   copy: () => `<g transform="translate(-4 -3) scale(.8)">${page(lines(false))}</g><g transform="translate(11 10) scale(.8)">${page(lines(false))}</g>`,
   paste: () => `<rect x="6" y="7" width="29" height="37" rx="3" ${F('orange')} ${S('#7b3506', 1.600)}/><rect x="13" y="3.500" width="15" height="8" rx="2" ${F('steel')} ${S('#46536d', 1.400)}/><g transform="translate(14 13) scale(.72)">${page(lines(false))}</g>`,
   delete: () => `<path d="M10 10l28 28M38 10L10 38" ${S('#7d140a', 9)}/><path d="M10 10l28 28M38 10L10 38" ${S('#f05a3f', 6)}/>`,
+  'share-hand': () => hand(), 'folder-shared': () => folder(hand()),
   shortcut: () => `<rect x="4" y="4" width="40" height="40" rx="3" fill="#fff" ${S('#46536d', 3)}/><path d="M14 36c0-12 6-17 14-17v-8l12 13-12 12v-8c-6 0-10 2-14 8z" ${F('blue')}/>`,
   crash: () => `<path d="M6 12l36-3 1 28-36 4z" ${F('dark')} ${S('#10141f', 1.700)}/><path d="M20 9.500l5 9-6 7 7 8-3 6" fill="none" ${S('#ff8a6d', 3)}/>`,
   control: (d) => `<rect x="4" y="7" width="40" height="33" rx="3" ${F('steel')} ${S('#46536d', 1.700)}/><rect x="8" y="11" width="32" height="25" rx="1.500" ${F('sky')} ${S('#24609f', 1.200)}/><path d="M8 28q12-8 32 0v8H8z" ${F('green')}/><path d="M13 14v14M22 14v14M31 14v14" ${S('#46536d', 2.200)}/><rect x="9.500" y="16" width="7" height="4.500" rx="1" ${F('orange')} ${S('#94420a', 1)}/><rect x="18.500" y="22" width="7" height="4.500" rx="1" ${F('amber')} ${S('#a8650a', 1)}/><rect x="27.500" y="15" width="7" height="4.500" rx="1" ${F('red')} ${S('#7d140a', 1)}/>${d ? '<path d="M16 44h16" stroke="#46536d" stroke-width="3" stroke-linecap="round"/>' : ''}`,

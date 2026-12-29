@@ -18,6 +18,7 @@ body.dragging iframe { pointer-events: none; }
 .fv-icon { position: relative; flex: none; display: grid; place-items: center; }
 .fv-shortcut { position: absolute; left: -2px; bottom: -1px; }
 .fv-shortcut .icon { filter: none; }
+.fv-hand { position: absolute; left: 0; bottom: 0; line-height: 0; pointer-events: none; } .fv-hand .icon { filter: none; } [data-unshared] .fv-hand { display: none; }
 .fv-name { overflow-wrap: anywhere; padding: 1px 4px; }
 .fv-thumb { width: calc(var(--thumb, 96px) - 8px); height: calc(var(--thumb, 96px) * .834 - 8px); object-fit: contain; background: #fff; }
 .fv-item[aria-selected="true"] .fv-icon .icon, .fv-item[aria-selected="true"] .fv-thumb { filter: brightness(.72) sepia(.4) hue-rotate(180deg) saturate(1.700); }

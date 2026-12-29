@@ -12,6 +12,8 @@ export const TRASH = 'trash';
 export const MAX_NAME = 200;
 const INVALID = /[\\/:*?"<>|\u0000-\u001f]/;
 const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
+/** A folder the workgroup may open. Shared Documents is one until somebody stops it. */
+export const isShared = (n) => n?.type === 'folder' && (n.id === 'shared' ? !n.share?.off : !!n.share);
 const fold = (s) => s.normalize('NFC').toLowerCase();
 
 /** Returns the cleaned name or throws VfsError with a message fit for a dialog. */
@@ -52,6 +54,7 @@ export class Vfs extends Emitter {
   #nodes;
   #kids = new Map();
   #save;
+  #held = new Map();
   #seq = 0;
 
   /** @param tree {nodes} @param save (tree) => boolean, true when it reached disk */
@@ -209,6 +212,7 @@ export class Vfs extends Emitter {
     if (n.type === 'folder') throw new VfsError('ISDIR', `"${n.name}" is a folder.`);
     this.#guard(n, 'change');
     if (n.readOnly) throw new VfsError('READONLY', `"${n.name}" is read-only. Save it under another name, or clear Read-only in its Properties.`);
+    if (this.#held.has(id)) throw new VfsError('READONLY', `"${n.name}" was opened from a shared folder that does not let network users change files. Save it under another name or in another folder.`);
     n.content = String(content);
     n.modified = modified;
     delete n.app;
@@ -237,12 +241,14 @@ export class Vfs extends Emitter {
     this.#commit([id, n.parent]);
     return this.get(id);
   }
-  /** What a briefcase keeps with its files (see js/core/briefcase.js). Takes [id, { twin, briefcase }] pairs and saves once. */
+  /** Keeps a file from being changed until the function this returns is called. */
+  hold(id) { let on = true; this.#held.set(id, (this.#held.get(id) || 0) + 1); return () => { if (!on) return; on = false; const n = this.#held.get(id) - 1; if (n) this.#held.set(id, n); else this.#held.delete(id); }; }
+  /** What a briefcase keeps with its files (see js/core/briefcase.js), and how a folder is shared. Takes [id, { twin, briefcase, share }] pairs and saves once. */
   mark(list) {
     const ids = [];
     for (const [id, marks] of list) {
       const n = this.#need(id);
-      for (const k of ['twin', 'briefcase']) { if (marks[k] === undefined) continue; if (marks[k]) n[k] = structuredClone(marks[k]); else delete n[k]; }
+      for (const k of ['twin', 'briefcase', 'share']) { if (marks[k] === undefined) continue; if (marks[k]) n[k] = structuredClone(marks[k]); else delete n[k]; }
       ids.push(id);
     }
     if (ids.length) this.#commit(ids);
@@ -280,6 +286,7 @@ export class Vfs extends Emitter {
       const c = { ...structuredClone(src), id: this.#newId(), parent: dest, name: newName, created: now };
       delete c.system;
       delete c.from;
+      delete c.share; // a copy is not shared until somebody shares it
       if (!tied) delete c.twin; // only a whole briefcase takes its ties along
       this.#nodes[c.id] = c;
       if (!this.#kids.has(dest)) this.#kids.set(dest, new Set());
@@ -297,7 +304,7 @@ export class Vfs extends Emitter {
     const n = this.#need(id);
     this.#guardTree(id, 'delete');
     if (this.isInside(id, TRASH)) return this.get(id);
-    const old = n.parent;
+    const old = n.parent, unshare = (k) => { delete this.#nodes[k].share; for (const x of this.#kids.get(k) || []) unshare(x); }; unshare(id);
     n.from = { parent: old, path: this.path(old), at: Date.now() };
     this.#reparent(n, TRASH); // names may repeat inside the bin, as they came from different folders
     this.#commit([id, old, TRASH]);

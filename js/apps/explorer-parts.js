@@ -3,7 +3,8 @@
 import { h, formatBytes } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { iconFor, isShown } from '../core/registry.js';
-import { ROOT, TRASH } from '../core/vfs.js';
+import { ROOT, TRASH, isShared } from '../core/vfs.js';
+import { settings } from '../core/settings.js';
 
 /** My Computer is a place in Explorer, not a folder on the disk. */
 export const COMPUTER = 'computer';
@@ -53,7 +54,7 @@ export function folderTree(os, { at, go }) {
     const walk = (id, level, trail) => {
       const sub = kids(id).filter((k) => !trail.includes(k)), key = [...trail, id].join('/'), wide = open.has(key) || (open.has(id) && level < 3 && trail.at(-1) !== ROOT);
       const row = h('div', { class: 'tree-row', role: 'treeitem', id: `tree-${el.dataset.n}-${rows.length}`, 'aria-level': level, 'aria-selected': 'false', 'aria-expanded': sub.length ? String(wide) : null, style: { paddingLeft: `${(level - 1) * 17 + 3}px` } },
-        h('span', { class: `twist${sub.length ? '' : ' none'}`, 'aria-hidden': 'true' }, sub.length ? (wide ? '−' : '+') : ''), icon(id === COMPUTER ? 'computer' : id === 'desktop' ? 'desktop' : iconFor(vfs.get(id)), 16), h('span', null, label(id)));
+        h('span', { class: `twist${sub.length ? '' : ' none'}`, 'aria-hidden': 'true' }, sub.length ? (wide ? '−' : '+') : ''), icon(id === COMPUTER ? 'computer' : id === 'desktop' ? 'desktop' : vfs.has(id) && isShared(vfs.get(id)) && settings.get('netSharing') && iconFor(vfs.get(id)) === 'folder' ? 'folder-shared' : iconFor(vfs.get(id)), 16), h('span', null, label(id)));
       rows.push({ id, key, row, sub: sub.length, wide });
       row.addEventListener('click', (e) => { if (e.target.closest('.twist') && sub.length) toggle(key, id, wide); else { go(id); el.focus(); } });
       if (wide) for (const k of sub) walk(k, level + 1, [...trail, id]);

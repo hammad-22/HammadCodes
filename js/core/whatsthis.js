@@ -6,6 +6,9 @@ import { openMenu } from './menu.js';
 const CONTROLS = 'input, select, textarea, button, [role="listbox"], [role="list"], [role="tab"], canvas, .display-monitor';
 /** Notes by label, without the colon or trailing dots. */
 export const NOTES = {
+  'Share this folder on the network': 'Lets the other computers of the workgroup open this folder. A hand under the folder shows that it is shared.',
+  'Share name': 'The name others see. It does not have to be the name of the folder.',
+  'Allow network users to change my files': 'Lets others change, add and delete files in this folder. Without it they can only open and copy them.',
   'Use game controllers': 'Lets a game controller press the keys that games and menus listen to. Turn it off if another program uses the controller.',
   'Installed game controllers': 'Shows the controllers your browser has found. A controller shows up once you press a button on it.',
   'Add': 'Starts the Add Hardware Wizard, which waits for a new controller.',

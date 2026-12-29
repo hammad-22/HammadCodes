@@ -24,6 +24,7 @@ export function installTweaks(os) {
   addEventListener('pointerdown', () => letters(false), true);
   follow('menuDelay', (v) => { timing.hover = v; });
   follow('thumbSize', (v) => root.style.setProperty('--thumb', `${v}px`));
+  follow('netSharing', (v) => root.toggleAttribute('data-unshared', !v));
   follow('shortcutMark', (v) => { root.dataset.mark = v; });
 
   const note = h('p', { class: 'desk-version', 'aria-hidden': 'true' }, 'Windows XP', h('br'), 'Version 5.1 (Hammad Shahid edition)');

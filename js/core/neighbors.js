@@ -21,10 +21,17 @@ export class Neighbors extends Emitter {
     if (m.type === 'bye') { if (this.others.delete(id)) this.emit('change'); return; } if (Number.isInteger(m.n) && m.n > 0 && m.n < 1000) { const was = this.others.get(id); const base = /^[A-Z0-9-]{1,15}$/.test(m.base) ? m.base : undefined; this.others.set(id, { n: m.n, base, born: Number.isFinite(m.born) ? m.born : Infinity, since: was?.since || Date.now() }); if (!was || was.n !== m.n || was.base !== base) this.emit('change'); }
     if (m.type === 'hello') { this.#say({ type: 'here' }); } if (m.type === 'hello' || m.type === 'here') { const n = this.n; this.#settle(); if (n !== this.n) this.emit('change'); }
     if (m.type === 'send' && (m.to === '*' || m.to === this.id)) { const ok = this.accept?.({ from: this.others.get(id) ? this.nameOf(this.others.get(id).n, this.others.get(id).base) : this.base(), text: str(m.text, 500), at: Date.now() }) === true; this.#say({ type: 'got', to: id, key: str(m.key, 20), ok }); }
+    if (m.type === 'ask' && m.to === this.id) this.#say({ type: 'got', to: id, key: str(m.key, 20), ok: this.serves?.() === true });
+    if ((m.type === 'use' || m.type === 'drop') && m.to === this.id) this.emit('word', { ...m, id });
     if (m.type === 'got' && m.to === this.id) this.waiting.get(m.key)?.(m.ok === true);
   }
   /** Sends a message to a window by its id. Resolves true when it was shown there. */
-  send(to, text, wait = 1500) { const key = Math.random().toString(36).slice(2, 12); return new Promise((res) => { const done = (ok) => { clearTimeout(timer); this.waiting.delete(key); res(ok); }, timer = setTimeout(() => done(false), wait); this.waiting.set(key, done); this.#say({ type: 'send', to, text: str(text, 500), key }); }); }
+  send(to, text, wait = 1500) { return this.#wait('send', to, text, wait); }
+  /** Asks a window whether it lets others open what is shared. */
+  ask(to, wait = 1500) { return this.#wait('ask', to, '', wait); }
+  /** Tells one window something that needs no answer. */
+  tell(type, to, more) { this.#say({ ...more, type, to }); }
+  #wait(type, to, text, wait) { const key = Math.random().toString(36).slice(2, 12); return new Promise((res) => { const done = (ok) => { clearTimeout(timer); this.waiting.delete(key); res(ok); }, timer = setTimeout(() => done(false), wait); this.waiting.set(key, done); this.#say({ type, to, text: str(text, 500), key }); }); }
   leave() { this.#say({ type: 'bye' }); this.away = true; this.others.clear(); }
   /** Tells the others this window's name again, after it changed. */
   renamed() { this.#say({ type: 'here' }); }
