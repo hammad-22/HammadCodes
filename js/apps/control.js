@@ -11,6 +11,7 @@ import { settings } from '../core/settings.js';
 import { storage } from '../core/storage.js';
 import { play } from '../core/sound.js';
 import { PICTURES, pictureOf, ownPicture, squarePicture } from '../core/avatars.js';
+import { errorReporting } from '../shell/faults.js';
 import { barred, panel } from '../core/policy.js';
 import { BAR_SIZES, CONTRAST, FONT_SIZES, isContrast } from '../shell/access.js';
 import { TRAY } from '../shell/taskbar.js';
@@ -388,7 +389,7 @@ register({
       } },
       { id: 'advanced', label: 'Advanced', build: () => {
         const part = (title, text, label, fn, name) => group(title, h('p', null, text), h('div', { class: 'button-row' }, btn(label, fn, name ? { 'aria-label': name } : {})));
-        return h('div', { class: 'display-tab' }, part('Performance', 'Visual effects of windows, menus and the desktop', 'Settings', () => performanceOptions(os, win), 'Performance settings'), part('User Profiles', 'Desktop settings related to your logon', 'Settings', () => launch('users'), 'User profile settings'), part('Startup and Recovery', 'How Windows starts, and what starts with it', 'Settings', () => launch('msconfig', { tab: 'boot' }), 'Startup settings'), h('div', { class: 'button-row' }, btn('Environment Variables', () => environmentVariables(os, win))));
+        return h('div', { class: 'display-tab' }, part('Performance', 'Visual effects of windows, menus and the desktop', 'Settings', () => performanceOptions(os, win), 'Performance settings'), part('User Profiles', 'Desktop settings related to your logon', 'Settings', () => launch('users'), 'User profile settings'), part('Startup and Recovery', 'How Windows starts, and what starts with it', 'Settings', () => launch('msconfig', { tab: 'boot' }), 'Startup settings'), h('div', { class: 'button-row' }, btn('Environment Variables', () => environmentVariables(os, win)), btn('Error Reporting', () => errorReporting(os, win))));
       } },
     ]);
     if (args.tab) t.show(args.tab); win.on('args', (a) => a.tab && t.show(a.tab));

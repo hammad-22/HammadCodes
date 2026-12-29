@@ -128,6 +128,7 @@ export const NOTES = {
   'Performance settings': 'Opens a list of the visual effects, so you can turn them on or off.',
   'User profile settings': 'Opens User Accounts.',
   'Startup settings': 'Opens the Boot page of the System Configuration Utility.',
+  'Error Reporting': 'Chooses what Windows shows when a program fails.',
   'Environment Variables': 'Shows the variables that the Command Prompt uses, and lets you add your own.',
   Month: 'Picks the month the calendar shows.',
   Year: 'Picks the year the calendar shows.',

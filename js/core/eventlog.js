@@ -42,7 +42,8 @@ export function watchEvents(os) {
   os.bus.on('failed', ({ name, error }) => events.add('application', 'error', 'Application Error', 1000, `Faulting application ${name}: ${error}`));
   addEventListener('online', () => events.add('system', 'info', 'Tcpip', 4201, 'The computer was connected to the network.'));
   addEventListener('offline', () => events.add('system', 'warning', 'Tcpip', 4202, 'The computer was disconnected from the network.'));
-  addEventListener('error', (e) => { if (e.message) events.add('application', 'error', 'Application Error', 1000, `Faulting script: ${e.message}`); });
-  addEventListener('unhandledrejection', (e) => events.add('application', 'error', 'Application Error', 1000, `Faulting script: ${e.reason?.message || e.reason}`));
+  // Until js/shell/faults.js is here, which tells the person too.
+  addEventListener('error', (e) => { if (e.message && !os.faults) events.add('application', 'error', 'Application Error', 1000, `Faulting script: ${e.message}`); });
+  addEventListener('unhandledrejection', (e) => { if (!os.faults) events.add('application', 'error', 'Application Error', 1000, `Faulting script: ${e.reason?.message || e.reason}`); });
   addEventListener('pagehide', () => events.save());
 }

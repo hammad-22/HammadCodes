@@ -74,6 +74,7 @@ export function launch(id, args = {}, { force = false } = {}) {
   const failed = (err, why = '') => {
     console.error(`${app.name} failed to start`, err);
     win.destroy();
+    if (!why && hooks.fault) { hooks.fault(app, err, args); return null; }
     host.os.bus.emit('failed', { name: app.name, error: err.message });
     host.os.dialogs.alert({ title: app.name, icon: 'error', text: `${app.name} could not start.${why}` });
     return null;

@@ -1,6 +1,7 @@
 // Builds the desktop and everything on it. main.js asks for this file only once
 // the boot screen is up, so that nothing in here delays the sign-in screen.
 import { startTasks } from '../apps/index.js';
+import { watchFaults } from './faults.js';
 import { hooks, warmUp } from '../core/registry.js';
 import { whatsThis } from '../core/whatsthis.js';
 import { createFileOps } from './fileops.js';
@@ -33,6 +34,7 @@ export function buildDesk(os) {
   os.saver = createScreensaver(os);
   os.taskbar = createTaskbar(os, $('taskbar'));
   os.startMenu = createStartMenu(os);
+  os.faults = watchFaults(os);
   os.desktop = createDesktop(os, $('icons'));
   os.desks = createDesks(os);
   const own = () => useChars(settings.get('eudc')).catch((err) => console.warn('The drawn characters could not be used.', err)); settings.on('eudc', own); own();
