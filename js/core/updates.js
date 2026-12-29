@@ -17,6 +17,7 @@ export async function check({ protocol = location.protocol, get = fetch, wait = 
 
 /** What was added, newest first. */
 export const HISTORY = [
+  ['2026-12-29', 'Type Case', 'A game: take printing blocks off the stack in pairs. Six layouts, every deal can be finished, with hints and undo. It is in Start, All Programs, Games.'],
   ['2026-12-29', 'Shared folders', 'Share a folder from its Properties and open it from another tab as \\\\COMPUTER\\Share. Computer Management shows who has what open. The Server service can stop it.'],
   ['2026-12-29', 'Workgroups', 'Open this Windows in two tabs and they see each other. The Network Setup Wizard names the computer and its workgroup, and NET SEND messages pop up in the other window.'],
   ['2026-12-29', 'Cheese Vault', 'A game: you are a mouse, and the crates are your walls. Push them around the cats until they turn into cheese. It is in Start, All Programs, Games.'],
