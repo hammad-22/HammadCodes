@@ -16,6 +16,9 @@ const pictures = {};
 for (const f of await readdir(join(root, 'assets/wallpapers'))) {
   if (f.endsWith('.webp')) pictures[`assets/wallpapers/${f}`] = `data:image/webp;base64,${await read(`assets/wallpapers/${f}`, 'base64')}`;
 }
+// Pictures that Hammad supplied for the local copy. local/ is not in the public repository, and without it the site keeps its own.
+for (const f of await readdir(join(root, 'local')).catch(() => [])) { const type = { webp: 'webp', jpg: 'jpeg' }[f.split('.').at(-1)]; if (type) pictures[`local/${f}`] = `data:image/${type};base64,${await read(`local/${f}`, 'base64')}`; }
+for (const f of await readdir(join(root, 'local/sounds')).catch(() => [])) if (f.endsWith('.wav')) pictures[`local/sounds/${f}`] = `data:audio/wav;base64,${await read(`local/sounds/${f}`, 'base64')}`; // named after the event
 pictures['assets/old/windows98.html'] = `data:text/html;base64,${await read('assets/old/windows98.html', 'base64')}`;
 
 for (const [tag, file, media] of [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"(?: media="([^"]+)")?>/g)]) {

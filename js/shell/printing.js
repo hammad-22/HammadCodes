@@ -31,7 +31,7 @@ export function installPrinting(os) {
     const name = `${(title || node.querySelector('h1, h2')?.textContent || 'Document').replace(/[\\/:*?"<>|]/g, ' ').replace(/\.\w{1,4}$/, '').trim().slice(0, 60) || 'Document'} (printed).txt`;
     try {
       const file = os.vfs.create('documents', { name, type: 'file', content: `${text}\n` }, { unique: true });
-      os.notify({ title: 'Printing complete', icon: 'print', text: `"${file.name}" is in My Documents. Click here to open it.`, action: () => os.files.open(file) });
+      os.notify({ title: 'Printing complete', icon: 'print', sound: 'print', text: `"${file.name}" is in My Documents. Click here to open it.`, action: () => os.files.open(file) });
     } catch (err) { os.dialogs.error(err.message, 'Print'); }
   }
   os.printText = (title, text) => os.print(h('article', { class: 'print-text' }, h('h1', null, title), h('pre', null, text)), title);

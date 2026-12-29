@@ -3,7 +3,7 @@ import { REFUSED, barred } from '../core/policy.js';
 import { settings } from '../core/settings.js';
 import { storage } from '../core/storage.js';
 import { loadImage } from '../core/util.js';
-import { resolveAsset } from '../core/pictures.js';
+import { BLISS, HILL, resolveAsset } from '../core/pictures.js';
 
 const A = 'assets/wallpapers/';
 const uri = (s) => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
@@ -17,6 +17,7 @@ const EMBER = abstract(['#1a100c', '#3a1a0c', '#1c1310', '#0b0706'], '#ff7a1a', 
 
 export const WALLPAPERS = [
   { id: 'none', name: '(None)' },
+  ...(BLISS ? [{ id: 'bliss', name: 'Bliss', wide: ['local/bliss-1920.webp', 'local/bliss-3840.jpg'], tall: 'local/bliss-portrait.webp', thumb: 'local/bliss-thumb.webp' }] : []),
   { id: 'meadow', name: 'Meadow', wide: [`${A}meadow-1920.webp`, `${A}meadow-3840.webp`], tall: `${A}meadow-portrait.webp`, thumb: `${A}meadow-thumb.webp` },
   { id: 'golden', name: 'Golden Hour', wide: [`${A}golden-2560.webp`, `${A}golden-2560.webp`], tall: `${A}golden-portrait.webp`, thumb: `${A}golden-thumb.webp` },
   { id: 'night', name: 'Clear Night', wide: [`${A}night-2560.webp`, `${A}night-2560.webp`], tall: `${A}night-portrait.webp`, thumb: `${A}night-thumb.webp` },
@@ -28,6 +29,9 @@ export const WALLPAPERS = [
 export function createWallpaper(el, os) {
   let custom = storage.read('wallpaper-image', null, (v) => typeof v === 'string' && v.startsWith('data:image/'));
 
+  // Somebody who still has the hill this Windows used to start with gets Bliss, once.
+  if (BLISS && !storage.has('bliss')) { storage.write('bliss', true); if (settings.get('wallpaper') === 'meadow') settings.set('wallpaper', 'bliss'); }
+
   let covered = null; // the picture of the slide show, over the background that was chosen
   const cover = (src) => { if (covered === src) return; covered = src; apply(); };
   const paperOf = (i) => { const own = settings.get('deskPapers')[i]; return own === 'same' ? settings.get('wallpaper') : own; };
@@ -35,7 +39,7 @@ export function createWallpaper(el, os) {
   const current = () => (settings.get('deskTools') ? paperOf(os.wm.desk) : settings.get('wallpaper'));
   function source(id = current()) {
     if (id === 'custom') return custom ? { css: `url("${custom}")`, thumb: `url("${custom}")` } : null;
-    const w = WALLPAPERS.find((x) => x.id === id);
+    const w = WALLPAPERS.find((x) => x.id === (id === 'bliss' ? HILL : id));
     if (!w || id === 'none') return null;
     if (w.css) return { css: w.css, thumb: w.css };
     const tall = innerHeight > innerWidth * 1.15;

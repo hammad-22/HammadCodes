@@ -1,13 +1,14 @@
 // Take a tour of Windows XP: five short pages, each with things to try.
+import { HILL } from '../core/pictures.js';
 import { launch } from '../core/registry.js';
 import { h } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { person } from '../content.js';
 
 const PAGES = [
-  { id: 'welcome', name: 'Welcome', icon: 'logo', wall: 'meadow', title: 'Take a tour of Windows XP', text: [`This desktop is ${person.name}'s portfolio. Everything on it works: open windows, move them, save files and play games.`, 'The tour takes about a minute. You can leave at any time.'], tries: [] },
+  { id: 'welcome', name: 'Welcome', icon: 'logo', wall: HILL, title: 'Take a tour of Windows XP', text: [`This desktop is ${person.name}'s portfolio. Everything on it works: open windows, move them, save files and play games.`, 'The tour takes about a minute. You can leave at any time.'], tries: [] },
   { id: 'work', name: 'The work', icon: 'projects', wall: 'golden', title: 'See the work', text: ['The resume lists experience, skills and education, and it prints on paper.', 'My Projects shows Emulsion, RentBack and Foreman.'], tries: [['Open the resume', 'resume'], ['Open My Projects', 'projects'], ['Get in touch', 'contact']] },
-  { id: 'desktop', name: 'Get around', icon: 'desktop', wall: 'meadow', title: 'Find your way around', text: ['The Start menu opens every program. Right-click a program there to pin it or put it on Quick Launch.', 'Right-click the desktop, a file or a window title to see what else you can do.'], tries: [['Open the Start menu', '#start'], ['Look in My Computer', 'explorer', { folder: 'computer' }], ['Search for something', 'search']] },
+  { id: 'desktop', name: 'Get around', icon: 'desktop', wall: HILL, title: 'Find your way around', text: ['The Start menu opens every program. Right-click a program there to pin it or put it on Quick Launch.', 'Right-click the desktop, a file or a window title to see what else you can do.'], tries: [['Open the Start menu', '#start'], ['Look in My Computer', 'explorer', { folder: 'computer' }], ['Search for something', 'search']] },
   { id: 'play', name: 'Play', icon: 'orbit', wall: 'night', title: 'Take a break', text: ['There are two pinball tables, Minesweeper and four card games. Windows Media Player has music that plays right here.', 'High scores stay in this browser.'], tries: [['Play Deep Orbit Pinball', 'orbit'], ['Play Spider Solitaire', 'spider'], ['Listen to music', 'media']] },
   { id: 'yours', name: 'Make it yours', icon: 'display', wall: 'golden', title: 'Make it yours', text: ['Pick a background, a color scheme or the Windows Classic style. Try the 3D Pipes screen saver.', 'Your choices are saved in this browser only. You can put everything back in Display Properties.'], tries: [['Change the background', 'display', { tab: 'desktop' }], ['Choose a screen saver', 'display', { tab: 'saver' }], ['Open Control Panel', 'control']] },
 ];

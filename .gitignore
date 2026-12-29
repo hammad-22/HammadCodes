@@ -3,3 +3,5 @@ dist/
 test-results/
 playwright-report/
 .DS_Store
+# Files Hammad supplied for the local copy. They are not ours to publish.
+local/

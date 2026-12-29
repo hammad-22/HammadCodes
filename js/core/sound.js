@@ -192,9 +192,11 @@ const SOUNDS = {
 export const SOUND_NAMES = Object.keys(SOUNDS);
 
 /** The events in Sounds and Audio Devices. `file` spots the matching file among the ones a visitor picks. */
+SOUNDS.asterisk = SOUNDS.print = SOUNDS.notify;
 export const SOUND_EVENTS = [
+  ['asterisk', 'Asterisk', /xp error|asterisk/i],
   ['batteryCritical', 'Critical Battery Alarm', /battery critical/i], ['error', 'Critical Stop', /critical/i], ['ding', 'Default Beep', /\bding|default/i], ['disconnect', 'Device Disconnect', /hardware remove|disconnect/i], ['connect', 'Device Connect', /hardware insert|connect/i], ['recycle', 'Empty Recycle Bin', /recycle/i], ['warning', 'Exclamation', /exclamation/i], ['shutdown', 'Exit Windows', /shut ?down/i],
-  ['batteryLow', 'Low Battery Alarm', /battery low/i], ['minimize', 'Minimize', /minimize/i], ['message', 'Messenger: Message Arrives', /type\.|message/i], ['nudge', 'Messenger: Nudge', /nudge/i], ['question', 'Question', /question/i], ['restore', 'Restore', /restore/i], ['click', 'Start Navigation', /navigation|\bstart\.|\bclick/i], ['startup', 'Start Windows', /start ?up/i], ['notify', 'System Notification', /balloon|notif/i], ['logoff', 'Windows Logoff', /log ?off/i], ['logon', 'Windows Logon', /log ?on/i],
+  ['batteryLow', 'Low Battery Alarm', /battery low/i], ['minimize', 'Minimize', /minimize/i], ['message', 'Messenger: Message Arrives', /type\.|message/i], ['nudge', 'Messenger: Nudge', /nudge/i], ['print', 'Print Complete', /print/i], ['question', 'Question', /question/i], ['restore', 'Restore', /restore/i], ['click', 'Start Navigation', /navigation|\bstart\.|\bclick/i], ['startup', 'Start Windows', /start ?up/i], ['notify', 'System Notification', /balloon|notif/i], ['logoff', 'Windows Logoff', /log ?off/i], ['logon', 'Windows Logon', /log ?on/i],
 ].map(([id, name, file]) => ({ id, name, file }));
 
 // A visitor's own file for an event, decoded on first use.
@@ -202,9 +204,11 @@ const decoded = new Map();
 userSounds.on('change', (id) => { if (id) decoded.delete(id); else decoded.clear(); });
 /** Rejects when the browser cannot read the file as sound. */
 export function decode(bytes) { const C = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext; return new C(1, 1, 44100).decodeAudioData(bytes.slice(0)); }
-function playFile(id, { bytes }) {
-  if (!decoded.has(id)) decoded.set(id, decode(bytes).catch(() => null));
-  decoded.get(id).then((buffer) => {
+/** Hammad's own XP sound for an event, in local copies only (see tools/bundle.mjs). */
+const supplied = (id) => globalThis.XP_ASSETS?.[`local/sounds/${id}.wav`];
+function playFile(key, id, read) {
+  if (!decoded.has(key)) decoded.set(key, read().then(decode).catch(() => null));
+  decoded.get(key).then((buffer) => {
     if (!buffer) { SOUNDS[id](bus('events')); return; }
     const src = ctx.createBufferSource(); src.buffer = buffer; src.connect(bus('events')); src.start(0, 0, 30);
   });
@@ -224,10 +228,10 @@ export function play(name, { always = false, as = null } = {}) {
   if (!ensure() || level() === 0) return false;
   const now = performance.now();
   if (now - (lastPlayed.get(name) ?? -1e9) < 45) return false; // overlapping repeats add noise, not information
-  if (name === 'logon' && now - (lastPlayed.get('startup') ?? -1e9) < 1200) return false; // the first click woke the startup sound
+  if (!always && name === 'logon' && now - (lastPlayed.get('startup') ?? -1e9) < 1200) return false; // the first click woke the startup sound
   lastPlayed.set(name, now);
   if (ctx.state !== 'running') ctx.resume?.().catch(() => {});
-  try { const own = !as && userSounds.files.get(name), built = SOUNDS[as || settings.get('soundMap')[name]] || SOUNDS[name]; if (own) playFile(name, own); else built(bus('events')); } catch { return false; }
+  try { const own = !as && userSounds.files.get(name), other = as || settings.get('soundMap')[name], id = SOUNDS[other] ? other : name; if (own) playFile(name, name, async () => own.bytes); else if (supplied(id)) playFile(`local ${id}`, id, async () => (await fetch(supplied(id))).arrayBuffer()); else SOUNDS[id](bus('events')); } catch { return false; }
   return true;
 }
 

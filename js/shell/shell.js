@@ -214,7 +214,7 @@ export function createShell(os) {
     const wake = (e) => { e.preventDefault(); if (settings.get('standbyWelcome')) { welcome(); return; } enter('desktop'); os.desktop.layout(); os.taskbar.render(); refocus(); os.saver.poke(); };
     scope.timeout(() => { scope.on(window, 'keydown', (e) => { if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) wake(e); }); scope.on(screen, 'pointerdown', wake); }, 300);
   }
-  async function logOff() { if (state === 'desktop' && (await leave('Saving your settings...', 'logoff', 900)) && !(!isOwner && become(null, 'welcome'))) welcome(); }
+  async function logOff() { if (state === 'desktop' && (await leave('Saving your settings...', 'logoff', isOwner ? 900 : 2100)) && !(!isOwner && become(null, 'welcome'))) welcome(); }
   async function hibernate() { if (state === 'desktop' && (await leave('Windows is hibernating...', 'shutdown', 1200, true))) halted(); }
   function halted() {
     const on = h('button', { type: 'button', class: 'power-on', onclick: () => boot() }, icon('shutdown', 48), h('span', null, 'Turn on'));

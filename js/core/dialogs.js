@@ -41,7 +41,7 @@ export function createDialogs(os) {
   const button = (label, onclick, props = {}) => h('button', { type: 'button', class: 'btn', onclick, 'data-key': accessKey(label), ...props }, accessLabel(label));
 
   function message({ title = 'Windows', icon: ic = 'info', text, content, buttons = [{ label: 'OK', value: true }], cancel, owner, sound }) {
-    const cue = sound ?? { error: 'error', warning: 'warning', question: 'question', info: 'notify', recycle: 'warning' }[ic];
+    const cue = sound ?? { error: 'error', warning: 'warning', question: 'question', info: 'asterisk', recycle: 'warning' }[ic];
     if (cue) play(cue);
     if (ic === 'error' || ic === 'warning') os.bus.emit('message', { type: ic, title, text });
     return modal({

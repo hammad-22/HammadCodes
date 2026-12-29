@@ -1,10 +1,12 @@
 // Desktop themes: a name for a set of looks that go together.
 
+import { HILL } from './pictures.js';
+
 /** The settings a theme carries. */
 export const THEME_KEYS = ['theme', 'wallpaper', 'wallpaperFit', 'desktopColor', 'screensaver', 'pointerScheme'];
 const make = (id, name, ...v) => ({ id, name, values: Object.fromEntries(THEME_KEYS.map((k, i) => [k, v[i]])) });
 export const THEMES = [
-  make('xp', 'Windows XP', 'harbor', 'meadow', 'fill', '#3a6ea8', 'logo', 'xp'),
+  make('xp', 'Windows XP', 'harbor', HILL, 'fill', '#3a6ea8', 'logo', 'xp'),
   make('classic', 'Windows Classic', 'classic', 'none', 'fill', '#3a6ea5', 'mystify', 'xp'),
   make('golden', 'Golden Hour', 'meadow', 'golden', 'fill', '#7a4a2a', 'bokeh', 'xp'),
   make('royale', 'Media Center', 'royale', 'current', 'fill', '#1d55ad', 'mystify', 'xp'),
