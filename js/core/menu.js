@@ -157,7 +157,7 @@ function place(el, where) {
 }
 
 /** Builds a menu bar. `spec()` returns [{ label, items }] and is read on every open. */
-export function menuBar(spec, scope) {
+export function menuBar(spec, scope, className = '') {
   const bar = h('div', { class: 'menubar', role: 'menubar', 'aria-label': 'Application menu' });
   const tops = spec();
   let active = -1;
@@ -184,7 +184,7 @@ export function menuBar(spec, scope) {
     if (active < 0) returnTo = bar.contains(document.activeElement) ? bar._return || buttons[i] : document.activeElement;
     const keep = returnTo;
     openMenu(() => resolveItems(spec()[i].items), { anchor: buttons[i], side: 'below' }, {
-      label: parseLabel(tops[i].label).text, opener: keep, ignore: bar, focus: first ? 'first' : true,
+      label: parseLabel(tops[i].label).text, opener: keep, ignore: bar, className, focus: first ? 'first' : true,
       onSide: (d) => open(beside(i, d), true),
       onClose: () => { buttons[i].setAttribute('aria-expanded', 'false'); if (active === i) active = -1; },
     });

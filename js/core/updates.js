@@ -17,6 +17,7 @@ export async function check({ protocol = location.protocol, get = fetch, wait = 
 
 /** What was added, newest first. */
 export const HISTORY = [
+  ['2026-12-29', 'MS-DOS Editor', 'Type edit in the Command Prompt for the blue text editor, with two windows, nine files and colors of your choice.'],
   ['2026-12-29', 'Group Policy', 'Run gpedit.msc to take things off the Start menu, keep programs from opening, or show a message before anyone logs on.'],
   ['2026-12-29', 'Slide Stack', 'A new game: take matching slides off a stack, two at a time. Four stacks and 9,999 numbered games, every one of which can be cleared. It is in Start, Games.'],
   ['2026-12-29', 'Accessibility Wizard', 'Answer a few questions to set up larger text, wider scroll bars, High Contrast in four schemes and help with the keyboard and mouse. It is in Accessories, Accessibility.'],

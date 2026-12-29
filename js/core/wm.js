@@ -255,7 +255,7 @@ export class Win extends Emitter {
   keys(map) { this.#keys = { ...this.#keys, ...map }; }
 
   setMenu(spec) {
-    const bar = menuBar(spec, this.scope); if (this.branded) bar.append(h('span', { class: 'menu-flag', 'aria-hidden': 'true' }, icon('logo', 24)));
+    const bar = menuBar(spec, this.scope, this.menuClass); if (this.branded) bar.append(h('span', { class: 'menu-flag', 'aria-hidden': 'true' }, icon('logo', 24)));
     if (this.#menubar) this.#menubar.replaceWith(bar); else this.titlebar.after(bar);
     this.#menubar = bar;
     return bar;

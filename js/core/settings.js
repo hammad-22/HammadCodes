@@ -334,6 +334,7 @@ const SCHEMA = {
   magBand: [false, bool],
   magBandLevel: [2, oneOf(2, 3, 4)],
   soundSentry: [false, bool],
+  dosEdit: [{ tab: 8, colors: {} }, (v) => record(v) && Number.isInteger(v.tab) && v.tab >= 1 && v.tab <= 16 && record(v.colors) && Object.entries(v.colors).every(([k, c]) => ['text', 'pick', 'menu', 'here', 'status'].includes(k) && Array.isArray(c) && c.length === 2 && c[0] !== c[1] && c.every((n) => Number.isInteger(n) && n >= 0 && n <= 15))],
   policies: [{}, (v) => record(v) && Object.keys(v).length <= 60 && Object.entries(v).every(([k, p]) => /^[a-zA-Z]{2,30}$/.test(k) && record(p) && ['on', 'off'].includes(p.state) && (p.value === undefined || (typeof p.value === 'string' && p.value.length <= 1000)))],
   barSize: ['normal', oneOf('normal', 'large', 'xlarge')],
   contrastScheme: ['contrast', oneOf('contrast', 'contrast-white', 'contrast-1', 'contrast-2')],
