@@ -17,6 +17,7 @@ export async function check({ protocol = location.protocol, get = fetch, wait = 
 
 /** What was added, newest first. */
 export const HISTORY = [
+  ['2026-12-29', 'Recovery Console', 'Press F8 while Windows starts and choose Recovery Console for a text screen that lists files, changes services and repairs how Windows starts.'],
   ['2026-12-29', 'MS-DOS Editor', 'Type edit in the Command Prompt for the blue text editor, with two windows, nine files and colors of your choice.'],
   ['2026-12-29', 'Group Policy', 'Run gpedit.msc to take things off the Start menu, keep programs from opening, or show a message before anyone logs on.'],
   ['2026-12-29', 'Slide Stack', 'A new game: take matching slides off a stack, two at a time. Four stacks and 9,999 numbered games, every one of which can be cleared. It is in Start, Games.'],

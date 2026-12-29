@@ -6,6 +6,7 @@ export const START_MODES = [
   { id: 'cmd', name: 'Safe Mode with Command Prompt', text: 'The same, but with Command Prompt in place of the desktop.' },
   { id: 'good', name: 'Last Known Good Configuration (your most recent settings that worked)', text: 'Puts the settings back to how they were when you last signed in. Your files stay as they are.' },
   { id: 'normal', name: 'Start Windows Normally', text: 'Starts Windows with everything turned on.' },
+  { id: 'console', name: 'Recovery Console', text: 'A text screen with commands for files, services and how Windows starts.' },
   { id: 'reboot', name: 'Reboot', text: 'Starts the computer again.' },
 ];
 

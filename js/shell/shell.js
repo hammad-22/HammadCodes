@@ -70,6 +70,7 @@ export function createShell(os) {
     const menu = advancedMenu(scope, async (id) => {
       if (state !== 'advanced') return;
       if (id === 'reboot') { boot(); return; }
+      if (id === 'console') { const [{ recoveryScreen }] = await Promise.all([import('./recovery.js'), os.ready]); if (state !== 'advanced') return; enter('console'); const c = recoveryScreen(scope, os, () => { if (state === 'console') boot(); }); screen.replaceChildren(c.box); c.start(); return; }
       if (id === 'good') { const old = storage.read('lastgood', null), { mailItems } = storage.read('settings', {}); if (storage.write('settings', { ...old, ...(mailItems ? { mailItems } : {}) })) os.reload('Last Known Good Configuration'); return; }
       setMode(id); if (id !== 'normal') events.add('system', 'info', 'EventLog', 6009, 'Windows was started in Safe Mode.');
       welcome(); play('startup');
