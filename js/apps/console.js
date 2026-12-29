@@ -5,7 +5,9 @@ import { h, formatBytes } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { ROOT, TRASH } from '../core/vfs.js';
 import { ROOM } from '../shell/properties.js';
-import { guestIsOn } from '../core/account.js';
+import { guestIsOn, isAdmin, isOwner, shortName } from '../core/account.js';
+import { LIST, accounts, user as signedIn } from '../core/storage.js';
+import { TYPES, badName, create, change } from '../core/accounts.js';
 import { settings } from '../core/settings.js';
 import { badShareName, serving, setShare, shares, uses } from '../core/shares.js';
 import { neighbors } from '../core/neighbors.js';
@@ -26,8 +28,8 @@ const NODES = [
 ].map(([id, up, name, ic, show]) => ({ id, up, name, ic, show }));
 const node = (id) => NODES.find((n) => n.id === id), kids = (id) => NODES.filter((n) => n.up === id), depth = (n) => (n.up ? depth(node(n.up)) + 1 : 1);
 
-const USERS = [{ name: person.name.split(' ')[0], full: person.name, about: 'Computer administrator', groups: ['Administrators', 'Users'] }, { name: 'Guest', full: '', about: 'Built-in account for guest access to the computer', groups: ['Guests'], get off() { return !guestIsOn(settings); } }];
-const GROUPS = [['Administrators', 'Administrators have complete access to the computer'], ['Guests', 'Guests have the same access as members of the Users group by default'], ['Users', 'Users can run most programs']].map(([name, about]) => ({ name, about, members: USERS.filter((u) => u.groups.includes(name)).map((u) => u.name) }));
+const USERS = () => [{ id: null, name: person.name.split(' ')[0], full: person.name, about: 'Computer administrator', groups: ['Administrators', 'Users'] }, { name: 'Guest', full: '', about: 'Built-in account for guest access to the computer', groups: ['Guests'], off: !guestIsOn(settings) }, ...accounts().map((a) => ({ id: a.id, name: a.name, full: a.name, about: TYPES[a.type], type: a.type, pass: !!a.pass, groups: a.type === 'admin' ? ['Administrators', 'Users'] : ['Users'] }))];
+const GROUPS = () => [['Administrators', 'Administrators have complete access to the computer'], ['Guests', 'Guests have the same access as members of the Users group by default'], ['Users', 'Users can run most programs']].map(([name, about]) => ({ name, about, members: USERS().filter((u) => u.groups.includes(name)).map((u) => u.name) }));
 
 /** A list with columns. open(row) answers Enter and a double click, menu(row) a right click. */
 function listing(win, os, { label, heads, rows, widths, open, menu, none = () => [], start = 0 }) {
@@ -53,14 +55,14 @@ register({
 
     // ---- The pages this console has of its own ----
     const facts = (title, ic, name, list) => os.dialogs.modal({ title: `${title} Properties`, owner: win, width: 360, build(w, done) { w.body.append(h('div', { class: 'prop-sheet tool-pad' }, h('div', { class: 'prop-head' }, icon(ic, 32), h('strong', null, name)), h('dl', null, list.map(([k, v]) => h('div', { class: 'prop-row' }, h('dt', null, k), h('dd', null, v))))), h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn', 'data-autofocus': '', onclick: () => done(true) }, 'OK'))); } });
-    const user = person.name.split(' ')[0], ago = (t) => { const n = Math.max(0, Math.floor((Date.now() - t) / 1000)); return [n / 3600, n / 60 % 60, n % 60].map((v) => String(Math.floor(v)).padStart(2, '0')).join(':'); }, again = { label: 'Re&fresh', shortcut: 'F5', action: () => redo() };
+    const user = shortName, ago = (t) => { const n = Math.max(0, Math.floor((Date.now() - t) / 1000)); return [n / 3600, n / 60 % 60, n % 60].map((v) => String(Math.floor(v)).padStart(2, '0')).join(':'); }, again = { label: 'Re&fresh', shortcut: 'F5', action: () => redo() };
     /** A share's own sheet: its description, and what others may do in it. */
     const shareSheet = (of) => os.dialogs.modal({ title: `${of.name} Properties`, owner: win, width: 360, build(w, done) {
       const id = (k) => `sh-${w.id}-${k}`, name = h('input', { class: 'field', id: id('n'), type: 'text', value: of.name, maxLength: 80, autocomplete: 'off', spellcheck: false }), note = h('input', { class: 'field', id: id('d'), type: 'text', value: of.note, maxLength: 48, autocomplete: 'off' }), may = h('input', { type: 'checkbox', checked: of.change }), err = h('p', { class: 'field-error', role: 'alert', style: { whiteSpace: 'pre-line' } });
       const form = h('form', { class: 'share-form' }, h('div', { class: 'prop-sheet tool-pad' }, h('div', { class: 'prop-head' }, icon('folder-shared', 32), h('strong', null, of.name)), h('label', { for: id('n') }, 'Share name:'), name, h('label', { for: id('d') }, 'Description:'), note, h('dl', null, h('div', { class: 'prop-row' }, h('dt', null, 'Folder path:'), h('dd', null, of.path))), h('label', { class: 'check-row' }, may, ' Allow network users to change my files'), err), h('div', { class: 'button-row' }, h('button', { type: 'submit', class: 'btn' }, 'OK'), h('button', { type: 'button', class: 'btn', onclick: () => done(null) }, 'Cancel')));
       form.addEventListener('submit', (e) => { e.preventDefault(); const bad = badShareName(vfs, name.value, of.id); if (bad) { err.textContent = bad; name.focus(); return; } setShare(vfs, of.id, { name: name.value, note: note.value, change: may.checked }); done(true); }); name.dataset.autofocus = ''; w.body.append(form);
     } });
-    const sure = (text) => os.dialogs.confirm({ title: 'Shared Folders', owner: win, icon: 'warning', text });
+    const tried = (fn) => { try { fn(); } catch (e) { os.dialogs.error(e.message, 'Local Users and Groups', win); } }, sure = (text) => os.dialogs.confirm({ title: 'Shared Folders', owner: win, icon: 'warning', text });
     const PAGES = {
       shares(start) {
         const open = ({ of }) => shareSheet(of), fresh = { label: '&New File Share...', action: () => launch('shrpubw') }, using = uses().list();
@@ -75,13 +77,14 @@ register({
         const close = async ({ of }) => { if (await sure(`Are you sure you wish to close ${of.path}?`)) uses().close(of); }, every = { label: '&Disconnect All Open Files', disabled: !uses().list().length, action: async () => { if (await sure('Are you sure you wish to close all open files?')) uses().closeAll(); } };
         return listing(win, os, { label: 'Open Files', start, heads: ['Open File', 'Accessed By', 'Type', '# Locks', 'Open Mode'], widths: 'minmax(170px, 2fr) minmax(80px, 1fr) 64px 56px 90px', open: close, none: () => [every, again], rows: uses().list().map((x) => ({ of: x, icon: x.file ? 'file' : 'folder', cells: [x.path, user, 'Windows', x.file && x.write ? '1' : '0', x.file && x.write ? 'Write+Read' : 'Read'] })), menu: (r) => [{ label: '&Close Open File', bold: true, action: () => close(r) }, { sep: true }, every, again] });
       },
-      users() {
-        const open = ({ of }) => facts(of.name, 'users', of.name, [['Full name:', of.full || 'None'], ['Description:', of.about], ['Account is disabled:', of.off ? 'Yes' : 'No'], ['Password:', 'None'], ['Member of:', of.groups.join(', ')]]);
-        return listing(win, os, { label: 'Users', heads: ['Name', 'Full Name', 'Description'], widths: 'minmax(90px, 1fr) minmax(90px, 1fr) minmax(120px, 2fr)', open, rows: USERS.map((u) => ({ of: u, icon: 'users', cells: [u.name, u.full, u.about] })), menu: (r) => [{ label: '&Change Picture...', disabled: !!r.of.off, action: () => launch('users', { page: 'picture' }) }, { sep: true }, { label: 'P&roperties', bold: true, shortcut: 'Enter', action: () => open(r) }] });
+      users(start) {
+        const open = ({ of }) => facts(of.name, 'users', of.name, [['Full name:', of.full || 'None'], ['Description:', of.about], ['Account is disabled:', of.off ? 'Yes' : 'No'], ['Password:', of.pass ? 'Set' : 'None'], ['Member of:', of.groups.join(', ')]]), made = (r) => !!r.of.id && isAdmin;
+        const fresh = { label: '&New User...', disabled: !isAdmin, action: async () => { const name = await os.dialogs.prompt({ title: 'New User', owner: win, icon: 'users', text: 'User name:', value: '', ok: 'Create', validate: (v) => badName(v) }); if (name) tried(() => create(name, 'limited')); } }, rename = async ({ of }) => { const name = await os.dialogs.prompt({ title: 'Rename', owner: win, icon: 'users', text: `New name for ${of.name}:`, value: of.name, ok: 'OK', validate: (v) => badName(v, of.id) }); if (name) tried(() => change(of.id, { name })); };
+        return listing(win, os, { label: 'Users', start, heads: ['Name', 'Full Name', 'Description'], widths: 'minmax(90px, 1fr) minmax(90px, 1fr) minmax(120px, 2fr)', open, none: () => [fresh, { sep: true }, again], rows: USERS().map((u) => ({ of: u, icon: 'users', cells: [u.name, u.full, u.about] })), menu: (r) => [{ label: '&Set Password...', disabled: !made(r), action: () => launch('users', { page: 'password', id: r.of.id }) }, { label: '&Change Picture...', disabled: !(made(r) || (r.of.id === null && isOwner)), action: () => launch('users', { page: 'picture', ...(r.of.id ? { id: r.of.id } : {}) }) }, { sep: true }, { label: '&Delete', disabled: !made(r) || r.of.id === signedIn?.id, action: () => launch('users', { page: 'delete', id: r.of.id }) }, { label: 'Rena&me', disabled: !made(r), action: () => rename(r) }, { sep: true }, fresh, again, { sep: true }, { label: 'P&roperties', bold: true, shortcut: 'Enter', action: () => open(r) }] });
       },
-      groups() {
+      groups(start) {
         const open = ({ of }) => facts(of.name, 'users', of.name, [['Description:', of.about], ['Members:', of.members.join(', ') || 'None']]);
-        return listing(win, os, { label: 'Groups', heads: ['Name', 'Description'], widths: 'minmax(110px, 1fr) minmax(150px, 2.5fr)', open, rows: GROUPS.map((g) => ({ of: g, icon: 'users', cells: [g.name, g.about] })), menu: (r) => [{ label: 'P&roperties', bold: true, shortcut: 'Enter', action: () => open(r) }] });
+        return listing(win, os, { label: 'Groups', start, heads: ['Name', 'Description'], widths: 'minmax(110px, 1fr) minmax(150px, 2.5fr)', open, rows: GROUPS().map((g) => ({ of: g, icon: 'users', cells: [g.name, g.about] })), menu: (r) => [{ label: 'P&roperties', bold: true, shortcut: 'Enter', action: () => open(r) }] });
       },
       disks() {
         const used = Math.min(ROOM, vfs.size(ROOT) + vfs.size(TRASH)), free = ROOM - used, open = () => launch('explorer', { folder: ROOT }), props = () => os.files.properties(ROOT);
@@ -98,7 +101,7 @@ register({
       const scope = pane, body = side, mine = { body, scope, setTitle() {}, setMenu(fn) { menus = { of: fn }; }, keys(map) { keys.push(...Object.keys(map)); win.keys(map); }, on: (t, fn) => scope.on(win, t, fn) };
       getApp(id).open(new Proxy(win, { get: (w, k) => { if (Object.hasOwn(mine, k)) return mine[k]; const v = w[k]; return typeof v === 'function' ? v.bind(w) : v; }, set: (w, k, v) => { w[k] = v; return true; } }), { ...more, inside: true }, os);
     }
-    let page = null; const LIVE = ['shares', 'sessions', 'openfiles'];
+    let page = null; const PEOPLE = ['users', 'groups'], LIVE = ['shares', 'sessions', 'openfiles', ...PEOPLE];
     /** Draws the open list again, and keeps the place in it. */
     function redo() { if (!LIVE.includes(at)) return; const mine = side.contains(document.activeElement); show(page?.at); if (mine) side.querySelector('[role=listbox]').focus(); }
     function show(start = 0) {
@@ -107,7 +110,7 @@ register({
       else {
         const l = n.show ? PAGES[n.show.page](start) : listing(win, os, { label: n.name, heads: ['Name'], widths: '1fr', rows: kids(at).map((k) => ({ id: k.id, icon: k.ic, cells: [k.name] })), open: (r) => { go(r.id); side.querySelector('[role=listbox]')?.focus(); }, menu: (r) => [{ label: '&Open', bold: true, action: () => go(r.id) }] });
         page = l; side.append(l.grid); menus = { list: l.actions };
-        if (LIVE.includes(at)) {
+        if (PEOPLE.includes(at)) { pane.on(window, 'xp-accounts', redo); pane.on(window, 'storage', (e) => e.key === LIST && redo()); pane.on(settings, 'guestAccount', redo); keys.push('F5'); win.keys({ F5: redo }); } else if (LIVE.includes(at)) {
           for (const [from, what] of [[vfs, 'change'], [uses(), 'change'], [neighbors(), 'change'], [settings, 'netSharing'], [services, 'server']]) pane.on(from, what, redo); keys.push('F5'); win.keys({ F5: redo });
           if (!serving()) side.prepend(h('p', { class: 'mmc-note' }, 'File sharing is off on this computer, so nobody can open these folders.'));
           if (at === 'sessions') { const rows = uses().sessions(); pane.interval(() => [...side.querySelectorAll('[role=option]')].forEach((e, i) => { if (rows[i]) e.children[4].textContent = ago(rows[i].at); }), 1000); }

@@ -3,6 +3,7 @@
 // can lock themselves out for good.
 import { settings } from './settings.js';
 import { hooks } from './registry.js';
+import { isAdmin } from './account.js';
 
 const set = (id) => settings.get('policies')[id] || {}, safe = () => document.documentElement.classList.contains('safe-mode');
 /** Whether a policy is Enabled and counts now. */
@@ -16,12 +17,14 @@ export const exeOf = (id = '') => EXE[id] ?? `${id}.exe`;
 
 /** The windows of Control Panel. js/apps/control.js fills it in. */
 export const panel = new Set(['control']);
+/** What a limited account may not open. */
+const ADMIN = ['gpedit', 'msconfig', 'restore', 'programs', 'components', 'hdwwiz', 'addprinter', 'netsetup', 'shrpubw'];
 const ONE = { run: 'noRun', display: 'noDisplay', cmd: 'noCmd', regedit: 'noRegedit', taskmgr: 'noTaskMgr' };
 const SAID = { cmd: 'The command prompt has been disabled by your administrator.', regedit: 'Registry editing has been disabled by your administrator.', taskmgr: 'Task Manager has been disabled by your administrator.', display: 'Your system administrator disabled the launching of the Display Control Panel.' };
 export const REFUSED = 'This operation has been cancelled due to restrictions in effect on this computer. Please contact your system administrator.';
 /** Why a program may not open, or ''. Group Policy itself always opens. */
 export function refusal(id) {
-  if (id === 'gpedit') return ''; if (ONE[id] && barred(ONE[id])) return SAID[id] || REFUSED;
+  if (!isAdmin && ADMIN.includes(id)) return 'You must have a computer administrator account to do this. Ask somebody who has one, or switch to that account.'; if (id === 'gpedit') return ''; if (ONE[id] && barred(ONE[id])) return SAID[id] || REFUSED;
   if (panel.has(id) && barred('noControl')) return REFUSED;
   return wording('noPrograms').toLowerCase().split(/[\s,;]+/).includes(exeOf(id)) && id !== 'explorer' ? REFUSED : '';
 }

@@ -1,4 +1,5 @@
 // The disk a new visitor starts with.
+import { user } from './storage.js';
 import { ROOT, TRASH } from './vfs.js';
 import { projects, links, resumeText, experience } from '../content.js';
 
@@ -52,7 +53,7 @@ export function seedTree(now = Date.now()) {
 
   folder(ROOT, 'Local Disk (C:)', null, sys);
   folder(TRASH, 'Recycle Bin', null, sys);
-  folder(IDS.home, 'Hammad', ROOT, sys);
+  folder(IDS.home, user?.name || 'Hammad', ROOT, sys);
   folder(IDS.desktop, 'Desktop', IDS.home, sys);
   folder(IDS.documents, 'My Documents', IDS.home, sys);
   folder(IDS.pictures, 'My Pictures', IDS.home, sys);

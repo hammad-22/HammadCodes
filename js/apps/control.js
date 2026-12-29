@@ -3,14 +3,13 @@
 import { dateText, timeText } from '../core/region.js';
 import { register, launch, getApp, appForFile, iconFor, kindOf, openers, knownTypes } from '../core/registry.js';
 import { associate, chooseProgram } from '../shell/openwith.js';
-import { h, pickFiles, formatBytes, formatDate } from '../core/util.js';
+import { h, formatBytes, formatDate } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { tabs } from '../core/tabs.js';
 import { CITIES, cityOf, clockZone, drawWorld, hasDaylight, nearest, offsetText, standardOffset, wrap } from '../core/world.js';
 import { settings } from '../core/settings.js';
 import { storage } from '../core/storage.js';
 import { play } from '../core/sound.js';
-import { PICTURES, pictureOf, ownPicture, squarePicture } from '../core/avatars.js';
 import { errorReporting } from '../shell/faults.js';
 import { barred, panel } from '../core/policy.js';
 import { BAR_SIZES, CONTRAST, FONT_SIZES, isContrast } from '../shell/access.js';
@@ -19,7 +18,6 @@ import { SCHEMES } from '../shell/pointer.js';
 import { pointersTab } from './pointers-tab.js';
 import { person } from '../content.js';
 import { addressBar } from '../shell/navbars.js';
-import { fullName, isGuest } from '../core/account.js';
 import { points } from '../core/restore.js';
 import { environmentVariables, performanceOptions } from './sysprops.js';
 
@@ -133,52 +131,6 @@ register({
       } },
     ]);
     if (args.tab) t.show(args.tab); win.on('args', (a) => a.tab && t.show(a.tab));
-  },
-});
-
-// ---- User Accounts ----
-register({
-  id: 'users', name: 'User Accounts', icon: 'users', category: null, width: 660, height: 480, minWidth: 300, minHeight: 320, single: true, keywords: 'picture avatar photo account',
-  open(win, args, os) {
-    let pick = settings.get('userPicture');
-    const grid = h('div', { class: 'pic-grid', role: 'radiogroup', 'aria-label': 'Pictures' }), now = h('span');
-    const ok = btn('Change Picture', () => { settings.set('userPicture', pick); draw(); });
-    const link = (label, ic, fn) => h('button', { type: 'button', class: 'help-task', onclick: fn }, icon(ic, 24), h('span', null, label));
-    const tile = (name, about, art, fn) => h('button', { type: 'button', class: 'user-tile', onclick: fn }, art, h('span', null, h('strong', null, name), h('small', null, about)));
-    const face = (id) => h('span', { class: `avatar${id === 'person' ? '' : ' photo'}` }, pictureOf(id, 48)), mine = () => tile(fullName, isGuest ? 'Guest account' : 'Computer administrator', face(settings.get('userPicture')), () => go('account'));
-    function draw() {
-      const had = grid.contains(document.activeElement), all = [...PICTURES, ...(ownPicture() ? [{ id: 'own', name: 'Your picture' }] : [])];
-      now.replaceChildren(h('span', { class: `avatar${settings.get('userPicture') === 'person' ? '' : ' photo'}` }, pictureOf(settings.get('userPicture'), 48)));
-      grid.replaceChildren(...all.map((p) => h('button', { type: 'button', role: 'radio', class: 'pic', 'aria-checked': String(p.id === pick), tabIndex: p.id === pick ? 0 : -1, title: p.name, 'aria-label': p.name, onclick: () => { pick = p.id; draw(); } }, pictureOf(p.id, 48))));
-      if (had) grid.querySelector('[aria-checked=true]')?.focus();
-      ok.disabled = pick === settings.get('userPicture');
-    }
-    grid.addEventListener('keydown', (e) => { const l = [...grid.children], i = l.indexOf(document.activeElement), d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d || i < 0) return; e.preventDefault(); l[(i + d + l.length) % l.length].click(); });
-    const browse = async () => {
-      const [f] = await pickFiles('image/*'); if (!f || win.closed) return;
-      try { const kept = storage.write('picture', await squarePicture(f)); pick = 'own'; settings.set('userPicture', 'own'); settings.emit('userPicture', 'own'); draw(); if (!kept) os.dialogs.alert({ title: 'User Accounts', owner: win, text: 'Your picture is in use, but this browser could not save it for your next visit.' }); } catch { os.dialogs.error(`"${f.name}" is not a picture Windows can use. Try a JPEG or PNG file.`, 'User Accounts', win); }
-    };
-    const logon = () => os.dialogs.modal({ title: 'Select logon and logoff options', owner: win, width: 380, build(w, done) {
-      const c = h('input', { type: 'checkbox', checked: !settings.get('classicLogon'), 'data-autofocus': '' });
-      w.body.append(h('div', { class: 'tool-pad' }, h('label', { class: 'check-row' }, c, ' Use the Welcome screen'), h('p', null, 'With the Welcome screen, you click your name to sign in. If you turn it off, the classic Log On window appears instead.')), h('div', { class: 'button-row' }, btn('Apply Options', () => { settings.set('classicLogon', !c.checked); done(true); }), btn('Cancel', () => done(null))));
-    } });
-    // ---- The pages, with Back and Home above them ----
-    const learn = h('aside', { class: 'users-learn' }, h('h2', null, 'Learn About'), [['User accounts and guests', 'accounts'], ['Programs that open when you log on', 'startup'], ['Making Windows easier to use', 'access']].map(([t, topic]) => h('button', { type: 'button', class: 'pane-link', onclick: () => launch('help', { topic }) }, icon('help', 16), h('span', null, t))));
-    const back = []; let at = 'home'; const page = h('div', { class: 'users-page scroll', tabIndex: -1, 'data-autofocus': '' });
-    const tool = (label, ic, fn) => h('button', { type: 'button', class: 'tool-btn', onclick: fn }, icon(ic, 24), h('span', null, label)), bBack = tool('Back', 'back', () => { if (back.length) { at = back.pop(); show(true); } });
-    const go = (to) => { if (to === at) return; back.push(at); at = to; show(true); };
-    const PAGES = {
-      home: () => [h('h2', null, 'Pick a task...'), link('Change an account', 'users', () => go('account')), ...(isGuest ? [] : [link('Change the way users log on or off', 'settings', logon)]), h('h2', null, 'or pick an account to change'), h('div', { class: 'user-tiles' }, mine(), isGuest ? null : tile('Guest', `Guest account is ${settings.get('guestAccount') ? 'on' : 'off'}`, face('palm'), () => go('guest')))],
-      account: () => [h('h2', null, 'What do you want to change about your account?'), link('Change my picture', 'image', () => go('picture')), h('div', { class: 'user-tiles' }, mine()), h('p', null, isGuest ? 'Files and settings you change as a guest are gone when you log off.' : 'This account has no password, so anyone can look around.')],
-      guest: () => (settings.get('guestAccount')
-        ? [h('h2', null, 'What do you want to change about the guest account?'), link('Turn off the guest account', 'shutdown', () => { settings.set('guestAccount', false); at = back.pop() || 'home'; show(true); }), link('Switch to the guest account', 'logoff', () => os.shell.switchUser())]
-        : [h('h2', null, 'Do you want to turn on the guest account?'), h('p', null, 'If you turn it on, the Welcome screen also offers Guest. A guest starts with a fresh desktop, and the files and settings they change are gone when they log off. Yours stay as they are.'), h('div', { class: 'button-row' }, btn('Turn On the Guest Account', () => { settings.set('guestAccount', true); at = back.pop() || 'home'; show(true); }), btn('Cancel', () => { at = back.pop() || 'home'; show(true); }))]),
-      picture: () => [h('header', null, now, h('div', null, h('h2', null, 'Pick a new picture for your account'), h('p', null, 'It appears on the Welcome screen and the Start menu.'))), grid, h('button', { type: 'button', class: 'inline-link', onclick: browse }, 'Browse for more pictures'), h('div', { class: 'button-row' }, ok, btn('Close', () => win.close()))],
-    };
-    function show(focus) { if (at === 'picture') draw(); page.dataset.page = at; page.replaceChildren(...PAGES[at]().filter(Boolean)); page.scrollTop = 0; bBack.disabled = !back.length; if (focus) page.focus({ preventScroll: true }); }
-    win.scope.on(settings, 'userPicture', () => at !== 'picture' && show()); win.on('args', (a) => { if (PAGES[a.page]) go(a.page); });
-    win.keys({ 'Alt+ArrowLeft': () => bBack.click() }); win.body.append(h('div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'User Accounts' }, bBack, tool('Home', 'home', () => go('home'))), h('div', { class: 'users-main' }, learn, page));
-    if (Object.hasOwn(PAGES, args.page)) at = args.page; show();
   },
 });
 

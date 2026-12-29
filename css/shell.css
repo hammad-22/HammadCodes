@@ -216,6 +216,7 @@ html.auto-hide:not(.compact) #taskbar { position: absolute; left: 0; right: 0; b
 .welcome-rule { width: 1px; height: 60%; min-height: 200px; background: linear-gradient(transparent, #dce8ff, transparent); }
 .welcome-right { flex: 1; }
 .login-user { display: flex; align-items: center; gap: 16px; min-width: 260px; text-align: left; color: #fff; padding: 10px 16px 10px 10px; border: 1px solid transparent; border-radius: 9px; background: none; }
+.welcome-mid { min-height: 0; } .welcome-right { max-height: 100%; overflow: auto; } .login-one { display: grid; } .login-pass { margin: 0 0 8px 76px; color: #fff; font-size: 13px; } .login-pass div { display: flex; gap: 6px; align-items: center; margin-top: 4px; } .login-pass input { width: 168px; min-width: 0; } .login-pass p { max-width: 250px; margin: 6px 0 0; } .login-pass p:empty { display: none; } .pass-go { padding: 1px; border: 0; background: none; line-height: 0; } .pass-hint { width: 28px; height: 28px; border: 1px solid #fff; border-radius: 4px; background: #2f63cf; color: #fff; font-weight: 700; } .logon-row[hidden] { display: none; } .logon-row + .logon-row { margin-top: 8px; } .logon-row label { min-width: 68px; } .logon-row select { flex: 1; min-width: 0; }
 .login-user:hover, .login-user:focus-visible, .login-user.busy { background: linear-gradient(90deg, #0c3a9a, rgba(12, 58, 154, 0)); border-color: rgba(255, 255, 255, .3); }
 .login-user:hover .avatar, .login-user:focus-visible .avatar { border-color: #ffd257; }
 .login-user strong { display: block; font: 400 21px var(--font-title); }
@@ -227,7 +228,7 @@ html.auto-hide:not(.compact) #taskbar { position: absolute; left: 0; right: 0; b
 .power-on:hover { border-color: #aaa; }
 @media (max-width: 640px), (max-height: 460px) {
   .welcome-mid { flex-direction: column; gap: 22px; }
-  .welcome-left { align-items: center; flex: none; } .welcome-right { flex: none; }
+  .welcome-left { align-items: center; flex: none; } .welcome-right { flex: 0 1 auto; min-height: 90px; }
   .welcome-rule { width: 70%; min-height: 1px; height: 1px; background: linear-gradient(90deg, transparent, #dce8ff, transparent); }
   .welcome-top { min-height: 40px; }
   .brand strong { font-size: 38px; }

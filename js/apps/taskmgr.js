@@ -1,6 +1,5 @@
 // Windows Task Manager.
 import { exeOf } from '../core/policy.js';
-import { person } from '../content.js';
 import { launch } from '../core/registry.js';
 import { h, formatBytes } from '../core/util.js';
 import { icon } from '../core/icons.js';
@@ -9,7 +8,7 @@ import { openMenu } from '../core/menu.js';
 import { settings } from '../core/settings.js';
 import { live } from '../core/scope.js';
 import { ROOT, TRASH } from '../core/vfs.js';
-import { shortName } from '../core/account.js';
+import { fullName, shortName } from '../core/account.js';
 import { numberText } from '../core/region.js';
 
 const HEAP = !!globalThis.performance?.memory; // only some browsers say how much memory a page uses
@@ -104,7 +103,7 @@ export const app = {
       { id: 'procs', label: 'Processes', build: () => h('div', { class: 'task-tab' }, procs, h('div', { class: 'button-row' }, kill)) },
       { id: 'perf', label: 'Performance', build: () => h('div', { class: 'task-perf' }, [['Frame Rate', gauges[0]], ['Frame Rate History', canvas], [HEAP ? 'Memory' : 'Elements', gauges[1]], [HEAP ? 'Memory Usage History' : 'Page Element History', use]].map(([name, cv]) => h('fieldset', null, h('legend', null, name), cv)), nums) },
       { id: 'net', label: 'Networking', build: () => h('div', { class: 'task-tab task-net' }, h('fieldset', null, h('legend', null, 'Local Area Connection'), wire), adapters) },
-      { id: 'users', label: 'Users', build: () => h('div', { class: 'task-tab' }, h('div', { class: 'task-list' }, h('div', { class: 'task-row head' }, h('span', null, 'User'), h('span', null, 'Status')), h('div', { class: 'task-row' }, h('span', { class: 'task-name' }, icon('users', 16), h('span', null, person.name)), h('span', null, 'Active'))), h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn', onclick: () => os.shell.switchUser() }, 'Switch User'), h('button', { type: 'button', class: 'btn', onclick: () => os.shell.logOff() }, 'Log Off'))) },
+      { id: 'users', label: 'Users', build: () => h('div', { class: 'task-tab' }, h('div', { class: 'task-list' }, h('div', { class: 'task-row head' }, h('span', null, 'User'), h('span', null, 'Status')), h('div', { class: 'task-row' }, h('span', { class: 'task-name' }, icon('users', 16), h('span', null, fullName)), h('span', null, 'Active'))), h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn', onclick: () => os.shell.switchUser() }, 'Switch User'), h('button', { type: 'button', class: 'btn', onclick: () => os.shell.logOff() }, 'Log Off'))) },
     ], { label: 'Task Manager', onShow: () => { graph(); } });
     s.loop(() => { frames++; });
     const setSpeed = (ms) => { stopTimer?.(); stopTimer = ms ? s.interval(sample, ms) : null; };

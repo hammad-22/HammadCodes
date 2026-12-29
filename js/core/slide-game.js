@@ -7,10 +7,14 @@ export const MOST = 9999;
 const block = (z, x, y, cols, rows, skip = () => false) => Array.from({ length: cols * rows }, (_, i) => [i % cols, Math.floor(i / cols)]).filter(([c, r]) => !skip(c, r)).map(([c, r]) => ({ x: x + c * 2, y: y + r * 2, z }));
 const inside = (l, t, r, b) => (c, w) => c >= l && c <= r && w >= t && w <= b, corners = (cols, rows) => (c, r) => (c === 0 || c === cols - 1) && (r === 0 || r === rows - 1);
 const tower = (x) => [...block(0, x, 0, 6, 6), ...block(1, x + 2, 0, 4, 6), ...block(2, x + 2, 3, 4, 3)];
+const hill = (x) => [4, 3, 2].flatMap((n, z) => block(z, x + z, z, n, n));
 export const LAYOUTS = {
   contact: { name: 'Contact Sheet', note: '72 slides', places: [...block(0, 0, 0, 8, 5), ...block(1, 2, 1, 6, 4), ...block(2, 4, 3, 4, 2)] },
   table: { name: 'Light Table', note: '144 slides', places: [...block(0, 0, 0, 12, 6), ...block(1, 2, 2, 10, 4), ...block(2, 6, 2, 6, 4), ...block(3, 8, 4, 4, 2)] },
   carousel: { name: 'Carousel', note: '144 slides', places: [...block(0, 0, 0, 12, 8, corners(12, 8)), ...block(1, 4, 4, 8, 4, inside(2, 1, 5, 2)), ...block(2, 4, 4, 8, 4, inside(2, 1, 5, 2)), ...block(3, 4, 4, 8, 4, (c, r) => !corners(8, 4)(c, r))] },
+  turtle: { name: 'Turtle', note: '144 slides', places: [...[[2, 12], [6, 8], [4, 10], [2, 12], [2, 12], [4, 10], [6, 8], [2, 12]].flatMap(([x, n], r) => block(0, x, r * 2, n, 1)), ...block(0, 0, 7, 1, 1), ...block(0, 26, 7, 2, 1), ...block(1, 8, 2, 6, 6), ...block(2, 10, 4, 4, 4), ...block(3, 12, 6, 2, 2), ...block(4, 13, 7, 1, 1)] },
+  frame: { name: 'Frame', note: '96 slides', places: [...block(0, 0, 0, 12, 8, inside(2, 2, 9, 5)), ...block(1, 1, 1, 11, 7, inside(1, 1, 9, 5))] },
+  bridge: { name: 'Bridge', note: '68 slides', places: [...hill(0), ...block(0, 8, 2, 5, 2), ...hill(18)] },
   towers: { name: 'Two Boxes', note: '144 slides', places: [...tower(0), ...tower(13)] },
 };
 
