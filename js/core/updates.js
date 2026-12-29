@@ -17,6 +17,7 @@ export async function check({ protocol = location.protocol, get = fetch, wait = 
 
 /** What was added, newest first. */
 export const HISTORY = [
+  ['2026-12-29', 'Works Spreadsheet', 'Rows and columns that add up, with 72 functions, formats, sorting and charts. It opens .csv files from your own computer. It is in Start, All Programs, Accessories.'],
   ['2026-12-29', 'Game controllers and Add Hardware', 'Play every game with a game controller, test its buttons and change what they do. Add Hardware checks what is connected and sets up what is new.'],
   ['2026-12-29', 'Skimmer', 'A game in 3D: glide through a maze and catch the red flags before the rivals find the blue ones. It is in Start, All Programs, Games.'],
   ['2026-12-29', 'Print Wash', 'A game: lay pipes from the tap before the water comes, and send it as far as the level asks. It is in Start, All Programs, Games.'],

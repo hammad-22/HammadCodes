@@ -262,6 +262,7 @@ export function nameOf(el) { return clean(el.getAttribute('aria-label') || el.la
 export function noteFor(el) {
   if (el?.getAttribute('role') === 'tab') return `Shows the ${nameOf(el)} page of this window.`;
   if (el?.dataset.note === 'applet' || el?.querySelector?.('[data-note="applet"]')) return 'Clear this to leave the icon out of Control Panel. The program itself stays.';
+  if (el?.closest('.joy-map')) return 'Chooses the key that this button on the controller presses.';
   const name = el && nameOf(el);
   return Object.hasOwn(NOTES, name || '') ? NOTES[name] : 'No Help topic is associated with this item.';
 }
