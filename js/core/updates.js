@@ -17,6 +17,7 @@ export async function check({ protocol = location.protocol, get = fetch, wait = 
 
 /** What was added, newest first. */
 export const HISTORY = [
+  ['2026-12-29', 'FrontPage Express', 'Make a web page by typing on it, with tables, pictures, links and marquees, and open it in Internet Explorer. It is in Start, All Programs, Accessories.'],
   ['2026-12-29', 'Error reporting', 'If a program fails, Windows says so in the XP way and keeps a report in Dr. Watson (drwtsn32). Nothing is sent. System Properties, Advanced has the settings.'],
   ['2026-12-29', 'Crop Marks', 'A new game: draw lines to shut bouncing dust in and uncover the picture under the paper. It is in Start, All Programs, Games.'],
   ['2026-12-29', 'Recovery Console', 'Press F8 while Windows starts and choose Recovery Console for a text screen that lists files, changes services and repairs how Windows starts.'],

@@ -1,2 +1,2 @@
 // Written by `npm run preload`. A fingerprint of this copy of the site.
-export const VERSION = '9a660699e378';
+export const VERSION = '8b3018197842';

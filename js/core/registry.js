@@ -111,7 +111,7 @@ export const appForFile = (name, types = settings.get('fileTypes')) => { const e
 /** Every ending some program is made for. */
 export const knownTypes = () => [...new Set(allApps().flatMap((a) => a.exts))].sort();
 // Programs that also open files made for another one.
-const ALSO = [[(e) => ['notepad'].some((id) => apps.get(id)?.exts.includes(e)), ['wordpad']], [(e) => ['rtf', 'doc', 'bat', 'cmd', 'm3u', 'mswmm', 'url', 'eml', 'htm', 'html'].includes(e), ['notepad']], [(e) => ['txt', 'log', 'ini', 'bat', 'cmd'].includes(e), ['edit']], [(e) => apps.get('viewer')?.exts.includes(e), ['paint']], [(e) => e === 'wav', ['recorder']]];
+const ALSO = [[(e) => ['notepad'].some((id) => apps.get(id)?.exts.includes(e)), ['wordpad']], [(e) => ['rtf', 'doc', 'bat', 'cmd', 'm3u', 'mswmm', 'url', 'eml', 'htm', 'html'].includes(e), ['notepad']], [(e) => ['htm', 'html'].includes(e), ['frontpage']], [(e) => ['txt', 'log', 'ini', 'bat', 'cmd'].includes(e), ['edit']], [(e) => apps.get('viewer')?.exts.includes(e), ['paint']], [(e) => e === 'wav', ['recorder']]];
 /** The programs that can open a file, the usual one first. Without content, by its ending alone. */
 export function openers(name, content = null) {
   const ext = extOf(name), usual = appForFile(name, {}), ids = new Set(usual ? [usual.id] : []), all = allApps();
