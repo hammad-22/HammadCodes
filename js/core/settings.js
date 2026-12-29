@@ -258,6 +258,8 @@ const SCHEMA = {
   skimSound: [true, bool],
   washBest: [0, (v) => Number.isInteger(v) && v >= 0 && v < 1e9],
   washSound: [true, bool],
+  vaultBest: [0, (v) => Number.isInteger(v) && v >= 0 && v < 1e9],
+  vaultSound: [true, bool],
   cropBest: [0, (v) => Number.isInteger(v) && v >= 0 && v < 1e9],
   cropSound: [true, bool],
   regFavorites: [[], (v) => Array.isArray(v) && v.length <= 20 && v.every((f) => Array.isArray(f) && f.length === 2 && f.every((x) => typeof x === 'string' && x.length <= 300))],

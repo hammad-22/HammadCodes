@@ -3,7 +3,7 @@
 export const PROGRAMS = `explorer about resume projects contact run taskmgr display search tour help restore programs fonts unused printers printqueue addprinter camera remote remotepc photoprint briefcase netstatus netconn newconn eudcedit clipbrd compat wupdate components addplace tasks addtask taskprops
   security regedit gpedit drwatson admintools compmgmt msconfig services perfmon eventvwr devmgr transfer addshortcut control sounds speech mouse users datetime access folderopts taskbar accwiz system joy hdwwiz works frontpage notepad wordpad charmap viewer volume defrag cleanup backup hyperterm msinfo dxdiag winver
   osk narrator utilman zipfolder extract region power binprops inetopt magnifier cmd edit calculator browser mail messenger chat compose mailopt mailread addresses contactprops paint media recorder moviemaker mines reversi checkers solitaire
-  whiteboard journal stickynotes alarm cdlabel analog dancer wpchanger inkwell lightleak swatchbook slides crop wash skim bowling tilt ski powercalc tweakui deskman resizer slidewizard freecell spider hearts spades backgammon pinball orbit`.split(/\s+/);
+  whiteboard journal stickynotes alarm cdlabel analog dancer wpchanger inkwell lightleak swatchbook slides crop wash vault skim bowling tilt ski powercalc tweakui deskman resizer slidewizard freecell spider hearts spades backgammon pinball orbit`.split(/\s+/);
 /** Gives the page the list as IDS, and ARGS for programs that need something to open. */
 export const arm = (page, ids = PROGRAMS) => page.evaluate(async (list) => {
   const v = XP.os.vfs; window.IDS = list;
