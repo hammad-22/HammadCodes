@@ -1,0 +1,19 @@
+import { test, expect, desk, launch, menu } from './helpers.mjs';
+
+const w = (page) => page.locator('.window[data-app="wash"]'), ask = (page, fn) => page.evaluate((f) => { const g = XP.os.wm.windows.find((q) => q.appId === 'wash').wash; return new Function('g', `return (${f})(g)`)(g); }, fn.toString()), note = (page) => w(page).locator('.ink-note'), bar = (page) => w(page).locator('.tilt-bar'), start = (page) => note(page).getByRole('button', { name: 'Start' });
+/** The tap at the top left, opening to the right, and only level pipes to lay. */
+const plain = (page) => ask(page, (g) => { g.cells.fill(null); g.cells[0] = { type: 'tap', fixed: true, side: 1, wet: [] }; g.head = { c: 0, r: 0, from: null, to: 1, t: 0 }; g.next = ['h', 'h', 'h', 'h', 'h']; g.need = 3; g.wait = 20; }), cell = async (page, c, r) => { const b = await w(page).locator('canvas').boundingBox(), z = b.width / 530; return [b.x + (80 + c * 44 + 22) * z, b.y + (10 + r * 44 + 22) * z]; };
+
+test('pipes laid with clicks carry the water, the level is won, and the best score stays', async ({ page }) => {
+  await desk(page); await launch(page, 'wash'); await expect(start(page)).toBeFocused(); await page.keyboard.press('Enter'); await expect(note(page)).toBeHidden(); await plain(page); for (const c of [1, 2, 3, 5]) await page.mouse.click(...await cell(page, c, 0)); expect(await ask(page, (g) => g.cells.filter(Boolean).length)).toBe(5);
+  await expect(bar(page)).toContainText(/Water: in \d+ s/); await w(page).getByRole('button', { name: 'Fast Water' }).click(); await expect(note(page).locator('strong')).toHaveText('Level 1 done', { timeout: 15000 }); await expect(note(page)).toContainText('through 3 pipes. 1 pipe was left dry, which cost 50. You have 100 points.'); await page.keyboard.press('Enter'); await expect(bar(page)).toContainText('Level: 2'); await expect(bar(page)).toContainText('Score: 100');
+  await ask(page, (g) => { g.wait = 0.01; g.fast = true; }); await expect(note(page).locator('strong')).toHaveText('The water ran out'); await w(page).getByRole('button', { name: 'New Game' }).click(); await expect(bar(page)).toContainText('Best: 100'); await expect(bar(page)).toContainText('Score: 0');
+});
+test('keys move, lay and change pipes, F3 stops the water, and the board says what is where', async ({ page }) => {
+  await desk(page); await launch(page, 'wash'); await page.keyboard.press('Enter'); await plain(page); const board = w(page).locator('canvas'); for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp'); for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft'); await expect(board).toHaveAttribute('aria-label', /Column 2, row 1: empty. Next: level pipe/); await page.keyboard.press('Space'); await expect(board).toHaveAttribute('aria-label', /Column 2, row 1: level pipe/);
+  await ask(page, (g) => { g.score = 70; }); await page.keyboard.press('Space'); await expect(bar(page)).toContainText('Score: 20'); await page.keyboard.press('ArrowLeft'); await expect(board).toHaveAttribute('aria-label', /tap, opens right/); await page.keyboard.press('Space'); expect(await ask(page, (g) => g.cells[0].type)).toBe('tap');
+  await page.keyboard.press('F3'); const wait = await ask(page, (g) => g.wait); await page.waitForTimeout(250); expect(await ask(page, (g) => g.wait)).toBe(wait); await menu(page, 'Game', 'Pause'); await expect.poll(() => ask(page, (g) => g.wait)).toBeLessThan(wait);
+});
+test.describe('on a phone', () => { test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 700 } });
+  test('a tap lays a pipe, and squares are big enough for a finger', async ({ page }) => { await desk(page); await launch(page, 'wash'); await start(page).tap(); await plain(page); const [x, y] = await cell(page, 1, 0); await page.touchscreen.tap(x, y); await expect.poll(() => ask(page, (g) => g.cells[1]?.type)).toBe('h'); const [x2] = await cell(page, 2, 0); expect(x2 - x).toBeGreaterThanOrEqual(28); });
+});
