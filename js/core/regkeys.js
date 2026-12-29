@@ -49,6 +49,7 @@ const PLACES = {
   [`${USER}\\Control Panel\\Joystick`]: ['padOn', 'padKeys', 'padDead'],
   [`${USER}\\Software\\Games\\Skimmer`]: ['skimBest', 'skimSound'],
   [`${USER}\\Software\\Games\\Cheese Vault`]: ['vaultBest', 'vaultSound'],
+  [`${USER}\\Software\\Games\\Loose Film`]: ['filmBest', 'filmSound', 'filmSpeed'],
   [`${USER}\\Software\\Games\\Print Wash`]: ['washBest', 'washSound'],
   [`${USER}\\Software\\Games\\Crop Marks`]: ['cropBest', 'cropSound'],
   [`${USER}\\Software\\Games\\Swatchbook`]: ['swatchMode', 'swatchBest', 'swatchSound'],

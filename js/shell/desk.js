@@ -1,5 +1,6 @@
 // Builds the desktop and everything on it. main.js asks for this file only once
 // the boot screen is up, so that nothing in here delays the sign-in screen.
+import '../core/icons-more.js';
 import { startTasks } from '../apps/index.js';
 import { watchFaults } from './faults.js';
 import { hooks, warmUp } from '../core/registry.js';

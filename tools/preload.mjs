@@ -5,7 +5,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fingerprint, stamped, STAMP } from './version.mjs';
+import { catalog, fingerprint, LIST, stamped, STAMP } from './version.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const START = '  <!-- modules: npm run preload -->\n', END = '  <!-- /modules -->\n';
@@ -36,6 +36,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const from = html.indexOf(START), to = html.indexOf(END);
   const at = html.indexOf('  <script src="js/recover.js">');
   await writeFile(file, from < 0 ? html.slice(0, at) + tags(list) + html.slice(at) : html.slice(0, from) + tags(list) + html.slice(to + END.length));
+  await writeFile(join(root, LIST), await catalog());
   await writeFile(join(root, STAMP), stamped(await fingerprint()));
   console.log(`${list.first.length} modules listed first in index.html, ${list.later.length} after them, ${list.opened.length} when a program is opened`);
 }
