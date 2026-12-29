@@ -257,7 +257,7 @@ export const NOTES = {
   'Use Blank': 'Starts Internet Explorer with an empty page.',
   'Days to keep pages in history': 'Says how long the History bar remembers a page. With 0, it forgets pages at the end of the day.',
   'Clear History': 'Empties the History bar. Windows asks before it does this.',
-  'Say when a site may refuse to be shown here': 'Shows a yellow bar above a page with a link that opens it in a real tab.',
+  'Offer a new tab above sites shown in this window': 'Shows a yellow bar above a page with a link that opens it in a real tab.',
   'Show Go button in Address bar': 'Shows a button beside the address that opens it, the same as pressing Enter.',
   'Play a sound when a page opens': 'Plays the navigation click each time you open a page.',
   'Turn off animations': 'Stops windows and menus from moving, sliding or fading.',

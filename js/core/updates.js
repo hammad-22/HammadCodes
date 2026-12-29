@@ -17,6 +17,7 @@ export async function check({ protocol = location.protocol, get = fetch, wait = 
 
 /** What was added, newest first. */
 export const HISTORY = [
+  ['2026-12-29', 'The web as it was', 'Internet Explorer shows almost any site as it looked between 1999 and 2007: choose View, Year of the Web. Sites that only work in a tab of their own open there at once.'],
   ['2026-12-29', 'Loose Film', 'A game: a strip of film crawls round the darkroom and grows with every picture. Eight rooms, a door out of each, and scissors to stay away from. It is in Start, All Programs, Games.'],
   ['2026-12-29', 'File Signature Verification', 'Checks every file of this Windows against its fingerprint. Type sigverif in Run, or SFC /SCANNOW in the Command Prompt, which also fetches broken files again.'],
   ['2026-12-29', 'Accounts of your own', 'User Accounts can create accounts for other people, with a password, a hint, a picture and a type. Each has a desktop, files and settings of its own, and a name on the Welcome screen.'],

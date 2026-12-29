@@ -98,7 +98,7 @@ export function createShell(os) {
     enter('welcome',
       h('div', { class: 'welcome-top' }),
       h('main', { class: 'welcome-mid' }, h('div', { class: 'welcome-left' }, brand(72), h('p', null, 'To begin, click your user name')), h('div', { class: 'welcome-rule', 'aria-hidden': 'true' }), h('div', { class: 'welcome-right' }, all)),
-      h('div', { class: 'welcome-bottom' }, h('button', { type: 'button', class: 'welcome-power', onclick: () => shutDown() }, icon('shutdown', 32), h('span', null, 'Turn off computer')), h('p', null, 'Everything here runs in your browser. Nothing to install.')));
+      h('div', { class: 'welcome-bottom' }, h('button', { type: 'button', class: 'welcome-power', onclick: () => shutDown() }, icon('shutdown', 32), h('span', null, 'Turn off computer')), h('p', null, 'After you log on, you can add or change accounts.', h('br'), 'Just go to Control Panel and click User Accounts.')));
     all[0].firstChild.focus({ preventScroll: true });
   }
 

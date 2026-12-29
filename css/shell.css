@@ -189,6 +189,8 @@ html.auto-hide:not(.compact) #taskbar { position: absolute; left: 0; right: 0; b
 .brand em { color: #f26a21; font: 700 24px/1 "Franklin Gothic Medium", "Trebuchet MS", var(--font-title); letter-spacing: -1px; margin: -3px 0 0 4px; }
 .brand small { font-size: 16px; line-height: 1; display: block; margin: 0 0 1px 3px; } .brand sup { font-size: 8px; vertical-align: 6px; }
 .brand > .icon { align-self: flex-start; margin: -14px 0 0 -10px; }
+/* The start and Welcome screens hang the flag over the end of the name. */
+.boot > .brand, .welcome-left .brand { flex-direction: column-reverse; align-items: flex-end; gap: 0; } :is(.boot > .brand, .welcome-left .brand) > .icon { align-self: flex-end; margin: 0 12px -12px 0; }
 .screen.boot { background: #000; align-items: center; justify-content: center; gap: 56px; }
 .boot-bar { width: 190px; height: 20px; border-radius: 6px; border: 2px solid #b2b2b2; padding: 2px; overflow: hidden; background: #000; }
 .boot-blocks { display: flex; gap: 2px; width: 34px; height: 100%; animation: boot 2s linear infinite; }
