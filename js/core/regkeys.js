@@ -4,6 +4,7 @@
 const USER = 'HKEY_CURRENT_USER', CV = `${USER}\\Software\\Microsoft\\Windows\\CurrentVersion`;
 const PLACES = {
   [`${USER}\\Control Panel\\Accessibility`]: ['barSize', 'contrastScheme', 'plainTheme', 'accessReset', 'accessResetAfter', 'calm', 'toggleKeys', 'soundSentry', 'stickyKeys', 'stickyHotkey', 'stickyLock', 'stickyTwo', 'stickySound', 'stickyTray', 'filterKeys', 'filterHotkey', 'filterWait', 'mouseKeys', 'mouseKeysHotkey', 'mouseKeysNum', 'mouseKeysCtrl', 'mouseKeysTray', 'mouseKeysSpeed', 'mouseKeysAccel'],
+  [`${CV}\\Policies`]: ['policies'],
   [`${USER}\\Control Panel\\Appearance`]: ['theme', 'fontSize', 'savedThemes'],
   [`${USER}\\Control Panel\\Desktop`]: ['wallpaper', 'wallpaperFit', 'slideShow', 'colorQuality', 'desktopColor', 'screensaver', 'screensaverWait', 'screensaverLock', 'saverOptions', 'marqueeText', 'text3d', 'text3dClock'],
   [`${USER}\\Control Panel\\International`]: ['timeZone', 'daylight', 'region', 'clock', 'weekStart', 'intl'],

@@ -46,6 +46,7 @@ export const connect = (h) => { host = h; };
 export function launch(id, args = {}, { force = false } = {}) {
   const app = apps.get(id);
   if (!app) return null;
+  const no = hooks.refusal?.(id); if (no) { host.os.dialogs.error(no, id === 'cmd' || id === 'regedit' || id === 'taskmgr' ? app.name : 'Restrictions'); return null; } // Group Policy
   if (!isInstalled(id)) {
     host.os.dialogs.confirm({ title: app.name, icon: 'question', text: `${app.name} has been removed from this computer.\n\nDo you want to add it back?`, buttons: [{ label: '&Yes', value: true }, { label: '&No', value: false }] }).then((yes) => { if (yes) { settings.set('removedApps', settings.get('removedApps').filter((x) => x !== id)); launch(id, args); } });
     return null;

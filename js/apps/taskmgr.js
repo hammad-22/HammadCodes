@@ -1,4 +1,5 @@
 // Windows Task Manager.
+import { exeOf } from '../core/policy.js';
 import { person } from '../content.js';
 import { launch } from '../core/registry.js';
 import { h, formatBytes } from '../core/util.js';
@@ -13,7 +14,6 @@ import { numberText } from '../core/region.js';
 
 const HEAP = !!globalThis.performance?.memory; // only some browsers say how much memory a page uses
 
-const EXE = { explorer: 'explorer.exe', taskmgr: 'taskmgr.exe', calculator: 'calc.exe', mines: 'winmine.exe', solitaire: 'sol.exe', hearts: 'mshearts.exe', paint: 'mspaint.exe', media: 'wmplayer.exe', recorder: 'sndrec32.exe', volume: 'sndvol32.exe', browser: 'iexplore.exe', mail: 'msimn.exe', mailread: 'msimn.exe', compose: 'msimn.exe', messenger: 'msmsgs.exe', moviemaker: 'moviemk.exe', help: 'helpctr.exe', eventvwr: 'mmc.exe', compmgmt: 'mmc.exe', services: 'mmc.exe', devmgr: 'mmc.exe', perfmon: 'mmc.exe', defrag: 'mmc.exe', cleanup: 'cleanmgr.exe', hyperterm: 'hypertrm.exe', backup: 'ntbackup.exe', restore: 'rstrui.exe', remote: 'mstsc.exe', control: 'rundll32.exe', display: 'rundll32.exe', viewer: 'rundll32.exe', addresses: 'wab.exe', search: 'explorer.exe', run: 'explorer.exe', '': 'dialog.exe' };
 const span = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)), two = (n) => String(n).padStart(2, '0'); return `${Math.floor(t / 3600)}:${two(Math.floor(t / 60) % 60)}:${two(t % 60)}`; };
 /** The columns the Processes page can show: [id, heading, width, what it shows]. */
 const COLUMNS = [
@@ -62,7 +62,7 @@ export const app = {
     // ---- Processes: one for the desktop and one for every window, with the size of what each has on screen ----
     const procs = h('div', { class: 'task-list procs', role: 'listbox', 'aria-label': 'Processes', tabIndex: 0 }), kill = h('button', { type: 'button', class: 'btn', onclick: () => endProcess() }, 'End Process');
     const running = () => {
-      const all = [{ id: 'shell', pid: 4, name: 'explorer.exe', born: performance.timeOrigin, size: ['icons', 'taskbar', 'wallpaper'].reduce((a, q) => a + document.getElementById(q).getElementsByTagName('*').length, 0) }, ...wm.windows.map((w) => ({ id: w.id, pid: w.id * 4 + 4, name: EXE[w.appId ?? ''] || `${w.appId}.exe`, born: w.born, size: w.el.getElementsByTagName('*').length, w }))];
+      const all = [{ id: 'shell', pid: 4, name: 'explorer.exe', born: performance.timeOrigin, size: ['icons', 'taskbar', 'wallpaper'].reduce((a, q) => a + document.getElementById(q).getElementsByTagName('*').length, 0) }, ...wm.windows.map((w) => ({ id: w.id, pid: w.id * 4 + 4, name: exeOf(w.appId ?? ''), born: w.born, size: w.el.getElementsByTagName('*').length, w }))];
       if (!view.sort) return all;
       const val = { name: (q) => q.name, pid: (q) => q.pid, open: (q) => -q.born, size: (q) => q.size, place: (q) => (q.w ? q.w.rect.w * q.w.rect.h : innerWidth * innerHeight) }[view.sort] || COLUMNS.find((c) => c[0] === view.sort)[3], way = view.down ? -1 : 1;
       return all.map((q) => [val(q), q]).sort(([a], [b]) => way * (typeof a === 'number' ? a - b : a.localeCompare(b))).map((x) => x[1]);

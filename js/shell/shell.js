@@ -1,4 +1,5 @@
 // Power states: boot -> welcome -> desktop -> (log off | shut down | restart).
+import { REFUSED, barred, wording } from '../core/policy.js';
 import { h, reducedMotion } from '../core/util.js';
 import { Scope } from '../core/scope.js';
 import { icon } from '../core/icons.js';
@@ -125,10 +126,18 @@ export function createShell(os) {
 
   /** Puts the keyboard back in the window that had it. */
   const refocus = () => (os.wm.windows.find((w) => w === last && !w.closed && !w.minimized && os.wm.here(w)) || os.wm.topLevel().filter((w) => !w.minimized && os.wm.here(w)).at(-1) || os.desktop).focus();
+  let reading = false;
+  /** The message Group Policy can put before the desktop. It waits for OK. */
+  const notice = (title, text) => new Promise((done) => {
+    reading = true; const id = 'logon-notice', ok = h('button', { type: 'button', class: 'btn', onclick: () => { reading = false; box.remove(); done(); } }, 'OK');
+    const box = h('div', { class: 'logon-notice', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': id, 'aria-describedby': `${id}-text` }, h('div', { class: 'logon' }, h('div', { class: 'logon-title', id }, title || 'Windows'), h('div', { class: 'logon-body' }, h('p', { id: `${id}-text` }, text), h('div', { class: 'button-row' }, ok))));
+    box.addEventListener('keydown', (e) => { if (e.key === 'Tab') e.preventDefault(); if (e.key === 'Escape') ok.click(); }); screen.append(box); ok.focus();
+  });
   async function login({ quiet = false } = {}) {
     if (state !== 'welcome' && !quiet) return;
     const back = !quiet && running() > 0; if (!back) since = Date.now();
     if (!quiet) {
+      if (!back && (wording('logonTitle') || wording('logonText'))) { if (reading) return; await notice(wording('logonTitle'), wording('logonText')); if (state !== 'welcome') return; }
       play('logon');
       const u = screen.querySelector('.login-user, .login-ok');
       u.disabled = true;
@@ -241,7 +250,7 @@ export function createShell(os) {
   }
   let asking = false;
   const once = (fn) => async () => { if (asking || state !== 'desktop') return; asking = true; desk.classList.add('dimmed'); try { await fn(); } finally { asking = false; desk.classList.remove('dimmed'); } };
-  const powerDialog = once(async () => { const v = await choice('Turn off computer', [['Stand By', 'standby', 'standby', settings.get('hibernation') ? ['Hibernate', 'hibernate'] : null], ['Turn Off', 'shutdown', 'off'], ['Restart', 'restart', 'restart']]); desk.classList.remove('dimmed'); if (v === 'standby') standBy(); else if (v === 'hibernate') await hibernate(); else if (v === 'off') await shutDown(); else if (v === 'restart') await restart(); });
+  const powerDialog = once(async () => { if (barred('noClose')) { desk.classList.remove('dimmed'); os.dialogs.error(REFUSED, 'Restrictions'); return; } const v = await choice('Turn off computer', [['Stand By', 'standby', 'standby', settings.get('hibernation') ? ['Hibernate', 'hibernate'] : null], ['Turn Off', 'shutdown', 'off'], ['Restart', 'restart', 'restart']]); desk.classList.remove('dimmed'); if (v === 'standby') standBy(); else if (v === 'hibernate') await hibernate(); else if (v === 'off') await shutDown(); else if (v === 'restart') await restart(); });
   const logOffDialog = once(async () => { const v = await choice('Log Off Windows', [['Switch User', 'users', 'switch'], ['Log Off', 'logoff', 'go']]); desk.classList.remove('dimmed'); if (v === 'go') await logOff(); else if (v === 'switch') switchUser(); });
 
   /** Easter egg. Always recovers: by key, by tap, or on its own after a few seconds. */

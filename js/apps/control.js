@@ -11,6 +11,7 @@ import { settings } from '../core/settings.js';
 import { storage } from '../core/storage.js';
 import { play } from '../core/sound.js';
 import { PICTURES, pictureOf, ownPicture, squarePicture } from '../core/avatars.js';
+import { barred, panel } from '../core/policy.js';
 import { BAR_SIZES, CONTRAST, FONT_SIZES, isContrast } from '../shell/access.js';
 import { TRAY } from '../shell/taskbar.js';
 import { SCHEMES } from '../shell/pointer.js';
@@ -60,6 +61,7 @@ const CATEGORIES = [
   { id: 'system', name: 'Performance and Maintenance', icon: 'system', tasks: [['See basic information about your computer', 'system'], ['See what is running', 'taskmgr'], ['See what happened on this computer', 'eventvwr'], ['Move files and settings to another computer', 'transfer'], ['Choose when the monitor turns off', 'power'], ['Free up space on your hard disk', 'cleanup'], ['Rearrange items on your hard disk', 'defrag'], ['Put your computer back to an earlier time', 'restore'], ['Open a program at a set time', 'tasks'], ['Reset Windows', 'display', { tab: 'settings' }]], applets: ['admintools', 'tasks', 'system', 'taskmgr'] },
 ];
 export const APPLETS = ['access', 'programs', 'admintools', 'datetime', 'display', 'folderopts', 'fonts', 'inetopt', 'mouse', 'netconn', 'power', 'printers', 'region', 'camera', 'tasks', 'security', 'sounds', 'speech', 'system', 'taskbar', 'users'];
+for (const id of APPLETS) panel.add(id);
 register({
   id: 'control', name: 'Control Panel', icon: 'control', category: 'System', width: 680, height: 540, minWidth: 300, minHeight: 280, single: true, keywords: 'settings options preferences',
   open(win, args, os) {
@@ -77,7 +79,7 @@ register({
     const box = (title, ...links) => { const d = h('details', { class: 'pane-box', open: true }, h('summary', null, title), h('div', null, links)); return d; };
     const link = (label, ic, fn) => h('button', { type: 'button', class: 'pane-link', onclick: fn }, icon(ic, 16), h('span', null, label));
     const applet = (id) => { const a = getApp(id); return h('button', { type: 'button', class: 'cp-applet', onclick: () => launch(id) }, icon(a.icon, 32), h('span', null, a.name)); };
-    const shown = (ids) => ids.filter((id) => !settings.get('hiddenApplets').includes(id)); // hidden in Tweak UI
+    const shown = (ids) => ids.filter((id) => !settings.get('hiddenApplets').includes(id) && !(id === 'display' && barred('noDisplay'))); // hidden in Tweak UI or by Group Policy
     win.scope.on(settings, 'hiddenApplets', () => draw());
     const setView = (v) => go({ view: v, at: null });
     function draw(refocus) {

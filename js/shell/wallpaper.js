@@ -1,4 +1,5 @@
 // Desktop background: rendered landscapes, drawn patterns, or a visitor's picture.
+import { REFUSED, barred } from '../core/policy.js';
 import { settings } from '../core/settings.js';
 import { storage } from '../core/storage.js';
 import { loadImage } from '../core/util.js';
@@ -84,5 +85,5 @@ export function createWallpaper(el, os) {
     if (!kept) os.notify({ title: 'Background not saved', icon: 'warning', text: 'Your picture is showing now, but this browser has no room to keep it for next time.' });
   }
   const forget = () => { custom = null; storage.remove('wallpaper-image'); };
-  return { source, cover, paperOf, apply, preload, prepare, commitCustom, forget, hasCustom: () => !!custom, customData: () => custom, async useImage(src) { try { commitCustom(await prepare(src)); } catch (err) { os.dialogs.error(err.message, 'Desktop Background'); } } };
+  return { source, cover, paperOf, apply, preload, prepare, commitCustom, forget, hasCustom: () => !!custom, customData: () => custom, async useImage(src) { if (barred('noWallpaper')) { os.dialogs.error(REFUSED, 'Restrictions'); return; } try { commitCustom(await prepare(src)); } catch (err) { os.dialogs.error(err.message, 'Desktop Background'); } } };
 }

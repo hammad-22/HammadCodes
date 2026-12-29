@@ -1,5 +1,6 @@
 // Internet Explorer. Many sites refuse to be framed, and a page cannot reliably tell
 // when that happens, so every site also offers a plain "open in a new tab".
+import { wording } from '../core/policy.js';
 import { fullScreenOf } from '../shell/fullscreen.js';
 import { register, launch } from '../core/registry.js';
 import { settings } from '../core/settings.js';
@@ -17,6 +18,8 @@ import { suggest } from '../shell/suggest.js';
 import { icon } from '../core/icons.js';
 import { projects, links, person } from '../content.js';
 import { play } from '../core/sound.js';
+/** Group Policy can add who provides it. */
+const brandName = () => `Microsoft Internet Explorer${wording('ieTitle') ? ` provided by ${wording('ieTitle')}` : ''}`;
 
 const REFUSES = /(^|\.)(github\.com|linkedin\.com|x\.com|twitter\.com|google\.com|youtube\.com|facebook\.com|instagram\.com|apple\.com|capitalone\.com|netlify\.com)$/i;
 
@@ -63,7 +66,7 @@ register({
       stopWait = null;
       at = url; titleOf = '';
       addr.value = url;
-      win.setTitle(`${named(url)} - Microsoft Internet Explorer`);
+      win.setTitle(`${named(url)} - ${brandName()}`);
       bBack.disabled = !back.length;
       bFwd.disabled = !ahead.length;
       bBackTo.disabled = bBack.disabled; bFwdTo.disabled = bFwd.disabled;
@@ -92,7 +95,7 @@ register({
       status.firstChild.textContent = `Opening ${node.name}...`;
       let page; try { page = await openPage(vfs, node, { look: lookRules(settings.get('webLook'), settings.get('webText')) }); } catch (e) { console.warn(e); if (at === url && !win.closed) missing('The page or something it uses could not be read.'); return; }
       if (at !== url || win.closed) return;
-      titleOf = page.title.slice(0, 200); win.setTitle(`${titleOf} - Microsoft Internet Explorer`);
+      titleOf = page.title.slice(0, 200); win.setTitle(`${titleOf} - ${brandName()}`);
       const frame = h('iframe', { title: titleOf, sandbox: 'allow-scripts', referrerpolicy: 'no-referrer' }); frame.srcdoc = page.html;
       frame.addEventListener('load', () => { if (frame.isConnected) status.firstChild.textContent = 'Done'; }); view.replaceChildren(frame);
     }

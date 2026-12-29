@@ -4,6 +4,7 @@ import { batteryText } from '../core/power.js';
 import { h, clamp } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { clockZone } from '../core/world.js';
+import { barred } from '../core/policy.js';
 import { settings } from '../core/settings.js';
 import { openMenu, closeMenus } from '../core/menu.js';
 import { play } from '../core/sound.js';
@@ -205,7 +206,7 @@ export function createTaskbar(os, bar) {
   function tick() {
     const now = new Date();
     const timeZone = clockZone(settings.get('timeZone'), settings.get('daylight'));
-    clock.hidden = !settings.get('showClock');
+    clock.hidden = !settings.get('showClock') || barred('noClock');
     clock.textContent = timeText(now, { hour: 'numeric', minute: '2-digit', timeZone });
     const today = dateText(now, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone });
     if (today !== clock.dataset.day) { clock.dataset.day = today; clock.title = today; } // while the mouse is here the tip has the title
@@ -214,7 +215,7 @@ export function createTaskbar(os, bar) {
     clockTimer = setTimeout(tick, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 20);
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); }); // correct at once after sleep
-  for (const k of ['timeZone', 'daylight', 'showClock', 'region', 'clock', 'intl']) settings.on(k, tick);
+  for (const k of ['timeZone', 'daylight', 'showClock', 'region', 'clock', 'intl', 'policies']) settings.on(k, tick);
   tick();
   clock.addEventListener('contextmenu', (e) => { e.preventDefault(); openMenu([{ label: '&Adjust Date/Time', bold: true, icon: 'datetime', action: () => launch('datetime') }, { label: '&Customize Taskbar...', icon: 'taskbar', action: () => launch('taskbar') }], { anchor: clock, side: 'above' }, { label: 'Clock menu' }); });
   vol.addEventListener('contextmenu', (e) => { e.preventDefault(); openMenu([{ label: '&Open Volume Control', bold: true, icon: 'volume', action: () => vol.click() }, { label: '&Adjust Audio Properties', icon: 'sounds', action: () => launch('sounds') }], { anchor: vol, side: 'above' }, { label: 'Volume menu' }); });

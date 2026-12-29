@@ -1,4 +1,5 @@
 // The two-column Start menu.
+import { barred } from '../core/policy.js';
 import { h, focusables } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { settings } from '../core/settings.js';
@@ -12,7 +13,7 @@ import { fullName } from '../core/account.js';
 const NOTE = { resume: 'Experience and skills', projects: 'Emulsion, RentBack, Foreman', contact: 'LinkedIn, GitHub, X, email' };
 const BESIDE = ['about', 'control', 'browser', 'help', 'search', 'run']; // already in the right column
 const TOP = ['browser', 'mail', 'media', 'messenger', 'moviemaker'];
-const FOLDERS = { comm: ['hyperterm', 'netconn', 'remote', 'whiteboard'], access: ['accwiz', 'magnifier', 'narrator', 'osk', 'utilman'], fun: ['recorder', 'volume', 'dancer', 'alarm', 'cdlabel', 'analog'], system: ['backup', 'charmap', 'eudcedit', 'clipbrd', 'defrag', 'cleanup', 'transfer', 'tasks', 'security', 'msinfo', 'restore'], admin: ['compmgmt', 'eventvwr', 'perfmon', 'services', 'taskmgr'] };
+const FOLDERS = { comm: ['hyperterm', 'netconn', 'remote', 'whiteboard'], access: ['accwiz', 'magnifier', 'narrator', 'osk', 'utilman'], fun: ['recorder', 'volume', 'dancer', 'alarm', 'cdlabel', 'analog'], system: ['backup', 'charmap', 'eudcedit', 'clipbrd', 'defrag', 'cleanup', 'transfer', 'tasks', 'security', 'msinfo', 'restore'], admin: ['compmgmt', 'eventvwr', 'perfmon', 'services', 'taskmgr', 'gpedit'] };
 const FREQUENT = ['orbit', 'pinball', 'media', 'paint', 'solitaire', 'mines'];
 
 export function createStartMenu(os) {
@@ -42,12 +43,12 @@ export function createStartMenu(os) {
     return [
       ...pinned('start').map((id) => ({ label: getApp(id).name, icon: getApp(id).icon, context: () => programMenu(os, id, { open: run(() => launch(id)) }), action: run(() => launch(id)) })), { sep: true },
       { label: '&Programs', icon: 'folder', items: programs },
-      { label: '&Documents', icon: 'documents', items: () => [go('My Documents', 'documents', 'explorer', { folder: 'documents' }), go('My Pictures', 'pictures', 'explorer', { folder: 'pictures' }), { sep: true }, ...(settings.get('startDocs') ? recentDocs() : [])] },
+      barred('noRecent') ? null : { label: '&Documents', icon: 'documents', items: () => [go('My Documents', 'documents', 'explorer', { folder: 'documents' }), go('My Pictures', 'pictures', 'explorer', { folder: 'pictures' }), { sep: true }, ...(settings.get('startDocs') ? recentDocs() : [])] },
       { label: '&Settings', icon: 'control', items: () => [go('&Control Panel', 'control', 'control'), { sep: true }, go('&Printers and Faxes', 'print', 'printers'), go('&Taskbar and Start Menu', 'taskbar', 'taskbar')] },
-      { label: 'Sear&ch', icon: 'search', items: () => [go('For &Files or Folders...', 'search', 'search')] },
-      go('&Help and Support', 'help', 'help'), go('&Run...', 'run', 'run'), { sep: true },
-      { label: `&Log Off ${fullName}...`, icon: 'logoff', action: run(() => os.shell.logOffDialog()) }, { label: 'T&urn Off Computer...', icon: 'shutdown', action: run(() => os.shell.powerDialog()) },
-    ];
+      barred('noSearch') ? null : { label: 'Sear&ch', icon: 'search', items: () => [go('For &Files or Folders...', 'search', 'search')] },
+      barred('noHelp') ? null : go('&Help and Support', 'help', 'help'), barred('noRun') ? null : go('&Run...', 'run', 'run'), { sep: true },
+      barred('noLogOff') ? null : { label: `&Log Off ${fullName}...`, icon: 'logoff', action: run(() => os.shell.logOffDialog()) }, barred('noClose') ? null : { label: 'T&urn Off Computer...', icon: 'shutdown', action: run(() => os.shell.powerDialog()) },
+    ].filter(Boolean);
   }
 
   function build() {
@@ -73,21 +74,21 @@ export function createStartMenu(os) {
         h('div', { class: 'sm-left' }, pins.map((id) => big(id, NOTE[id])), pins.length && recent.length ? h('hr') : null, recent.map((id) => big(id, '', true)), h('span', { class: 'sm-space' }), h('hr'), all),
         h('div', { class: 'sm-right' },
           place('My Documents', 'documents', () => launch('explorer', { folder: 'documents' }), true),
-          settings.get('startDocs') ? recentRow() : null,
+          settings.get('startDocs') && !barred('noRecent') ? recentRow() : null,
           place('My Pictures', 'pictures', () => launch('explorer', { folder: 'pictures' }), true),
           place('My Music', 'music', () => launch('explorer', { folder: 'music' }), true),
           place('My Computer', 'computer', () => launch('explorer', { folder: 'computer' }), true, () => [{ label: '&Open', bold: true, action: run(() => launch('explorer', { folder: 'computer' })) }, { label: '&Search...', icon: 'search', action: run(() => launch('search')) }, { label: 'Mana&ge', action: run(() => launch('compmgmt')) }, { sep: true }, { label: 'P&roperties', action: run(() => launch('system')) }]),
           place('My Network Places', 'network', () => launch('explorer', { folder: 'network' }), true), h('hr'),
           place('About Me', 'about', () => launch('about')),
           place('Internet Explorer', 'browser', () => launch('browser')), h('hr'),
-          place('Control Panel', 'control', () => launch('control')),
+          barred('noControl') ? null : place('Control Panel', 'control', () => launch('control')),
           place('Printers and Faxes', 'print', () => launch('printers')),
-          place('Help and Support', 'help', () => launch('help')),
-          place('Search', 'search', () => launch('search')),
-          place('Run...', 'run', () => launch('run')))),
+          barred('noHelp') ? null : place('Help and Support', 'help', () => launch('help')),
+          barred('noSearch') ? null : place('Search', 'search', () => launch('search')),
+          barred('noRun') ? null : place('Run...', 'run', () => launch('run')))),
       h('footer', { class: 'sm-foot' },
-        h('button', { type: 'button', class: 'sm-power', onclick: run(() => os.shell.logOffDialog()) }, icon('logoff', 24), h('span', null, 'Log Off')),
-        h('button', { type: 'button', class: 'sm-power', onclick: run(() => os.shell.powerDialog()) }, icon('shutdown', 24), h('span', null, 'Turn Off'))));
+        barred('noLogOff') ? null : h('button', { type: 'button', class: 'sm-power', onclick: run(() => os.shell.logOffDialog()) }, icon('logoff', 24), h('span', null, 'Log Off')),
+        barred('noClose') ? null : h('button', { type: 'button', class: 'sm-power', onclick: run(() => os.shell.powerDialog()) }, icon('shutdown', 24), h('span', null, 'Turn Off'))));
   }
 
   const onDown = (e) => { if (!el.contains(e.target) && !start().contains(e.target) && !e.target.closest('.menu, .osk')) close(false); };

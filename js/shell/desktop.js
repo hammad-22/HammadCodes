@@ -4,6 +4,7 @@ import { Scope } from '../core/scope.js';
 import { settings } from '../core/settings.js';
 import { FileView } from './fileview.js';
 import { TRASH, ROOT } from '../core/vfs.js';
+import { barred } from '../core/policy.js';
 import { seedIds } from '../core/vfs-seed.js';
 import { launch, isShown } from '../core/registry.js';
 
@@ -28,7 +29,7 @@ export function createDesktop(os, root) {
     if (order === 'manual') list = list.sort((a, b) => rank(a) - rank(b) || a.created - b.created);
     else list = list.sort(SORTS[order]);
     const more = [['deskDocuments', 'documents'], ['deskNetwork', 'network']].filter(([k, id]) => settings.get(k) && vfs.has(id)).map(([, id]) => vfs.get(id));
-    return [...(settings.get('deskComputer') ? [computer] : []), ...more, ...list, bin];
+    return [...(settings.get('deskComputer') ? [computer] : []), ...more, ...list, ...(barred('noBin') ? [] : [bin])];
   };
   const SORTS = {
     name: (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }),
@@ -103,7 +104,7 @@ export function createDesktop(os, root) {
       { label: '&Type', action: () => arrange('kind') }, { label: '&Modified', action: () => arrange('modified') }, { sep: true },
       { label: '&Auto Arrange', checked: settings.get('autoArrange'), action: () => settings.set('autoArrange', !settings.get('autoArrange')) },
       { label: 'Ali&gn to Grid', checked: settings.get('alignToGrid'), action: () => settings.set('alignToGrid', !settings.get('alignToGrid')) }, { sep: true },
-      { label: 'Show &Desktop Icons', checked: settings.get('desktopIcons'), action: () => settings.set('desktopIcons', !settings.get('desktopIcons')) },
+      { label: 'Show &Desktop Icons', checked: settings.get('desktopIcons') && !barred('noIcons'), disabled: barred('noIcons'), action: () => settings.set('desktopIcons', !settings.get('desktopIcons')) },
       { label: '&Run Desktop Cleanup Wizard', action: () => launch('unused') },
     ] },
     { label: 'R&efresh', action: () => { view.render(true); layout(); } },
@@ -152,6 +153,7 @@ export function createDesktop(os, root) {
 
   for (const k of ['showHidden', 'deskComputer', 'deskDocuments', 'deskNetwork']) scope.on(settings, k, () => { view.render(); layout(); });
   const paintIcons = (on) => { document.documentElement.classList.toggle('no-desktop-icons', !on); if (!on) view?.select([]); };
-  settings.on('desktopIcons', paintIcons); paintIcons(settings.get('desktopIcons'));
+  const icons = () => paintIcons(settings.get('desktopIcons') && !barred('noIcons')); settings.on('desktopIcons', icons); icons();
+  settings.on('policies', () => { icons(); view?.render(); });
   return { view, layout, arrange, focus: () => view.el.focus({ preventScroll: true }), dispose: () => { scope.dispose(); view.el.remove(); } };
 }
