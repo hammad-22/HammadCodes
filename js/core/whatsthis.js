@@ -6,6 +6,10 @@ import { openMenu } from './menu.js';
 const CONTROLS = 'input, select, textarea, button, [role="listbox"], [role="list"], [role="tab"], canvas, .display-monitor';
 /** Notes by label, without the colon or trailing dots. */
 export const NOTES = {
+  'Use game controllers': 'Lets a game controller press the keys that games and menus listen to. Turn it off if another program uses the controller.',
+  'Installed game controllers': 'Shows the controllers your browser has found. A controller shows up once you press a button on it.',
+  'Add': 'Starts the Add Hardware Wizard, which waits for a new controller.',
+  'How far a stick has to lean': 'Sets how far you have to push a stick before it counts. Move it to the right if a stick that nobody touches moves things.',
   'When starting, go directly to my Inbox': 'Skips the first page of Outlook Express and shows your messages.',
   'Mark message read after displaying it': 'Shows a message in regular letters once it has been in the preview pane for a while.',
   'Seconds to wait': 'Says how long a message has to be shown before it counts as read, from 0 to 60 seconds.',

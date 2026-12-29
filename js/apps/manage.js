@@ -95,7 +95,7 @@ register({
 // ---- Device Manager ----
 const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 /** The devices the browser tells us about, by kind. */
-async function devices() {
+export async function devices() {
   const nav = navigator, any = (q) => matchMedia(q).matches, st = soundState(), pads = [...(nav.getGamepads?.() || [])].filter(Boolean), media = await nav.mediaDevices?.enumerateDevices?.().catch(() => []) || [];
   let card = ''; try { const c = document.createElement('canvas'), gl = c.getContext('webgl'); if (gl) { const x = gl.getExtension('WEBGL_debug_renderer_info'); card = gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER); gl.getExtension('WEBGL_lose_context')?.loseContext(); } } catch { /* no 3D card to name */ }
   const kinds = [
@@ -140,7 +140,7 @@ register({
     });
     win.setMenu(() => [
       { label: '&File', items: [{ label: 'E&xit', action: () => win.close() }] },
-      { label: '&Action', items: [{ label: '&Scan for hardware changes', action: scan }, { sep: true }, { label: 'P&roperties', shortcut: 'Enter', disabled: !found(), action: properties }] },
+      { label: '&Action', items: [{ label: '&Scan for hardware changes', action: scan }, { label: '&Add Hardware...', action: () => launch('hdwwiz') }, { sep: true }, { label: 'P&roperties', shortcut: 'Enter', disabled: !found(), action: properties }] },
       { label: '&View', items: [{ label: '&Expand all', action: () => { kinds.forEach(([n]) => opened.add(n)); draw(); } }, { label: '&Collapse all', action: () => { opened.clear(); at = ''; draw(); } }] },
       { label: '&Help', items: [{ label: '&Help and Support', icon: 'help', action: () => launch('help') }] },
     ]);

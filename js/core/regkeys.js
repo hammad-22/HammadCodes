@@ -46,6 +46,7 @@ const PLACES = {
   [`${USER}\\Software\\Microsoft\\Alarm Clock`]: ['alarms', 'timerRing'],
   [`${USER}\\Software\\Microsoft\\Terminal Server Client`]: ['remote'],
   [`${USER}\\Software\\Games\\Slide Stack`]: ['slidesLayout', 'slidesBest', 'slidesMark', 'slidesSound'],
+  [`${USER}\\Control Panel\\Joystick`]: ['padOn', 'padKeys', 'padDead'],
   [`${USER}\\Software\\Games\\Skimmer`]: ['skimBest', 'skimSound'],
   [`${USER}\\Software\\Games\\Print Wash`]: ['washBest', 'washSound'],
   [`${USER}\\Software\\Games\\Crop Marks`]: ['cropBest', 'cropSound'],

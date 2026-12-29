@@ -25,6 +25,7 @@ import { installShortcuts } from './shortcuts.js';
 import { installPrinting } from './printing.js';
 import { installPointer } from './pointer.js';
 import { installBatteryAlarms } from './battery-alarms.js';
+import { installGamepad } from './gamepad.js';
 import { installTooltips } from './tooltips.js';
 
 export function buildDesk(os) {
@@ -47,5 +48,5 @@ export function buildDesk(os) {
   startTasks(os);
   setTimeout(warmUp, 6000);
   installPointer(); installBatteryAlarms(os);
-  installTooltips();
+  installTooltips(); installGamepad(os);
 }

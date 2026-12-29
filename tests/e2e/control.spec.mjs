@@ -11,7 +11,7 @@ test('Control Panel: categories, tasks, classic view, back', async ({ page }) =>
   await desk(page); await page.click('#start-button'); await page.locator('.sm-right .sm-item', { hasText: 'Control Panel' }).click(); const w = active(page);
   await w.getByRole('button', { name: 'Appearance and Themes' }).click(); await expect(w.locator('.title-text')).toHaveText('Appearance and Themes'); await w.getByRole('button', { name: 'Choose a screen saver' }).click();
   await expect(active(page).getByRole('tab', { name: 'Screen Saver' })).toHaveAttribute('aria-selected', 'true'); await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Switch to Classic View' }).click(); await expect(page.locator('.cp-applet')).toHaveCount(21); expect(await get(page, 'controlView')).toBe('classic');
+  await page.getByRole('button', { name: 'Switch to Classic View' }).click(); await expect(page.locator('.cp-applet')).toHaveCount(23); expect(await get(page, 'controlView')).toBe('classic');
 });
 test('every Control Panel task opens a window', async ({ page }) => {
   await desk(page); await launch(page, 'control');
@@ -131,7 +131,7 @@ test('What’s This: every control in every property sheet has a note', async ({
   await desk(page);
   const missing = await page.evaluate(async () => {
     const { noteFor, nameOf } = await import('/js/core/whatsthis.js'), out = [];
-    for (const id of ['display', 'taskbar', 'mouse', 'sounds', 'datetime', 'folderopts', 'system', 'access', 'inetopt']) {
+    for (const id of ['display', 'taskbar', 'mouse', 'sounds', 'datetime', 'folderopts', 'system', 'access', 'inetopt', 'joy']) {
       XP.launch(id); await new Promise((r) => setTimeout(r, 80)); const w = document.querySelector(`[data-app="${id}"]`);
       for (const t of w.querySelectorAll('[role=tab]')) { t.click(); await new Promise((r) => setTimeout(r, 40)); for (const el of w.querySelectorAll('.window-body :is(input, select, textarea, button, [role=listbox])')) if (el.offsetWidth && noteFor(el).startsWith('No Help')) out.push(`${id}: ${nameOf(el)}`); }
       XP.os.wm.active.destroy();

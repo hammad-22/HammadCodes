@@ -56,7 +56,8 @@ settings.on('volume', applyLevel);
 settings.on('muted', applyLevel);
 services.on('audio', applyLevel);
 
-function unlock() {
+function unlock(e) {
+  if (e?.isTrusted === false && !navigator.userActivation?.hasBeenActive) return; // a key pressed by a game controller does not let a page make sound
   const c = ensure();
   if (!c) return;
   if (c.state !== 'running') c.resume?.().catch(() => {});
