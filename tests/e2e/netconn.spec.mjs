@@ -12,6 +12,8 @@ test('Network Connections: status, repair and what shows when the connection dro
   await context.setOffline(true); await expect(lan).toContainText('Not connected'); await context.setOffline(false); await expect(lan).toContainText('Connected');
 });
 
+test('Network Connections: a double click opens an item that was not selected', async ({ page }) => { await desk(page); await launch(page, 'netconn'); await nc(page).getByRole('option', { name: /New Connection Wizard/ }).dblclick(); await expect(page.locator('.window[data-app="newconn"]')).toBeVisible(); });
+
 test('Network Connections: a repair that gets no answer says so', async ({ page }) => {
   await desk(page); await launch(page, 'netconn'); await page.evaluate(() => { globalThis.fetch = () => Promise.reject(new TypeError('no')); }); await menu(page, 'File', 'Repair'); await expect(page.getByText(/could not reach 127\.0\.0\.1/)).toBeVisible();
 });

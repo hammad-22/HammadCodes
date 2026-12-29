@@ -237,7 +237,7 @@ register({
           link('Make a web slide show', 'webpage', () => launch('slidewizard', { folder: at, files: view.selected().filter((id) => pictureSrc(vfs.get(id)?.content)) })),
           one && pictureSrc(one.content) ? [link('Print this picture', 'print', () => launch('photoprint', { files: [one.id] })), link('Set as desktop background', 'display', () => os.wallpaper.useImage(pictureSrc(one.content)))] : null),
         kindHere().tasks !== 'music' ? null : box('Music Tasks', link(sel.some(isSong) ? 'Play selection' : 'Play all', 'media', () => launch('media', { songs: (sel.some(isSong) ? sel : listing()).filter(isSong).map((n) => n.id) }), !listing().some(isSong))),
-        at !== 'network' ? null : box('Network Tasks', link('Add a network place', 'link', () => launch('addplace')), link('View network connections', 'network', () => launch('netconn'))),
+        at !== 'network' ? null : box('Network Tasks', link('Add a network place', 'link', () => launch('addplace')), link('View network connections', 'network', () => launch('netconn')), link('Set up a home or small office network', 'netsetup', () => launch('netsetup')), link('View workgroup computers', 'computer', () => launch('workgroup'))),
         !bag() ? null : box('Briefcase Tasks', link('Update all items', 'refresh', () => files.updateBriefcase([bag()], win), !vfs.children(bag()).length), !sel.some((n) => n.twin) ? null : link(one ? 'Update this item' : 'Update the selected items', 'transfer', () => files.updateBriefcase(ids, win))),
         box(inBin() ? 'Recycle Bin Tasks' : 'File and Folder Tasks', tasks),
         elsewhere,

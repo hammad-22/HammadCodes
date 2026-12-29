@@ -36,7 +36,7 @@ register({
       pane.replaceChildren(box('Printer Tasks', link('Add a printer', 'print', () => launch('addprinter')), def === sel ? null : link('Set as default printer', 'success', setDefault), link('See what\'s printing', 'print', open), link(held() ? 'Resume printing' : 'Pause printing', 'print', () => queue.pause(one().id)), link('Print a test page', 'text', testPage), sel === 'web' ? null : [link('Rename this printer', 'text', rename), link('Delete this printer', 'delete', remove)]), box('See Also', link('Control Panel', 'control', () => launch('control'))), box('Details', h('p', { class: 'pane-info' }, h('b', null, p.name), h('br'), p.port)));
     }
     list.addEventListener('pointerdown', (e) => { const o = e.target.closest('.drive'); if (o && o.dataset.id !== sel) { sel = o.dataset.id; draw(); } });
-    list.addEventListener('dblclick', (e) => { if (e.target.closest('.drive')) open(); });
+    list.addEventListener('dblclick', (e) => { if (document.elementFromPoint(e.clientX, e.clientY)?.closest('.drive')) open(); });
     list.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); os.menu(items(), { x: e.clientX, y: e.clientY }, { label: 'Printer' }); });
     list.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); open(); return; } if (e.key === 'Delete' && sel === 'text') { e.preventDefault(); remove(); return; } if (!e.key.startsWith('Arrow') && !['Home', 'End'].includes(e.key)) return; e.preventDefault(); const l = all(), first = ['ArrowUp', 'ArrowLeft', 'Home'].includes(e.key); sel = (first ? l[0] : l.at(-1)).id; draw(); });
     win.setMenu(() => [

@@ -36,14 +36,14 @@ register({
       list.replaceChildren(...groups().map(([t, l], i) => h('section', { role: 'group', 'aria-labelledby': `nc${win.id}-g${i}` }, h('h3', { id: `nc${win.id}-g${i}` }, t), h('div', null, l.map((x) => h('div', { class: 'drive', role: 'option', id: `nc${win.id}-${x.id}`, 'aria-selected': String(x.id === sel), dataset: { id: x.id } }, icon(x.icon, 48), h('span', null, h('b', null, x.name), h('small', null, x.state))))))));
       list.setAttribute('aria-activedescendant', `nc${win.id}-${sel}`);
       pane.replaceChildren(
-        box('Network Tasks', link('Create a new connection', 'link', () => launch('newconn')), c.id === 'lan' ? link('View status of this connection', 'network', c.open) : c.id === 'new' ? null : link('Open this connection', 'hyperterm', c.open), c.id === 'lan' ? link('Repair this connection', 'success', repair) : null),
+        box('Network Tasks', link('Create a new connection', 'link', () => launch('newconn')), link('Set up a home or small office network', 'netsetup', () => launch('netsetup')), c.id === 'lan' ? link('View status of this connection', 'network', c.open) : c.id === 'new' ? null : link('Open this connection', 'hyperterm', c.open), c.id === 'lan' ? link('Repair this connection', 'success', repair) : null),
         box('See Also', link('Connect to another computer', 'remote', () => launch('remote')), link('Internet Options', 'browser', () => launch('inetopt')), link('Network help', 'help', () => launch('help', { topic: 'network' }))),
         box('Other Places', link('Control Panel', 'control', () => launch('control')), link('My Network Places', 'network', () => launch('explorer', { folder: 'network' })), link('My Computer', 'computer', () => launch('explorer', { folder: 'computer' }))),
         box('Details', h('p', { class: 'pane-info' }, h('b', null, c.name), h('br'), c.kind, h('br'), c.state, c.id === 'lan' ? [h('br'), `Speed: ${speed()}`] : '')));
       if (had) [...pane.querySelectorAll('button')].find((b) => b.textContent === had)?.focus();
     }
     list.addEventListener('pointerdown', (e) => { const o = e.target.closest('.drive'); if (o && o.dataset.id !== sel) { sel = o.dataset.id; draw(); } });
-    list.addEventListener('dblclick', (e) => { if (e.target.closest('.drive')) one().open(); });
+    list.addEventListener('dblclick', (e) => { if (document.elementFromPoint(e.clientX, e.clientY)?.closest('.drive')) one().open(); }); /* the first click may have drawn the list anew */
     list.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); if (e.target.closest('.drive') || !e.clientX) os.menu(items(), { x: e.clientX, y: e.clientY }, { label: 'Connection' }); });
     list.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); one().open(); return; } if (!/^(Arrow|Home|End)/.test(e.key) || e.altKey) return; e.preventDefault();
